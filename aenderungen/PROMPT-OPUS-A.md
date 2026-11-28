@@ -73,12 +73,10 @@ Pushen, «Gegenrede A bereit» eintragen.
 **Schritt 4, gemeinsame Liste.** Du (Opus A) schreibst die gemeinsame Liste aus beiden Berichten, Gegenreden und Antworten und pushst sie auf `ma-analyse-a`. Opus B prüft sie und schreibt am Ende «Freigegeben B» oder seine Einwände dazu (auf `ma-analyse-b`); bei Einwänden passt du an, eine Runde.
 Die Liste `aenderungen/analyse-gemeinsam/VORSCHLAEGE.md` enthält: eine geordnete Vorschlagsliste ohne Doppel (Nummer, Herkunft A/B/beide, Wirkung, Aufwand, Dateien, wer baut, Abhängigkeiten), eine Dateiaufteilung (keine Datei bei beiden), die zusammengeführte Nutzerwünsche-Liste, die strittigen Punkte mit beiden Positionen und einer gemeinsamen Empfehlung, die Fragen an David.
 
-**HALT 1.** In `STAND.md` «Analyse A und B bereit, Halt 1, gemeinsame Liste freigegeben» eintragen. **Dann aufhören und warten.** Nichts am Programm ändern, bevor David ausgewählt hat. Die Leitung prüft die gemeinsame Liste und meldet David, welche Belege sie nachgeprüft hat.
+**HALT 1 (geändert 28.11., Wunsch David).** Ist die gemeinsame Liste freigegeben, **nicht warten**, sondern sofort mit `aenderungen/PROMPT-VORSCHAU.md` weitermachen: alle Vorschläge als echte Vorschau-Fassung auf euren Zweigen bauen, mit Änderungsliste zum Ankreuzen. Der neue Halt heisst **HALT V** (Vorschau bereit). Erst dort wartet ihr auf David. `main` und das Artifact bleiben unverändert.
 
-## 6. Nach Halt 1: gemeinsam bauen bis zum Ende
-- David wählt Vorschläge aus. Je Vorschlag: in `STAND.md` unter «Belegt» die Dateien eintragen (nie Dateien, die Opus B oder die Leitung belegt), Plan mit «drin / nicht drin» zeigen, nach OK bauen.
-- Je Schritt: Test schreiben, `sh pruefen.sh`, `sh werkzeuge/q01/alle-tests.sh` grün, im Browser prüfen (Konsole leer), in `STAND.md` eintragen, committen, auf `ma-analyse-a` pushen, als «bereit zur Abnahme» melden. Die Leitung übernimmt nach main.
-- Weiter, bis alle ausgewählten Vorschläge fertig und abgenommen sind.
+## 6. Nach Halt 1: Vorschau-Fassung
+Gilt jetzt `aenderungen/PROMPT-VORSCHAU.md` (Bauen auf den Zweigen, Zweig `ma-vorschau`, Änderungsliste, HALT V, Streichen nach Davids Auswahl). Die Leitung übernimmt erst danach nach `main`.
 
 ## 7. Verboten
 Kein `npx`, nichts installieren, Python nur mit `python3 -I`. Nie Passwörter oder Tokens eingeben. Nicht auf `main` pushen. Das alte Artifact (slug 32e8d8a8-…) nicht anfassen, ins Artifact nur die Leitung. Century Gothic weder einbauen noch weitergeben. Keine Lizenz- oder Quellenangaben in der Oberfläche. `BFS/lernende-app/inhalte` nur lesen. Endgültig löschen nur nach Davids Bestätigung. Nichts ins Gedächtnis schreiben.
