@@ -32,6 +32,7 @@
 
   /* Zusätzliche Suchwörter für einzelne Befehle (zum Titel und zur Befehls-ID) */
   var SUCHWOERTER = {
+    'dokument.neu': 'neues dokument vorlage plakat poster a3 a2 lernkontrolle prüfung pruefung test arbeitsblatt',
     'kette.verknuepfen': 'verketten verkettung textfluss textrahmen',
     'kette.trennen': 'verketten verkettung textfluss textrahmen',
     'kette.zeigen': 'verketten verkettung textfluss textrahmen',
