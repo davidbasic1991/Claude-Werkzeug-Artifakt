@@ -224,5 +224,35 @@ if (LW.neuDefinieren) {
   pruefe('unbekannte Vorlage: false', LW.neuDefinieren(dd, { typ: 'absatz', vorlage: 'nix', html: 'x' }) === false);
 }
 
+/* --- K-10d Grundlinienraster (näherungsweise) --- */
+{
+  var dg = LW.neuesDokument('T', 'dokument');
+  var vorher = LW.vorlagenCss(dg);
+  pruefe('K-10d: ohne Feld kein Grundlinien-CSS', LW.grundlinieCss(dg, dg.vorlagen.standard) === '' && vorher.indexOf('line-height:calc(12pt') < 0);
+  pruefe('K-10d: Abstand ohne Feld 12 pt', LW.grundlinieAbstand(dg) === 12);
+  dg.vorlagen.g1 = { id: 'g1', name: 'g1', art: 'absatz', schrift: 'Inter', groesse: 11, zeilenhoehe: 1.4, davor: 5, danach: 7, anGrundlinie: true };
+  dg.vorlagen.g2 = { id: 'g2', name: 'g2', art: 'absatz', schrift: 'Inter', groesse: 20, zeilenhoehe: 1.2, davor: 20, danach: 0, anGrundlinie: true };
+  var cs = LW.vorlagenCss(dg);
+  function zeile(id) { return cs.split('\n').filter(function (z) { return z.indexOf('[data-vorlage="' + id + '"]') >= 0; })[0] || ''; }
+  /* 11 pt * 1,4 = 15,4 -> 2 Raster = 24 pt; davor 5 -> 0 (nächstes Vielfaches von 12); danach 7 -> 12 */
+  pruefe('K-10d: g1 Zeilenhöhe 24 pt, davor 0, danach 12', /line-height:calc\(24pt \* var\(--lw-fs,1\)\);margin-top:calc\(0pt[^;]*;margin-bottom:calc\(12pt/.test(zeile('g1')));
+  /* 20 pt * 1,2 = 24 -> genau 24 pt (kein Aufrunden auf 36); davor 20 -> 24 */
+  pruefe('K-10d: g2 Zeilenhöhe 24 pt, davor 24 pt', /line-height:calc\(24pt[^;]*;margin-top:calc\(24pt/.test(zeile('g2')));
+  pruefe('K-10d: andere Vorlagen unverändert', zeile('standard') === (LW.vorlagenCss(LW.neuesDokument('T', 'dokument')).split('\n').filter(function (z) { return z.indexOf('[data-vorlage="standard"]') >= 0; })[0]));
+  dg.grundlinie = { abstand: 14 };
+  pruefe('K-10d: Abstand 14 pt aus dem Dokument', LW.grundlinieAbstand(dg) === 14 && /line-height:calc\(28pt/.test(LW.vorlagenCss(dg).split('\n').filter(function (z) { return z.indexOf('[data-vorlage="g1"]') >= 0; })[0]));
+  dg.grundlinie = { abstand: 1 };
+  pruefe('K-10d: ungültiger Abstand -> 12', LW.grundlinieAbstand(dg) === 12);
+  /* Kaskade: die Basis gibt anGrundlinie weiter */
+  dg.vorlagen.g3 = { id: 'g3', name: 'g3', art: 'absatz', basis: 'g1', groesse: 16 };
+  pruefe('K-10d: anGrundlinie wird vererbt', LW.vorlageWerte(dg, 'g3').anGrundlinie === true && /line-height:calc\(24pt/.test(LW.vorlagenCss(dg).split('\n').filter(function (z) { return z.indexOf('[data-vorlage="g3"]') >= 0; })[0]));
+  dg.vorlagen.g4 = { id: 'g4', name: 'g4', art: 'absatz', basis: 'g1', anGrundlinie: false };
+  pruefe('K-10d: «aus» in der Kindvorlage gewinnt', LW.grundlinieCss(dg, LW.vorlageWerte(dg, 'g4')) === '');
+  /* Dokument bleibt v2, Felder überleben migriere */
+  pruefe('K-10d: braucheV3 unberührt', !LW.braucheV3(dg));
+  var dm = LW.migriere(JSON.parse(JSON.stringify(dg)));
+  pruefe('K-10d: migriere erhält doc.grundlinie und anGrundlinie', dm.grundlinie && dm.grundlinie.abstand === 1 && dm.vorlagen.g1.anGrundlinie === true);
+}
+
 console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' ok' : 'GRUEN: ' + ok + ' Prüfungen ok');
 process.exit(fehler ? 1 : 0);

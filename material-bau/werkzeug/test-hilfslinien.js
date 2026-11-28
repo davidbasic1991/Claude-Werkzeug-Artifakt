@@ -51,6 +51,11 @@ gleich('⌘Z holt die Linie zurück', H.ziele(d.seiten[0], d).y, [20]);
 
 /* Raster */
 gleich('Rasterabstand Vorgabe', H.rasterAbstand(d), 10);
+/* K-10 Entscheid: «Raster anzeigen» und «Am Raster ausrichten» sind getrennt (wie PowerPoint) */
+H.setzeRaster(true); H.setzeRasterFang(false);
+gleich('Raster nur angezeigt: keine Rasterziele (rastet nicht ein)', H.ziele(d.seiten[0], d).x.filter(function (v) { return v === 10 || v === 200; }), []);
+H.setzeRaster(false); H.setzeRasterFang(true);
+pruefe('Ausrichten ohne Anzeige: Rasterziele da', H.ziele(d.seiten[0], d).x.indexOf(10) >= 0);
 H.setzeRaster(true);
 var z = H.ziele(d.seiten[0], d);
 pruefe('Raster: x-Ziele enthalten 0, 10, 200', z.x.indexOf(0) >= 0 && z.x.indexOf(10) >= 0 && z.x.indexOf(200) >= 0);
@@ -62,10 +67,20 @@ pruefe('Abstand 0 abgelehnt', H.setzeRasterAbstand(0) === false);
 pruefe('Raster-Abstand: Dokument bleibt v2', !LW.braucheV3(LW.zustand.doc));
 H.setzeRasterAbstand(10);
 pruefe('Vorgabe wieder: Feld entfernt', LW.zustand.doc.raster === undefined);
-H.setzeRaster(false);
+H.setzeRaster(false); H.setzeRasterFang(false);
 H.setzeZeigen(false);
 gleich('ausgeblendet: keine Ziele (rastet nichts)', H.ziele(d.seiten[0], d), { x: [], y: [] });
 H.setzeZeigen(true);
+
+/* K-10d Grundlinienraster: Anzeige im Gerät, Abstand im Dokument, v2 bleibt */
+pruefe('Grundlinie: Vorgabe aus, 12 pt', H.grundlinieAn() === false && H.grundAbstand(LW.zustand.doc) === 12);
+H.setzeGrundlinie(true); pruefe('Grundlinie: Anzeige im Gerät, nicht im Dokument', H.grundlinieAn() === true && LW.zustand.doc.grundlinie === undefined);
+pruefe('Grundlinie: Abstand 15', H.setzeGrundAbstand(15) === true && LW.zustand.doc.grundlinie.abstand === 15 && H.grundAbstand(LW.zustand.doc) === 15);
+pruefe('Grundlinie: Dokument bleibt v2', !LW.braucheV3(LW.zustand.doc));
+LW.rueckgaengig(); pruefe('Grundlinie: ⌘Z', LW.zustand.doc.grundlinie === undefined);
+pruefe('Grundlinie: Abstand 2 abgelehnt', H.setzeGrundAbstand(2) === false);
+pruefe('Grundlinie: Vorgabe wieder: Feld weg', H.setzeGrundAbstand(15) && H.setzeGrundAbstand(12) && LW.zustand.doc.grundlinie === undefined);
+H.setzeGrundlinie(false);
 
 /* alle löschen */
 pruefe('alle löschen', H.alleLoeschen('s1') === true && LW.zustand.doc.seiten[0].hilfslinien === undefined);

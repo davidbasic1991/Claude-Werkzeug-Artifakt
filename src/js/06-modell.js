@@ -494,6 +494,24 @@
     }
     return css;
   }
+  /* K-10d Grundlinienraster (näherungsweise, ohne Schriftmetriken): Eine Absatzvorlage mit anGrundlinie: true rundet Zeilenhöhe (nach oben) sowie Abstand davor
+     und danach (auf das nächste Vielfache) auf den Rasterabstand des Dokuments (doc.grundlinie.abstand in pt, Vorgabe 12). So beginnt jede Zeile solcher Absätze auf einer
+     Rasterlinie (gemessen ab Oberkante des Rahmens), auch in Nachbarspalten und -rahmen. Das ist keine echte Grundlinienausrichtung wie in InDesign: Linien, Fläche und
+     direkte Zeilenhöhe am Absatz sowie andere Blöcke (Tabellen, Bilder) im Rahmen verschieben das Raster. Ohne das Feld: kein CSS, das Dokument bleibt, wie es ist.
+     Beides sind freiwillige Felder; ältere Programme ignorieren sie (LW.braucheV3 bleibt unberührt). */
+  var GRUND_VORGABE = 12, GRUND_MIN = 4, GRUND_MAX = 48;
+  LW.grundlinieAbstand = function (doc) {
+    var a = doc && doc.grundlinie && typeof doc.grundlinie === 'object' ? +doc.grundlinie.abstand : NaN;
+    return a >= GRUND_MIN && a <= GRUND_MAX ? a : GRUND_VORGABE;
+  };
+  LW.GRUNDLINIE = { vorgabe: GRUND_VORGABE, min: GRUND_MIN, max: GRUND_MAX };
+  function grundlinieCss(doc, v) {
+    if (!v || v.anGrundlinie !== true) return '';
+    var g = LW.grundlinieAbstand(doc), n = Math.max(1, Math.ceil(((+v.groesse || 11) * (+v.zeilenhoehe || 1.4)) / g - 1e-9));
+    function vielfaches(pt) { return Math.round((+pt || 0) / g) * g; }
+    return 'line-height:' + fsPt(LW.rund(n * g)) + ';margin-top:' + fsPt(LW.rund(vielfaches(v.davor))) + ';margin-bottom:' + fsPt(LW.rund(vielfaches(v.danach))) + ';';
+  }
+  LW.grundlinieCss = grundlinieCss;   // für Tests
   LW.vorlagenCss = function (doc, wurzel) {
     var css = '', W = wurzel || '.lw-seite';
     Object.keys(doc.vorlagen).forEach(function (id) {
@@ -506,7 +524,7 @@
         'font-family:' + schriftCss(v.schrift) + ';' +
         'font-size:' + fsPt(+v.groesse || 11) + ';font-weight:' + (v.fett ? 700 : 400) + ';font-style:' + (v.kursiv ? 'italic' : 'normal') + ';' +
         'color:' + farbe + ';line-height:' + (+v.zeilenhoehe || 1.4) + ';' +
-        'margin-top:' + fsPt(+v.davor || 0) + ';margin-bottom:' + fsPt(+v.danach || 0) + vorlageZusatzCss(doc, v).replace(/;$/, '').replace(/^(.)/, ';$1') + '}\n';
+        'margin-top:' + fsPt(+v.davor || 0) + ';margin-bottom:' + fsPt(+v.danach || 0) + vorlageZusatzCss(doc, v).replace(/;$/, '').replace(/^(.)/, ';$1') + (v.anGrundlinie === true ? ';' + grundlinieCss(doc, v).replace(/;$/, '') : '') + '}\n';
     });
     /* Runde 4: Tabellen, Kästen sowie Kopf- und Fusszeile tragen die Schrift der Formatvorlage «standard» (wie Word und PowerPoint);
        ohne diese Regel erben sie die Schrift der Oberfläche (Inter, var(--schrift)) von .lw-seite. */

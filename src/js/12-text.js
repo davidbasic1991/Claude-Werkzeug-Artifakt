@@ -489,6 +489,20 @@
         if (v.flaeche) flKinder.push(el('label', { class: 'lw-feld' }, [el('span', { text: 'Farbe der Fläche' }), farbWahl(doc, v.flaeche, function (w) { setze('flaeche', w, 'Fläche der Formatvorlage'); }, 'flaeche-farbe')]));
         if (v.flaeche || v.linieUnten || v.linieOben || v.linieLinks) flKinder.push(zahlFeldLeer('Innenabstand (pt)', v.innen, 0, 30, 0.5, function (z) { setze('innen', z || undefined, 'Innenabstand der Formatvorlage'); }, 'innen'));
         form.appendChild(gruppe('Linien und Fläche', !!(v.flaeche || v.linieUnten || v.linieOben || v.linieLinks), linien.concat([el('div', { class: 'lw-vorlagen-linie' }, flKinder)]), 'linien'));
+        /* K-10d: Grundlinienraster (näherungsweise, 06-modell.js). Das Feld anGrundlinie ist freiwillig; der Abstand gehört zum Dokument (doc.grundlinie). */
+        if (v.art !== 'zeichen') {
+          var wirk = (LW.vorlageWerte && LW.vorlageWerte(doc, gewaehlt)) || v, glAn = el('input', { type: 'checkbox', data: { feld: 'anGrundlinie' } }); glAn.checked = wirk.anGrundlinie === true;
+          glAn.addEventListener('change', function () {
+            var basis = v.basis && LW.vorlageWerte ? LW.vorlageWerte(doc, v.basis) : null;   // erbt die Basis «an», muss «aus» ausdrücklich gesetzt werden
+            setze('anGrundlinie', glAn.checked ? true : (basis && basis.anGrundlinie === true ? false : undefined), 'Grundlinienraster der Formatvorlage'); zeichneForm();
+          });
+          var glKinder = [el('label', { class: 'lw-feld lw-feld--zeile' }, [glAn, el('span', { text: 'An Grundlinienraster ausrichten' })])];
+          if (wirk.anGrundlinie === true) glKinder.push(zahlFeldLeer('Abstand der Grundlinien (pt, im ganzen Dokument)', LW.grundlinieAbstand ? LW.grundlinieAbstand(doc) : 12, 4, 48, 0.5, function (z) {
+            if (z && LW.hilfslinien && LW.hilfslinien.setzeGrundAbstand) LW.hilfslinien.setzeGrundAbstand(z);
+          }, 'grundlinieAbstand'));
+          glKinder.push(el('p', { class: 'lw-leise', text: 'Näherung: Zeilenhöhe und Abstände dieser Vorlage werden auf den Rasterabstand gerundet. Das Raster zeigst du im Reiter Ansicht.' }));
+          form.appendChild(gruppe('Grundlinienraster', wirk.anGrundlinie === true, glKinder, 'grundlinie'));
+        }
       }
       function zeichneListe() {
         liste.textContent = '';
