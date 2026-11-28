@@ -291,12 +291,15 @@
     return rahmen.rolle === 'titel' ? 'folientitel' : rahmen.rolle === 'inhalt' ? 'folientext' : rahmen.rolle === 'zusatz' ? 'folientext' : 'standard';
   };
   /* Satzspiegel der A4-Seiten an geänderte Ränder anpassen */
+  /* K-13c: je Seite die Ränder ihres Abschnitts (07b-abschnitte.js LW.raenderJeSeite); ohne Abschnitte überall doc.raender */
   LW.raenderAnwenden = function (doc) {
-    doc.seiten.forEach(function (s) {
+    var je = doc.art === 'dokument' && LW.raenderJeSeite ? LW.raenderJeSeite(doc) : null;
+    doc.seiten.forEach(function (s, si) {
+      var ra = je && je[si] || doc.raender;
       s.rahmen.forEach(function (r) {
         if (r.rolle !== 'haupt') return;
-        r.x = doc.raender.l; r.y = doc.raender.o;
-        r.b = doc.format.b - doc.raender.l - doc.raender.r; r.h = doc.format.h - doc.raender.o - doc.raender.u;
+        r.x = ra.l; r.y = ra.o;
+        r.b = doc.format.b - ra.l - ra.r; r.h = doc.format.h - ra.o - ra.u;
       });
     });
   };
