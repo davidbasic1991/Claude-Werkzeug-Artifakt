@@ -228,6 +228,7 @@
   };
   function rahmenAufSeite(doc, id) { return O && O.finde ? O.finde(id, doc) : null; }
   function lauf(doc, ix, opt) {
+    if (!opt.live) geisterWeg();   // Anzeigekopien aus einem Zwischenstand gelten nur bis zum nächsten Lauf
     aufrichten(doc, ix);
     var ids = {}; ix.liste.forEach(function (e) { ids[e.a.block] = true; });
     var da = V.vorhandeneBloecke(doc, ids), ps = {}, plan = [], alle = [];
@@ -282,6 +283,30 @@
     if (!plan.length) { ix.liste.forEach(function (e) { if (!merk[e.r.id]) merk[e.r.id] = { s: e.seite.id, x: +e.r.x, y: +e.r.y, b: +e.r.b, h: +e.r.h }; }); return 0; }
     return schreibe(doc, plan, opt);
   }
+  /* Nach Rückgängig/Wiederholen darf nichts an den Verlauf angehängt werden (sonst ginge «Wiederholen» verloren). Ein Zwischenstand kann dann
+     ein Objekt noch an der alten Lage haben, während sein Absatz schon weiter steht. Die Lage ist aus dem Absatz abgeleitet (wie in Word):
+     hier nur die Darstellung richtigstellen (auch auf die andere Seite), das Modell folgt bei der nächsten Änderung. */
+  function geisterWeg() {
+    Array.prototype.forEach.call(document.querySelectorAll('#lw-seiten .lw-anker-geist'), function (g) { g.remove(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#lw-seiten [data-anker-versteckt]'), function (el) { el.style.visibility = ''; el.removeAttribute('data-anker-versteckt'); });
+  }
+  function nurZeigen(plan) {
+    plan.forEach(function (p) {
+      if (!p.ziel) return;
+      var ziel = sEl(p.ziel.s), el = document.querySelector('#lw-seiten .lw-rahmen[data-rahmen="' + p.r.id + '"]');
+      if (!ziel || !el) return;
+      if (el.parentNode === ziel) { el.style.left = p.ziel.x + 'mm'; el.style.top = p.ziel.y + 'mm'; return; }
+      /* andere Seite: das echte Element bleibt, wo das Modell es hat (andere Teile finden es dort), und wird unsichtbar;
+         auf der richtigen Seite steht nur eine Anzeigekopie (ohne data-rahmen, nicht anklickbar, nicht vorgelesen) */
+      var g = el.cloneNode(true);
+      g.removeAttribute('data-rahmen'); g.removeAttribute('id'); g.removeAttribute('tabindex'); g.removeAttribute('contenteditable');
+      Array.prototype.forEach.call(g.querySelectorAll('[data-rahmen],[id],[contenteditable],[tabindex]'), function (k) { k.removeAttribute('data-rahmen'); k.removeAttribute('id'); k.removeAttribute('contenteditable'); k.removeAttribute('tabindex'); });
+      g.classList.add('lw-anker-geist'); g.setAttribute('aria-hidden', 'true'); g.style.pointerEvents = 'none';
+      g.style.left = p.ziel.x + 'mm'; g.style.top = p.ziel.y + 'mm';
+      ziel.appendChild(g);
+      el.style.visibility = 'hidden'; el.setAttribute('data-anker-versteckt', '1');
+    });
+  }
   function schreibe(doc, plan, opt) {
     var sids = [], wechsel = false, aenderungAnker = false, gruende = {};
     plan.forEach(function (p) {
@@ -307,7 +332,7 @@
     if (!wechsel && !aenderungAnker) o.ohneRendern = true;   // nur die Lage: Darstellung direkt setzen, nichts neu zeichnen
     var ok = LW.aendern('Verankerung nachgeführt', tu, o);
     if (ok === false && LW.verlaufStand().vor === 0) { delete o.anhaengen; ok = LW.aendern('Verankerung nachgeführt', tu, o); }
-    if (ok === false) return 0;
+    if (ok === false) { if (LW.verlaufStand().vor > 0) nurZeigen(plan); return 0; }
     // Stand merken, Darstellung angleichen
     var gewaehlt = O && O.gewaehlt ? O.gewaehlt() : [], griffe = false;
     plan.forEach(function (p) {
