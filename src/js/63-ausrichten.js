@@ -48,7 +48,7 @@
 
   LW.befehl('ausrichten.drehen90', { titel: 'Um 90° drehen', aktiv: mitWahl(1), ausfuehren: function () {
     if (O.sperreMeldet(O.gewaehlteRahmen(), 'gedreht')) return false;
-    return O.aendere('Um 90° drehen', function (liste) { O.logik.drehe90(liste); });   // Gruppen drehen als Ganzes
+    return O.aendere('Um 90° drehen', function (liste, doc, seite) { O.logik.drehe90(liste, seite); });   // Gruppen drehen als Ganzes (um die Mitte des Gruppenrahmens)
   } });
   function spiegelnBefehl(achse, titel) {
     return { titel: titel, aktiv: function () {
@@ -58,7 +58,7 @@
       var l = O.gewaehlteRahmen(), g = O.logik.spiegelGrund(l);
       if (g !== true) { ui.toast(g, 'hinweis'); return false; }
       if (O.sperreMeldet(l, 'gespiegelt')) return false;
-      return O.aendere(titel, function (liste) { O.logik.spiegele(liste, achse); });   // jedes Objekt für sich; Gruppe als Ganzes folgt mit K-11b
+      return O.aendere(titel, function (liste, doc, seite) { O.logik.spiegele(liste, achse, seite); });   // jedes Objekt für sich, eine Gruppe als Ganzes (K-11b)
     } };
   }
   LW.befehl('ausrichten.spiegeln-h', spiegelnBefehl('h', 'Waagrecht spiegeln'));
@@ -68,7 +68,12 @@
     return O.gewaehlteRahmen().some(function (r) { return +r.drehung; }) ? true : 'Die gewählten Objekte sind nicht gedreht.';
   }, ausfuehren: function () {
     if (O.sperreMeldet(O.gewaehlteRahmen(), 'gedreht')) return false;
-    return O.aendere('Drehung zurücksetzen', function (liste) { liste.forEach(function (r) { delete r.drehung; }); });
+    return O.aendere('Drehung zurücksetzen', function (liste, doc, seite) {
+      O.logik.einheiten(liste, seite).forEach(function (u) {   // eine gedrehte Gruppe wird als Ganzes aufgerichtet, sonst verliert jedes Objekt seine Drehung
+        var th = u.length > 1 && O.logik.gruppenWinkel ? O.logik.gruppenWinkel(seite, u) : 0;
+        if (th) O.logik.dreheGruppe(seite, u, -th); else u.forEach(function (r) { delete r.drehung; });
+      });
+    });
   } });
 
   /* ---------- Einträge (für Dialog und Rechtsklick) ---------- */

@@ -37,6 +37,8 @@ var win = { LW: LW };
 var ctx = vm.createContext({ window: win, document: { addEventListener: function () {}, querySelectorAll: function () { return []; }, querySelector: function () { return null; }, getElementById: function () { return null; }, activeElement: null, body: fakeEl() }, Math: Math, JSON: JSON, console: console, Date: Date });
 var datei = path.join(P, 'src/js/13-objekte.js');
 vm.runInContext(fs.readFileSync(datei, 'utf8'), ctx, { filename: datei });
+var datei2 = path.join(P, 'src/js/13h-gruppen.js');   // K-11b: Gruppe als Ganzes (Teil des Objekt-Kerns, Reihenfolge: direkt nach 13-objekte.js)
+vm.runInContext(fs.readFileSync(datei2, 'utf8'), ctx, { filename: datei2 });
 var O = LW.objekte, L = O.logik;
 
 function r(id, x, y, b, h, mehr) { var o = { id: id, typ: 'form', platzhalter: null, rolle: 'frei', bloecke: [], x: x, y: y, b: b, h: h }; for (var k in (mehr || {})) o[k] = mehr[k]; return o; }
@@ -200,6 +202,144 @@ gleich('Gummiband berücksichtigt Drehung (90°: 40x10 bei Mitte 50/50 ist senkr
   gleich('Drehen mit Umschalt: 38° -> 45°', L.winkel(0, 0, 38 * Math.PI / 180, true), 45);
   gleich('Drehen: negativ wird 0..360 (-10° -> 350°)', L.winkel(0, 0, -10 * Math.PI / 180, false), 350);
   gleich('Drehen: 360° -> 0°', L.winkel(0, 0, 2 * Math.PI, false), 0);
+})();
+
+/* ---------- 6b. K-11b: Gruppe als Ganzes drehen, skalieren, spiegeln, verschachtelt ---------- */
+(function () {
+  function nah(a, b, t) { return Math.abs(a - b) <= (t || 0.02); }
+  function rf(id) { return LW.seite('s1').rahmen.filter(function (x) { return x.id === id; })[0]; }
+  function mitte(x) { return [x.x + x.b / 2, x.y + x.h / 2]; }
+  /* Gruppe a (10,10,20x20) + b (40,10,20x20): Mitte der Gruppe (35,20) */
+  frisch(); O.waehle(['a', 'b']); O.gruppieren();
+  var s1 = LW.seite('s1'), g1 = rf('a').gruppe;
+  pruefe('Gruppieren legt seite.gruppen[g] an (id, eltern null, drehung 0, spiegel false)', JSON.stringify(s1.gruppen[g1]) === JSON.stringify({ id: g1, eltern: null, drehung: 0, spiegelH: false, spiegelV: false }));
+  var vorA = mitte(rf('a')), vorB = mitte(rf('b'));
+  O.waehle(['a']); aenderungen.length = 0;
+  O.aendere('Gruppe drehen', function (liste, doc, seite) { L.dreheGruppe(seite, liste, 30); });
+  var a1 = rf('a'), b1 = rf('b'), cos = Math.cos(Math.PI / 6), sin = Math.sin(Math.PI / 6);
+  pruefe('Gruppe 30°: jedes Kind +30°', a1.drehung === 30 && b1.drehung === 30);
+  pruefe('Gruppe 30°: Lage um die Gruppenmitte (35/20) gedreht', nah(mitte(a1)[0], 35 + (vorA[0] - 35) * cos - (vorA[1] - 20) * sin) && nah(mitte(a1)[1], 20 + (vorA[0] - 35) * sin + (vorA[1] - 20) * cos) && nah(mitte(b1)[0], 35 + (vorB[0] - 35) * cos) && nah(mitte(b1)[1], 20 + (vorB[0] - 35) * sin));
+  pruefe('Gruppe merkt die Drehung 30', s1.gruppen[g1].drehung === 30);
+  pruefe('Ein Rückgängig-Schritt je Drehen (ein aendern-Aufruf)', aenderungen.length === 1);
+  /* Gruppenrahmen der gedrehten Gruppe: Mitte bleibt (35/20), Grösse 50 x 20 */
+  var kk = L.gruppenKasten([a1, b1], 30);
+  pruefe('Gruppenrahmen der gedrehten Gruppe: Mitte 35/20, 50 x 20', nah(kk.cx, 35) && nah(kk.cy, 20) && nah(kk.b, 50) && nah(kk.h, 20));
+  O.aendere('Gruppe drehen', function (liste, doc, seite) { L.dreheGruppe(seite, liste, 30); });
+  pruefe('Zweimal 30°: Drehungen addieren (Kind 60°, Gruppe 60°)', rf('a').drehung === 60 && s1.gruppen[g1].drehung === 60);
+  O.aendere('Gruppe drehen', function (liste, doc, seite) { L.dreheGruppe(seite, liste, -60); });
+  pruefe('Zurück: Lage wieder wie vorher, Drehung weg', nah(mitte(rf('a'))[0], vorA[0]) && nah(mitte(rf('b'))[1], vorB[1]) && !rf('a').drehung && s1.gruppen[g1].drehung === 0);
+
+  /* Skalieren der gedrehten Gruppe (Ecke se, Faktor 1.5), Gegenecke bleibt */
+  frisch(); O.waehle(['a', 'b']); O.gruppieren(); O.waehle(['a']); O.aendere('d', function (l, d, se) { L.dreheGruppe(se, l, 30); });
+  var li = [rf('a'), rf('b')], th = L.gruppenWinkel(LW.seite('s1'), li), ob = L.gruppenKasten(li, th);
+  var starts = li.map(function (x) { return { id: x.id, x: x.x, y: x.y, b: x.b, h: x.h, drehung: x.drehung }; });
+  var ecke = function (k, sx, sy) { var px = sx * k.b / 2, py = sy * k.h / 2, c = Math.cos(k.w * Math.PI / 180), s = Math.sin(k.w * Math.PI / 180); return [k.cx + px * c - py * s, k.cy + px * s + py * c]; };
+  var anker = ecke(ob, -1, -1), ziel = ecke(ob, 1, 1);
+  var dxm = (ziel[0] - anker[0]) * 0.5, dym = (ziel[1] - anker[1]) * 0.5;   // Ecke se um die Hälfte der Diagonale nach aussen -> Faktor 1.5
+  var neu = L.skaliereGruppe(starts, ob, 'se', dxm, dym, 3);
+  var nl = neu.map(function (n, i) { return { x: n.x, y: n.y, b: n.b, h: n.h, drehung: starts[i].drehung }; }), ob2 = L.gruppenKasten(nl, th), anker2 = ecke(ob2, -1, -1);
+  pruefe('Skalieren 150 %: Kinder 1,5-fach gross, Verhältnis bleibt', nah(neu[0].b, 30) && nah(neu[0].h, 30) && nah(neu[1].b, 30));
+  pruefe('Skalieren 150 %: Gruppenrahmen 1,5-fach, Gegenecke (nw) bleibt stehen', nah(ob2.b, ob.b * 1.5, 0.05) && nah(ob2.h, ob.h * 1.5, 0.05) && nah(anker2[0], anker[0], 0.05) && nah(anker2[1], anker[1], 0.05));
+  pruefe('Skalieren: Abstand der Kinder zur Gegenecke 1,5-fach', (function () {
+    var m0 = mitte(starts[1]), m1 = mitte(neu[1]), d0 = Math.hypot(m0[0] - anker[0], m0[1] - anker[1]), d1 = Math.hypot(m1[0] - anker[0], m1[1] - anker[1]); return nah(d1 / d0, 1.5, 0.002);
+  })());
+  pruefe('Skalieren: nicht kleiner als 3 mm', (function () { var q = L.skaliereGruppe(starts, ob, 'se', -1000, -1000, 3); return L.gruppenKasten(q.map(function (n, i) { return { x: n.x, y: n.y, b: n.b, h: n.h, drehung: starts[i].drehung }; }), th).h >= 2.9; })());
+  /* Seitengriff (ungedreht): nur Breite */
+  frisch(); var u0 = [rf('a'), rf('b')], o0 = L.gruppenKasten(u0, 0);
+  var sg = L.skaliereGruppe(u0.map(function (x) { return { id: x.id, x: x.x, y: x.y, b: x.b, h: x.h, drehung: x.drehung }; }), o0, 'e', 50, 0, 3);
+  gleich('Seitengriff e +50 mm (Gruppe 50 breit): Breite 2-fach, Höhe bleibt, Anker links', sg.map(function (n) { return [n.x, n.y, n.b, n.h]; }), [[10, 10, 40, 20], [70, 10, 40, 20]]);
+
+  /* Spiegeln als Ganzes */
+  frisch(); O.waehle(['a', 'b']); O.gruppieren(); O.waehle(['a']);
+  O.aendere('d', function (l, d, se) { L.dreheGruppe(se, l, 30); });
+  var vorX = rf('a').x, mA = mitte(rf('a')), mB = mitte(rf('b'));
+  O.aendere('Spiegeln', function (l, d, se) { L.spiegele(l, 'h', se); });
+  pruefe('Gruppe spiegeln: Lagen um die Gruppenmitte (x = 70 - x), Kinder spiegelH, Drehung 330', nah(mitte(rf('a'))[0], 70 - mA[0]) && nah(mitte(rf('a'))[1], mA[1]) && nah(mitte(rf('b'))[0], 70 - mB[0]) && rf('a').spiegelH === true && rf('b').spiegelH === true && rf('a').drehung === 330 && rf('b').drehung === 330);
+  pruefe('Gruppe spiegeln: Eintrag merkt spiegelH und Drehung 330', LW.seite('s1').gruppen[rf('a').gruppe].spiegelH === true && LW.seite('s1').gruppen[rf('a').gruppe].drehung === 330);
+  O.aendere('Spiegeln', function (l, d, se) { L.spiegele(l, 'h', se); });
+  pruefe('Zweimal spiegeln gibt den Ausgang zurück', (function () { var g = LW.seite('s1').gruppen[rf('a').gruppe]; return nah(rf('a').x, vorX) && !rf('a').spiegelH && g.spiegelH === false && g.drehung === 30 && rf('a').drehung === 30; })());
+  O.aendere('Spiegeln', function (l, d, se) { L.spiegele(l, 'v', se); });
+  pruefe('Senkrecht spiegeln: y um die Gruppenmitte (y = 40 - y), spiegelV', nah(mitte(rf('a'))[1], 40 - mA[1]) && rf('a').spiegelV === true);
+
+  /* Verschachtelt: Gruppe (a, b) + Form c gruppieren, ganze Gruppe drehen */
+  frisch(); O.waehle(['a', 'b']); O.gruppieren(); var gi = rf('a').gruppe;
+  O.waehle(['a', 'c']);
+  gleich('Auswahl aus Gruppenmitglied und Form wählt die innere Gruppe ganz mit', O.gewaehlt().sort(), ['a', 'b', 'c']);
+  O.gruppieren(); var sN = LW.seite('s1'), ga = rf('c').gruppe;
+  pruefe('Verschachtelt: neue Gruppe ist eltern der alten, Form in der neuen', ga && ga !== gi && rf('a').gruppe === gi && sN.gruppen[gi].eltern === ga && sN.gruppen[ga].eltern === null);
+  O.abwaehlen(); O.waehle(['b']);
+  gleich('Klick auf ein inneres Mitglied wählt die oberste Gruppe', O.gewaehlt().sort(), ['a', 'b', 'c']);
+  gleich('Eine Einheit', L.einheiten(O.gewaehlteRahmen()).length, 1);
+  var c0 = mitte(rf('c')), ob3 = L.gruppenKasten([rf('a'), rf('b'), rf('c')], 0);
+  O.aendere('Gruppe drehen', function (l, d, se) { L.dreheGruppe(se, l, 20); });
+  pruefe('Verschachtelt drehen: alle Kinder +20°, beide Gruppen merken 20', rf('a').drehung === 20 && rf('b').drehung === 20 && rf('c').drehung === 20 && sN.gruppen[gi].drehung === 20 && sN.gruppen[ga].drehung === 20);
+  var ct = 20 * Math.PI / 180, cc = mitte(rf('c'));
+  pruefe('Verschachtelt drehen: um die Mitte des äusseren Gruppenrahmens', nah(cc[0], ob3.cx + (c0[0] - ob3.cx) * Math.cos(ct) - (c0[1] - ob3.cy) * Math.sin(ct)) && nah(cc[1], ob3.cy + (c0[0] - ob3.cx) * Math.sin(ct) + (c0[1] - ob3.cy) * Math.cos(ct)));
+  var ia = [rf('a'), rf('b')];
+  pruefe('Innere Gruppe hat ihren eigenen gedrehten Rahmen (Winkel 20)', L.gruppenWinkel(sN, [rf('a')]) === 20 && nah(L.gruppenKasten(ia, 20).b, 50));
+  /* Aufheben aussen, dann innen */
+  var ortVor = JSON.stringify(sN.rahmen.map(function (x) { return [x.x, x.y, x.drehung]; }));
+  O.waehle(['a']); O.gruppeAufheben();
+  pruefe('Aufheben aussen: c frei, a und b bleiben in der inneren Gruppe, äussere Gruppe weg', !rf('c').gruppe && rf('a').gruppe === gi && rf('b').gruppe === gi && !sN.gruppen[ga] && sN.gruppen[gi].eltern === null);
+  pruefe('Aufheben: Kinder behalten ihre Lage', JSON.stringify(sN.rahmen.map(function (x) { return [x.x, x.y, x.drehung]; })) === ortVor);
+  pruefe('Innere Gruppe ist nach dem Aufheben wieder oberste: Klick wählt nur a und b', (function () { O.abwaehlen(); O.waehle(['a']); return JSON.stringify(O.gewaehlt().sort()) === '["a","b"]'; })());
+  O.gruppeAufheben();
+  pruefe('Aufheben innen: keine Gruppe, seite.gruppen weg', !rf('a').gruppe && !rf('b').gruppe && !sN.gruppen);
+
+  /* Altes Dokument: Gruppe ohne seite.gruppen */
+  frisch(); rf('a').gruppe = 'alt'; rf('b').gruppe = 'alt'; O.waehle(['a']);
+  gleich('Alte Gruppe (ohne seite.gruppen): Klick wählt die ganze Gruppe', O.gewaehlt().sort(), ['a', 'b']);
+  pruefe('Alte Gruppe: kein seite.gruppen vor dem Drehen', !LW.seite('s1').gruppen && L.gruppenWinkel(LW.seite('s1'), [rf('a')]) === 0);
+  O.aendere('Gruppe drehen', function (l, d, se) { L.dreheGruppe(se, l, 90); });
+  pruefe('Alte Gruppe drehen: Eintrag wird angelegt, Kinder 90°', LW.seite('s1').gruppen.alt.drehung === 90 && rf('a').drehung === 90 && rf('a').gruppe === 'alt');
+  frisch(); rf('a').gruppe = 'alt'; rf('b').gruppe = 'alt'; O.waehle(['a', 'b', 'c']); O.gruppieren();
+  pruefe('Alte Gruppe + Form gruppieren: alte Gruppe wird Kind (Eintrag mit eltern)', LW.seite('s1').gruppen.alt.eltern === rf('c').gruppe);
+  frisch(); rf('a').gruppe = 'alt'; rf('b').gruppe = 'alt'; O.waehle(['a']); O.gruppeAufheben();
+  pruefe('Alte Gruppe aufheben ohne seite.gruppen', !rf('a').gruppe && !rf('b').gruppe && !LW.seite('s1').gruppen);
+  /* Mitglied einzeln aus der Gruppe nehmen */
+  frisch(); O.waehle(['a', 'b', 'c']); O.gruppieren(); O.waehle(['b'], { einzeln: true }); O.gruppeAufheben();
+  pruefe('Einzeln gewähltes Mitglied verlässt die Gruppe, Rest bleibt', !rf('b').gruppe && rf('a').gruppe && rf('a').gruppe === rf('c').gruppe);
+  /* Löschen räumt den Eintrag */
+  frisch(); O.waehle(['a', 'b']); O.gruppieren(); O.waehle(['a']); O.loeschen(true);
+  pruefe('Gruppe löschen: seite.gruppen ist weg', !LW.seite('s1').gruppen);
+
+  /* Duplizieren und Ablage: Verschachtelung und Drehung kommen mit */
+  frisch(); O.waehle(['a', 'b']); O.gruppieren(); var gi2 = rf('a').gruppe; O.waehle(['a', 'c']); O.gruppieren(); var ga2 = rf('c').gruppe;
+  O.waehle(['a']); O.aendere('d', function (l, d, se) { L.dreheGruppe(se, l, 45); });
+  O.duplizieren();
+  var sD = LW.seite('s1'), neuR = sD.rahmen.slice(-3), gids = Object.keys(sD.gruppen);
+  pruefe('Duplizieren: vier Gruppen-Einträge (zwei alte, zwei neue), neue Ids', gids.length === 4 && neuR.every(function (x) { return x.gruppe && x.gruppe !== gi2 && x.gruppe !== ga2; }));
+  pruefe('Duplizieren: Kopie behält Verschachtelung und Drehung 45', (function () {
+    var inner = neuR[0].gruppe, aussen = neuR[2].gruppe;
+    return sD.gruppen[inner].eltern === aussen && sD.gruppen[aussen].eltern === null && sD.gruppen[inner].drehung === 45 && sD.gruppen[aussen].drehung === 45 && sD.gruppen[gi2].eltern === ga2;
+  })());
+  O.waehle(['a']); O.kopieren(false);
+  var ab = O.ablage();
+  pruefe('Ablage trägt die Gruppen-Einträge', ab.gruppen && Object.keys(ab.gruppen).length === 2);
+  LW.zustand.seitenId = 's2'; O.einfuegenAblage(false);
+  var s2 = LW.seite('s2'); pruefe('Einfügen auf anderer Seite: Gruppen-Einträge dort angelegt, verschachtelt', s2.rahmen.length === 3 && Object.keys(s2.gruppen).length === 2 && s2.rahmen.every(function (x) { return s2.gruppen[x.gruppe]; }));
+})();
+
+/* ---------- 6c. Auftrag 2: Klon eines verketteten Textrahmens ---------- */
+(function () {
+  frisch();
+  var seite = LW.seite('s1'), kette = r('k1', 20, 150, 80, 30, { typ: 'text', story: 'st1' });
+  var block = { id: 'blk1', typ: 'absatz', html: 'Sichtbarer Text' };
+  Object.defineProperty(kette, 'bloecke', { configurable: true, enumerable: false, get: function () { return Object.freeze([block]); }, set: function () {} });
+  seite.rahmen.push(kette);
+  pruefe('Ausgang: JSON verliert die Ansicht (nicht aufzählbar)', JSON.parse(JSON.stringify(kette)).bloecke === undefined && JSON.parse(JSON.stringify(kette)).story === 'st1');
+  var k = L.klone([kette], { dx: 5, dy: 5, neueId: LW.neueId, bloecke: function (bl) { bl.forEach(function (b) { b.id = 'neu_' + b.id; }); } })[0];
+  pruefe('Klon eines verketteten Rahmens: ohne story, eigener Text mit neuen Block-Ids', !k.story && Array.isArray(k.bloecke) && k.bloecke.length === 1 && k.bloecke[0].html === 'Sichtbarer Text' && k.bloecke[0].id === 'neu_blk1');
+  pruefe('Original unverändert (Text, Block-Id, story)', kette.story === 'st1' && kette.bloecke[0].id === 'blk1' && block.id === 'blk1');
+  pruefe('Klon-Block ist eine tiefe Kopie', k.bloecke[0] !== block);
+  O.waehle(['k1']); O.duplizieren();
+  var d = LW.seite('s1').rahmen.slice(-1)[0];
+  pruefe('Duplizieren: Kopie mit Text, ohne Kette', d.id !== 'k1' && !d.story && d.bloecke.length === 1 && d.bloecke[0].html === 'Sichtbarer Text');
+  O.waehle(['k1']); O.kopieren(false);
+  pruefe('Ablage: Rahmen ohne story, mit Text', !O.ablage().rahmen[0].story && O.ablage().rahmen[0].bloecke[0].html === 'Sichtbarer Text');
+  LW.zustand.seitenId = 's2'; O.einfuegenAblage(false);
+  var e = LW.seite('s2').rahmen.slice(-1)[0];
+  pruefe('Einfügen: Einzelrahmen mit Text', e && !e.story && e.bloecke.length === 1 && e.bloecke[0].html === 'Sichtbarer Text');
 })();
 
 /* ---------- 7. Befehle angemeldet ---------- */
