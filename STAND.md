@@ -3,6 +3,9 @@
 Zuerst lesen: `AUFTRAG.md` (Davids Wünsche im Wortlaut, Stand je Punkt), `MATERIAL-REGELN.md`, `VORLAGEN-REGELN.md`, Berichte in `aenderungen/runde2-*.md` und `runde3-*.md`.
 
 ## Belegt (wer arbeitet gerade an welchen Dateien)
+- Mitarbeiter (claude.ai/code, ab 28.11.), Bauplan Hybrid-Editor:
+  - Zweig `ma-lernpfad` (M-04, M-06, M-07, NM-01): 59-lernpfad.js, 59-lp-zeichner.js, 59-lp-einfuegen.js, 47-direktformat.js, 12-text.js (nur M-06), neu werkzeuge/lp-vorlagen-pruefen.js.
+  - Zweig `ma-erhalt` (goldene Testdokumente, Invarianten, 60-Seiten-Erzeuger, NK-04, X-06a): neu src/js/06d-migrationen.js, REIHENFOLGE.json (eine Zeile), 04-ablage.js, 34-fassungen.js, neu werkzeuge/gold/*. **06-modell.js: nur eine Zeile (Aufruf der Migrationstabelle in LW.migriere), wird vor dem Ändern hier gemeldet. Leitung (K-01 in 06b-story.js): bitte beachten.**
 - Erledigt (Sitzung «Hybrid-Vorschläge», 28.11.): Auswahlrechteck und Kontextreiter Objekt, Bild, Tabelle, gegengeprüft, von David getestet, in main (2bfa611), nicht gepusht. Frei: 13-objekte.js, 14-band.js, 31-band.css, 60-bilder.js.
 
 ## Regeln, die David in dieser Runde gesetzt hat
