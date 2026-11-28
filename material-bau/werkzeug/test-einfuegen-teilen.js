@@ -61,5 +61,18 @@ if (typeof T === 'function') {
   /* Grenze: knapp über 20 000 wird geteilt */
   gleich('über 20 000 Zeichen werden geteilt', T(new Array(2223).join('abcdefgh. ')).length > 1, true);
 }
+/* A17: Titel der Tipp-Schritte «Tippen: ‹erste Wörter›» (E._tippTitel) */
+var E2 = hole('TITEL') || {}, TT = E2._tippTitel;
+pruefe('E._tippTitel vorhanden', typeof TT === 'function');
+if (typeof TT === 'function') {
+  gleich('leer: nur «Tippen»', [TT(''), TT('   '), TT(null), TT(undefined)], ['Tippen', 'Tippen', 'Tippen', 'Tippen']);
+  gleich('ein Wort', TT('Hallo'), 'Tippen: ‹Hallo›');
+  gleich('drei Wörter, nichts übrig', TT('Das ist gut'), 'Tippen: ‹Das ist gut›');
+  gleich('mehr als drei Wörter: gekürzt mit …', TT('Das ist ein langer Satz'), 'Tippen: ‹Das ist ein…›');
+  gleich('Leerraum und Umbrüche werden zusammengefasst', TT('  Das \n ist\u00a0gut  '), 'Tippen: ‹Das ist gut›');
+  gleich('zu lang: höchstens 24 Zeichen mit …', TT('Donaudampfschifffahrtsgesellschaft Kapitän'), 'Tippen: ‹Donaudampfschifffahrtsg…›');
+  pruefe('immer höchstens 24 Zeichen in ‹…›', ['Ein sehr langes Wort hier', 'Abcdefghijklmnopqrstuvwxyz', 'aa bb cc dd', 'Internationalisierung Kaffee Tee'].every(function (t) { return TT(t).replace(/^Tippen: ‹|›$/g, '').length <= 24; }));
+  gleich('spitze Klammer und &-Zeichen bleiben Text', TT('a < b & c'), 'Tippen: ‹a < b…›');
+}
 console.log((ok + fehler) + ' Prüfungen, ' + fehler + ' Fehler');
 process.exit(fehler ? 1 : 0);

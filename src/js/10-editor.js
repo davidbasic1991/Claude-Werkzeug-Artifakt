@@ -533,6 +533,22 @@
   function unsauber(sEl) { return !!sEl.querySelector('.lw-rahmen p [style]:not([data-fmt]), .lw-rahmen td [style]:not([data-fmt]), .lw-rahmen th [style]:not([data-fmt]), .lw-rahmen font, .lw-rahmen p div, .lw-rahmen p p'); }
   /* Übernimmt, was im DOM getippt wurde, ins Modell. titel gesetzt = eigener Rückgängig-Schritt (kein Tippen).
      opt.schritt: eigener Schritt mit diesem Titel (z. B. «Absatz» bei Enter), aber ohne die Seite neu zu zeichnen wie beim Tippen. */
+  /* TITEL-ANFANG (A17) Name eines Tipp-Schritts im Verlauf: «Tippen: ‹Das ist ein…›». Die ersten 3 Wörter, mit «…» höchstens 24 Zeichen. Reine Funktion. */
+  E._tippTitel = function (text) {
+    var w = String(text == null ? '' : text).replace(/\s+/g, ' ').replace(/^ | $/g, '').split(' ');
+    if (!w[0]) return 'Tippen';
+    var s = w.slice(0, 3).join(' '), mehr = w.length > 3;
+    if (s.length + (mehr ? 1 : 0) > 24) { s = s.slice(0, 23).replace(/ $/, ''); mehr = true; }
+    return 'Tippen: ‹' + s + (mehr ? '…' : '') + '›';
+  };
+  /* TITEL-ENDE */
+  /* Text des Absatzes an der Schreibmarke (für den Titel des Tipp-Schritts); leer, wenn keine Schreibmarke im Text steht */
+  function tippText() {
+    try {
+      var sel = window.getSelection(), b = sel && sel.rangeCount ? blockElVon(sel.anchorNode) : null;
+      return b ? b.textContent : '';
+    } catch (e) { return ''; }
+  }
   E.syncAusDom = function (titel, opt) {
     var eigen = opt && opt.schritt;
     if (tippTimer) { clearTimeout(tippTimer); tippTimer = null; }
@@ -542,7 +558,7 @@
     if (eigen === 'Absatz' || titel) { absatzNr++; absatzOffen = false; }   // ein Schritt mit eigenem Titel nimmt ein wartendes Enter mit
     schmutzig = {};
     var neuZeichnen = [];
-    var ok = LW.aendern(titel || eigen || 'Tippen', function () {
+    var ok = LW.aendern(titel || eigen || E._tippTitel(tippText()), function () {
       ids.forEach(function (id) {
         var s = LW.seite(id), sEl = E.seiteEl(id);
         if (!s || !sEl) return;
