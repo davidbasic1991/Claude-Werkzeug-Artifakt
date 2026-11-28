@@ -425,3 +425,8 @@ Prüfabläufe (Playwright) im Scratchpad der Sitzung; das Vorlagen-Prüfskript l
 **Nachtrag (Befund der Leitung an LS 1.05, Seite 4 «Mehr Wissen»):** Textmarker und Direktformat wirkten nur in Feldern innerhalb von `<p>`/Tabellenzelle. Gemessen an 10 Feldarten: vorher 2 von 10, nachher 10 von 10 (Marker im Modell, Schriftgrösse, Rückgängig). Ursache und Behebung: `12-text.js`/`47-direktformat.js` nehmen `[data-lp-edit]` als Hülle (`LW.TEXT_HUELLE`). Mit echten Klicks im neuen Band (main 0528624 + dieser Zweig) an `thfoot` «Mehr Wissen» geprüft; M-04, M-06, normales Dokument und NM-01 dort unverändert grün.
 
 **Ungeprüft:** echtes Dossier LS 1.05 und dessen Aussehen (Listenzeichen, Symbole, Seitenbilder der 16 Vorlagen); Eingabe in leere Felder (ohne Design-CSS 0 px breit, nicht klickbar: Titelseite, leere Kopfzeile, Lead); Lernpfad-PDF; Safari; Mac-App.
+
+## Mitarbeiter, Runde 3 Welle 1: 59-*-Schreibstellen Story-sicher (Zweig `ma-lernpfad`, dbb29e0) – **bereit**
+- 59-kasten.js `setzeEin` (193–195) und `entferne` (323–324), 59-lp-einfuegen.js Einfügen (194), Verschieben (250), Duplizieren (271), Löschen (279): Kopie ändern, dann `r.bloecke = nb` (Muster AUFTEILUNG-RUNDE3). Weitere verändernde Zugriffe in 59-*.js: keine (gelesen); 59-lp-export.js:346 liest nur.
+- Gemessen (Sonnet-Subagent, Diff von mir gelesen): Kasten einfügen/ausschneiden in einem verketteten Rahmen: vorher `false`, nichts eingefügt (eingefrorenes Array); nachher 3 bzw. 2 Blöcke, Story richtig. NM-01 16/16, test-fluss 39, test-story 97, test-kaskade 29, test-objekte 83, test-lpfrei 99, test-kern 24, Invarianten-Selbsttest: alle grün.
+- Ungeprüft: Verschieben/Duplizieren/Löschen von Lernpfad-Bausteinen einzeln im Browser (greifen nur im Lernpfad, dort gibt es keine Ketten).
