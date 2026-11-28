@@ -743,6 +743,7 @@
   var AKT_GRUPPE = null;    // Gruppen-ID dieses Rahmens (X-02a; später evtl. ein Pfad aus mehreren Ids)
   var AUTOFIT = {};         // X-02b: Rahmen-ID -> { modus: 'text' | 'form', f: Faktor }; wird beim Nachziehen ins bodyPr der Form geschrieben
   var TITEL = [];           // je Folie die ID des Titelrahmens (Titel-Platzhalter)
+  var PH = [];              // je Folie die Platzhalter in der Reihenfolge, wie sie auf die Folie kommen: { rahmen, titel, ln } (ln: Kontur-XML, die PptxGenJS im Platzhalter weglässt)
   function markiert(folie) {
     var VOR = { addText: 'Textrahmen', addImage: 'Bild', addShape: 'Form', addTable: 'Tabelle', addMedia: 'Medium' }, f = {};
     Object.keys(VOR).forEach(function (fn) {
@@ -949,13 +950,52 @@
     textRahmen(pptx, folie, doc, r, info, link);
   }
 
+  /* Füllung und Kontur eines Textrahmens (rahmen.stil.fuellung / .kontur, Breite in pt): { fill: 'RRGGBB' | null, line: { color, width, dashType } | null } oder null.
+     Ohne rahmen.stil, ohne Füllung und ohne sichtbare Kontur: null (das XML bleibt wie vorher). */
+  function flaecheVon(doc, r) {
+    var s = r && r.stil && typeof r.stil === 'object' ? r.stil : null;
+    if (!s) return null;
+    var fill = s.fuellung ? farbHex(doc, s.fuellung, null) : null, k = s.kontur && typeof s.kontur === 'object' ? s.kontur : null, line = null;
+    if (k) {
+      var kf = farbHex(doc, k.farbe, null), kb = +k.breite;
+      if (kf && kb > 0) line = { color: kf, width: kb, dashType: k.art === 'gestrichelt' ? 'dash' : k.art === 'gepunktet' ? 'sysDot' : 'solid' };
+    }
+    return fill || line ? { fill: fill, line: line } : null;
+  }
+  function linieXml(l) {
+    return '<a:ln w="' + Math.round(l.width * 12700) + '"><a:solidFill><a:srgbClr val="' + l.color + '"/></a:solidFill><a:prstDash val="' + l.dashType + '"/></a:ln>';
+  }
+  /* Inhaltsplatzhalter einer Folie (rahmen.platzhalter 'inhalt', 'inhalt2' …): nur dort, wo der Rahmen als EIN Textfeld auf die Folie kommt (wie nurText in textRahmen:
+     lauter Absätze ohne Fläche/Linie der Vorlage, nicht gedreht). Ergebnis: Liste { r, name } in der Reihenfolge der Rahmen; name 'inhalt', 'inhalt2' … */
+  function inhaltsRahmen(doc, seite, titelRahmen) {
+    var l = [];
+    (seite.rahmen || []).forEach(function (r) {
+      if (!r || r === titelRahmen || r.typ !== 'text' || r.rolle !== 'inhalt' || !/^inhalt\d*$/.test(String(r.platzhalter || ''))) return;
+      if (drehWinkel(r)) return;
+      if ((LW.rahmenBloecke ? LW.rahmenBloecke(r, doc) : []).some(function (b) { return !b || b.typ !== 'absatz' || dekoVon(doc, doc.vorlagen[b.vorlage]); })) return;   // LW.rahmenBloecke (06b-story.js) liest die Blöcke
+      l.push({ r: r, name: l.length ? 'inhalt' + (l.length + 1) : 'inhalt' });
+    });
+    return l;
+  }
+  /* Typ des Folienlayouts für PowerPoint (<p:sldLayout type=…>) aus dem Layout des Werkzeugs und den Platzhaltern; null = keine Angabe */
+  function layoutTyp(layoutId, hatTitel, nInhalt) {
+    if (hatTitel) {
+      if (layoutId === 'titel') return 'title';
+      if (!nInhalt) return layoutId === 'abschnitt' ? 'secHead' : 'titleOnly';
+      return nInhalt === 1 ? 'obj' : nInhalt === 2 ? 'twoObj' : null;
+    }
+    return nInhalt ? null : 'blank';
+  }
+
   function baueFolie(pptx, doc, seite, masterNr) {
     // Das erste Rahmen mit Rolle «titel» (ohne Tabelle) wird Titel-Platzhalter
     var titelRahmen = null;
     seite.rahmen.forEach(function (r) {
       if (!titelRahmen && r.typ === 'text' && r.rolle === 'titel' && !(r.bloecke || []).some(function (b) { return !b || b.typ !== 'absatz'; })) titelRahmen = r;
     });
-    var folie = markiert(pptx.addSlide({ masterName: layoutFuer(pptx, doc, seite, masterNr - 1, titelRahmen) }));
+    var inh = inhaltsRahmen(doc, seite, titelRahmen), inhName = {};
+    inh.forEach(function (e) { inhName[e.r.id] = e.name; });
+    var folie = markiert(pptx.addSlide({ masterName: layoutFuer(pptx, doc, seite, masterNr - 1, titelRahmen, inh) }));
     if (WZ_BILD) folie.addImage({ data: WZ_BILD, x: 0, y: 0, w: mmZuIn(+doc.format.b || 210), h: mmZuIn(+doc.format.h || 297), altText: 'Wasserzeichen', objectName: 'Wasserzeichen' });   // NO-05, hinter allem
 
     // Dossier: Kopf- und Fusszeile, Fussnoten der Seite (der Haupttext bekommt entsprechend weniger Höhe, wie auf der Seite)
@@ -965,7 +1005,8 @@
     if (INDEX) noten = INDEX.fussnoten.filter(function (f) { return f.seitenId === seite.id; });
     if (noten.length && haupt) { fnHoehe = fussnotenHoehe(noten, mmZuIn(haupt.b)); fussnotenFolie(pptx, folie, noten, haupt, fnHoehe); }
     else if (noten.length) meldungen.push('Die Fussnotentexte auf Folie ' + masterNr + ' fehlen: Auf Folien ohne Satzspiegel gibt es keinen Platz dafür (die Ziffern bleiben im Text).');
-    var info = { si: masterNr - 1, haupt: haupt, fnHoehe: fnHoehe, titelRahmen: titelRahmen };
+    var info = { si: masterNr - 1, haupt: haupt, fnHoehe: fnHoehe, titelRahmen: titelRahmen, inhalt: inhName };
+    PH[masterNr - 1] = [];
     TITEL[masterNr - 1] = titelRahmen ? titelRahmen.id : null;
     // K-09: Folie überschreibt Musterobjekte (rahmen.vonMuster): die übrigen Musterobjekte stehen auf der Folie selbst (Layout ohne Masterelemente)
     var mu = musterFuer(doc, seite);
@@ -1048,7 +1089,13 @@
       });
       if (!segmente.length) segmente.push({ abs: [] });
       var cursor = y;
-      var nurText = segmente.length === 1 && !!segmente[0].abs;   // gleich wie vorher: aufeinanderfolgende Absätze bilden ein Segment
+      var sf = flaecheVon(doc, r);
+      var nurText = segmente.length === 1 && !!segmente[0].abs;
+      if (sf && !nurText) {   // mehrere Teile (Tabelle, Bild, Linie am Absatz …): Füllung und Kontur als Rechteck hinter dem Rahmen
+        var ro = { x: x, y: y, w: w, h: Math.max(0.05, h), fill: sf.fill ? { color: sf.fill } : undefined, line: sf.line || { type: 'none' } };
+        if (!sf.fill) delete ro.fill;
+        folie.addShape('rect', ro);
+      }   // gleich wie vorher: aufeinanderfolgende Absätze bilden ein Segment
       if (!nurText) { var afm = autofitNichtMeldung(r, info.si, AF_NICHT); if (afm) meldungen.push(afm); }
       if (drehWinkel(r) && !nurText) meldungen.push('Ein gedrehter Textrahmen ' + (info.si < 0 ? 'im Folienmaster' : 'auf Folie ' + masterNr) + ' enthält Tabelle, Bild oder Feld und steht in PowerPoint ungedreht.');
       segmente.forEach(function (sg, i) {
@@ -1088,6 +1135,12 @@
         var boxH = nurText ? h : (letzter ? Math.max(0.3, unten - cursor) : Math.max(0.2, pt / 72));
         var opt = textOpt(x, cursor, w, boxH);
         if (r === titelRahmen) opt.placeholder = 'titel';
+        else if (nurText && info.inhalt && info.inhalt[r.id]) opt.placeholder = info.inhalt[r.id];
+        if (opt.placeholder && info.si >= 0) PH[info.si].push({ rahmen: r.id, titel: r === titelRahmen, ln: nurText && sf && sf.line ? linieXml(sf.line) : null });
+        if (nurText && sf) {   // PptxGenJS schreibt die Kontur nicht in einen Platzhalter: sie kommt beim Nachziehen (phNachziehen)
+          if (sf.fill) opt.fill = { color: sf.fill };
+          if (sf.line && !opt.placeholder) opt.line = sf.line;
+        }
         if (nurText) autofitVormerken(r, opt, info.si);
         if (drehWinkel(r) && nurText) opt.rotate = drehWinkel(r);   // gedrehter Textrahmen (ein Textfeld dreht sich um seine Mitte = Rahmenmitte)
         if (link && !feldLink(opt, laeufe, link)) meldungen.push('Ein Link an einem Textrahmen ' + (info.si < 0 ? 'im Folienmaster' : 'auf Folie ' + masterNr) + ' ist weggelassen, weil jedes Wort darin schon einen eigenen Link hat.');
@@ -1192,7 +1245,8 @@
     eigene.forEach(function (k) { ((M.hole(doc, k) || {}).elemente || []).forEach(function (r) { if (r) el.push(r); }); });
     return { kette: kette.join('>'), name: M.name(doc, kette[kette.length - 1]), elemente: el, ohneStd: kette[0] !== 'standard', proFolie: ueber };
   }
-  function layoutFuer(pptx, doc, seite, si, titelRahmen) {
+  function layoutFuer(pptx, doc, seite, si, titelRahmen, inhalte) {
+    inhalte = inhalte || [];
     var nummer = !!LAY.nummer && !(doc.foliennummer.ersteAuslassen && si === 0);
     // Runde 3: Layout mit eigenem Hintergrund oder eigenen Elementen (doc.stil.folie.layouts[seite.layout]). «Ohne Master» blendet
     // Master- und Layoutelemente aus, der Hintergrund bleibt (Ergänzung 2).
@@ -1202,8 +1256,11 @@
     var ohne = !!(seite.ohneMaster && (LAY.mitElementen || lsEl.length || muEl.length));
     var stdWeg = !!(!seite.ohneMaster && mu && (mu.ohneStd || mu.proFolie) && LAY.mitElementen);
     var muHg = mu ? LW.hintergrund(doc, seite) : null; muHg = muHg && muHg !== '#FFFFFF' ? hexOhne(muHg, null) : null;
+    var typ = layoutTyp(seite.layout, !!titelRahmen, inhalte.length);
     var key = (titelRahmen ? [titelRahmen.x, titelRahmen.y, titelRahmen.b, titelRahmen.h].join(',') : '-') + '|' + (ohne ? 1 : 0) + '|' + (nummer ? 1 : 0) + (ls ? '|L:' + seite.layout : '') +
-      (mu ? '|M:' + (mu.proFolie ? 'folie' : mu.kette) + '|' + (stdWeg ? 1 : 0) + '|' + (muHg || '') : '');
+      (mu ? '|M:' + (mu.proFolie ? 'folie' : mu.kette) + '|' + (stdWeg ? 1 : 0) + '|' + (muHg || '') : '') +
+      '|T:' + (typ || '-') + inhalte.map(function (e) { return ';' + [e.r.x, e.r.y, e.r.b, e.r.h].join(','); }).join('');
+    LAY.folieTyp[si] = typ;
     if (LAY.namen[key]) return LAY.namen[key];
     var basis = titelRahmen ? ((LW.LAYOUTS[seite.layout] && LW.LAYOUTS[seite.layout].name) || 'Mit Titel') : 'Ohne Titel';
     var name = basis + (mu && !mu.proFolie ? ' – Muster ' + mu.name : '') + (ohne || stdWeg ? ' (ohne Masterelemente)' : '') + (LAY.nummer && !nummer ? ' (ohne Foliennummer)' : ''), n = 2, frei = name;
@@ -1211,6 +1268,7 @@
     while (vergeben(frei)) frei = name + ' ' + (n++);
     var def = { title: frei, objects: [] };
     if (titelRahmen) def.objects.push({ placeholder: { options: Object.assign({ name: 'titel', type: 'title' }, textOpt(mmZuIn(titelRahmen.x), mmZuIn(titelRahmen.y), mmZuIn(titelRahmen.b), mmZuIn(titelRahmen.h))), text: '' } });
+    inhalte.forEach(function (e) { def.objects.push({ placeholder: { options: Object.assign({ name: e.name, type: 'body' }, textOpt(mmZuIn(e.r.x), mmZuIn(e.r.y), mmZuIn(e.r.b), mmZuIn(e.r.h))), text: '' } }); });
     if (LAY.hg) def.background = { color: LAY.hg };
     if (muHg) def.background = { color: muHg };   // K-09: Hintergrund aus der Musterkette (LW.hintergrund kennt sie, 67b-muster.js)
     var lhg = ls && ls.hintergrund ? farbHex(doc, ls.hintergrund, null) : null;
@@ -1218,6 +1276,7 @@
     if (nummer) def.slideNumber = Object.assign({}, LAY.nummer);
     pptx.defineSlideMaster(def);
     LAY.namen[key] = frei;
+    if (typ) LAY.typen[frei] = typ;
     if ((ohne || stdWeg) && LAY.mitElementen) LAY.ohneMaster.push(frei);
     // Elemente des Layouts: entstehen auf einer Hilfsfolie und wandern danach in dieses Folienlayout (layoutsNachziehen).
     // Reihenfolge wie im Editor: Objekte der Muster (Basis zuerst), darüber die festen Elemente des Layouts.
@@ -1746,17 +1805,18 @@
     if (!seite) return t;
     var n = 0;
     t = t.replace(/<p:cNvPr id="\d+"/g, function () { return '<p:cNvPr id="' + (++n) + '"'; });
-    var formen = {}, re = /<p:(sp|pic|cxnSp|graphicFrame)>[\s\S]*?<\/p:\1>/g, x, tausch = [];
+    var formen = {}, re = /<p:(sp|pic|cxnSp|graphicFrame)>[\s\S]*?<\/p:\1>/g, x, tausch = [], phListe = PH[si] || [], phNr = 0, inhaltNr = 0;
     var baum = /<p:spTree>[\s\S]*<\/p:spTree>/.exec(t);
     while (baum && (x = re.exec(baum[0]))) {
       var m = /<p:cNvPr id="(\d+)" name="LWOBJ_(\d+)"/.exec(x[0]), o = m && objNamen[+m[2]];
-      if (!m && TITEL[si] && /<p:ph\b[^>]*type="title"/.test(x[0])) {
-        // Titel-Platzhalter: PptxGenJS übergeht dort den Objektnamen; er gehört zum Titelrahmen der Folie
-        var tm = /<p:cNvPr id="(\d+)" name="[^"]*"/.exec(x[0]);
+      if (!m && /<p:ph\b[^>]*type="(?:title|body)"/.test(x[0])) {
+        // Platzhalter (Titel, Inhalt): PptxGenJS übergeht dort den Objektnamen; die Platzhalter stehen in der Reihenfolge, wie sie auf die Folie kamen (PH)
+        var pe = phListe[phNr++], tm = pe && /<p:cNvPr id="(\d+)" name="[^"]*"/.exec(x[0]);
         if (tm) {
-          (formen[TITEL[si]] = formen[TITEL[si]] || []).push({ id: +tm[1], sp: true, text: x[0].indexOf('<a:t>') >= 0, absaetze: (x[0].match(/<a:p>/g) || []).length });
-          var tneu = x[0].replace(/(<p:cNvPr id="\d+" )name="[^"]*"/, '$1name="Titel"');
-          if (AUTOFIT[TITEL[si]]) tneu = autofitNachziehen(tneu, AUTOFIT[TITEL[si]].modus, AUTOFIT[TITEL[si]].f);
+          (formen[pe.rahmen] = formen[pe.rahmen] || []).push({ id: +tm[1], sp: true, text: x[0].indexOf('<a:t>') >= 0, absaetze: (x[0].match(/<a:p>/g) || []).length });
+          var tneu = x[0].replace(/(<p:cNvPr id="\d+" )name="[^"]*"/, '$1name="' + (pe.titel ? 'Titel' : 'Inhalt' + (++inhaltNr > 1 ? ' ' + inhaltNr : '')) + '"');
+          if (pe.ln) tneu = tneu.replace('<a:ln></a:ln>', pe.ln);   // Kontur des Rahmens (rahmen.stil.kontur), die PptxGenJS im Platzhalter nicht schreibt
+          if (AUTOFIT[pe.rahmen]) tneu = autofitNachziehen(tneu, AUTOFIT[pe.rahmen].modus, AUTOFIT[pe.rahmen].f);
           tausch.push([x[0], tneu]);
         }
         continue;
@@ -1795,6 +1855,23 @@
     if (t.indexOf('</p:clrMapOvr>') >= 0) return t.replace('</p:clrMapOvr>', '</p:clrMapOvr>' + zus);
     return t.replace('</p:cSld>', '</p:cSld>' + zus);
   }
+  /* Platzhaltertypen wie PowerPoint sie schreibt: Titelfolie ctrTitle + subTitle, sonst title und der Inhaltsplatzhalter ohne type (= obj, nur idx). PptxGenJS kennt nur title/body.
+     typ: Layouttyp der Folie bzw. des Layouts (layoutTyp). Gilt für Folien und Layouts. */
+  function phTypenNachziehen(t, typ) {
+    if (!typ) return t;
+    return t.replace(/<p:ph\b[^>]*>/g, function (ph) {
+      if (/type="title"/.test(ph)) return typ === 'title' ? ph.replace('type="title"', 'type="ctrTitle"') : ph;
+      if (/type="body"/.test(ph)) return typ === 'title' ? ph.replace('type="body"', 'type="subTitle"') : ph.replace(/\s*type="body"/, '');
+      return ph;
+    });
+  }
+  /* Typ des Folienlayouts (<p:sldLayout type="title|obj|titleOnly|twoObj|secHead|blank">): PptxGenJS schreibt keinen; info.typen: Layoutname -> Typ */
+  function layoutTypNachziehen(t, info) {
+    var nm = /<p:cSld name="([^"]*)"/.exec(t), typ = nm && info && info.typen ? info.typen[nm[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')] : null;
+    if (!typ || /<p:sldLayout\b[^>]*\btype="/.test(t)) return t;
+    return phTypenNachziehen(t.replace('<p:sldLayout ', '<p:sldLayout type="' + typ + '" '), typ);
+  }
+
   /* Notizen: PptxGenJS schreibt den ganzen Text in ein <a:t> (Zeilenenden als \r\n); jeder Absatz wird ein eigener Absatz <a:p> im Notizenfeld */
   function notizenNachziehen(t) {
     return t.replace(/<a:p><a:r>(<a:rPr [^>]*\/>)<a:t>([^<]*\n[^<]*)<\/a:t><\/a:r>/g, function (a, rpr, text) {
@@ -1826,7 +1903,8 @@
         if (f.dir || !/\.(xml|rels)$/i.test(pfad)) return;
         jobs.push(f.async('string').then(function (t) {
           var vorher = t, sm = /^ppt\/slides\/slide(\d+)\.xml$/.exec(pfad);
-          if (sm) t = folieNachziehen(t, +sm[1] - 1);
+          if (sm) { t = folieNachziehen(t, +sm[1] - 1); t = phTypenNachziehen(t, (info.folieTyp || [])[+sm[1] - 1]); }
+          else if (/^ppt\/slideLayouts\/slideLayout\d+\.xml$/.test(pfad)) t = layoutTypNachziehen(t, info);
           t = markenNachziehen(t);   // Runde 3
           if (/^ppt\/notesSlides\/notesSlide\d+\.xml$/.test(pfad) && t.indexOf('\n') >= 0) t = notizenNachziehen(t);
           if (pfad === '[Content_Types].xml') t = typenNachziehen(t);
@@ -1901,7 +1979,7 @@
     }
     doc = formateAufloesen(doc);   // Runde 7 (EX-NF03): Werte der Objektformate in die Rahmen (wie im Editor)
     MU_FOLIE = []; UMFLUSS_FOLIE = [];
-    objNamen = []; FOLIEN = doc.seiten || []; TITEL = []; AUFN = {}; AUTOFIT = {}; AF_NICHT = {};
+    objNamen = []; FOLIEN = doc.seiten || []; TITEL = []; PH = []; AUFN = {}; AUTOFIT = {}; AF_NICHT = {};
     ZAEHL = { ersetzt: {}, nErsetzt: 0, absatzGanz: 0, aus: 0, medienAus: 0 };
     var elemente = ((doc.master && doc.master.elemente) || []).filter(Boolean);
     var hg = LW.hintergrund(doc), nachInfo = null;
@@ -1926,10 +2004,10 @@
       pptx.layout = 'LW_FORMAT';
       pptx.title = doc.titel || '';
       pptx.author = '';
-      LAY = { namen: {}, ohneMaster: [], mitElementen: elemente.length > 0, hg: hg && hg !== '#FFFFFF' ? hexOhne(hg, null) : null, nummer: nummerOptionen(doc), layoutEl: {}, quelle: {} };
+      LAY = { namen: {}, ohneMaster: [], mitElementen: elemente.length > 0, hg: hg && hg !== '#FFFFFF' ? hexOhne(hg, null) : null, nummer: nummerOptionen(doc), layoutEl: {}, quelle: {}, typen: {}, folieTyp: [] };
       (doc.seiten || []).forEach(function (s, i) { baueFolie(pptx, doc, s, i + 1); });
       nachInfo = { master: !!(elemente.length || LAY.hg || LAY.ohneMaster.length), hg: LAY.hg, ohneMaster: LAY.ohneMaster.slice(), hilfe: 0,
-        form: LAY.nummer ? doc.foliennummer.form : null, N: (doc.seiten || []).length };
+        form: LAY.nummer ? doc.foliennummer.form : null, N: (doc.seiten || []).length, typen: LAY.typen, folieTyp: LAY.folieTyp.slice() };
       if (elemente.length) {
         // Hilfsfolie (die letzte): die Elemente entstehen mit denselben Mitteln wie auf den Folien und wandern danach in den Folienmaster
         var hilfe = pptx.addSlide();
