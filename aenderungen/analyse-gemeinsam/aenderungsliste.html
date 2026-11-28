@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Änderungsliste</title>
+<style>
+:root{--dunkel:#241812;--braun:#5B3A29;--mittel:#976B3F;--gold:#C49A6C;--grau:#8C7B6B;--sand:#DCD0C2;--hell:#F4EEE7;--karte:#FBF8F4}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:var(--hell);color:var(--dunkel);font:16px/1.5 Inter,system-ui,sans-serif;padding-bottom:7rem}
+header.kopf{background:var(--sand);border-bottom:6px solid var(--mittel);padding:1.25rem 1rem}
+.wrap{max-width:62rem;margin:0 auto;padding:0 1rem}
+h1{margin:0 0 .5rem;font-size:1.6rem;color:var(--dunkel)}
+h2{font-size:1.1rem;margin:1rem 0 .4rem}
+.zahlen{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0;padding:0;list-style:none}
+.zahlen li{background:var(--hell);border:1px solid var(--grau);border-radius:4px;padding:.2rem .6rem}
+a.vorschau{display:inline-block;margin-top:.5rem;padding:.5rem 1rem;min-height:36px;background:var(--braun);color:var(--hell);text-decoration:none;border-radius:4px;font-weight:600}
+a:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--dunkel);outline-offset:2px;box-shadow:0 0 0 6px var(--hell)}
+article.punkt{background:var(--karte);border:1px solid var(--grau);border-left:8px solid var(--gold);border-radius:4px;margin:1.25rem 0;padding:1rem}
+article.punkt[data-wahl=ja]{border-left-color:var(--braun)}
+article.punkt[data-wahl=streichen]{border-left-color:var(--dunkel);background:var(--sand)}
+article.punkt[data-wahl=aendern]{border-left-style:dashed;border-left-color:var(--braun)}
+article h3{margin:0 0 .5rem;font-size:1.15rem;line-height:1.3}
+.art{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.03em;background:var(--sand);border:1px solid var(--grau);border-radius:3px;padding:0 .4rem;margin:0 .3rem;vertical-align:middle}
+dl{margin:.5rem 0;display:grid;grid-template-columns:11rem 1fr;gap:.35rem 1rem}
+dt{font-weight:700;color:var(--braun)}
+dd{margin:0;overflow-wrap:anywhere}
+.bilder{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.75rem 0}
+.bilder figure{margin:0;border:1px solid var(--grau);background:var(--hell);padding:.5rem;border-radius:4px}
+.bilder figcaption{font-weight:700;margin-bottom:.3rem}
+.bilder img{max-width:100%;height:auto;display:block}
+.fehlt{padding:1.5rem .5rem;text-align:center;border:1px dashed var(--grau);color:var(--braun)}
+.weitere{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.75rem;margin:.5rem 0}
+.weitere figure{margin:0;font-size:.85rem}
+.weitere img{max-width:100%;height:auto;border:1px solid var(--grau)}
+.nichtgebaut{background:var(--sand);border:1px solid var(--grau);padding:.5rem .75rem;border-radius:4px;font-weight:600;margin:.5rem 0}
+.strittig{border:1px solid var(--braun);padding:.4rem .6rem;border-radius:4px;margin:.5rem 0;background:var(--sand)}
+.knoepfe{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.knoepfe button{min-height:36px;min-width:6rem;padding:.35rem 1rem;font:inherit;font-weight:600;color:var(--dunkel);background:var(--hell);border:2px solid var(--braun);border-radius:4px;cursor:pointer}
+.knoepfe button:hover{background:var(--sand)}
+.knoepfe button[aria-pressed=true]{background:var(--braun);color:var(--hell)}
+.knoepfe button[aria-pressed=true]::before{content:"\2713\00a0"}
+.notiz{display:none;margin-top:.5rem}
+.notiz.offen{display:block}
+.notiz label{display:block;font-weight:600;margin-bottom:.2rem}
+.notiz textarea{width:100%;min-height:4.5rem;font:inherit;color:var(--dunkel);background:#fff;border:2px solid var(--braun);border-radius:4px;padding:.4rem}
+.hinweis{display:none;margin-top:.5rem;padding:.5rem .75rem;border:2px solid var(--dunkel);background:var(--hell);border-radius:4px;font-weight:600}
+.hinweis.offen{display:block}
+footer.leiste{position:fixed;left:0;right:0;bottom:0;background:var(--sand);border-top:4px solid var(--gold);padding:.6rem 1rem;z-index:10}
+footer .innen{max-width:62rem;margin:0 auto;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+footer button{min-height:40px;padding:.4rem 1.2rem;font:inherit;font-weight:700;color:var(--hell);background:var(--braun);border:2px solid var(--dunkel);border-radius:4px;cursor:pointer}
+footer .meldung{font-weight:600}
+footer textarea{display:none;width:100%;min-height:3.5rem;font:inherit;border:2px solid var(--braun);border-radius:4px;padding:.4rem;color:var(--dunkel);background:#fff}
+footer textarea.offen{display:block}
+@media (max-width:640px){dl{grid-template-columns:1fr}.bilder{grid-template-columns:1fr}body{padding-bottom:11rem}}
+</style>
+</head>
+<body>
+<header class="kopf"><div class="wrap">
+<h1>Änderungsliste</h1>
+<p>Insgesamt 32 Punkte. Wähle bei jedem Punkt Ja, Streichen oder Ändern. Unten kopierst du die Auswahl.</p>
+<h2>Je Art</h2><ul class="zahlen"><li>NEU: <strong>10</strong></li><li>GEÄNDERT: <strong>12</strong></li><li>ENTFERNT: <strong>0</strong></li><li>BEHOBEN: <strong>3</strong></li><li>STUFE 1 VON N: <strong>3</strong></li><li>NICHT GEBAUT: <strong>4</strong></li></ul>
+<h2>Je Herkunft</h2><ul class="zahlen"><li>Herkunft A: <strong>18</strong></li><li>Herkunft B: <strong>14</strong></li></ul>
+<a class="vorschau" href="neu/index.html">Vorschau öffnen</a>
+</div></header>
+<main class="wrap">
+<article class="punkt" id="A1" data-id="A1" data-dependents="">
+<h3>A1<span class="art">BEHOBEN</span>Wiederholen nach schnellem Rückgängig</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Tippst du etwas und drückst sofort ⌘Z, holt ⇧⌘Z den Text wieder zurück. Vorher kam «Nichts zu wiederholen».</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Dokument», Seite 1: ein Wort tippen, sofort ⌘Z, dann ⇧⌘Z.</dd>
+<dt>Herkunft</dt><dd>A (Etappe 2.4, Fehler «Wiederholen verloren», gemessen von Subagent A2 und von Opus A)</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>klein. Rückgängig und Wiederholen holen das wartende Tippen jetzt zuerst ins Dokument; sonst ist alles gleich.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-verlauf.js 4), im Browser geprüft (gemessen: vorher «Eins» und «Nichts zu wiederholen.», nachher «Eins zwei»)</dd>
+<dt>Dateien</dt><dd>src/js/00-kern.js, material-bau/werkzeug/test-verlauf.js</dd>
+<dt>Commits</dt><dd>989a50d</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A1-vorher.png" alt="Vorher: A1 Wiederholen nach schnellem Rückgängig" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A1-nachher.png" alt="Nachher: A1 Wiederholen nach schnellem Rückgängig" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A1">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A1">Notiz zu A1: was soll anders sein?</label><textarea id="n-A1"></textarea></div>
+</article>
+<article class="punkt" id="A2" data-id="A2" data-dependents="">
+<h3>A2<span class="art">GEÄNDERT</span>Rückgängig braucht viel weniger Speicher</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Bei langen Dokumenten bleibt das Werkzeug auch nach vielen Änderungen leicht. Rückgängig und Wiederholen wirken gleich wie vorher.</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Langes Dossier» (160 Seiten): auf mehreren Seiten tippen, dann im Bereich «Verlauf» zurück- und vorspringen.</dd>
+<dt>Herkunft</dt><dd>A (Etappe 1, Befund B05: 262 MB bei 150 Seiten und 200 Schritten)</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe: einzeln zurücknehmbar)</dd>
+<dt>Risiko</dt><dd>mittel. Der Kern von Rückgängig ist umgebaut (je Schritt nur geänderte Absätze). Änderungen an einer Story, die nicht über `LW.aendern` laufen, nimmt Rückgängig nicht mehr mit.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-verlauf-speicher.js 25: 125 Mio. → 105 718 Zeichen bei 200 Schritten), im Browser geprüft (gemessen, 160 Seiten, 18 Schritte mit Tippen, neuem Absatz und Löschen: alles zurück = Ausgangsstand, alles vor = Endstand; Verlauf 57 090 Zeichen; Speicher der Seite 43 statt 73 MB)</dd>
+<dt>Dateien</dt><dd>src/js/00-kern.js, material-bau/werkzeug/test-verlauf-speicher.js</dd>
+<dt>Commits</dt><dd>f82b187</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A2-vorher.png" alt="Vorher: A2 Rückgängig braucht viel weniger Speicher" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A2-nachher.png" alt="Nachher: A2 Rückgängig braucht viel weniger Speicher" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A2">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A2">Notiz zu A2: was soll anders sein?</label><textarea id="n-A2"></textarea></div>
+</article>
+<article class="punkt" id="A3" data-id="A3" data-dependents="">
+<h3>A3<span class="art">GEÄNDERT</span>Absätze werden schneller gefunden</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Kaum etwas. Bei sehr langen Dokumenten reagieren Auswahl und Statuszeile etwas schneller.</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Langes Dossier»: in Absätze auf verschiedenen Seiten klicken, die Statuszeile zeigt Seite und Formatvorlage.</dd>
+<dt>Herkunft</dt><dd>A (Etappe 1, Befund B07: `LW.block` wächst quadratisch mit der Seitenzahl)</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>klein. Jeder gemerkte Fundort wird vor dem Gebrauch geprüft.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-block.js 9: 1000 Aufrufe vorher 1982 ms in node, nachher unter 200 ms), im Browser geprüft (gemessen: 0,51 ms → unter 0,01 ms je Aufruf bei 160 Seiten; im Browser ist die Wirkung kleiner als in node)</dd>
+<dt>Dateien</dt><dd>src/js/00-kern.js, material-bau/werkzeug/test-block.js</dd>
+<dt>Commits</dt><dd>7e21c23</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A3-vorher.png" alt="Vorher: A3 Absätze werden schneller gefunden" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A3-nachher.png" alt="Nachher: A3 Absätze werden schneller gefunden" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A3">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A3">Notiz zu A3: was soll anders sein?</label><textarea id="n-A3"></textarea></div>
+</article>
+<article class="punkt" id="A4" data-id="A4" data-dependents="A18">
+<h3>A4<span class="art">NEU</span>Broschüre sagt, was fehlt</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Speicherst du eine Broschüre (oder Doppelseiten), sagt der Bericht, dass Links, Lesezeichen oder Formularfelder darin fehlen.</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Dokument»: Exportieren &gt; PDF &gt; «Als Broschüre speichern», dann «Bericht zeigen».</dd>
+<dt>Herkunft</dt><dd>A (Etappe 2.3, Broschüre verliert Links, Lesezeichen, Felder ohne Meldung); Wortlaut von Opus B</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>klein. Nur eine zusätzliche Meldung.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-pdf-verlust.js 7), im Browser geprüft (gemessen: vorher keine Meldung, nachher «Lesezeichen fehlen in der Broschüre. Brauchst du sie, speichere mit ‹Als PDF speichern›.»)</dd>
+<dt>Dateien</dt><dd>src/js/40-export-pdf.js, material-bau/werkzeug/test-pdf-verlust.js</dd>
+<dt>Commits</dt><dd>fd4fcdc</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A4-vorher.png" alt="Vorher: A4 Broschüre sagt, was fehlt" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A4-nachher.png" alt="Nachher: A4 Broschüre sagt, was fehlt" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A4">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A4">Notiz zu A4: was soll anders sein?</label><textarea id="n-A4"></textarea></div>
+</article>
+<article class="punkt" id="A5" data-id="A5" data-dependents="">
+<h3>A5<span class="art">GEÄNDERT</span>Tippen in langen Dokumenten flüssiger</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Am Ende langer Dokumente hakt das Tippen seltener.</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Langes Dossier»: auf der vorletzten Seite am Ende eines Absatzes tippen.</dd>
+<dt>Herkunft</dt><dd>A (Etappe 2.1, Subagent A2: Vollmessung nach geteiltem Absatz)</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>mittel. Der Textfluss ist ein Kernstück. Das Ergebnis ist gleich wie bei voller Messung (im Browser verglichen).</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-fluss-start.js 19, test-fluss.js 84), im Browser geprüft (gemessen, 160 Seiten: langsamste Taste 240 → 104 ms, Tasten über 100 ms 8 → 1; Ergebnis gleich wie mit `immerVoll`). Ob dabei geteilte Absätze vorkamen, konnte das Skript nicht auslesen (offen).</dd>
+<dt>Dateien</dt><dd>src/js/10d-fluss.js, material-bau/werkzeug/test-fluss-start.js</dd>
+<dt>Commits</dt><dd>13516d8</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A5-vorher.png" alt="Vorher: A5 Tippen in langen Dokumenten flüssiger" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A5-nachher.png" alt="Nachher: A5 Tippen in langen Dokumenten flüssiger" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A5">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A5">Notiz zu A5: was soll anders sein?</label><textarea id="n-A5"></textarea></div>
+</article>
+<article class="punkt" id="A6" data-id="A6" data-dependents="">
+<h3>A6<span class="art">BEHOBEN</span>Suche zeigt die richtige Seite</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Die Trefferliste der Suche nennt die richtige Seite (kurz «Seite wird berechnet», solange das Werkzeug noch misst). Ein Klick springt dorthin, die Seite ist gleich sichtbar, und die Statuszeile zeigt die richtige Seite.</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Langes Dossier»: Seitenleiste links, Lupe, «Aufgabe 150».</dd>
+<dt>Herkunft</dt><dd>A (Etappe 2.1, Suche zeigt «S. 1»; Befund B03); «Seite wird berechnet» auf Wunsch von Opus B</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe: einzeln zurücknehmbar)</dd>
+<dt>Risiko</dt><dd>klein. Notbehelf: Die Zielseite wird vor dem Sprung sichtbar gemacht (Bitte an Opus B für eine eigene Funktion in 10c).</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-seite-von-block.js 24), im Browser geprüft (gemessen: vorher «S. 1», Sprung auf Seite 110, Statuszeile «Seite 1 von 160»; nachher «S. 150», Seite 150, «Seite 150 von 160»). Befund dabei: Nach dem Übernehmen von 160 Seiten misst der Textfluss 9,4 s (gemessen).</dd>
+<dt>Dateien</dt><dd>src/js/10d-fluss.js, src/js/54b-navigation-suchen.js, material-bau/werkzeug/test-seite-von-block.js</dd>
+<dt>Commits</dt><dd>8f0ff05</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A6-vorher.png" alt="Vorher: A6 Suche zeigt die richtige Seite" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A6-nachher.png" alt="Nachher: A6 Suche zeigt die richtige Seite" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A6">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A6">Notiz zu A6: was soll anders sein?</label><textarea id="n-A6"></textarea></div>
+</article>
+<article class="punkt" id="A7" data-id="A7" data-dependents="">
+<h3>A7<span class="art">GEÄNDERT</span>Speichern langer Dokumente schreibt weniger</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Kaum etwas. Lange Dokumente speichern schneller, und automatische Fassungen füllen den Speicher nicht mehr.</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Langes Dossier»: am Anfang tippen, Statuszeile «Gespeichert».</dd>
+<dt>Herkunft</dt><dd>A (Etappe 1, Befund B06; Subagent A2: 17 Auto-Fassungen füllen 5 MB)</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>mittel. Das Speicherformat bleibt lesbar (alte Dokumente werden gelesen, gemessen im Test). Alte automatische Fassungen werden gelöscht, bevor die neue geschrieben ist.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-ablage-teile.js 35), im Browser geprüft (gemessen, 160 Seiten, Tippen am Anfang: vorher 5 von 6 Teilen neu geschrieben, nachher 1 von 7; nach Neuladen alles da)</dd>
+<dt>Dateien</dt><dd>src/js/04-ablage.js, material-bau/werkzeug/test-ablage-teile.js</dd>
+<dt>Commits</dt><dd>5f6881e</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A7-vorher.png" alt="Vorher: A7 Speichern langer Dokumente schreibt weniger" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A7-nachher.png" alt="Nachher: A7 Speichern langer Dokumente schreibt weniger" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A7">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A7">Notiz zu A7: was soll anders sein?</label><textarea id="n-A7"></textarea></div>
+</article>
+<article class="punkt" id="A8" data-id="A8" data-dependents="">
+<h3>A8<span class="art">NEU</span>Zweites Fenster wird sofort erkannt</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Hast du dasselbe Dokument in zwei Fenstern offen, merkt das andere Fenster eine Änderung sofort. Wählst du «Meinen Stand behalten», wird der andere Stand vorher als Fassung «Stand aus anderem Fenster, hh:mm» gesichert.</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Dokument» in zwei Tabs öffnen, in einem tippen.</dd>
+<dt>Herkunft</dt><dd>A (Etappe 2.4, Subagent A2)</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe: einzeln zurücknehmbar). Das Band über dem Blatt mit «Neu laden» und «Meinen Stand behalten» hat Opus B gebaut (Commit 7cd82d3, eigener Test werkzeuge/test-a8-band.js auf ma-vorschau grün).</dd>
+<dt>Risiko</dt><dd>klein.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-ablage-fenster.js 16), im Browser geprüft (gemessen: Meldung `ablage-fremd` kommt im zweiten Fenster; nach «Meinen Stand behalten» gibt es die Fassung «Stand aus anderem Fenster, 22:43»)</dd>
+<dt>Dateien</dt><dd>src/js/04-ablage.js, material-bau/werkzeug/test-ablage-fenster.js</dd>
+<dt>Commits</dt><dd>c7590ce (A, Erkennung); 7cd82d3 (B, Band über dem Blatt in 16-rahmen.js)</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A8-vorher.png" alt="Vorher: A8 Zweites Fenster wird sofort erkannt" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A8-nachher.png" alt="Nachher: A8 Zweites Fenster wird sofort erkannt" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/A8-vorher-band.png" alt="Weiteres Bild A8"><figcaption>A8-vorher-band.png</figcaption></figure>
+<figure><img src="bilder/A8-nachher-band.png" alt="Weiteres Bild A8"><figcaption>A8-nachher-band.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A8">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A8">Notiz zu A8: was soll anders sein?</label><textarea id="n-A8"></textarea></div>
+</article>
+<article class="punkt" id="A9" data-id="A9" data-dependents="B12">
+<h3>A9<span class="art">NEU</span>Papierformat A3 und A2 für Dokumente</h3>
+<dl>
+<dt>Was du merkst</dt><dd>⌘K «Papierformat»: A4, A3 oder A2, je hoch oder quer. Grundlage für das Plakat (B12).</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Dokument»: ⌘K «Papierformat», A3 quer, «Übernehmen».</dd>
+<dt>Herkunft</dt><dd>A (Etappe 2.2, Plakat nur als Präsentation); Entscheid David 1</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>klein. Im Lernpfad- und HTML-Dossier gesperrt, mit Grund in Klartext.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-papierformat.js 30), im Browser geprüft (gemessen: vorher findet ⌘K nichts; nachher 420 × 297 mm, Haupttextrahmen 375 mm breit, ⌘Z zurück auf 210 × 297)</dd>
+<dt>Dateien</dt><dd>src/js/06-modell.js, src/js/66-folien.js, material-bau/werkzeug/test-papierformat.js</dd>
+<dt>Commits</dt><dd>a0d8569 (A); 62826fd (B, Bereich rechts nennt das Format nach Grösse)</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A9-vorher.png" alt="Vorher: A9 Papierformat A3 und A2 für Dokumente" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A9-nachher.png" alt="Nachher: A9 Papierformat A3 und A2 für Dokumente" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/A9-nachher-dialog.png" alt="Weiteres Bild A9"><figcaption>A9-nachher-dialog.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A9">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A9">Notiz zu A9: was soll anders sein?</label><textarea id="n-A9"></textarea></div>
+</article>
+<article class="punkt" id="A10" data-id="A10" data-dependents="">
+<h3>A10<span class="art">GEÄNDERT</span>Kürzere Zeilen bei «Ohne Vorlage»</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Ein neues Dokument ohne Vorlage hat Schrift 12 pt und breitere Seitenränder (35 mm): etwa 65 Zeichen je Zeile statt 85. Dokumente mit Vorlage bleiben, wie sie sind.</dd>
+<dt>Wo ansehen</dt><dd>«Neues Dokument» &gt; Ohne Vorlage &gt; Anlegen, einen langen Absatz tippen.</dd>
+<dt>Herkunft</dt><dd>A (Etappe 2.2, gemessen 82 und 89 Zeichen); Entscheid David 6; 12 pt auf Rat von Opus B</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe: einzeln zurücknehmbar). Der Aufruf in «Neues Dokument» kommt von Opus B (05f6563).</dd>
+<dt>Risiko</dt><dd>klein.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-zeilenlaenge.js 11, vorher 4 Fehler), im Browser geprüft (gemessen über `LW.neuesDokument(…, { ohneVorlage: true })`: 82/89 → 67/65 Zeichen; der Weg über «Neues Dokument» ist auf ma-vorschau mit dem Commit von Opus B möglich, von A nicht eigens nachgemessen)</dd>
+<dt>Dateien</dt><dd>src/js/06-modell.js, material-bau/werkzeug/test-zeilenlaenge.js</dd>
+<dt>Commits</dt><dd>a8b455b (A, Vorgabe); 05f6563 (B, Aufruf in 16-rahmen.js)</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A10-vorher.png" alt="Vorher: A10 Kürzere Zeilen bei «Ohne Vorlage»" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A10-nachher.png" alt="Nachher: A10 Kürzere Zeilen bei «Ohne Vorlage»" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A10">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A10">Notiz zu A10: was soll anders sein?</label><textarea id="n-A10"></textarea></div>
+</article>
+<article class="punkt" id="A11" data-id="A11" data-dependents="">
+<h3>A11<span class="art">NEU</span>Kontext für Claude</h3>
+<dl>
+<dt>Was du merkst</dt><dd>⌘K «Kontext für Claude kopieren» legt das Dokument geordnet in die Zwischenablage. Mit ⌘K «Änderungen von Claude prüfen» fügst du die Antwort ein und übernimmst oder verwirfst jede Änderung einzeln (auch mit Tastatur). Jede Übernahme lässt sich mit ⌘Z zurücknehmen.</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Dokument»: ⌘K «Kontext für Claude».</dd>
+<dt>Herkunft</dt><dd>A (Etappe 3.5)</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>klein. Änderungen gelten nur, wenn der alte Text genau so im Absatz steht.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-kontext-claude.js 46), im Browser geprüft (gemessen: Kontext in der Zwischenablage; «lessen» → «lesen» mit Enter übernommen; ⌘Z zurück; Verlauf «Claude: «lessen» ersetzen»)</dd>
+<dt>Dateien</dt><dd>src/js/90-hilfe-adapter.js, src/js/92-hilfe.js, material-bau/werkzeug/test-kontext-claude.js</dd>
+<dt>Commits</dt><dd>bec8a9d</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A11-vorher.png" alt="Vorher: A11 Kontext für Claude" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A11-nachher.png" alt="Nachher: A11 Kontext für Claude" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/A11-nachher-liste.png" alt="Weiteres Bild A11"><figcaption>A11-nachher-liste.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A11">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A11">Notiz zu A11: was soll anders sein?</label><textarea id="n-A11"></textarea></div>
+</article>
+<article class="punkt" id="A12" data-id="A12" data-dependents="">
+<h3>A12<span class="art">STUFE 1 VON 2</span>Word hin und zurück ohne Bildverlust</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Speicherst du als Word und holst die Datei wieder herein, bleiben frei platzierte Bilder als Bilder an ihrer Stelle, und vorne entsteht kein leerer Absatz mehr. SVG-Bilder kommen in Word als Bild an statt «[Bild fehlt]».</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Dokument»: Exportieren &gt; Word, dann «Datei übernehmen» mit dieser Datei.</dd>
+<dt>Herkunft</dt><dd>A (Etappe 2.3, gemessen: Bild weg, ein Absatz zu viel)</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>mittel. Stufe 1: nur Bilder mit Lage relativ zur Seite. Bilder relativ zu Spalte oder Absatz, Drehung, Umfluss und Gruppen fehlen noch (Stufe 2).</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-word-rueckweg.js 26), im Browser geprüft (gemessen: vorher 9 Absätze ohne Bild, nachher 8 Absätze mit freiem Bildrahmen)</dd>
+<dt>Dateien</dt><dd>src/js/44-import-word.js, src/js/45-export-word.js, material-bau/werkzeug/test-word-rueckweg.js</dd>
+<dt>Commits</dt><dd>6931fc3</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A12-vorher.png" alt="Vorher: A12 Word hin und zurück ohne Bildverlust" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A12-nachher.png" alt="Nachher: A12 Word hin und zurück ohne Bildverlust" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A12">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A12">Notiz zu A12: was soll anders sein?</label><textarea id="n-A12"></textarea></div>
+</article>
+<article class="punkt" id="A13" data-id="A13" data-dependents="A17">
+<h3>A13<span class="art">NEU</span>Sehr lange Absätze beim Einfügen teilen</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Fügst du einen riesigen Absatz ein, teilt das Werkzeug ihn an Satzgrenzen und sagt es dir. Das Tippen bleibt flüssig.</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Dokument»: einen sehr langen Text (über 20 000 Zeichen) einfügen.</dd>
+<dt>Herkunft</dt><dd>A (Etappe 2.1, Subagent A2: 400 000 Zeichen blockierten über 5 Minuten)</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>klein. Nur beim Einfügen, nicht in Tabellenzellen.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-einfuegen-teilen.js 20 für A13), im Browser geprüft (gemessen, 100 000 Zeichen: ruhig nach 12,4 → 5,1 s; 21 Absätze; Meldung erscheint; ein ⌘Z nimmt alles zurück)</dd>
+<dt>Dateien</dt><dd>src/js/10-editor.js, material-bau/werkzeug/test-einfuegen-teilen.js</dd>
+<dt>Commits</dt><dd>9026b08</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A13-vorher.png" alt="Vorher: A13 Sehr lange Absätze beim Einfügen teilen" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A13-nachher.png" alt="Nachher: A13 Sehr lange Absätze beim Einfügen teilen" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A13">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A13">Notiz zu A13: was soll anders sein?</label><textarea id="n-A13"></textarea></div>
+</article>
+<article class="punkt" id="A14" data-id="A14" data-dependents="">
+<h3>A14<span class="art">NICHT GEBAUT</span>Barrierefreies PDF mit Struktur</h3>
+<p class="nichtgebaut">Nicht gebaut. Nur zur Information, hier ist nichts zu entscheiden.</p>
+<dl>
+<dt>Was du merkst</dt><dd>Nichts. Das PDF bleibt ohne Strukturmarken für Vorleseprogramme.</dd>
+<dt>Wo ansehen</dt><dd>–</dd>
+<dt>Herkunft</dt><dd>A (Etappe 2.3, gemessen: kein StructTreeRoot)</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>–</dd>
+<dt>Stand</dt><dd>nicht gebaut, Entscheid David 8 («barrierefreies PDF später»)</dd>
+<dt>Dateien</dt><dd>–</dd>
+<dt>Commits</dt><dd>–</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+</article>
+<article class="punkt" id="A15" data-id="A15" data-dependents="">
+<h3>A15<span class="art">NICHT GEBAUT</span>Export nach InDesign (IDML)</h3>
+<p class="nichtgebaut">Nicht gebaut. Nur zur Information, hier ist nichts zu entscheiden.</p>
+<dl>
+<dt>Was du merkst</dt><dd>Nichts.</dd>
+<dt>Wo ansehen</dt><dd>–</dd>
+<dt>Herkunft</dt><dd>A (Etappe 2.3, IDML gibt es nicht)</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>–</dd>
+<dt>Stand</dt><dd>nicht gebaut, Entscheid David 9 («IDML vorerst nicht»)</dd>
+<dt>Dateien</dt><dd>–</dd>
+<dt>Commits</dt><dd>–</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+</article>
+<article class="punkt" id="A16" data-id="A16" data-dependents="">
+<h3>A16<span class="art">BEHOBEN</span>«Textumbruch» über ⌘K öffnet das Menü</h3>
+<dl>
+<dt>Was du merkst</dt><dd>⌘K «Textumbruch» öffnet dasselbe Menü wie im Band (Quadrat, Passend, Oben und unten, Kein Umfluss, Abstände). Vorher passierte nichts.</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Dokument»: Form wählen, ⌘K «Textumbruch».</dd>
+<dt>Herkunft</dt><dd>A (Etappe 1, Haiku-A1: einzige Attrappe); Menü statt Ausblenden auf Wunsch von Opus B</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>klein.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-umfluss-menu.js 5), im Browser geprüft (gemessen: vorher kein Menü, nachher Menü mit allen Einträgen)</dd>
+<dt>Dateien</dt><dd>src/js/13e-umfluss.js, material-bau/werkzeug/test-umfluss-menu.js</dd>
+<dt>Commits</dt><dd>c25ca7b</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A16-vorher.png" alt="Vorher: A16 «Textumbruch» über ⌘K öffnet das Menü" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A16-nachher.png" alt="Nachher: A16 «Textumbruch» über ⌘K öffnet das Menü" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A16">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A16">Notiz zu A16: was soll anders sein?</label><textarea id="n-A16"></textarea></div>
+</article>
+<article class="punkt" id="A17" data-id="A17" data-dependents="">
+<h3>A17<span class="art">GEÄNDERT</span>Verlauf zeigt, was getippt wurde</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Im Bereich «Verlauf» heissen Tipp-Schritte «Tippen: ‹die ersten Wörter›» statt nur «Tippen».</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Dokument»: tippen, dann ⌘K «Verlauf».</dd>
+<dt>Herkunft</dt><dd>A (Etappe 3.2) und B (Gegenrede Punkt 15)</dd>
+<dt>Hängt ab von</dt><dd>A13 (Streichprobe: A13 lässt sich nicht allein zurücknehmen, weil A17 denselben Test ändert). Der Teil in 59-lernpfad.js gehört Opus B.</dd>
+<dt>Risiko</dt><dd>klein.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-einfuegen-teilen.js 9 für A17), im Browser geprüft (gemessen: vorher «Tippen», «Absatz», «Tippen»; nachher «Tippen: ‹Wasser im Alltag…›», «Absatz», «Tippen: ‹Zweiter Absatz folgt…›»)</dd>
+<dt>Dateien</dt><dd>src/js/10-editor.js, material-bau/werkzeug/test-einfuegen-teilen.js</dd>
+<dt>Commits</dt><dd>df9359c</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A17-vorher.png" alt="Vorher: A17 Verlauf zeigt, was getippt wurde" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A17-nachher.png" alt="Nachher: A17 Verlauf zeigt, was getippt wurde" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A17">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A17">Notiz zu A17: was soll anders sein?</label><textarea id="n-A17"></textarea></div>
+</article>
+<article class="punkt" id="A18" data-id="A18" data-dependents="">
+<h3>A18<span class="art">NEU</span>Vor dem Export: was verloren geht (Daten)</h3>
+<dl>
+<dt>Was du merkst</dt><dd>In der Export-Ansicht steht unter jedem Ziel (PDF, Broschüre, Doppelseiten, Word, PowerPoint), was dort verloren geht. Die Daten liefert A, die Anzeige hat Opus B gebaut (K1 mit B5).</dd>
+<dt>Wo ansehen</dt><dd>«Vorschau Dokument»: Knopf «Exportieren».</dd>
+<dt>Herkunft</dt><dd>A (Etappe 3.4) und B (K1)</dd>
+<dt>Hängt ab von</dt><dd>A4 (Streichprobe: A4 lässt sich nicht allein zurücknehmen, weil A18 dieselbe Stelle in 40-export-pdf.js ändert)</dd>
+<dt>Risiko</dt><dd>klein. Nur lesen.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (test-export-verlust.js 37), im Browser geprüft (gemessen: Dokument mit Überschrift → Broschüre «Lesezeichen fehlen in der Broschüre …»; vorher gab es die Funktion nicht). Den Test hat der Subagent nach dem Code geschrieben.</dd>
+<dt>Dateien</dt><dd>src/js/40-export-pdf.js, src/js/42-export-pptx.js, src/js/45-export-word.js, material-bau/werkzeug/test-export-verlust.js</dd>
+<dt>Commits</dt><dd>1b448fb (A, Daten); fbbb707 (B, Anzeige in der Export-Ansicht)</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/A18-vorher-karte.png" alt="Vorher: A18 Vor dem Export: was verloren geht (Daten)" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/A18-nachher-karte.png" alt="Nachher: A18 Vor dem Export: was verloren geht (Daten)" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu A18">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-A18">Notiz zu A18: was soll anders sein?</label><textarea id="n-A18"></textarea></div>
+</article>
+<article class="punkt" id="B1" data-id="B1" data-dependents="">
+<h3>B1<span class="art">NICHT GEBAUT</span>Lösungsseite im Lernpfad automatisch «Nur Lehrperson»</h3>
+<p class="nichtgebaut">Nicht gebaut. Nur zur Information, hier ist nichts zu entscheiden.</p>
+<dl>
+<dt>Was du merkst</dt><dd>Nichts. Lösungsseiten im Lernpfad bleiben für alle sichtbar, auch für die Lernenden.</dd>
+<dt>Wo ansehen</dt><dd>–</dd>
+<dt>Herkunft</dt><dd>B (Etappe 2, Befund B3: Vorlage «Lösung» ohne Fassung)</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>–</dd>
+<dt>Stand</dt><dd>nicht gebaut, Entscheid David (28.11.: «Lösungsseiten im Lernpfad gehen an die Lernenden»)</dd>
+<dt>Dateien</dt><dd>–</dd>
+<dt>Commits</dt><dd>–</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+</article>
+<article class="punkt" id="B2" data-id="B2" data-dependents="">
+<h3>B2<span class="art">NEU</span>Sperrgrund sichtbar und vorlesbar</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Fährst du mit der Maus oder der Tab-Taste auf einen gesperrten Knopf im Band, erscheint ein Schild «Geht hier nicht: …» mit dem Grund. Es wird nicht mehr abgeschnitten. Im Befehlsfeld (⌘K) steht der Grund als zweite Zeile unter dem Befehl.</dd>
+<dt>Wo ansehen</dt><dd>Lernpfad-Dossier öffnen, Reiter «Layout», Maus auf «Doppelseiten». Dann ⌘K und «Doppelseiten» tippen.</dd>
+<dt>Herkunft</dt><dd>B (Etappe 1, Sperrgrund nur im abgeschnittenen Tooltip); Grundlage von A gemessen: jeder gesperrte Befehl liefert einen Grund</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe grün, gemessen)</dd>
+<dt>Risiko</dt><dd>mittel. Das Schild im Band ist neu gebaut (ein Element für alle Knöpfe). Windows-Kontrastmodus ungeprüft.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen; Opus B: werkzeuge/test-b2.js selbst laufen lassen, GRÜN, Text «Geht hier nicht: Im Lernpfad-Dossier bleiben die Seiten einzeln.», Kontrast etwa 10:1, Konsole leer)</dd>
+<dt>Dateien</dt><dd>src/js/14d-band-zeichner.js, src/css/31b-band-office.css, src/js/18-befehlsfeld.js, src/js/02-ui.js, neu werkzeuge/test-b2.js</dd>
+<dt>Commits</dt><dd>a624941</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B2-vorher.png" alt="Vorher: B2 Sperrgrund sichtbar und vorlesbar" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B2-nachher.png" alt="Nachher: B2 Sperrgrund sichtbar und vorlesbar" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B2-nachher-2.png" alt="Weiteres Bild B2"><figcaption>B2-nachher-2.png</figcaption></figure>
+<figure><img src="bilder/B2-vorher-2.png" alt="Weiteres Bild B2"><figcaption>B2-vorher-2.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B2">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B2">Notiz zu B2: was soll anders sein?</label><textarea id="n-B2"></textarea></div>
+</article>
+<article class="punkt" id="B3" data-id="B3" data-dependents="">
+<h3>B3<span class="art">GEÄNDERT</span>Kontrast-Paket</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Menüs über dem Papier, Ränder und gesperrte Knöpfe sind besser lesbar. Der aktive Ansicht-Knopf unten rechts ist wieder sichtbar. Der Fokusring im Band und in der Statusleiste wird nicht mehr abgeschnitten.</dd>
+<dt>Wo ansehen</dt><dd>Rechtsklick auf das Papier und mit der Maus über die Einträge fahren; mit Tab durch Band und Statusleiste gehen; Ansicht-Knopf unten rechts.</dd>
+<dt>Herkunft</dt><dd>B (Etappe 1, Kontrasttabelle 92 Zeilen)</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe grün, gemessen)</dd>
+<dt>Risiko</dt><dd>klein bis mittel. Das Glas der Menüs ist etwas deckender, gesperrte Knöpfe etwas kräftiger, Ränder etwas deutlicher. Lernpfad-Design unverändert (Entscheid David).</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (43 Reihen), im Browser gemessen. Kontrastmessung (werkzeuge/q01/kontrast.js, 95 Zeilen): vorher 4 NICHT OK, nachher 0 (Subagent, ruhig und Glas voll; Opus B selbst nachgemessen: 0 NICHT OK, Konsole leer). Zwei gesperrte Elemente bleiben unter 4,5 (von WCAG ausgenommen).</dd>
+<dt>Dateien</dt><dd>src/css/00-werte.css, src/css/11c-statusleiste.css, src/css/13f-ebenen.css, src/css/31b-band-office.css, neu werkzeuge/q01/kontrast.js, neu werkzeuge/q01/css-variablen.js</dd>
+<dt>Commits</dt><dd>0be9136</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B3-vorher.png" alt="Vorher: B3 Kontrast-Paket" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B3-nachher.png" alt="Nachher: B3 Kontrast-Paket" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B3-nachher-2.png" alt="Weiteres Bild B3"><figcaption>B3-nachher-2.png</figcaption></figure>
+<figure><img src="bilder/B3-nachher-3.png" alt="Weiteres Bild B3"><figcaption>B3-nachher-3.png</figcaption></figure>
+<figure><img src="bilder/B3-nachher-4.png" alt="Weiteres Bild B3"><figcaption>B3-nachher-4.png</figcaption></figure>
+<figure><img src="bilder/B3-nachher-5.png" alt="Weiteres Bild B3"><figcaption>B3-nachher-5.png</figcaption></figure>
+<figure><img src="bilder/B3-nachher-6.png" alt="Weiteres Bild B3"><figcaption>B3-nachher-6.png</figcaption></figure>
+<figure><img src="bilder/B3-vorher-2.png" alt="Weiteres Bild B3"><figcaption>B3-vorher-2.png</figcaption></figure>
+<figure><img src="bilder/B3-vorher-3.png" alt="Weiteres Bild B3"><figcaption>B3-vorher-3.png</figcaption></figure>
+<figure><img src="bilder/B3-vorher-4.png" alt="Weiteres Bild B3"><figcaption>B3-vorher-4.png</figcaption></figure>
+<figure><img src="bilder/B3-vorher-5.png" alt="Weiteres Bild B3"><figcaption>B3-vorher-5.png</figcaption></figure>
+<figure><img src="bilder/B3-vorher-6.png" alt="Weiteres Bild B3"><figcaption>B3-vorher-6.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B3">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B3">Notiz zu B3: was soll anders sein?</label><textarea id="n-B3"></textarea></div>
+</article>
+<article class="punkt" id="B4" data-id="B4" data-dependents="">
+<h3>B4<span class="art">NEU</span>Tastatur: F6-Bereichssprung, Band als Werkzeugleiste, Tab verlässt Objekte</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Mit F6 springst du wie in Word von Bereich zu Bereich (Kopf, Band, Seiten, Blatt, Bereich rechts, Statusleiste), mit Umschalt+F6 zurück. Ein feiner Ring zeigt kurz, wo du bist. Im Blatt steht die Schreibmarke wieder dort, wo sie war. Sind Objekte gewählt, kommst du mit Tab wieder aus dem Blatt heraus. Das Menüband ist ein einziger Tab-Stopp; darin wählst du den Knopf mit den Pfeiltasten, Pos1 und Ende (wie Word).</dd>
+<dt>Wo ansehen</dt><dd>Dokument öffnen, in den Text klicken, F6 mehrmals drücken. Zwei Textrahmen einfügen, einen wählen, Tab drücken.</dd>
+<dt>Herkunft</dt><dd>B (Etappe 1, 72 Tab-Drücke bis zum Blatt; Tab-Falle bei Objekten, von A bestätigt)</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe grün, gemessen)</dd>
+<dt>Risiko</dt><dd>mittel. F6 war vorher nicht belegt (gelesen). In der Liste der Tastenkürzel steht F6 noch nicht.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen: 4 × F6 statt 72 × Tab bis zum Blatt; Opus B: werkzeuge/test-b4.js selbst laufen lassen, GRÜN, Konsole leer). Teil 2 Band (Subagent gemessen: Tab-Drücke vom Kopf bis zum Blatt 67 → 27, Stopps im Band-Inhalt 41 → 1; Opus B: werkzeuge/test-b4b.js selbst laufen lassen, GRÜN). Offen für dich: In der Schriftart-Liste gehören die Pfeiltasten der Liste (wechseln die Schrift), weiter geht es dort mit Ende oder Tab.</dd>
+<dt>Dateien</dt><dd>neu src/js/19c-bereichssprung.js, src/js/14d-band-zeichner.js, src/js/13-objekte.js (nur Tab), src/REIHENFOLGE.json (eine Zeile), neu werkzeuge/test-b4.js, neu werkzeuge/test-b4b.js</dd>
+<dt>Commits</dt><dd>475a880, 639c519</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B4-vorher.png" alt="Vorher: B4 Tastatur: F6-Bereichssprung, Band als Werkzeugleiste, Tab verlässt Objekte" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B4-nachher.png" alt="Nachher: B4 Tastatur: F6-Bereichssprung, Band als Werkzeugleiste, Tab verlässt Objekte" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B4-vorher-band.png" alt="Weiteres Bild B4"><figcaption>B4-vorher-band.png</figcaption></figure>
+<figure><img src="bilder/B4-nachher-band.png" alt="Weiteres Bild B4"><figcaption>B4-nachher-band.png</figcaption></figure>
+<figure><img src="bilder/B4-nachher-2.png" alt="Weiteres Bild B4"><figcaption>B4-nachher-2.png</figcaption></figure>
+<figure><img src="bilder/B4-vorher-2.png" alt="Weiteres Bild B4"><figcaption>B4-vorher-2.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B4">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B4">Notiz zu B4: was soll anders sein?</label><textarea id="n-B4"></textarea></div>
+</article>
+<article class="punkt" id="B5" data-id="B5" data-dependents="">
+<h3>B5<span class="art">GEÄNDERT</span>Ein Wort für eine Sache, Klartext, Prüfung vor dem Export (mit K1)</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Ein neues leeres Dokument warnt nicht mehr sofort wegen «Ohne Titel». Das kommt erst im Export. Der Export zeigt die Hinweise in Gruppen («Prüfregeln», «Barrierefreiheit», «Geht verloren»). Die Meldungen der Prüfregeln sind in ganzen Sätzen ohne Kürzel, zum Beispiel «Auftrag 1, Schritt 2: Der Schritt beginnt mit «Die». Beginne mit einem Verb aus der Liste in der Grundform …». Im Band steht «und» statt «&amp;», gleiche Befehle heissen gleich («Ganz nach vorn», «Eine Ebene nach vorn»). Im Rückgängig-Verlauf eines Lernpfads steht «Tippen: «die ersten Wörter»».</dd>
+<dt>Wo ansehen</dt><dd>Neues Dokument, rechts «Hinweise» (leer); dann «Exportieren». Lernpfad-Dossier: Überprüfen &gt; Prüfregeln und «Exportieren».</dd>
+<dt>Herkunft</dt><dd>B (Etappe 3, Regel 2; Etappe 2, Titel-Warnung zur falschen Zeit) und A (K1: «Geht verloren»; A liefert die Daten über LW.exportVerluste)</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe grün, gemessen)</dd>
+<dt>Risiko</dt><dd>mittel. Viele Texte sind neu. Die Gruppe «Prüfregeln» erscheint nur im Lernpfad-Dossier oder wenn du die Prüfregeln beim Schreiben eingeschaltet hast. Offen für dich: «Schriftgrad» oder «Schriftgrösse»; Verben auch in Befehlsform («Zeichne») erlauben? Nicht gebaut.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (43 Reihen), im Browser geprüft (Opus B: werkzeuge/test-b5.js selbst laufen lassen, GRÜN 13 Prüfungen, Konsole leer; einen falschen Satz bei «Zeichne» selbst korrigiert)</dd>
+<dt>Dateien</dt><dd>src/js/14c-band-daten.js, 14e-band-kontext.js, 17-panel.js, 38-barrierefrei.js, 59-lernpfad.js, 80-pruefregeln.js, 80-pruefregeln-daten.js, 80-pruefregeln-lp.js, neu werkzeuge/test-b5.js</dd>
+<dt>Commits</dt><dd>bc591c2</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B5-vorher.png" alt="Vorher: B5 Ein Wort für eine Sache, Klartext, Prüfung vor dem Export (mit K1)" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B5-nachher.png" alt="Nachher: B5 Ein Wort für eine Sache, Klartext, Prüfung vor dem Export (mit K1)" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B5-nachher-2.png" alt="Weiteres Bild B5"><figcaption>B5-nachher-2.png</figcaption></figure>
+<figure><img src="bilder/B5-nachher-3.png" alt="Weiteres Bild B5"><figcaption>B5-nachher-3.png</figcaption></figure>
+<figure><img src="bilder/B5-nachher-4.png" alt="Weiteres Bild B5"><figcaption>B5-nachher-4.png</figcaption></figure>
+<figure><img src="bilder/B5-vorher-2.png" alt="Weiteres Bild B5"><figcaption>B5-vorher-2.png</figcaption></figure>
+<figure><img src="bilder/B5-vorher-3.png" alt="Weiteres Bild B5"><figcaption>B5-vorher-3.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B5">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B5">Notiz zu B5: was soll anders sein?</label><textarea id="n-B5"></textarea></div>
+</article>
+<article class="punkt" id="B6" data-id="B6" data-dependents="">
+<h3>B6<span class="art">NICHT GEBAUT</span>Menüs und Befehlsfeld deckend</h3>
+<p class="nichtgebaut">Nicht gebaut. Nur zur Information, hier ist nichts zu entscheiden.</p>
+<dl>
+<dt>Was du merkst</dt><dd>Nichts. Das Glas der Menüs und des Befehlsfelds bleibt, wie es ist.</dd>
+<dt>Wo ansehen</dt><dd>–</dd>
+<dt>Herkunft</dt><dd>B (Etappe 1, Glas über Glas)</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>–</dd>
+<dt>Stand</dt><dd>nicht gebaut, Entscheid David (28.11.: «Glas bleibt, nur das Kontrast-Paket V3»)</dd>
+<dt>Dateien</dt><dd>–</dd>
+<dt>Commits</dt><dd>–</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+</article>
+<article class="punkt" id="B7" data-id="B7" data-dependents="">
+<h3>B7<span class="art">NEU</span>Zahlenfeld neben jedem Schieberegler</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Neben dem Zoom, dem Vorlesetempo, der Deckkraft des Wasserzeichens und dem Bildausschnitt steht ein Zahlenfeld. Du kannst den Wert genau eintippen und mit Enter übernehmen.</dd>
+<dt>Wo ansehen</dt><dd>Statusleiste unten rechts (Zoom); Fenster «Vorlesen»; Entwurf &gt; Wasserzeichen; Bildrahmen &gt; Rahmen gestalten, Einpassen «Füllen».</dd>
+<dt>Herkunft</dt><dd>B (Etappe 1, Tastatur und genaue Eingabe)</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe grün, gemessen)</dd>
+<dt>Risiko</dt><dd>klein. Der Zoom-Wert ist jetzt ein Eingabefeld, «auf 100 % setzen» liegt auf dem kleinen Knopf «%» daneben.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen an allen vier Stellen, mit Rückgängig; Opus B gemessen: Zoom 150 getippt + Enter, Regler 150, Konsole leer)</dd>
+<dt>Dateien</dt><dd>src/js/13c-rahmenstil.js, src/js/19b-statusleiste.js, src/js/21b-seitengestalt.js, src/js/95-vorlesen.js (dazu die erzeugte Liste werkzeuge/q01/browser-rundgang.js)</dd>
+<dt>Commits</dt><dd>c6304e0</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B7-vorher.png" alt="Vorher: B7 Zahlenfeld neben jedem Schieberegler" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B7-nachher.png" alt="Nachher: B7 Zahlenfeld neben jedem Schieberegler" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B7-nachher-2.png" alt="Weiteres Bild B7"><figcaption>B7-nachher-2.png</figcaption></figure>
+<figure><img src="bilder/B7-nachher-3.png" alt="Weiteres Bild B7"><figcaption>B7-nachher-3.png</figcaption></figure>
+<figure><img src="bilder/B7-nachher-4.png" alt="Weiteres Bild B7"><figcaption>B7-nachher-4.png</figcaption></figure>
+<figure><img src="bilder/B7-vorher-2.png" alt="Weiteres Bild B7"><figcaption>B7-vorher-2.png</figcaption></figure>
+<figure><img src="bilder/B7-vorher-3.png" alt="Weiteres Bild B7"><figcaption>B7-vorher-3.png</figcaption></figure>
+<figure><img src="bilder/B7-vorher-4.png" alt="Weiteres Bild B7"><figcaption>B7-vorher-4.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B7">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B7">Notiz zu B7: was soll anders sein?</label><textarea id="n-B7"></textarea></div>
+</article>
+<article class="punkt" id="B8" data-id="B8" data-dependents="">
+<h3>B8<span class="art">GEÄNDERT</span>Klickziele mindestens 24 px</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Kleine Knöpfe und Griffe lassen sich leichter treffen. Sie sehen gleich aus, nur die Trefferfläche ist grösser. Bei niedrigem Fenster sind die Werkzeugknöpfe links 24 statt 22 px.</dd>
+<dt>Wo ansehen</dt><dd>Fenster niedrig machen (unter 740 px Höhe), Werkzeugleiste links. Textrahmen wählen und an einer Ecke ziehen.</dd>
+<dt>Herkunft</dt><dd>B (Etappe 1, WCAG 2.5.8)</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe grün, gemessen)</dd>
+<dt>Risiko</dt><dd>klein. Die grössere Trefferfläche der Griffe kann den Kettenport überdecken (war schon vorher so).</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen: Griffe 5 → 23 px, Kettenport 11 → 24 px; Opus B gemessen: Werkzeugknöpfe bei 700 px Höhe 24 × 24, Konsole leer). Die kleinen Bandknöpfe sind schon 24 × 24 (gemessen in der Analyse), dort war nichts nötig.</dd>
+<dt>Dateien</dt><dd>src/css/58-werkzeugleiste.css, src/css/13d-ketten.css, src/css/13d-objekte-plus.css</dd>
+<dt>Commits</dt><dd>a016b65</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B8-vorher-werkzeugleiste-niedrig.png" alt="Vorher: B8 Klickziele mindestens 24 px" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B8-nachher-werkzeugleiste-niedrig.png" alt="Nachher: B8 Klickziele mindestens 24 px" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B8-nachher-kette.png" alt="Weiteres Bild B8"><figcaption>B8-nachher-kette.png</figcaption></figure>
+<figure><img src="bilder/B8-nachher-objekt.png" alt="Weiteres Bild B8"><figcaption>B8-nachher-objekt.png</figcaption></figure>
+<figure><img src="bilder/B8-nachher-werkzeugleiste900.png" alt="Weiteres Bild B8"><figcaption>B8-nachher-werkzeugleiste900.png</figcaption></figure>
+<figure><img src="bilder/B8-vorher-kette.png" alt="Weiteres Bild B8"><figcaption>B8-vorher-kette.png</figcaption></figure>
+<figure><img src="bilder/B8-vorher-objekt.png" alt="Weiteres Bild B8"><figcaption>B8-vorher-objekt.png</figcaption></figure>
+<figure><img src="bilder/B8-vorher-werkzeugleiste.png" alt="Weiteres Bild B8"><figcaption>B8-vorher-werkzeugleiste.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B8">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B8">Notiz zu B8: was soll anders sein?</label><textarea id="n-B8"></textarea></div>
+</article>
+<article class="punkt" id="B9" data-id="B9" data-dependents="">
+<h3>B9<span class="art">GEÄNDERT</span>Hilfe-Knopf «?» immer am gleichen Ort</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Das «?» steht in jeder Ansicht oben rechts an derselben Stelle. Die Knöpfe der Ansicht (zum Beispiel «Exportieren») stehen links davon.</dd>
+<dt>Wo ansehen</dt><dd>Zwischen Bibliothek, Dokument, Präsentation und Lernpfad-Dossier wechseln und auf das «?» oben rechts achten.</dd>
+<dt>Herkunft</dt><dd>B (Etappe 1, WCAG 3.2.6 Konsistente Hilfe)</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe: ohne B9 pruefen.sh und alle-tests GRÜN, gemessen)</dd>
+<dt>Risiko</dt><dd>klein. Nur CSS; «Exportieren» und «Neues Dokument» rücken in der Kopfleiste nach links.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (43 Reihen), im Browser geprüft (gemessen von Opus B: «?» bei 1390/15 px in Bibliothek, Dokument, Präsentation und Lernpfad bei 1440 px Breite, bei 850/15 px bei 900 px Breite, 32 × 32 px, Konsole leer)</dd>
+<dt>Dateien</dt><dd>src/css/11-kopf.css</dd>
+<dt>Commits</dt><dd>be1a743</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B9-vorher-dokument.png" alt="Vorher: B9 Hilfe-Knopf «?» immer am gleichen Ort" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B9-nachher-dokument.png" alt="Nachher: B9 Hilfe-Knopf «?» immer am gleichen Ort" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B9-vorher-praesentation.png" alt="Weiteres Bild B9"><figcaption>B9-vorher-praesentation.png</figcaption></figure>
+<figure><img src="bilder/B9-nachher-praesentation.png" alt="Weiteres Bild B9"><figcaption>B9-nachher-praesentation.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B9">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B9">Notiz zu B9: was soll anders sein?</label><textarea id="n-B9"></textarea></div>
+</article>
+<article class="punkt" id="B10" data-id="B10" data-dependents="">
+<h3>B10<span class="art">GEÄNDERT</span>Leeres Dokument ruhiger</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Unten in der Seitenleiste steht der Hinweis «Seite verschieben …» nur noch, wenn du mit der Maus darüber fährst. Unten rechts steht kurz «Nur Browser» statt «Nur in diesem Browser gespeichert» (der volle Text bleibt im Tooltip und für Vorleseprogramme).</dd>
+<dt>Wo ansehen</dt><dd>Neues Dokument; Seitenleiste links unten, Statusleiste rechts unten.</dd>
+<dt>Herkunft</dt><dd>B (Etappe 2, Rundgang müde Lehrperson)</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe grün, gemessen)</dd>
+<dt>Risiko</dt><dd>klein, nur CSS. Auf Geräten ohne Maus erscheint der Seitenleisten-Hinweis nicht (vermutet).</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen; Opus B Bild angesehen)</dd>
+<dt>Dateien</dt><dd>src/css/32-seitenleiste.css, src/css/11c-statusleiste.css</dd>
+<dt>Commits</dt><dd>f4767e0</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B10-vorher.png" alt="Vorher: B10 Leeres Dokument ruhiger" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B10-nachher.png" alt="Nachher: B10 Leeres Dokument ruhiger" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B10-nachher-900.png" alt="Weiteres Bild B10"><figcaption>B10-nachher-900.png</figcaption></figure>
+<figure><img src="bilder/B10-nachher-hover.png" alt="Weiteres Bild B10"><figcaption>B10-nachher-hover.png</figcaption></figure>
+<figure><img src="bilder/B10-vorher-900.png" alt="Weiteres Bild B10"><figcaption>B10-vorher-900.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B10">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B10">Notiz zu B10: was soll anders sein?</label><textarea id="n-B10"></textarea></div>
+</article>
+<article class="punkt" id="B11" data-id="B11" data-dependents="">
+<h3>B11<span class="art">STUFE 1 VON 2</span>Lernpfad-Dossier in «Neues Dokument», Vorlagen gruppiert</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Im Fenster «Neues Dokument» gibt es die Art «Lernpfad-Dossier». Sie fragt nach der HTML-Datei deines Dossiers («Datei wählen …»). Die Vorlagenliste ist nach «Original», «Ähnlich» und «Kontrastierend» gruppiert.</dd>
+<dt>Wo ansehen</dt><dd>Bibliothek &gt; «Neues Dokument» &gt; «Lernpfad-Dossier» wählen; bei «Dokument (A4)» die Liste «Vorlage» öffnen.</dd>
+<dt>Herkunft</dt><dd>B (Etappe 2, Rundgang: Lernpfad-Dossier nicht über «Neues Dokument» zu finden)</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe grün, gemessen)</dd>
+<dt>Risiko</dt><dd>klein. Das Übernehmen selbst ist der bestehende Weg «HTML-Dossier übernehmen».</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (43 Reihen), im Browser geprüft (gemessen von Opus B: Hinweis sichtbar, Titelfeld weg, Knopf «Datei wählen …», Klick öffnet die Dateiauswahl, Konsole leer). Fehlt (Stufe 2): ein leeres Lernpfad-Dossier mit eingebautem Design. Es gibt heute kein eingebautes Design, das Aussehen kommt nur aus der Datei (gelesen, 48-import-html.js, 59-lp-zeichner.js). Dafür braucht es ein echtes Dossier als Vorlage und deinen Entscheid, ob das Design ins Werkzeug darf. Entscheid David 28.11.: Stufe 1 so bauen.</dd>
+<dt>Dateien</dt><dd>src/js/16-rahmen.js</dd>
+<dt>Commits</dt><dd>272d91a</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B11-vorher.png" alt="Vorher: B11 Lernpfad-Dossier in «Neues Dokument», Vorlagen gruppiert" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B11-nachher.png" alt="Nachher: B11 Lernpfad-Dossier in «Neues Dokument», Vorlagen gruppiert" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B11-nachher-2.png" alt="Weiteres Bild B11"><figcaption>B11-nachher-2.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B11">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B11">Notiz zu B11: was soll anders sein?</label><textarea id="n-B11"></textarea></div>
+</article>
+<article class="punkt" id="B12" data-id="B12" data-dependents="">
+<h3>B12<span class="art">NEU</span>Vorlagen «Plakat A3/A2» und «Lernkontrolle»</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Im Fenster «Neues Dokument» gibt es in der Gruppe «Original» neue Vorlagen: Plakat A3 hoch, A3 quer, A2 hoch, A2 quer (grosser Titel, Untertitel, Bildplatz, zwei Textfelder) und eine Lernkontrolle (Name, Klasse, Datum, Tabelle mit Punktespalte, Fusszeile mit Gesamtpunkten und Note). ⌘K findet «Plakat», «A3», «Poster», «Lernkontrolle», «Prüfung», «Test».</dd>
+<dt>Wo ansehen</dt><dd>Bibliothek &gt; «Neues Dokument» &gt; Art «Dokument» &gt; Vorlage wählen &gt; «Anlegen».</dd>
+<dt>Herkunft</dt><dd>B (Etappe 2, ⌘K «Plakat» und «A3» fanden nichts) mit K2; Entscheid David 28.11. (Plakat als Dokument-Vorlage A3/A2 hoch und quer, Lernkontrolle ja)</dd>
+<dt>Hängt ab von</dt><dd>A9 (Dokumentformat). Ohne A9 erscheinen die Plakate nicht, die Lernkontrolle schon (gemessen auf ma-analyse-b allein). Streichprobe grün.</dd>
+<dt>Risiko</dt><dd>klein. Vermutet: Ändert man später die Seitenränder eines Plakats, kann der Titelrahmen über die anderen Rahmen wachsen.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen im Stand A+B: alle vier Plakatformate richtig, ohne Überlauf, Lernkontrolle mit 4 Punktezellen, ⌘K, Konsole leer, 22 Prüfungen; Opus B: Bild angesehen, auf B allein Lernkontrolle da, Plakate richtig ausgeblendet). Dazu Commit 62826fd [A9]: Der Bereich rechts nennt das Format nach der Grösse («Dokument A3, 420 × 297 mm» statt fest «A4»), gemessen.</dd>
+<dt>Dateien</dt><dd>src/js/68b-vorlagenpakete.js, src/js/18-befehlsfeld.js (eine Zeile Suchwörter), neu werkzeuge/test-b12.js</dd>
+<dt>Commits</dt><dd>baadeb3</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B12-vorher.png" alt="Vorher: B12 Vorlagen «Plakat A3/A2» und «Lernkontrolle»" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B12-nachher.png" alt="Nachher: B12 Vorlagen «Plakat A3/A2» und «Lernkontrolle»" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B12-nachher-2.png" alt="Weiteres Bild B12"><figcaption>B12-nachher-2.png</figcaption></figure>
+<figure><img src="bilder/B12-nachher-3.png" alt="Weiteres Bild B12"><figcaption>B12-nachher-3.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B12">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B12">Notiz zu B12: was soll anders sein?</label><textarea id="n-B12"></textarea></div>
+</article>
+<article class="punkt" id="B13" data-id="B13" data-dependents="">
+<h3>B13<span class="art">STUFE 1 VON 2</span>Hoch/Quer im Bereich rechts wie im Band</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Der Knopf «Hoch / Quer» rechts macht dasselbe wie Layout &gt; Ausrichtung im Band, mit demselben Namen beim Rückgängig («Querformat (Abschnitt)») und derselben Meldung.</dd>
+<dt>Wo ansehen</dt><dd>Dokument mit zwei Abschnitten, Seite 2 wählen, rechts «Wie vorheriger Abschnitt» ausschalten, «Quer».</dd>
+<dt>Herkunft</dt><dd>A (Befund 1.1 Nr. 2, zwei Wege mit getrennter Logik), gebaut von B</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe grün, gemessen)</dd>
+<dt>Risiko</dt><dd>klein. Fehlt (Stufe 2): Ist rechts ein anderer Abschnitt gewählt als der der aktuellen Seite, gilt noch der alte Weg. Dafür bräuchte der Befehl eine Abschnittsnummer (Datei 69-seitenvorlagen.js, Bitte an A).</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (43 Reihen), im Browser geprüft (Opus B: werkzeuge/test-b13.js selbst laufen lassen, beide Wege gleich, Konsole leer)</dd>
+<dt>Dateien</dt><dd>src/js/17-panel.js, neu werkzeuge/test-b13.js</dd>
+<dt>Commits</dt><dd>18fe0b5</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B13-vorher.png" alt="Vorher: B13 Hoch/Quer im Bereich rechts wie im Band" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B13-nachher.png" alt="Nachher: B13 Hoch/Quer im Bereich rechts wie im Band" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B13-nachher-quer.png" alt="Weiteres Bild B13"><figcaption>B13-nachher-quer.png</figcaption></figure>
+<figure><img src="bilder/B13-vorher-quer.png" alt="Weiteres Bild B13"><figcaption>B13-vorher-quer.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B13">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B13">Notiz zu B13: was soll anders sein?</label><textarea id="n-B13"></textarea></div>
+</article>
+<article class="punkt" id="B14" data-id="B14" data-dependents="">
+<h3>B14<span class="art">GEÄNDERT</span>Lösungsvorlage im Lernpfad richtig beschrieben</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Im Fenster «Neue Seite aus Vorlage» steht bei «Lösung» jetzt «Lösung zu einem Auftrag, für Lernende und Lehrperson» statt «nur Lehrperson und Anhang».</dd>
+<dt>Wo ansehen</dt><dd>Lernpfad-Dossier öffnen, Lernpfad &gt; Neue Seite aus Vorlage, Kachel «Lösung».</dd>
+<dt>Herkunft</dt><dd>B (Folge aus Entscheid David zu B1: Lösungsseiten gehen an die Lernenden)</dd>
+<dt>Hängt ab von</dt><dd>– (Streichprobe grün, gemessen)</dd>
+<dt>Risiko</dt><dd>klein, nur ein Text.</dd>
+<dt>Stand</dt><dd>gebaut, Tests grün (43 Reihen), im Browser geprüft (gemessen: Kachel zeigt den neuen Text, Konsole leer)</dd>
+<dt>Dateien</dt><dd>src/js/59-lp-einfuegen.js</dd>
+<dt>Commits</dt><dd>e66520b</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B14-vorher.png" alt="Vorher: B14 Lösungsvorlage im Lernpfad richtig beschrieben" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B14-nachher.png" alt="Nachher: B14 Lösungsvorlage im Lernpfad richtig beschrieben" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B14">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B14">Notiz zu B14: was soll anders sein?</label><textarea id="n-B14"></textarea></div>
+</article>
+</main>
+<footer class="leiste"><div class="innen">
+<button type="button" id="kopieren">Auswahl kopieren</button>
+<span class="meldung" id="meldung" role="status" aria-live="polite"></span>
+<textarea id="ausgabe" readonly aria-label="Auswahltext"></textarea>
+</div></footer>
+<script>
+(function(){
+  var KEY = "aenderungsliste-auswahl-v1";
+  var state = {};
+  try { var s = localStorage.getItem(KEY); if (s) state = JSON.parse(s) || {}; } catch (e) { state = {}; }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  var arts = Array.prototype.slice.call(document.querySelectorAll("article.punkt"));
+  function ordnung(a, b){
+    var x = a.match(/^([A-Z]+)(\d+)$/), y = b.match(/^([A-Z]+)(\d+)$/);
+    if (x[1] !== y[1]) return x[1] < y[1] ? -1 : 1;
+    return parseInt(x[2], 10) - parseInt(y[2], 10);
+  }
+  function zeige(art){
+    var id = art.getAttribute("data-id");
+    var st = state[id] || {};
+    var wahl = st.w || "";
+    art.setAttribute("data-wahl", wahl);
+    var knoepfe = art.querySelectorAll(".knoepfe button");
+    for (var i = 0; i < knoepfe.length; i++) {
+      knoepfe[i].setAttribute("aria-pressed", knoepfe[i].getAttribute("data-w") === wahl ? "true" : "false");
+    }
+    var n = art.querySelector(".notiz");
+    if (n) {
+      n.className = "notiz" + (wahl === "aendern" ? " offen" : "");
+      var ta = n.querySelector("textarea");
+      if (ta && ta.value !== (st.n || "")) ta.value = st.n || "";
+    }
+    var h = art.querySelector(".hinweis");
+    if (h) {
+      var dep = (art.getAttribute("data-dependents") || "").split(" ").filter(Boolean).sort(ordnung);
+      if (wahl === "streichen" && dep.length) {
+        h.textContent = "Achtung: Davon hängen andere Punkte ab: " + dep.join(", ") + ". Prüfe, ob diese ohne " + id + " noch sinnvoll sind.";
+        h.className = "hinweis offen";
+      } else { h.textContent = ""; h.className = "hinweis"; }
+    }
+  }
+  function text(){
+    var ja = [], st = [], ae = [];
+    var ids = Object.keys(state).sort(ordnung);
+    for (var i = 0; i < ids.length; i++) {
+      var w = state[ids[i]].w;
+      if (w === "ja") ja.push(ids[i]);
+      else if (w === "streichen") st.push(ids[i]);
+      else if (w === "aendern") ae.push("Ändern " + ids[i] + ": «" + String(state[ids[i]].n || "").replace(/\s+/g, " ").trim() + "»");
+    }
+    var teile = [];
+    if (ja.length) teile.push("Ja " + ja.join(" "));
+    if (st.length) teile.push("Streichen " + st.join(" "));
+    for (var j = 0; j < ae.length; j++) teile.push(ae[j]);
+    return "Auswahl David: " + teile.join(" · ");
+  }
+  arts.forEach(function(art){
+    var id = art.getAttribute("data-id");
+    art.addEventListener("click", function(ev){
+      var b = ev.target.closest ? ev.target.closest(".knoepfe button") : null;
+      if (!b) return;
+      var w = b.getAttribute("data-w");
+      var cur = state[id] || {};
+      if (cur.w === w) { delete state[id]; } else { state[id] = {w: w, n: cur.n || ""}; }
+      save(); zeige(art);
+      if (w === "aendern" && state[id]) { var ta = art.querySelector("textarea"); if (ta) ta.focus(); }
+    });
+    var ta = art.querySelector("textarea");
+    if (ta) ta.addEventListener("input", function(){
+      state[id] = {w: "aendern", n: ta.value}; save();
+    });
+    zeige(art);
+  });
+  var kopier = document.getElementById("kopieren");
+  var meld = document.getElementById("meldung");
+  var feld = document.getElementById("ausgabe");
+  function rueckfall(t){
+    feld.value = t; feld.className = "offen"; feld.focus(); feld.select();
+    meld.textContent = "Kopieren nicht möglich. Text ist markiert: mit Strg+C kopieren.";
+  }
+  kopier.addEventListener("click", function(){
+    var t = text();
+    feld.className = ""; meld.textContent = "";
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function(){ meld.textContent = "Kopiert."; }, function(){ rueckfall(t); });
+    } else { rueckfall(t); }
+  });
+})();
+</script>
+</body>
+</html>
