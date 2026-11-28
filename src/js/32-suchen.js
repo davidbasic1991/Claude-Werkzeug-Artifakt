@@ -3,6 +3,7 @@
   'use strict';
   var LW = window.LW, E = LW.editor, el = LW.ui.el, ui = LW.ui;
   var S = { halter: null, feld: null, ersatz: null, gk: null, gw: null, zaehler: null, knErsetzen: null, knAlle: null,
+            aktiv: false, q: '', ersatzText: '', gkWert: false, gwWert: false,
             treffer: [], index: -1, letzterBlock: null, timer: null, zuletzt: { q: '', ersatz: '', gk: false, gw: false } };
 
   function hatApi() { return typeof CSS !== 'undefined' && !!CSS.highlights && typeof window.Highlight === 'function'; }
@@ -49,18 +50,34 @@
     if (gw) m = '(?<![\\p{L}\\p{N}_])' + m + '(?![\\p{L}\\p{N}_])';
     return new RegExp(m, gk ? 'gu' : 'giu');
   }
+  function suchText() { return S.feld ? S.feld.value : S.q; }
+  function ersatzWert() { return S.ersatz ? S.ersatz.value : S.ersatzText; }
+  function istGk() { return S.gk ? S.gk.checked : !!S.gkWert; }
+  function istGw() { return S.gw ? S.gw.checked : !!S.gwWert; }
+  function kontextFuer(text, start, end) {
+    var sauber = String(text || '').replace(/\uFFFC/g, ' ').replace(/\s+/g, ' ');
+    var maxSeite = 26;
+    var a = Math.max(0, start - maxSeite), b = Math.min(sauber.length, end + maxSeite);
+    var vor = (a > 0 ? '…' : '') + sauber.slice(a, start);
+    var tr = sauber.slice(start, end);
+    var nach = sauber.slice(end, b) + (b < sauber.length ? '…' : '');
+    return { vor: vor, treffer: tr, nach: nach };
+  }
   function finde() {
-    var doc = suchDoc(), q = S.feld ? S.feld.value : '';
+    var doc = suchDoc(), q = suchText();
     if (!doc || !q || q.indexOf('\uFFFC') >= 0) return [];
     var re;
-    try { re = bauRegex(q, S.gk.checked, S.gw.checked); } catch (e) { return []; }
-    var out = [];
+    try { re = bauRegex(q, istGk(), istGw()); } catch (e) { return []; }
+    var out = [], nrMap = {};
+    doc.seiten.forEach(function (s, idx) { nrMap[s.id] = idx + 1; });
     einheiten(doc).forEach(function (u, i) {
       re.lastIndex = 0;
       var m;
       while ((m = re.exec(u.text))) {
         if (m[0] === '') { re.lastIndex += 1; continue; }
-        out.push({ u: i, seite: u.seite, block: u.block, rahmen: u.rahmen || null, zelle: u.zelle, dom: u.dom, lp: u.lp || null, start: m.index, end: m.index + m[0].length, range: null });
+        var ende = m.index + m[0].length;
+        out.push({ u: i, seite: u.seite, seiteNr: nrMap[u.seite] || 1, block: u.block, rahmen: u.rahmen || null, zelle: u.zelle, dom: u.dom, lp: u.lp || null,
+          start: m.index, end: ende, kontext: kontextFuer(u.text, m.index, ende), range: null });
       }
     });
     return out;
@@ -113,28 +130,36 @@
       var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(akt.range);
     }
     zeigeZaehler();
+    LW.melde('suchen-aktualisiert');
   }
   function zeigeZaehler() {
     if (!S.zaehler) return;
     var n = S.treffer.length, t;
-    if (!S.feld.value) t = '';
+    if (!suchText()) t = '';
     else if (!n) t = 'Kein Treffer';
     else t = (S.index + 1) + ' von ' + n;
     S.zaehler.textContent = t;
   }
   function springe(i) {
+    if (i < 0 || i >= S.treffer.length) return;
     S.index = i;
     zeichneTreffer();
     var t = S.treffer[i];
-    if (!t || !t.range) return;
+    if (!t) return;
     if (S.letzterBlock !== t.block) { E.zeige(t.seite, t.rahmen ? undefined : t.block); S.letzterBlock = t.block; }
+    if (!t.range) {
+      var elm = elFuer(t);
+      if (elm) t.range = bereich(elm, t.start, t.end);
+      if (t.range) zeichneTreffer();
+    }
+    if (!t.range) return;
     var k = t.range.startContainer, ziel = k.nodeType === 3 ? k.parentElement : k;
     if (ziel && ziel.scrollIntoView) ziel.scrollIntoView({ block: 'center' });
   }
   /* modus: 'springen' (erster Treffer ab der aktuellen Seite), 'behalten' (beim jetzigen Treffer bleiben), 'nachher' (Schlüssel {u,start}) */
   function berechne(modus, schluessel) {
     clearTimeout(S.timer); S.timer = null;
-    if (!S.halter) return;
+    if (!S.halter && !S.aktiv) return;
     var alt = S.treffer[S.index];
     S.treffer = finde();
     var n = S.treffer.length, i = -1;
@@ -160,7 +185,7 @@
   }
 
   function weiter(d) {
-    if (!S.halter) return;
+    if (!S.halter && !S.aktiv) return;
     E.syncAusDom();
     berechne('behalten');
     var n = S.treffer.length;
@@ -222,28 +247,34 @@
     if (d.nurLesen) return 'Dieses Dokument wird nur gelesen.';
     return true;
   }
-  function ersetze() {
-    var g = ersetzenGrund(); if (g !== true) { ui.toast(g, 'hinweis'); return; }
-    if (!S.feld.value) { S.feld.focus(); return; }
+  function ersetze(neuArg) {
+    var g = ersetzenGrund(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+    if (!suchText()) { if (S.feld) S.feld.focus(); return false; }
+    if (typeof neuArg === 'string') S.ersatzText = neuArg;
     E.syncAusDom();
     S.treffer = finde();
     if (S.index >= S.treffer.length) S.index = S.treffer.length - 1;
+    if (S.index < 0 && S.treffer.length) S.index = 0;
     var t = S.treffer[S.index];
-    if (!t) { zeigeZaehler(); ui.toast('Kein Treffer zum Ersetzen.', 'hinweis'); return; }
-    var neu = S.ersatz.value;
+    if (!t) { zeigeZaehler(); LW.melde('suchen-aktualisiert'); ui.toast('Kein Treffer zum Ersetzen.', 'hinweis'); return false; }
+    var neu = typeof neuArg === 'string' ? neuArg : ersatzWert();
     wende([t], neu, 'Ersetzen');
     berechne('nachher', { u: t.u, start: t.start + neu.length });
+    return true;
   }
-  function ersetzeAlle() {
-    var g = ersetzenGrund(); if (g !== true) { ui.toast(g, 'hinweis'); return; }
-    if (!S.feld.value) { S.feld.focus(); return; }
+  function ersetzeAlle(neuArg) {
+    var g = ersetzenGrund(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+    if (!suchText()) { if (S.feld) S.feld.focus(); return false; }
+    if (typeof neuArg === 'string') S.ersatzText = neuArg;
     E.syncAusDom();
     S.treffer = finde();
     var n = S.treffer.length;
-    if (!n) { zeigeZaehler(); ui.toast('Kein Treffer zum Ersetzen.', 'hinweis'); return; }
-    var ok = wende(S.treffer, S.ersatz.value, 'Alle ersetzen');
+    if (!n) { zeigeZaehler(); LW.melde('suchen-aktualisiert'); ui.toast('Kein Treffer zum Ersetzen.', 'hinweis'); return false; }
+    var neu = typeof neuArg === 'string' ? neuArg : ersatzWert();
+    var ok = wende(S.treffer, neu, 'Alle ersetzen');
     berechne('behalten');
     if (ok) ui.toast(n + ' Treffer ersetzt.' + ' Mit Rückgängig holst du alles zurück.', 'ok');
+    return !!ok;
   }
   function stelleKnoepfe() {
     if (!S.halter) return;
@@ -256,13 +287,18 @@
 
   /* ---------- Leiste ---------- */
   function schliesse() {
-    if (!S.halter) return;
-    S.zuletzt = { q: S.feld.value, ersatz: S.ersatz.value, gk: S.gk.checked, gw: S.gw.checked };
     clearTimeout(S.timer);
-    S.halter.remove();
-    S.halter = S.feld = S.ersatz = S.gk = S.gw = S.zaehler = S.knErsetzen = S.knAlle = null;
+    if (S.halter) {
+      S.zuletzt = { q: S.feld.value, ersatz: S.ersatz.value, gk: S.gk.checked, gw: S.gw.checked };
+      S.halter.remove();
+      S.halter = S.feld = S.ersatz = S.gk = S.gw = S.zaehler = S.knErsetzen = S.knAlle = null;
+    } else if (S.aktiv) {
+      S.zuletzt = { q: S.q, ersatz: S.ersatzText, gk: S.gkWert, gw: S.gwWert };
+    }
+    S.aktiv = false;
     S.treffer = []; S.index = -1; S.letzterBlock = null;
     loescheHervorhebung();
+    LW.melde('suchen-aktualisiert');
   }
   function schalter(text, wert, aktion) {
     var c = el('input', { type: 'checkbox', class: 'lw-schalter' });
@@ -304,10 +340,16 @@
     ausfuehren: function () {
       if (LW.zustand.ansicht !== 'editor') LW.zeigeAnsicht('editor');
       var a = E.auswahl(), t = (a.text || '').trim();
+      var vorgabe = (t && t.length < 100 && !/[\n\t]/.test(t)) ? t : null;
+      /* O-09: Navigationsbereich links übernimmt Suchen & Ersetzen, wenn geladen */
+      if (LW.navigationSuchen && LW.navigationSuchen.oeffne) {
+        if (S.halter) schliesse();
+        return LW.navigationSuchen.oeffne(vorgabe);
+      }
       if (S.halter) {
-        if (t && t.length < 100 && !/[\n\t]/.test(t)) S.feld.value = t;
+        if (vorgabe) S.feld.value = vorgabe;
       } else {
-        if (t && t.length < 100 && !/[\n\t]/.test(t)) S.zuletzt.q = t;
+        if (vorgabe) S.zuletzt.q = vorgabe;
         baue();
       }
       E.syncAusDom();
@@ -316,10 +358,43 @@
       return true;
     }
   });
-  LW.an('doc-geaendert', function () { if (S.halter) planeNeu(); });
-  LW.an('modus', function () { stelleKnoepfe(); if (S.halter) planeNeu(); });
+  LW.an('doc-geaendert', function () { if (S.halter || S.aktiv) planeNeu(); });
+  LW.an('modus', function () { stelleKnoepfe(); if (S.halter || S.aktiv) planeNeu(); });
   LW.an('doc-geladen', function () { schliesse(); });
   LW.an('ansicht', function (a) { if (a !== 'editor') schliesse(); });
-  LW.suchen = { ersetzeImHtml: ersetzeImHtml, treffer: function () { return S.treffer.map(function (t) { return { seite: t.seite, block: t.block, start: t.start, end: t.end }; }); }, index: function () { return S.index; } };
+  LW.suchen = {
+    ersetzeImHtml: ersetzeImHtml,
+    treffer: function () { return S.treffer.map(function (t) { return { seite: t.seite, block: t.block, start: t.start, end: t.end }; }); },
+    trefferMitKontext: function () {
+      return S.treffer.map(function (t, i) {
+        return { index: i, seite: t.seite, seiteNr: t.seiteNr || 1, block: t.block, kontext: t.kontext || { vor: '', treffer: '', nach: '' } };
+      });
+    },
+    index: function () { return S.index; },
+    zustand: function () {
+      return { q: suchText(), ersatz: ersatzWert(), gk: istGk(), gw: istGw(), anzahl: S.treffer.length, index: S.index, aktiv: !!(S.halter || S.aktiv) };
+    },
+    suche: function (q, opt) {
+      opt = opt || {};
+      S.aktiv = true;
+      if (q !== undefined) S.q = String(q || '');
+      if (opt.ersatz !== undefined) S.ersatzText = String(opt.ersatz || '');
+      if (opt.gk !== undefined) S.gkWert = !!opt.gk;
+      if (opt.gw !== undefined) S.gwWert = !!opt.gw;
+      E.syncAusDom();
+      if (!S.q) {
+        S.treffer = []; S.index = -1; loescheHervorhebung(); LW.melde('suchen-aktualisiert');
+        return 0;
+      }
+      berechne(opt.modus || 'springen');
+      return S.treffer.length;
+    },
+    springe: springe,
+    weiter: weiter,
+    ersetze: ersetze,
+    ersetzeAlle: ersetzeAlle,
+    schliesse: schliesse,
+    ersetzenGrund: ersetzenGrund
+  };
   LW.funktionEcht('W11', 'suchen.oeffnen');
 })();

@@ -124,7 +124,7 @@
       'aria-current': LW.zustand.seitenId === s.id ? 'true' : null,
       'data-gewaehlt': viele ? 'true' : null,
       'aria-label': wort() + ' ' + (i + 1) + (titel ? ': ' + titel : '') + ', ' + art + (voll ? ', mit Hinweis' : '') + (viele ? ', gewählt' : '')
-    }, [el('span', { class: 'lw-sl-nr', text: String(i + 1) }), listenMini(s, folie ? 44 : 32),
+    }, [el('span', { class: 'lw-sl-nr', text: String(i + 1) }), listenMini(s, folie ? 128 : 42),
       el('span', { class: 'lw-sl-text' }, [
         el('strong', { class: 'lw-sl-titel' + (titel ? '' : ' lw-sl-titel--leer'), text: titel || 'Ohne Titel' }),
         el('small', { class: 'lw-sl-name', text: art })]),
@@ -181,7 +181,8 @@
     offen = null; clearTimeout(listenTimer); hwStand = Object.keys(hinweiseJeSeite()).sort().join('|');
     if (miniBeob) miniBeob.disconnect();
     listeEl.textContent = '';
-    if (!doc) { miniCache = {}; return; }
+    if (!doc) { listeEl.classList.remove('lw-sl--praes'); miniCache = {}; return; }
+    listeEl.classList.toggle('lw-sl--praes', doc.art === 'praesentation');
     var gezeigt = E.gezeigtesDoc(), erste = ersteUeberschriften(gezeigt);   // im Modus «Lernende»: die Lernendenfassung
     var ids = {}; gezeigt.seiten.forEach(function (s) { ids[s.id] = 1; });
     Object.keys(miniCache).forEach(function (id) { if (!ids[id]) delete miniCache[id]; });
@@ -349,10 +350,11 @@
   } });
   LW.funktionEcht('P6', 'seiten.sortieren');
 
-  /* ---------- Umschalter Seiten / Gliederung / Ziele ---------- */
+  /* ---------- Umschalter Seiten / Gliederung / Suchen / Ziele (O-09) ---------- */
   var REITER = [
     { id: 'seiten', text: 'Seiten', symbol: 'seite', feld: 'lw-seitenliste' },
     { id: 'gliederung', text: 'Gliederung', symbol: 'gliederung', feld: 'lw-nav' },
+    { id: 'suchen', text: 'Suchen', symbol: 'suche', feld: 'lw-suchen' },
     { id: 'ziele', text: 'Ziele', symbol: 'ziel', feld: 'lw-ziele' }
   ];
   var reiterEl = null, aktReiter = 'seiten', tippEl = null, neuKnopf = null, vorlageKnopf = null, zieleEl = null, zieleSig = null;
@@ -361,10 +363,16 @@
     reiterEl = document.getElementById('lw-sl-reiter');
     zieleEl = document.getElementById('lw-ziele');
     if (!reiterEl) return;
+    /* O-09: Behälter #lw-suchen per JS in #lw-sl-rolle anlegen (Gerüst 20-geruest.html bleibt unberührt) */
+    var rolleEl = document.getElementById('lw-sl-rolle');
+    if (rolleEl && !document.getElementById('lw-suchen')) {
+      rolleEl.appendChild(el('div', { id: 'lw-suchen', hidden: '' }));
+    }
+    reiterEl.setAttribute('aria-label', 'Seiten, Gliederung, Suchen, Ziele');
     REITER.forEach(function (r) {
-      var feld = document.getElementById(r.feld);
       var k = el('button', { type: 'button', role: 'tab', id: 'lw-sl-reiter-' + r.id, 'aria-selected': 'false', 'aria-controls': r.feld, tabindex: '-1',
-        data: { reiter: r.id }, on: { click: function () { zeigeReiter(r.id); } } }, [ui.sym(r.symbol), el('span', { text: r.text })]);
+        'data-tipp': r.text, 'aria-label': r.text,
+        data: { reiter: r.id }, on: { click: function () { zeigeReiter(r.id); } } }, [ui.sym(r.symbol), el('span', { class: 'lw-sl-reiter-wort', text: r.text })]);
       if (r.id === 'gliederung') k.setAttribute('data-knopf', 'nav-auf');   // der frühere Schalter «Navigation»
       reiterEl.appendChild(k);
     });
@@ -412,7 +420,11 @@
   /* «Seite» oder «Folie» in Reiter, Hinweis und Knopf; «Aus Vorlage» gibt es nur bei Dokumenten. */
   function beschrifte() {
     var w = wort(), k = reiterKnopf('seiten');
-    if (k) k.lastChild.textContent = w + 'n';
+    if (k) {
+      k.lastChild.textContent = w + 'n';
+      k.setAttribute('data-tipp', w + 'n');
+      k.setAttribute('aria-label', w + 'n');
+    }
     if (tippEl) tippEl.textContent = w + ' verschieben: ziehen, Wahltaste + Pfeil oder Knopf «⋯».';
     if (neuKnopf) neuKnopf.lastChild.nodeValue = 'Neue ' + w;
     if (vorlageKnopf) vorlageKnopf.hidden = !!(LW.zustand.doc && LW.zustand.doc.art !== 'dokument');
