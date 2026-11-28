@@ -304,6 +304,104 @@
     });
   };
 
+  /* ---------- Runde 7, M2-A: optionale Modellfelder (NF-01, NF-02/NK-01, NF-03, NF-04, NO-05) ----------
+     Alle Felder sind freiwillig. Fehlt ein Feld, gilt das bisherige Verhalten; das Dokument bleibt, wie es ist (kein MODELL_V-Sprung,
+     goldene Dokumente unverändert). LW.migriere bereinigt ein Feld nur, wenn es vorhanden ist; ein unbrauchbarer Wert wird entfernt.
+     Die Lesefunktionen LW.nummerierung, LW.objektformat, LW.anker, LW.bogen, LW.seitenfarbe, LW.wasserzeichen liefern den bereinigten
+     Wert oder null (= Feld fehlt, altes Verhalten).
+     doc.nummerierungen = { <id>: { id, name, ebenen: [ { art: 'nummer'|'punkt', format: '1.'|'1)'|'a)'|'a.'|'A.'|'i.'|'I.', zeichen: '•',
+                            start: 1, einzug: mm, haengend: mm } ] } }   (1 bis 9 Ebenen; Ebene 0 zuerst). Instanz am Absatz: block.liste.def = <id>
+                            (M2-B), fehlt sie, gilt die bisherige Liste.
+     doc.objektformate  = { <id>: { id, name, art: 'objekt'|'tabelle'|'zelle', basis: <id>|null, werte: { <Feld>: Zahl|Text|true/false } } }
+                            Anwendung: rahmen.objektformat = <id> (Objekt), block.format = <id> (Tabelle), zelle.format = <id> (M2-B).
+     rahmen.anker       = { block: <Block-Id>, art: 'inline'|'ueber'|'eigen', dx: mm, dy: mm }   (NF-02/NK-01, M1-3): das Objekt hängt an
+                            diesem Absatz und folgt ihm im Fluss; inline = in der Zeile, ueber = über der Zeile (ganze Breite), eigen = Versatz dx/dy
+                            zum Absatzanfang. Ohne anker liegt das Objekt wie bisher fest auf der Seite.
+     doc.bogen          = { an: true, erste: 'rechts'|'links', bundsteg: mm }   (NF-04, M1-5): Druckbogen (Doppelseiten); erste = Lage der
+                            ersten Seite (Vorgabe rechts wie Buch/InDesign).
+     doc.seitenfarbe    = Farbe ('#RRGGBB', '@rolle' oder '~ton')   (NO-05, M2-C)
+     doc.wasserzeichen  = { text, farbe, groesse: pt, winkel: Grad, deckkraft: 0..1 }   (NO-05, M2-C; text Pflicht) */
+  function zahlBereich(w, min, max, vorgabe) { w = +w; return isFinite(w) ? Math.max(min, Math.min(max, w)) : vorgabe; }
+  function farbWert(w) { return typeof w === 'string' && (/^#[0-9a-fA-F]{6}$/.test(w) || /^[@~][\w-]{1,40}$/.test(w)) ? w : null; }
+  function kurzText(w, n) { return typeof w === 'string' && w.trim() ? w.slice(0, n || 200) : null; }
+  function idOk(k) { return typeof k === 'string' && /^[\w-]{1,60}$/.test(k); }
+  var NUM_FORMATE = ['1.', '1)', 'a)', 'a.', 'A.', 'i.', 'I.'];
+  LW.normNummerierung = function (n, id) {
+    if (!n || typeof n !== 'object' || !Array.isArray(n.ebenen)) return null;
+    var eb = n.ebenen.slice(0, 9).map(function (e) {
+      e = e && typeof e === 'object' ? e : {};
+      var o = { art: e.art === 'punkt' ? 'punkt' : 'nummer' };
+      if (o.art === 'nummer') o.format = NUM_FORMATE.indexOf(e.format) >= 0 ? e.format : '1.';
+      else o.zeichen = typeof e.zeichen === 'string' && e.zeichen.length >= 1 && e.zeichen.length <= 3 ? e.zeichen : '•';
+      o.start = Math.round(zahlBereich(e.start, 0, 9999, 1));
+      o.einzug = zahlBereich(e.einzug, 0, 100, 0);
+      o.haengend = zahlBereich(e.haengend, 0, 50, 6);
+      return o;
+    });
+    if (!eb.length) return null;
+    return { id: id, name: kurzText(n.name, 80) || id, ebenen: eb };
+  };
+  var OF_ARTEN = ['objekt', 'tabelle', 'zelle'];
+  LW.normObjektformat = function (f, id) {
+    if (!f || typeof f !== 'object') return null;
+    var w = {}, roh = f.werte && typeof f.werte === 'object' ? f.werte : {};
+    Object.keys(roh).forEach(function (k) {
+      var v = roh[k];
+      if (!/^[\w-]{1,40}$/.test(k)) return;
+      if ((typeof v === 'number' && isFinite(v)) || typeof v === 'boolean' || (typeof v === 'string' && v.length <= 200)) w[k] = v;
+    });
+    return { id: id, name: kurzText(f.name, 80) || id, art: OF_ARTEN.indexOf(f.art) >= 0 ? f.art : 'objekt', basis: idOk(f.basis) && f.basis !== id ? f.basis : null, werte: w };
+  };
+  var ANKER_ARTEN = ['inline', 'ueber', 'eigen'];
+  LW.normAnker = function (a) {
+    if (!a || typeof a !== 'object' || !idOk(a.block)) return null;
+    var o = { block: a.block, art: ANKER_ARTEN.indexOf(a.art) >= 0 ? a.art : 'eigen' };
+    if (o.art === 'eigen') { o.dx = zahlBereich(a.dx, -1000, 1000, 0); o.dy = zahlBereich(a.dy, -1000, 1000, 0); }
+    return o;
+  };
+  LW.normBogen = function (b) {
+    if (!b || typeof b !== 'object' || b.an !== true) return null;
+    return { an: true, erste: b.erste === 'links' ? 'links' : 'rechts', bundsteg: zahlBereich(b.bundsteg, 0, 50, 0) };
+  };
+  LW.normSeitenfarbe = function (f) { return farbWert(f); };
+  LW.normWasserzeichen = function (w) {
+    if (!w || typeof w !== 'object') return null;
+    var t = kurzText(w.text, 120); if (!t) return null;
+    return { text: t, farbe: farbWert(w.farbe) || '#9E9E9E', groesse: zahlBereich(w.groesse, 8, 400, 72), winkel: zahlBereich(w.winkel, -90, 90, -45), deckkraft: zahlBereich(w.deckkraft, 0.02, 1, 0.15) };
+  };
+  function sammlung(x, norm) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    var aus = {}, n = 0;
+    Object.keys(x).forEach(function (k) { if (!idOk(k)) return; var v = norm(x[k], k); if (v) { aus[k] = v; n++; } });
+    return n ? aus : null;
+  }
+  /* Bereinigt die Felder am Dokument (nur vorhandene; unbrauchbare werden entfernt). Gibt true zurück, wenn sich etwas geändert hat. */
+  LW.modellFelderBereinigen = function (doc) {
+    if (!doc || typeof doc !== 'object') return false;
+    var vorher = JSON.stringify([doc.nummerierungen, doc.objektformate, doc.bogen, doc.seitenfarbe, doc.wasserzeichen]), anker = false;
+    function setze(feld, wert) { if (wert == null) delete doc[feld]; else doc[feld] = wert; }
+    if ('nummerierungen' in doc) setze('nummerierungen', sammlung(doc.nummerierungen, LW.normNummerierung));
+    if ('objektformate' in doc) setze('objektformate', sammlung(doc.objektformate, LW.normObjektformat));
+    if ('bogen' in doc) setze('bogen', LW.normBogen(doc.bogen));
+    if ('seitenfarbe' in doc) setze('seitenfarbe', LW.normSeitenfarbe(doc.seitenfarbe));
+    if ('wasserzeichen' in doc) setze('wasserzeichen', LW.normWasserzeichen(doc.wasserzeichen));
+    (doc.seiten || []).forEach(function (s) {
+      (s && s.rahmen || []).forEach(function (r) {
+        if (!r || !('anker' in r)) return;
+        var a = LW.normAnker(r.anker), alt = JSON.stringify(r.anker);
+        if (a) { if (JSON.stringify(a) !== alt) { r.anker = a; anker = true; } } else { delete r.anker; anker = true; }
+      });
+    });
+    return anker || vorher !== JSON.stringify([doc.nummerierungen, doc.objektformate, doc.bogen, doc.seitenfarbe, doc.wasserzeichen]);
+  };
+  /* Lesen (bereinigt, ohne das Dokument zu ändern); null = Feld fehlt */
+  LW.nummerierung = function (doc, id) { var n = doc && doc.nummerierungen && idOk(id) ? doc.nummerierungen[id] : null; return n ? LW.normNummerierung(n, id) : null; };
+  LW.objektformat = function (doc, id) { var f = doc && doc.objektformate && idOk(id) ? doc.objektformate[id] : null; return f ? LW.normObjektformat(f, id) : null; };
+  LW.anker = function (rahmen) { return rahmen && rahmen.anker ? LW.normAnker(rahmen.anker) : null; };
+  LW.bogen = function (doc) { return doc && doc.bogen ? LW.normBogen(doc.bogen) : null; };
+  LW.seitenfarbe = function (doc) { return doc ? LW.normSeitenfarbe(doc.seitenfarbe) : null; };
+  LW.wasserzeichen = function (doc) { return doc && doc.wasserzeichen ? LW.normWasserzeichen(doc.wasserzeichen) : null; };
+
   /* Migration: läuft bei jedem Laden. Neuere Modellversion als der Code kennt: nur lesen. */
   LW.migriere = function (doc) {
     if (!doc || typeof doc !== 'object') throw new Error('Die Datei enthält kein Dokument.');
@@ -326,6 +424,7 @@
     // v2: neue Blocktypen und Felder kommen dazu; alte Dokumente brauchen nur die Vorgaben
     if (!doc.sprache) doc.sprache = 'de-CH';
     if (doc.v < 2) doc.v = 2;
+    LW.modellFelderBereinigen(doc);   // Runde 7, M2-A: nur vorhandene optionale Felder
     return doc;
   };
 
