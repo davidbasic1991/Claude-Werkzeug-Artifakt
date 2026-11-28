@@ -447,7 +447,7 @@
   function paginiereKaesten(doc, behaelter) {
     var da = false; jederKasten(doc, function () { da = true; });
     if (!da || doc.art === 'praesentation') return doc;
-    var d = JSON.parse(JSON.stringify(doc)), K = LW.kasten;
+    var d = LW.story.kopie(doc), K = LW.kasten;   // Story-sicher (06b-story.js)
     if (LW.fassung && LW.fassung.wahl && LW.fassung.wahl() !== 'lehr') jederKasten(d, function (b) { delete b.loesung; });
     var runden = 0;
     for (var i = 0; i < d.seiten.length && runden < 400; i++) {

@@ -643,6 +643,14 @@
     });
   };
 
+  /* X-04a: Einzige Stelle nach dem Bauen des Dokuments und vor dem Speichern. Heute: getrennte Rahmen je Seite (rahmen.bloecke nur
+     ganz zugewiesen, nie push/splice: Story-sicher, 06b-story.js). Sobald K-03 und E5 in main sind, schaltet die Leitung
+     H.MIT_FLUSS ein: dann wird der Text aller Seiten zu einer Hauptstory (LW.story.hauptstoryBilden) und fliesst. */
+  H.MIT_FLUSS = false;
+  H.fertigstellen = function (doc) {
+    if (H.MIT_FLUSS && LW.story && typeof LW.story.hauptstoryBilden === 'function') LW.story.hauptstoryBilden(doc);
+    return doc;
+  };
   H.ausText = function (htmlText, dateiname, opt) {
     opt = opt || {};
     var res;
@@ -655,6 +663,7 @@
         if (d.seiten.length !== vorher) res.bericht.hinweise.push('Der Text brauchte mehr Platz: ' + vorher + ' Abschnitte sind jetzt ' + d.seiten.length + ' Seiten.');
         if (v.zuVoll.length) res.bericht.hinweise.push('Seite ' + v.zuVoll.map(function (n) { return n + 1; }).join(', ') + ': ein einzelner Block (z. B. eine lange Tabelle) ist höher als eine Seite. Das Werkzeug meldet dort «Seite zu voll».');
         res.bericht.zahlen.seiten = d.seiten.length;
+        H.fertigstellen(d);
         return LW.ablage.speichern(d);
       });
     }).then(function () {
