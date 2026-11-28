@@ -5,7 +5,8 @@
    Zeichenfolge: erst nach Ebene (hinten zuerst), innerhalb der Ebene nach Stapelfolge in seite.rahmen. Fehlt rahmen.ebene (oder ist sie unbekannt), gilt die
    Standardebene: die Ebene «e_1», sonst die unterste. So bleibt die Zuordnung auch nach dem Umordnen der Ebenen stabil.
    Ausgeblendet = unsichtbar und nicht anklickbar (der Rahmen bleibt im DOM, damit der Textfluss weiter misst). Gesperrte Ebene = nicht anklickbar, nicht
-   verschiebbar (L.gesperrt aus 13-objekte.js wird hier zur Laufzeit erweitert, die Datei selbst bleibt unberührt). == */
+   verschiebbar (L.gesperrt aus 13-objekte.js wird hier zur Laufzeit erweitert, die Datei selbst bleibt unberührt).
+   K-08b: LW.ebenen.ausgabe(doc[, rahmen]) für die Exporte (sichtbar und druckbar); der Einbau in die Exporte gehört zu X-01/X-02. == */
 (function () {
   'use strict';
   var LW = window.LW, E = LW.ebenen = {};
@@ -42,6 +43,19 @@
   E.braucheV3 = function (doc) {
     if (hat(doc)) return true;
     return !!(doc && (doc.seiten || []).some(function (s) { return (s.rahmen || []).some(function (r) { return r && r.verborgen; }); }));
+  };
+  /* K-08b: ohne Rahmen: Kopie des Dokuments, in der nur sichtbare und druckbare Rahmen in Zeichenfolge stehen (ohne Ebenen und ohne verborgene Objekte
+     das Dokument selbst); mit Rahmen: true/false für diesen Rahmen. Texte verketteter Stories bleiben in doc.stories (der Fluss ist Sache der Exporte). */
+  E.ausgabe = function (doc, r) {
+    if (r) return !r.verborgen && E.von(doc, r).sichtbar !== false && E.von(doc, r).druck !== false;
+    if (!E.braucheV3(doc)) return doc;
+    var k = kopieOhneDoc(doc);
+    k.seiten = (doc.seiten || []).map(function (s) {
+      var c = kopieOhneDoc(s);
+      c.rahmen = E.zeichenfolge(doc, s).filter(function (x) { return E.ausgabe(doc, x); });
+      return c;
+    });
+    return k;
   };
   E.aktiv = function (doc) {
     var l = E.liste(doc);

@@ -24,6 +24,7 @@ pruefe('ohne Ebenen: hat', E.hat(d) === false);
 gleich('ohne Ebenen: gedachte Ebene', E.liste(d).map(function (e) { return e.id; }), ['e_1']);
 pruefe('ohne Ebenen: Zeichenfolge = seite.rahmen', E.zeichenfolge(d, d.seiten[0]) === d.seiten[0].rahmen);
 pruefe('ohne Ebenen: bleibt v2 (braucheV3 falsch)', !LW.braucheV3(d));
+pruefe('ohne Ebenen: ausgabe(doc) = doc', E.ausgabe(d) === d);
 pruefe('ohne Ebenen: nichts geschrieben', JSON.stringify(d) === vorher);
 
 /* anlegen */
@@ -43,11 +44,14 @@ gleich('seite.rahmen unverändert', ids(d.seiten[0].rahmen), ['a', 'b', 'c']);
 /* ausblenden / sperren / Ausgabe */
 E.setzeSichtbar(e2, false);
 pruefe('a nicht sichtbar', E.sichtbar(d, d.seiten[0].rahmen[0]) === false && E.sichtbar(d, d.seiten[0].rahmen[1]) === true);
+gleich('Ausgabe ohne ausgeblendete Ebene', ids(E.ausgabe(d).seiten[0].rahmen), ['b', 'c']);
 pruefe('Ausgabe ändert das Dokument nicht', d.seiten[0].rahmen.length === 3);
 E.setzeSichtbar(e2, true);
 E.setzeGesperrt(e2, true);
 pruefe('a gesperrt, b nicht', E.gesperrt(d, d.seiten[0].rahmen[0]) === true && E.gesperrt(d, d.seiten[0].rahmen[1]) === false);
+pruefe('gesperrte Ebene bleibt in der Ausgabe', E.ausgabe(d).seiten[0].rahmen.length === 3);
 d.ebenen[1].druck = false;
+pruefe('nicht druckbar: nicht in der Ausgabe', E.ausgabe(d, d.seiten[0].rahmen[0]) === false);
 d.ebenen[1].druck = true;
 
 /* Rückgängig */
@@ -57,6 +61,7 @@ pruefe('⌘Z nimmt Sperre zurück', LW.zustand.doc.ebenen[1].gesperrt === false)
 /* verborgene Objekte: v3 */
 var d2 = neu(); d2.seiten[0].rahmen[1].verborgen = true;
 pruefe('verborgenes Objekt verlangt v3', LW.braucheV3(d2) === true);
+gleich('verborgenes Objekt fehlt in der Ausgabe', ids(E.ausgabe(d2).seiten[0].rahmen), ['a', 'c']);
 
 /* umordnen: Zuordnung bleibt stabil (fehlt = e_1, auch wenn e_1 nicht mehr unten steht) */
 LW.zustand.doc = d; var d3 = LW.zustand.doc;
