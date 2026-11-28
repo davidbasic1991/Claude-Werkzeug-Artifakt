@@ -3,6 +3,13 @@
 Stand 28.11.2026, Zweig `ma-vorschau`. Er enthält `ma-analyse-a` (Opus A, Mitarbeiter 2) und `ma-analyse-b` (Opus B, Mitarbeiter 1). `main` und das Artifact sind unverändert.
 
 ## So siehst du die Vorschau
+**Am einfachsten (Wunsch David, 28.11.):** Opus A hat die Vorschau als neues, privates Artifact «Lernwerkzeug» hochgeladen: https://claude.ai/artifact/A7pyEbDi21TzcYSu1Lfayh
+- Unten links steht eine kleine Leiste «Vorschau» mit «Beispiele laden» (lädt die vier Beispiel-Dokumente) und «Änderungsliste» (Liste zum Ankreuzen).
+- Der Stand entspricht `ma-vorschau` (Bau mit BLOECKE 364). In der Upload-Kopie wurden drei Bibliotheken (fontkit, pdf-lib, pptxtojson, pdfjs-worker) und zwei Material-Dateien gleichwertig umgeschrieben: Steuerzeichen ESC und U+FFFD als `\x1b` bzw. `\ufffd`, weil der Upload rohe Zeichen ablehnt.
+- Die Fähigkeit «downloads» ist angemeldet (Exporte), die Konto-Datenbank bewusst nicht (die Vorschau speichert im Browser).
+- Das echte Artifact «Lernwerkzeug (Überarbeitung)» und das alte Artifact sind unverändert.
+
+**Alternativ auf dem Mac:**
 Die Vorschau lief zum Prüfen in der Cloud-Umgebung von Opus A (Port 8890). Von deinem Mac aus ist sie dort nicht erreichbar. Auf deinem Mac im Projektordner geht es so:
 1. `git fetch` und `git checkout ma-vorschau`
 2. `sh werkzeuge/testserver.sh 8890` (baut, legt die Testkopie an und startet den Server)
