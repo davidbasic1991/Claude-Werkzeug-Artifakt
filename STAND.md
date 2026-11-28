@@ -1153,6 +1153,7 @@ Stand: **im Browser geprüft** an einer Probe-Zusammenführung ma-export + ma-ob
   - In beiden Fällen steht `w:mirrorMargins` nach displayBackgroundShape. Keine Konsolenfehler.
 - Neu: test-word-gespiegelt (6). alle-tests: grün ausser «rundgang-liste» (erwartet).
 
+<<<<<<< HEAD
 ## Runde 14, Word-Import/-Export (Zweig r-word, Leitung)
 - Dateien: 44-import-word.js, 45-export-word.js, material-bau/werkzeug/test-word-runde14.js (neu, 43 Prüfungen; läuft über alle-tests.sh).
 - Leerer Absatz: mammoth liess leere Absätze weg. Jetzt Marker «le» (dokumentPlan) und leerer Block (blockBauen). Browser gemessen: 5 Absätze (einer leer) → 5.
@@ -1161,3 +1162,54 @@ Stand: **im Browser geprüft** an einer Probe-Zusammenführung ma-export + ma-ob
 - Zip-Eintrag «word/»: kam von JSZip (zip.file legt Ordner an), also aus 45-export-word.js; jetzt zipText mit createFolders:false. Gemessen: keine Ordnereinträge.
 - Textrahmen-Füllung/Kontur nach Word (textfeldStil) und zurück. Ohne rahmen.stil document.xml byte-gleich wie main (Test mit LW_ALT_45).
 - Nur in echtem Word prüfbar: Darstellung von Füllung/Kontur, Gruppe, leere Absätze. Offen: Linienart, Radius, Deckkraft, Innenabstand.
+=======
+## Mitarbeiter 1, Befunde Q-01 (Teil 1 von 8) (`ma-objekte`, 345ef45 + aeff2f5) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, Befehlsfeld mit Strg+K, echte Klicks und Tasten). Von mir selbst gebaut.
+- **(1) K-06** (⌘Z kommt nicht hinter «Seiten nachgeführt» zurück): behoben mit 6ef88bd (STAND-Eintrag «Rückgängig über viele kleine Schritte»; Abnahme Runde 15 der Leitung: «Befund K-06 behoben»). Von mir gemessen: 90× Rückgängig und 90× Wiederholen, keine fremden Schritte.
+- **(4) K-12b** «Form an Text anpassen» nicht erreichbar (12b-autofit.js):
+  - Neue Befehle `rahmen.autofit-text` «Text bei Überlauf verkleinern», `rahmen.autofit-form` «Form an Text anpassen» und `rahmen.autofit-aus` «Nicht automatisch anpassen», mit Zustand `gedrueckt`.
+  - Bei freien Textfeldern stehen alle drei zusätzlich im Rechtsklick-Menü, der gewählte mit Häkchen.
+  - **Gemessen:** ⌘K «Form an Text» findet den Befehl. Enter setzt `autofit = form` (Schritt «Form an Text anpassen»), Strg+Z nimmt es zurück.
+  - **Grenze:** Rechtsklick in einen Folien-Platzhalter öffnet das Seitenmenü (Platzhalter sind keine Objekte), dort helfen ⌘K oder das Band. **Band-Wunsch an L1:** die drei IDs als Auswahl, z. B. Start > Absatz oder Kontext «Textfeld».
+- **(5) X-06a:** Der Titel stand im Kommentar (06d-migrationen.js:150); jetzt eine eigene Zeile. **Gemessen:** ⌘K «Umstellung der Dokumente» liefert 1 Treffer, «Umstellung der Dokumente prüfen (nichts wird gespeichert)».
+- **(7) «Neue Seite» im Fluss ohne Story** war nicht gewollt (keine Begründung im Code; «Seite duplizieren» hängt die Kopie seit K-03d ein). Jetzt hängt sich die neue Seite hinter der aktuellen in die Kette, wie Word «leere Seite».
+  - Sie bekommt einen leeren Absatz mit «Seitenumbruch davor». Der folgende Absatz beginnt ebenfalls eine Seite, damit der Text danach bleibt, wo er ist.
+  - Ränder des Abschnitts über `LW.raenderFuerSeite`; der Weg ist derselbe wie bei «Duplizieren» (11-seiten.js `flussAnteilKopieren(…, leer)`).
+  - **Gemessen:** 3 Seiten im Fluss, Klick in Seite 1, Knopf «Neue Seite»: 4 Seiten, 4 Rahmen in der Kette, kein Rahmen ohne Story, Übersatz 0. Die neue Seite 2 ist leer, die alte Seite 2 beginnt weiter mit «Zeile 35». Getippter Text landet auf der neuen Seite. 2× Strg+Z gibt wieder 3 Seiten. 0 Fehler.
+- **Kleinigkeiten:** 04-ablage.js: Der Kommentar X-06a steht jetzt über `A.rohLaden`. 16-rahmen.js: `statusN` wird beim Dokumentwechsel zurückgesetzt.
+- `alle-tests.sh` GRÜN, 41 Reihen.
+- **In Arbeit (Subagenten):** (2) K-03 und (3) K-02 in 10d-fluss.js, (6) M-06 Schriftgrösse im Lernpfad, (8) «Gespeichert» im HTML-Dossier.
+
+## Mitarbeiter 1, Befunde Q-01 (Teil 2: alle 8 erledigt) (`ma-objekte`, bis 0aefd96) — **bereit**
+Stand: **im Browser geprüft** (echte Klicks und Tasten). Drei Sonnet-Subagenten; von mir Diffs gelesen, zusammengeführt, jede Probe auf dem zusammengeführten Stand selbst wiederholt, alle Tests selbst (GRÜN, 41 Reihen).
+- **(2) K-03 – Ursache gemessen:** Ein Absatz, der genau an der Seitengrenze geteilt wird, liess die letzte Seite «leer» erscheinen (anzahl 0, aber Fortsetzung `teile.vorlauf`). Dadurch:
+  - Der Fluss entfernte die Seite und legte sie gleich wieder an, etwa alle 50 ms im Wechsel.
+  - `neuZaehler` lief bis 50: daher die falsche Meldung «mehr als 50 neue Seiten» und der unsichtbare Absatz.
+  - Der Querformat-Abschnitt war nicht die Ursache.
+  - **Behoben (10d-fluss.js):** Eine Seite mit Fortsetzung gilt nicht als leer. `neuZaehler` zählt nur wirklich angelegte Seiten, die Meldung kommt nur nach echten 50 Seiten.
+  - **Gemessen von mir:** zwei Abschnitte (2 quer), Tippen und Backspace: 3 Seiten, 0 unsichtbar, Übersatz 0, keine Meldung. Vom Subagenten: vorher 3 von 5 Läufen schlecht, nachher 16 von 16 ok.
+- **(3) K-02 – Ursache gemessen:** `messe` prüfte die Fortsetzung eines geteilten Absatzes nur, wenn Teilen erlaubt war, also nie im letzten Rahmen.
+  - **Behoben:** Im letzten Rahmen wird der Rest bis zur letzten ganzen Zeile gezeigt (gleiche Witwen- und Waisenregeln) und zählt als Übersatz. Es gibt ein rotes Plus und den Hinweis «Der Rest eines Absatzes passt …» (ENTWURF).
+  - **Gemessen von mir:** zwei verknüpfte Textfelder, tippen: Inhaltshöhe = sichtbare Höhe (227/227 statt vorher 779/227), `uebersatz` 1, Plus 1. Hauptstory mit einem langen Absatz: Die Seiten wachsen, kein Ragen (Subagent).
+  - **Grenze:** Ein Rest, der nicht teilbar ist («Zeilen nicht trennen», Bild, Tabelle), ragt weiterhin hinaus. Das war vorher schon so.
+- Regression (gemessen): Text + 45 Enter, 30× Strg+Z und 30× Strg+Umschalt+Z laufen ganz hin und zurück, kein Schritt «Seiten nachgeführt». test-fluss: 77 Prüfungen (+11).
+- **(6) M-06 – Ursache gemessen:** Ein Klick ins Zahlenfeld «Schriftgrösse» nimmt die Markierung im Text weg (anders als bei Knöpfen und Dropdown).
+  - **Behoben in 59-lernpfad.js:** Die letzte Markierung im Lernpfad-Text wird gemerkt und vor Enter, Pfeil und `change` wieder eingesetzt; die doppelte Ausführung ist abgefangen.
+  - **Gemessen von mir:** «Dies» markiert, Feld 20 + Enter: 20 pt, ein Schritt, Strg+Z nimmt es zurück. Dropdown 14 und Feld 18 + Tab wirken genauso. Ohne Markierung ändert sich nichts, normales Dokument unverändert.
+  - **Wunsch an Leitung (14d-band-zeichner.js ~270–290):** Das Feld sollte die Markierung beim `mousedown` retten (wie das Dropdown). Heute ändert das Feld im normalen Dokument die Formatvorlage des Absatzes statt des markierten Texts (gemessen, Subagent), und Enter + `blur` führen den Befehl doppelt aus. Danach wäre die Umgehung in 59 überflüssig.
+  - **Wunsch an Besitzer 47-direktformat.js (`lesePunkt`):** Im Lernpfad liest das Feld die Grösse nicht (steht am `bs-l`-Lauf). Es zeigt immer 11, Pfeil hoch ergibt 12 statt 19.
+- **(8) «Gespeichert» im HTML-Dossier – Ursache gelesen:** `merke()` meldete die Änderung nicht an die Statuszeile des Kerns.
+  - **Behoben:** `LW.setzeDossierSpeicher` (16-rahmen.js) und Aufrufe in 35-htmldossier.js.
+  - **Gemessen von mir:** Dossier offen: «Gespeichert». Getippt: «Nicht gespeichert». Strg+S: «Gespeichert». Wieder getippt: «Nicht gespeichert». Knopf «Speichern»: «Gespeichert». Schliessen: leer. Normales Dokument unverändert.
+  - **Hinweis:** Das Dossier-Fenster überdeckt die Statuszeile, sichtbar ist dort die eigene Anzeige des Dossiers, die schon richtig war. Soll die Kern-Zeile sichtbar sein: CSS in 35-htmldossier.css.
+- **Wunsch an Besitzer 06b-story.js (~345, Kosmetik):** Die Zahl im Hinweis der Textstrom-Vorschau zählt einen abgeschnittenen Rest als Absatz.
+- Befehls-IDs für L1 aus Teil 1: `rahmen.autofit-text`, `rahmen.autofit-form`, `rahmen.autofit-aus`.
+
+## Mitarbeiter 1: Antwort der Leitung (Abnahme 20:31) umgesetzt
+- **Leitung (20:51):** gelesen und übernommen (nur STAND.md). Die Einträge «Befunde Q-01 Teil 1/Teil 2 … bereit» oben sind damit **erledigt durch main** (K-06, K-12b, X-06a aus 345ef45 schon in main; (2), (3), (6), (7), (8) von der Leitung), nicht als eigener Code übernommen. Danke.
+- `ma-objekte` ist auf main zurückgesetzt (7af6c8a, gepusht mit `--force-with-lease`). Verworfen:
+  - die drei doppelten Commits aeff2f5 (Neue Seite im Fluss), cace145 (Statuszeile Dossier) und e0747bb (M-06)
+  - dazu f02cb3d und 1a63469 (K-02/K-03), weil main diese Befunde schon mit r-fluss behoben hat
+- Gemessen: `alle-tests.sh` GRÜN, 43 Reihen. Die alten Commits liegen nur noch lokal (Sicherungszweig `ma-objekte-vor-reset`).
+- Die Dateien unter «Belegt (Leitung)» ändere ich nicht mehr. Damit sind meine Einträge «Befunde Q-01 Teil 1/Teil 2» zu (2), (3), (6), (7) und (8) erledigt durch die Leitung. (1) K-06 und (4)/(5) K-12b/X-06a sind schon in main.
+>>>>>>> origin/ma-austausch
