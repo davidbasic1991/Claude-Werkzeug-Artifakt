@@ -587,9 +587,9 @@
     if (id) {
       var fid = O.finde(id);
       /* Gesperrter oder einzeln gewählter Textrahmen: ein weiterer Klick geht in den Text */
-      if (kasten && !e.shiftKey && wahl.length === 1 && wahl[0] === id && fid && fid.rahmen.typ === 'text' && (L.gesperrt(fid.rahmen) || einzelnId === id)) { e.preventDefault(); schreibeAn(id, e); return; }
+      if (kasten && !zurAuswahl(e) && wahl.length === 1 && wahl[0] === id && fid && fid.rahmen.typ === 'text' && (L.gesperrt(fid.rahmen) || einzelnId === id)) { e.preventDefault(); schreibeAn(id, e); return; }
       e.preventDefault();
-      if (e.shiftKey) {
+      if (zurAuswahl(e)) {
         var neu;
         if (wahl.indexOf(id) >= 0) { var mit = fid && fid.rahmen.gruppe ? L.mitGruppen(fid.seite, [id]) : [id]; neu = wahl.filter(function (x) { return mit.indexOf(x) < 0; }); }
         else neu = wahl.concat([id]);
@@ -634,7 +634,7 @@
   var gummi = null;
   function starteGummi(e, sEl) {
     var doc = LW.zustand.doc; if (!doc) return;
-    var add = e.shiftKey && wahl.length && wahlSeite === sEl.getAttribute('data-seite');
+    var add = zurAuswahl(e) && wahl.length && wahlSeite === sEl.getAttribute('data-seite');
     gummi = { sEl: sEl, sid: sEl.getAttribute('data-seite'), x: e.clientX, y: e.clientY, bewegt: false, el: null, basis: add ? wahl.slice() : [] };
     if (!add && wahl.length) O.abwaehlen();
     document.addEventListener('mousemove', beiGummiZug, true);
@@ -777,6 +777,10 @@
   O.rastQuellen = [];
   /* F450: Alt, Strg oder ⌘ (Mac) gedrückt = beim Ziehen nichts einrasten (Kanten, Raster, Hilfslinien, Führungslinien). Umschalt ist für Mehrfachauswahl,
      Seitenverhältnis und 15°-Schritte belegt, ein Ziehen mit Strg zum Kopieren gibt es hier nicht. Auf dem Mac öffnet Ctrl+Klick das Kontextmenü, dort gilt ⌘. */
+  /* F067: Umschalt-, ⌘- oder (Windows/Linux) Strg-Klick nimmt ein Objekt zur Auswahl dazu bzw. wieder heraus (wie PowerPoint/Keynote).
+     Auf dem Mac bleibt Ctrl+Klick das Kontextmenü. */
+  var MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+  function zurAuswahl(e) { return !!(e && (e.shiftKey || e.metaKey || (e.ctrlKey && !MAC))); }
   function ohneRasten(e) { return !!(e && (e.altKey || e.ctrlKey || e.metaKey)); }
   /* kantenAn = «Intelligente Führungslinien» an (Befehl objekt.einrasten): dann rasten Seitenrand, Seitenmitte, Satzspiegel und Objektkanten ein.
      Hilfslinien und das Raster («Am Raster ausrichten») kommen aus O.rastQuellen und gelten unabhängig davon (wie in PowerPoint getrennt). */
