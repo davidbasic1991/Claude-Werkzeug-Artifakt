@@ -709,3 +709,46 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster, Export über echten Klick
 - **M1-2** (ma-objekte): 13-objekte.js, 13h-gruppen.js, 13b-fuehrungslinien.js, 66-folien.js.
 - **M1-4** (ma-objekte, Unterzweig ma-objekte-m14, wird in ma-objekte geführt): 06b-story.js, 07-dossier.js, 07b-abschnitte.js, pruefen.sh. Befehl `fluss.verbinden` in 06b-story.js (10d-fluss.js gehört M1-3).
 - **Wartet auf M2-A:** M1-3 (Anker), M1-5 (Druckbogen). M1-6 danach.
+
+## Mitarbeiter 1, Runde 7, M1-1 Austausch: X-04a Textfluss beim HTML-Import, NX-02 Zeichenvorlagen und Basis im Vorlagenpaket (`ma-austausch`, 30143d7) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Klicks und Tasten). Sonnet-Subagent; von mir Diff gelesen, alle Tests und beide Browserproben selbst wiederholt.
+- **X-04a:** `LW.importHtml.MIT_FLUSS = true`. `H.verteilen` meldet zusätzlich `voll`, also die Seiten, deren Rest auf der Folgeseite steht. `H.fertigstellen(doc, v)` gibt das an `hauptstoryBilden` weiter: Ein Abschnittsanfang beginnt weiter eine neue Seite, eine Folgeseite nicht. Bei einem Fehler bleibt der Text auf getrennten Seiten (Rückgabe false). Rückweg: `MIT_FLUSS = false`. Gilt nur für «In Bausteine umwandeln». Bei «Bearbeitbar» und «Frei» gibt es keinen Fluss (unverändert).
+  - **Gemessen (von mir):** Probedossier ohne Schalter: 7 Seiten. Mit Schalter: 6 Seiten, 1 Story, 43 Blöcke, Übersatz 0, ein geteilter Absatz. Tippen ergibt 62 Blöcke, 1× Strg+Z gibt wieder 43 Blöcke mit gleichem Hash. Nach Neuladen gleich. 0 Fehler.
+  - Hinweis: Der erste Rückgängig-Schritt nach dem Import heisst «Seiten nachgeführt», weil der Editor beim Öffnen leere Schlussseiten entfernt.
+- **NX-02:** VORLAGEN-REGELN «Vertrag 3, Fassung 2» mit `art: 'zeichen'`, `basis` und dem Paketfeld `vertrag: 2`. In 68b:
+  - Ein abgeleitetes Format erbt die nicht genannten Felder von der Basis.
+  - Eine unmögliche Basis (fehlt, Zyklus, andere Art) ergibt Basis null, aufgefüllte Felder und eine Warnung.
+  - Eine Zeichenvorlage baut nie eine Absatzvorlage mit gleicher Id um.
+  - Alles geschieht in einem Rückgängig-Schritt. Die Rückfrage nennt Zeichenvorlagen und abgeleitete Formate.
+  - Generator: `Z()`, `ABG()`. Paket «Arbeitsblatt Klar» hat `aufgabe-tipp` (Basis aufgabe), `z-betont` und `z-merke` (Basis z-betont). Alle anderen Pakete bleiben gleich.
+  - **Gemessen (von mir):** Paket angewendet: 17 Vorlagen. «Aufgabe mit Tipp» hat 16 px und Farbe von der Basis, dazu kursiv. «Merke» ist fett (von z-betont) und braun. 3× Strg+Z gibt wieder 9 Vorlagen. Ausserdem `pruefe-vorlagen-kette`: 55/55 Pakete in Ordnung (Subagent).
+- **Dazu (von mir):** `material-bau/werkzeug/vorlagen_pruefen.js:142` meldete abgeleitete Formate und Zeichenvorlagen als «ohne groesse» (vorher 3 Fehler gemessen, nachher «Alle Regeln erfüllt»).
+- Tests: `alle-tests.sh` GRÜN, 24 Reihen (neu: test-import-fluss 16, test-paket-kaskade 50).
+- **Befehls-IDs für L1:** keine neuen. Bestehender Befehl ohne Band-Eintrag: `zeichenvorlage.setzen` (Argument: Id) für eine Auswahl der Zeichenvorlagen.
+- **Wunsch an Besitzer (M2, 17c-bereich-formatvorlagen.js Z. 88/157/161, 12-text.js Z. 511/532):** `v.groesse` und `v.schrift` werden roh gelesen, deshalb zeigt ein abgeleitetes Format «Inter · undefined pt» (gemessen, Subagent, Foto). Bitte `LW.vorlageWerte(doc, id)` verwenden und «Basiert auf» anzeigen. Zeichenvorlagen haben im Bereich keine Anzeige. Kosmetik, kein Datenfehler.
+- Offen/ungeprüft: Word- und PDF-Export eines Imports mit Fluss (nur gelesen); grosse Dossiers mit mehr als 50 Seiten Übersatz; Safari/Firefox.
+
+## Mitarbeiter 1, Runde 7, M1-2 Objekte: F450, F418, F451, F161 (`ma-objekte`, 5a5cedc) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Maus und Tasten). Sonnet-Subagent; von mir Diff gelesen, F450 selbst nachgemessen, Bilder F451/F161 angesehen, alle Tests selbst.
+- **F450 (13-objekte.js):** Alt, Strg oder ⌘ beim Ziehen = nichts einrasten. Raster und Hilfslinien rasten unabhängig von «Intelligente Führungslinien» (`objekt.einrasten`) ein; nur Seitenrand, Mitte, Satzspiegel und Objektkanten hängen daran.
+  - **Gemessen (von mir):** Kante ohne Taste 60; mit Alt, Strg oder ⌘ jeweils 59. Raster mit ausgeschalteten Führungslinien: ohne Taste 40, mit Alt 39, mit Strg 39,5 (also frei, die halben mm vermutlich durch Rundung). Beides aus: frei.
+- **F418:** Ein Eckgriff behält bei Bildern immer das Seitenverhältnis, bei allen anderen Objekten mit Umschalt. Umschalt kehrt es bei Bildern nicht mehr um. Ein Seitengriff verzerrt weiterhin.
+- **F451 (13-objekte.js, 13h-gruppen.js `L.dreheAuswahl`):** Eine Mehrfachauswahl ohne Gruppe hat 8 Griffe und einen Drehgriff und dreht um die Mitte. Ein Rückgängig-Schritt «Auswahl drehen», nichts Neues im Modell (Foto angesehen).
+- **F161 (66-folien.js):** Beim Layoutwechsel geht kein Inhalt verloren. Beim Zurückwechseln kehrt er in seinen Platzhalter zurück (Foto angesehen: «Links Text»/«Rechts Text» wieder an ihrem Platz). Dafür merkt sich das Feld `rahmen.war` den alten Platzhalter (optionales Feld, kein MODELL_V-Sprung). Neu: `test-layoutwechsel.js` mit 11 Prüfungen, nicht in alle-tests, von mir einzeln grün. test-objekte +20.
+- Von mir nach dem Zusammenführen mit M1-4: Die neue Prüfregel NX-03 fand die direkte `.bloecke`-Lesestelle in F161. Sie liest jetzt über `LW.rahmenBloecke` (5a5cedc).
+- **Befehls-IDs für L1:** keine neuen.
+- **Wunsch an Besitzer (M2, 06-modell.js):** Den `war`-Mechanismus von F161 direkt in `LW.layoutAnwenden` übernehmen. Jetzt umhüllt 66-folien.js die Funktion.
+- **Fragen an David:** (1) Strg/⌘ zusätzlich zu Alt als «nicht einrasten»: so lassen? (2) F418: Bilder lassen sich an der Ecke nicht mehr verzerren, nur noch am Seitengriff (wie PowerPoint). Einverstanden? (3) `rahmen.war` als gespeichertes Modellfeld: einverstanden?
+
+## Mitarbeiter 1, Runde 7, M1-4 Textstrom: NX-01 `fluss.verbinden`, NX-03 `LW.rahmenBloecke` und Prüfregel (`ma-objekte`, 26fe0a7 + 5a5cedc) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, Befehlsfeld mit Strg+K, echte Klicks, Strg+Z als Taste). Sonnet-Subagent; von mir Diff gelesen, Klickprobe selbst auf dem zusammengeführten Stand wiederholt, alle Tests selbst (GRÜN, 23 Reihen).
+- **NX-01 (06b-story.js):** `fluss.verbinden` nutzt dieselbe Grundlage wie `fluss.einschalten` und bringt eine Vorschau und eine Bestätigung dazu:
+  - Ablauf: messen, Probelauf, zurücknehmen, Dialog «Abbrechen / Verbinden». Ein Rückgängig-Schritt «Hauptrahmen verbinden».
+  - Gesperrt mit Grund in diesen Fällen: Lernpfad, Präsentation, schon verbunden, Modus «Lernende», kein Haupttext.
+  - Wortlaut ENTWURF.
+  - **Gemessen (von mir, gold-60-seiten):** vorher 60 Seiten, zu voll 5/40/58. Dialog nach 10 s: «Seiten vorher 60, nachher 63. 3 zu volle Seiten fliessen …». Nach «Abbrechen» unverändert. Nach «Verbinden» 63 Seiten, 0 zu voll, Übersatz 0. Ein zweiter Aufruf gibt den Hinweis «schon verbunden». Strg+Z gibt in einem Schritt 60 Seiten und keine Story. 0 Fehler.
+- **NX-03:** `LW.rahmenBloecke(rahmen, doc?)` ist der einzige Lesezugriff ausserhalb von 06b. `pruefen.sh` zählt die direkten `.bloecke`-Zugriffe in `src/js` (ohne 06b) gegen `werkzeuge/q01/bloecke-grundwert.txt` (369). Steigt die Zahl, bricht der Bau ab; das hat der Subagent mit einer Probezeile gemessen, und es griff bei F161 echt. Senken mit `BLOECKE_GRUNDWERT_SCHREIBEN=1 sh pruefen.sh`. 07-dossier.js und 07b-abschnitte.js sind teilweise umgestellt.
+- **Befehls-IDs für L1:** neu `fluss.verbinden` («Hauptrahmen zu einem Textstrom verbinden»). Vorschlag: im Band und im Befehlsfeld nur diesen Befehl anbieten, `fluss.einschalten` nicht mehr sichtbar.
+- **Offener Fehler, Wunsch an Besitzer (M2, 00-kern.js):** Die Probe läuft als `LW.aendern` plus `LW.rueckgaengig`. Danach ist «Wiederholen» belegt (gemessen: `vor: 1` nach «Abbrechen»). Wer dann ⇧⌘Z drückt, verbindet ohne Rückfrage; immerhin lässt sich das mit ⌘Z zurücknehmen. Bitte eine Probe ohne Verlaufseintrag, z. B. `LW.probe(fn)`, oder `LW.verlaufVorVerwerfen()`. Sobald das da ist, stelle ich um.
+- **Wunsch an M1-3 (10d-fluss.js, eigenes Paket):** `LW.fluss.uebervoll(doc)` anbieten und den Zähler `neuZaehler` zurücksetzen können. Die Messung steht jetzt doppelt in 06b.
+- **Frage an David:** Die Vorschau braucht etwa 10 s, mit Übersatz bis 25 s. Währenddessen steht «Die Vorschau wird berechnet …», und das verbundene Dokument ist kurz zu sehen. So annehmbar?
