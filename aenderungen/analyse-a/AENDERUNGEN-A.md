@@ -92,7 +92,7 @@ STRITTIG: nein
 ### A8 · NEU · Zweites Fenster wird sofort erkannt
 Was du merkst: Hast du dasselbe Dokument in zwei Fenstern offen, merkt das andere Fenster eine Änderung sofort. Wählst du «Meinen Stand behalten», wird der andere Stand vorher als Fassung «Stand aus anderem Fenster, hh:mm» gesichert.
 Wo ansehen: «Vorschau Dokument» in zwei Tabs öffnen, in einem tippen.
-Vorher / nachher: bilder/A8-vorher.png · bilder/A8-nachher.png
+Vorher / nachher: bilder/A8-vorher.png · bilder/A8-nachher.png (Band von Opus B: bilder/A8-vorher-band.png · bilder/A8-nachher-band.png)
 Herkunft: A (Etappe 2.4, Subagent A2)
 Hängt ab von: – (Streichprobe: einzeln zurücknehmbar). Das Band über dem Blatt mit «Neu laden» und «Meinen Stand behalten» hat Opus B gebaut (Commit 7cd82d3, eigener Test werkzeuge/test-a8-band.js auf ma-vorschau grün).
 Risiko: klein.
@@ -212,7 +212,7 @@ STRITTIG: nein
 ### A18 · NEU · Vor dem Export: was verloren geht (Daten)
 Was du merkst: In der Export-Ansicht steht unter jedem Ziel (PDF, Broschüre, Doppelseiten, Word, PowerPoint), was dort verloren geht. Die Daten liefert A, die Anzeige hat Opus B gebaut (K1 mit B5).
 Wo ansehen: «Vorschau Dokument»: Knopf «Exportieren».
-Vorher / nachher: –
+Vorher / nachher: bilder/A18-vorher-karte.png · bilder/A18-nachher-karte.png (Bilder von Opus B)
 Herkunft: A (Etappe 3.4) und B (K1)
 Hängt ab von: A4 (Streichprobe: A4 lässt sich nicht allein zurücknehmen, weil A18 dieselbe Stelle in 40-export-pdf.js ändert)
 Risiko: klein. Nur lesen.
