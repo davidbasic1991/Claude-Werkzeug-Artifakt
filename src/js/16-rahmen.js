@@ -305,6 +305,10 @@
       /* Runde 3: mit einer Vorlage aus «Vorlagen und Designsysteme» (68b-vorlagenpakete.js); ein neues Dokument übernimmt auch die Seitenränder */
       var paket = paketId && LW.vorlagenpakete && LW.vorlagenpakete.finde ? LW.vorlagenpakete.finde(paketId) : null;
       if (paket && paket.fuer === doc.art) LW.vorlagenpakete.aufDoc(doc, paket, { raender: true });
+      /* E5 (Entscheid David): Neue Dokumente haben den Textfluss an. Präsentationen und Lernpfade nicht. Ausschalten: Befehl «Textfluss ausschalten». */
+      if (doc.art === 'dokument' && !doc.lernpfad && LW.story && LW.story.hauptstoryBilden) {
+        try { LW.story.hauptstoryBilden(doc); } catch (e) { console.error('Textfluss beim Anlegen', e); }
+      }
       return A.speichern(doc).then(allesGespeichert).then(function (ok2) {
         /* während des Anlegens geändert und nicht speicherbar: das neue, leere Dokument nicht in der Bibliothek liegen lassen */
         if (!ok2) {
