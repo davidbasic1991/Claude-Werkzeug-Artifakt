@@ -342,6 +342,26 @@ gleich('Gummiband berücksichtigt Drehung (90°: 40x10 bei Mitte 50/50 ist senkr
   pruefe('Einfügen: Einzelrahmen mit Text', e && !e.story && e.bloecke.length === 1 && e.bloecke[0].html === 'Sichtbarer Text');
 })();
 
+/* ---------- 6d. F451: Mehrfachauswahl drehen, ohne zu gruppieren ---------- */
+(function () {
+  frisch();
+  var a = LW.seite('s1').rahmen.filter(function (x) { return x.id === 'a'; })[0], b = LW.seite('s1').rahmen.filter(function (x) { return x.id === 'b'; })[0];
+  // a: 10/10/20/20, b: 40/10/20/20 -> Hülle 10/10/50/20, Mitte (35, 20)
+  pruefe('dreheAuswahl ist da', typeof L.dreheAuswahl === 'function');
+  L.dreheAuswahl(LW.seite('s1'), [a, b], 90);
+  var ma = [a.x + a.b / 2, a.y + a.h / 2], mb = [b.x + b.b / 2, b.y + b.h / 2];
+  gleich('Mitten um (35,20) um 90° gedreht', [ma, mb], [[35, 5], [35, 35]]);
+  pruefe('Drehung 90 an beiden Objekten', a.drehung === 90 && b.drehung === 90);
+  pruefe('Keine Gruppe entstanden', !a.gruppe && !b.gruppe && !LW.seite('s1').gruppen);
+  L.dreheAuswahl(LW.seite('s1'), [a, b], 270);
+  pruefe('Zurückdrehen: Ausgangslage, Drehung entfernt', a.x === 10 && a.y === 10 && b.x === 40 && b.y === 10 && a.drehung === undefined && b.drehung === undefined);
+  // ganze Gruppe in der Auswahl: Eintrag merkt die Drehung
+  frisch(); O.waehle(['a', 'b']); O.gruppieren();
+  var s = LW.seite('s1'), c = s.rahmen.filter(function (x) { return x.id === 'c'; })[0], a2 = s.rahmen.filter(function (x) { return x.id === 'a'; })[0], b2 = s.rahmen.filter(function (x) { return x.id === 'b'; })[0];
+  L.dreheAuswahl(s, [a2, b2, c], 30);
+  pruefe('Gruppe in Mehrfachauswahl merkt die Drehung', s.gruppen[a2.gruppe].drehung === 30 && c.drehung === 30 && !c.gruppe);
+})();
+
 /* ---------- 7. Befehle angemeldet ---------- */
 ['objekt.gruppieren', 'objekt.gruppe-aufheben', 'objekt.sperren', 'objekt.entsperren', 'objekt.alle-entsperren', 'objekt.kopieren', 'objekt.ausschneiden', 'objekt.einfuegen', 'objekt.einfuegen-original', 'objekt.alles-waehlen'].forEach(function (id) {
   pruefe('Befehl ' + id + ' mit Titel angemeldet', !!befehle[id] && !!befehle[id].titel && typeof befehle[id].ausfuehren === 'function');

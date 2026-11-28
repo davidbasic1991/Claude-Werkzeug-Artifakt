@@ -438,7 +438,9 @@
         var hk = L.huellKasten(liste);
         gk = el('div', { class: 'lw-griff-kasten lw-griff-gemeinsam', tabindex: '-1', data: { gemeinsam: '1' }, 'aria-hidden': 'true',
           style: { left: hk.x + 'mm', top: hk.y + 'mm', width: hk.b + 'mm', height: hk.h + 'mm' } });
-        ['nw', 'ne', 'se', 'sw'].forEach(function (e) { gk.appendChild(el('span', { class: 'lw-griff', data: { griff: e }, 'aria-hidden': 'true' })); });
+        /* F451: wie bei der Gruppe alle acht Griffe und der Drehgriff, aber ohne zu gruppieren (nichts im Modell ausser Lage, Grösse und Drehung der Objekte) */
+        ECKEN.forEach(function (e) { gk.appendChild(el('span', { class: 'lw-griff', data: { griff: e }, 'aria-hidden': 'true' })); });
+        gk.appendChild(el('span', { class: 'lw-dreh', title: 'Auswahl drehen (Umschalt: 15°-Schritte)', 'aria-hidden': 'true', style: { pointerEvents: 'auto' } }));
       }
       lage.appendChild(gk);
     }
@@ -669,6 +671,15 @@
   var dreh = null;
   function starteDreh(e, kasten) {
     var liste = O.gewaehlteRahmen();
+    if (kasten.hasAttribute('data-gemeinsam') && !kasten.hasAttribute('data-gruppe')) {   // F451: Mehrfachauswahl ohne Gruppe: alle um die Mitte des gemeinsamen Rahmens drehen
+      if (L.irgendGesperrt(liste) || !L.dreheAuswahl) return;
+      var hk = L.huellKasten(liste), hr = kasten.getBoundingClientRect(), hx = hr.left + hr.width / 2, hy = hr.top + hr.height / 2;
+      dreh = { gruppe: { kasten: { cx: hk.x + hk.b / 2, cy: hk.y + hk.h / 2 } }, lose: true, cx: hx, cy: hy, a0: Math.atan2(e.clientY - hy, e.clientX - hx), start: 0, jetzt: null, kasten: kasten,
+        starts: liste.map(function (r) { return { id: r.id, x: r.x, y: r.y, b: r.b, h: r.h, drehung: r.drehung }; }) };
+      document.addEventListener('mousemove', beiDrehZug, true);
+      document.addEventListener('mouseup', beiDrehAuf, true);
+      return;
+    }
     if (kasten.hasAttribute('data-gruppe')) {   // Gruppe als Ganzes drehen (K-11b): um die Mitte des Gruppenrahmens, alle Mitglieder
       var ga = L.irgendGesperrt(liste) || !L.gruppenAuswahl ? null : L.gruppenAuswahl(liste, LW.seite(wahlSeite)); if (!ga) return;
       var gr = kasten.getBoundingClientRect(), gx = gr.left + gr.width / 2, gy = gr.top + gr.height / 2;
@@ -709,6 +720,11 @@
     if (!d) return;
     d.kasten.removeAttribute('data-winkel');
     if (d.jetzt == null || d.jetzt === d.start) { zeichneGriffe(false); return; }
+    if (d.lose) {   // F451: ein Rückgängig-Schritt, keine Gruppe im Modell
+      var dl = d.jetzt - d.start;
+      O.aendere('Auswahl drehen', function (liste, doc, seite) { L.dreheAuswahl(seite, liste, dl); }, d.starts.map(function (s) { return s.id; }));
+      zeichneGriffe(true); return;
+    }
     if (d.gruppe) {   // ein Rückgängig-Schritt für die ganze Gruppe
       var delta = d.jetzt - d.start;
       O.aendere('Gruppe drehen', function (liste, doc, seite) { L.dreheGruppe(seite, liste, delta); }, d.starts.map(function (s) { return s.id; }));
@@ -859,7 +875,10 @@
     }
     var sEl = E.seiteEl(wahlSeite); if (!sEl) return;
     if (zug.gemeinsam) {   // Mehrfachauswahl: gemeinsamer Rahmen, proportional
-      zug.jetzt = zug.ga ? L.skaliereGruppe(zug.start, zug.ga.kasten, zug.griff, dx, dy, 3) : L.skaliere(zug.start, zug.box, zug.griff, dx, dy, 3);
+      if (zug.ga) zug.jetzt = L.skaliereGruppe(zug.start, zug.ga.kasten, zug.griff, dx, dy, 3);
+      else if (zug.griff.length === 1 && L.skaliereGruppe) {   // F451: Seitengriff der Mehrfachauswahl: nur eine Richtung, in den Achsen der Seite
+        var bx = zug.box; zug.jetzt = L.skaliereGruppe(zug.start, { cx: bx.x + bx.b / 2, cy: bx.y + bx.h / 2, b: bx.b, h: bx.h, w: 0 }, zug.griff, dx, dy, 3);
+      } else zug.jetzt = L.skaliere(zug.start, zug.box, zug.griff, dx, dy, 3);
     } else {
       var ra = raste(dx, dy, e); dx = ra.dx; dy = ra.dy; zeigeLinien(sEl, ra.lx, ra.ly); if (LW.fuehrung && ra.fl) LW.fuehrung.zeige(sEl, ra.fl);
       zug.jetzt = zug.start.map(function (s) { var n = rechne(s, dx, dy, zug.griff, e.shiftKey); n.id = s.id; return n; });
