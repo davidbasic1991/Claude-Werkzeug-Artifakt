@@ -484,9 +484,11 @@
       else kopf.appendChild(oReiter);
     }
     if (!oInhalt) {
-      oInhalt = el('div', { id: 'lw-band-o-inhalt', class: 'lw-bo-inhalt', role: 'tabpanel' });
+      oInhalt = el('div', { id: 'lw-band-o-inhalt', class: 'lw-bo-inhalt', role: 'toolbar' });
       band.appendChild(oInhalt);
     }
+    setzeAttr(oInhalt, 'role', 'toolbar');   // V4/B4: Werkzeugleiste statt tabpanel, ein Tab-Stopp
+    rovEinrichten(oInhalt);
     return { band: band, reiter: oReiter, inhalt: oInhalt, klappe: klappe };
   }
 
@@ -547,6 +549,72 @@
     if (LW.bandO.ueberlauf && LW.bandO.ueberlauf.pruefeReiter) LW.bandO.ueberlauf.pruefeReiter();
   }
 
+  /* ---------- V4/B4: Band-Inhalt als Werkzeugleiste (WAI-ARIA toolbar, wandernder tabindex) ----------
+     Genau ein Tab-Stopp im Band-Inhalt (zuletzt benutzt, sonst das erste Element). Pfeil links/rechts,
+     Pos1/Ende wandern; gesperrte (aria-disabled) bleiben erreichbar, damit der Grund vorgelesen wird.
+     In Eingabefeldern und Auswahllisten gehoeren die Pfeiltasten dem Feld. Elemente, die das Band
+     verlassen (Gruppen-Popup des Ueberlaufs), bekommen ihren tabindex zurueck (data-rov). */
+  var rovZiel = null, rovIndex = 0, rovReiter = '', rovBeob = null;
+  function rovElemente(z, nurSichtbar) {
+    return Array.prototype.filter.call(z.querySelectorAll('button, input, select, textarea, [tabindex]'), function (e) {
+      if (nurSichtbar && (e.disabled || e.closest('[hidden]') || !e.getClientRects().length)) return false;
+      return e.getAttribute('tabindex') !== '-1' || e.hasAttribute('data-rov');   // eigene tabindex -1 (z. B. Pfeile am Zahlenfeld) bleiben draussen
+    });
+  }
+  function rovFreigeben(n) {
+    if (n.nodeType !== 1) return;
+    var l = n.hasAttribute('data-rov') ? [n] : [];
+    Array.prototype.push.apply(l, n.querySelectorAll('[data-rov]'));
+    l.forEach(function (e) { e.removeAttribute('data-rov'); e.removeAttribute('tabindex'); });
+  }
+  function rovRichten() {
+    var z = document.getElementById('lw-band-o-inhalt'); if (!z) return;
+    var l = rovElemente(z, true);
+    var reiter = z.getAttribute('data-reiter') || '';
+    if (!rovZiel || l.indexOf(rovZiel) < 0) {
+      rovZiel = l[reiter === rovReiter ? Math.min(rovIndex, l.length - 1) : 0] || null;
+    }
+    rovReiter = reiter;
+    rovIndex = Math.max(0, l.indexOf(rovZiel));
+    rovElemente(z, false).forEach(function (e) {   // auch unsichtbare: wird eines sichtbar, ist es kein zweiter Tab-Stopp
+      if (!e.hasAttribute('data-rov')) e.setAttribute('data-rov', '');
+      setzeAttr(e, 'tabindex', e === rovZiel ? '0' : '-1');
+    });
+  }
+  function rovSetze(e, fokus) {
+    rovZiel = e; rovRichten();
+    if (fokus && e) e.focus();
+  }
+  function rovEinrichten(z) {
+    if (z.getAttribute('data-rov-an')) return;
+    z.setAttribute('data-rov-an', '1');
+    z.addEventListener('focusin', function (ev) {
+      var l = rovElemente(z, true), t = ev.target;
+      for (var i = 0; i < l.length; i++) if (l[i] === t || l[i].contains(t)) { if (l[i] !== rovZiel) rovSetze(l[i], false); return; }
+    });
+    z.addEventListener('keydown', function (ev) {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.defaultPrevented) return;
+      var k = ev.key;
+      if (k !== 'ArrowRight' && k !== 'ArrowLeft' && k !== 'Home' && k !== 'End') return;
+      var t = ev.target;
+      if (t.closest('input, select, textarea, [contenteditable="true"], [role="slider"], [role="spinbutton"]')) return;   // Feld behaelt seine Tasten
+      var l = rovElemente(z, true); if (!l.length) return;
+      var i = -1;
+      for (var j = 0; j < l.length; j++) if (l[j] === t || l[j].contains(t)) { i = j; break; }
+      if (i < 0) return;
+      var n = k === 'Home' ? 0 : k === 'End' ? l.length - 1 : k === 'ArrowRight' ? (i + 1) % l.length : (i - 1 + l.length) % l.length;
+      ev.preventDefault();
+      rovSetze(l[n], true);
+    });
+    if (window.MutationObserver) {
+      rovBeob = new MutationObserver(function (liste) {
+        liste.forEach(function (m) { Array.prototype.forEach.call(m.removedNodes, function (n) { if (!z.contains(n)) rovFreigeben(n); }); });
+        rovRichten();
+      });
+      rovBeob.observe(z, { childList: true, subtree: true });
+    }
+  }
+
   /* ---------- Werkzeugzeile (Gruppen + Trennlinien) zeichnen ---------- */
   function zeichneInhalt(neuerReiter) {
     var b = sichereBehaelter(); if (!b) return;
@@ -582,6 +650,7 @@
     gezeigtSig = aktKontextSig();
     aktualisiere();
     if (LW.bandO.ueberlauf && LW.bandO.ueberlauf.pruefe) LW.bandO.ueberlauf.pruefe();
+    rovRichten();
     richteTipps();
   }
 
@@ -627,6 +696,7 @@
       }
     });
     aktualisierer.forEach(function (fn) { try { fn(); } catch (e) { /* weiter */ } });
+    rovRichten();
     richteTipps();
   }
 
@@ -692,6 +762,8 @@
   }, true);
   window.addEventListener('scroll', tippZu, true);
   window.addEventListener('resize', tippZu);
+  var rovUhr = 0;
+  window.addEventListener('resize', function () { clearTimeout(rovUhr); rovUhr = setTimeout(rovRichten, 250); });   // Ueberlauf blendet Gruppen ein/aus
 
   /* ---------- Start: Menueband aktivieren (NO-01: immer Office-Anordnung) ---------- */
   function starteBand() {
