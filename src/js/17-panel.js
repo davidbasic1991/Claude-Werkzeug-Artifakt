@@ -417,12 +417,12 @@
   /* opt: { ohneTitel (das Fenster hat seinen Titel im Kopf), herein (Inhalt schwebt herein), fokusErsatz (Element, das den Fokus bekommt, wenn das alte weg ist) } */
   /* K1/B5: Die Export-Prüfung zeigt ihre Befunde in Gruppen. Die Gruppen «Prüfregeln» und «Barrierefreiheit» werden beim Öffnen frisch geprüft
      (nicht nur, was das Panel schon meldet). «Geht verloren» füllen andere Module über diese Schnittstelle: LW.exportVerluste.push(function (doc) { return [Text oder
-     { id, text, seitenId?, blockId?, aktion? }, …]; }). Gibt es keine Funktion oder keinen Fund, bleibt die Gruppe weg (LW.pdf.verlustBeimEinbetten zählt auch). */
+     { id, text, seitenId?, blockId?, aktion? }, …]; }). Gibt es keine Funktion oder keinen Fund, bleibt die Gruppe weg. */
   LW.exportVerluste = LW.exportVerluste || [];
   var EX_MAX_PRUEFREGELN = 8;
   function verluste(doc) {
     var fns = LW.exportVerluste.slice(), out = [];
-    if (LW.pdf && typeof LW.pdf.verlustBeimEinbetten === 'function') fns.push(LW.pdf.verlustBeimEinbetten);
+    /* LW.pdf.verlustBeimEinbetten braucht (Quelle, PDFLib), nicht (doc): hier aufgerufen warf es (zusammen mit A4) bei jedem Zeichnen des Exports einen Fehler. */
     fns.forEach(function (fn, i) {
       var r;
       try { r = typeof fn === 'function' ? fn(doc) : null; } catch (e) { console.error('LW Export: Verluste', e); return; }
