@@ -1,7 +1,7 @@
 /* == 17d-bereich-auswahl.js: O-08 Auswahlbereich (registriert in O-07 LW.bereiche).
    Liste aller Objekte der aktuellen Seite (oberstes zuerst), Mehrfachauswahl (Klick, Umschalt, ⌘/Strg),
    Reihenfolge ziehen (über O.aendere, mit ⌘Z rückgängig), Sperren/Entsperren, Nach vorne/Nach hinten.
-   K-08: Auge (ausblenden), Umbenennen (Doppelklick) und Ebenen (13f-ebenen.js): mit Ebenen gruppiert, oberste Ebene zuerst. == */
+   K-08: Auge (ausblenden), Druckbar (Drucker), Umbenennen (Doppelklick) und Ebenen (13f-ebenen.js): mit Ebenen gruppiert, oberste Ebene zuerst. == */
 (function () {
   'use strict';
   var LW = window.LW, ui = LW.ui, el = ui.el;
@@ -255,7 +255,7 @@
     }
 
     function ebeneZeile(e, nr) {
-      var zu = e.gesperrt === true, aus = e.sichtbar === false;
+      var zu = e.gesperrt === true, aus = e.sichtbar === false, nichtDruck = e.druck === false;
       var nameSpan = el('span', { class: 'lw-auswahl-name', text: e.name });
       var wahl = el('button', {
         type: 'button', class: 'lw-auswahl-wahl', 'aria-label': 'Ebene ' + e.name + (e.id === aktivEbene ? ', aktiv (neue Objekte kommen hierhin)' : ''),
@@ -279,6 +279,11 @@
           'data-tipp': zu ? 'Ebene entsperren' : 'Ebene sperren', 'data-tipp-lage': 'links',
           on: { click: function (ev) { ev.stopPropagation(); if (gesperrtDoc) return; LW.fuehreAus('ebene.sperren', { id: e.id }); } }
         }, [ui.sym('schloss')]),
+        el('button', {
+          type: 'button', class: 'lw-auswahl-aktion lw-auswahl-druck' + (nichtDruck ? ' ist-aus' : ''), 'aria-label': 'Ebene ' + e.name + ' druckbar', 'aria-pressed': nichtDruck ? 'false' : 'true',
+          'data-tipp': nichtDruck ? 'Nicht druckbar: die Ebene fehlt in Druck und PDF. Klicken: druckbar machen.' : 'Druckbar. Klicken: aus Druck und PDF nehmen.', 'data-tipp-lage': 'links',
+          on: { click: function (ev) { ev.stopPropagation(); if (gesperrtDoc) return; LW.fuehreAus('ebene.druck', { id: e.id }); } }
+        }, [ui.sym('drucker')]),
         el('span', { class: 'lw-auswahl-ebene-mehr' }, [
           kleinKnopf('hoch', 'Ebene nach vorn', function () { LW.fuehreAus('ebene.hoch', { id: e.id }); }, nr === 0 ? 'Die Ebene liegt schon ganz vorn.' : null),
           kleinKnopf('runter', 'Ebene nach hinten', function () { LW.fuehreAus('ebene.runter', { id: e.id }); }, nr === n - 1 ? 'Die Ebene liegt schon ganz hinten.' : null),
