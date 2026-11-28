@@ -1153,7 +1153,6 @@ Stand: **im Browser geprüft** an einer Probe-Zusammenführung ma-export + ma-ob
   - In beiden Fällen steht `w:mirrorMargins` nach displayBackgroundShape. Keine Konsolenfehler.
 - Neu: test-word-gespiegelt (6). alle-tests: grün ausser «rundgang-liste» (erwartet).
 
-<<<<<<< HEAD
 ## Runde 14, Word-Import/-Export (Zweig r-word, Leitung)
 - Dateien: 44-import-word.js, 45-export-word.js, material-bau/werkzeug/test-word-runde14.js (neu, 43 Prüfungen; läuft über alle-tests.sh).
 - Leerer Absatz: mammoth liess leere Absätze weg. Jetzt Marker «le» (dokumentPlan) und leerer Block (blockBauen). Browser gemessen: 5 Absätze (einer leer) → 5.
@@ -1162,7 +1161,7 @@ Stand: **im Browser geprüft** an einer Probe-Zusammenführung ma-export + ma-ob
 - Zip-Eintrag «word/»: kam von JSZip (zip.file legt Ordner an), also aus 45-export-word.js; jetzt zipText mit createFolders:false. Gemessen: keine Ordnereinträge.
 - Textrahmen-Füllung/Kontur nach Word (textfeldStil) und zurück. Ohne rahmen.stil document.xml byte-gleich wie main (Test mit LW_ALT_45).
 - Nur in echtem Word prüfbar: Darstellung von Füllung/Kontur, Gruppe, leere Absätze. Offen: Linienart, Radius, Deckkraft, Innenabstand.
-=======
+
 ## Mitarbeiter 1, Befunde Q-01 (Teil 1 von 8) (`ma-objekte`, 345ef45 + aeff2f5) — **bereit**
 Stand: **im Browser geprüft** (Chromium ohne Fenster, Befehlsfeld mit Strg+K, echte Klicks und Tasten). Von mir selbst gebaut.
 - **(1) K-06** (⌘Z kommt nicht hinter «Seiten nachgeführt» zurück): behoben mit 6ef88bd (STAND-Eintrag «Rückgängig über viele kleine Schritte»; Abnahme Runde 15 der Leitung: «Befund K-06 behoben»). Von mir gemessen: 90× Rückgängig und 90× Wiederholen, keine fremden Schritte.
@@ -1212,4 +1211,3 @@ Stand: **im Browser geprüft** (echte Klicks und Tasten). Drei Sonnet-Subagenten
   - dazu f02cb3d und 1a63469 (K-02/K-03), weil main diese Befunde schon mit r-fluss behoben hat
 - Gemessen: `alle-tests.sh` GRÜN, 43 Reihen. Die alten Commits liegen nur noch lokal (Sicherungszweig `ma-objekte-vor-reset`).
 - Die Dateien unter «Belegt (Leitung)» ändere ich nicht mehr. Damit sind meine Einträge «Befunde Q-01 Teil 1/Teil 2» zu (2), (3), (6), (7) und (8) erledigt durch die Leitung. (1) K-06 und (4)/(5) K-12b/X-06a sind schon in main.
->>>>>>> origin/ma-austausch
