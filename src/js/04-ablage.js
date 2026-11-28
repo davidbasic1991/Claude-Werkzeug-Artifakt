@@ -126,19 +126,41 @@
   function teilSchluesselAlle(id, kopf) { var l = []; for (var i = 0; i < (kopf.teile || 0); i++) l.push(teilSchluessel(id, kopf, i)); return l; }
   function groesse(s) { return new Blob([JSON.stringify(s)]).size - 2; }   // Bytes eines Textes als JSON-Zeichenkette (ohne Anführungszeichen); addiert sich über Stücke
   /* Das Dokument als Stücke: Kopf, je Seite eines, Rest. Zusammengesetzt ergibt es genau JSON.stringify(doc) (mit Seiten an derselben Stelle). */
+  /* X-06a: Neben den Seiten ist auch doc.stories (Text verketteter Rahmen, Kern K-01) in Einheiten geteilt, je Story eine. So schreibt Tippen
+     in einer Story nur deren Teil und den Rest, nicht den ganzen Text. Die Stücke ergeben zusammen weiterhin genau JSON.stringify(doc). */
   function einheiten(doc) {
-    var S = doc.seiten;
-    if (!Array.isArray(S) || S.length < 2) return null;
-    var marke = '@@lw-seiten-' + Math.random().toString(36).slice(2, 10) + '@@', kopie = {};
+    var S = doc.seiten, ST = doc.stories && typeof doc.stories === 'object' && !Array.isArray(doc.stories) ? doc.stories : null;
+    var stKeys = ST ? Object.keys(ST).filter(function (k) { return JSON.stringify(ST[k]) !== undefined; }) : [];
+    if ((!Array.isArray(S) || S.length < 2) && stKeys.length < 2) return null;
+    var zufall = Math.random().toString(36).slice(2, 10), kopie = {}, felder = [];
     Object.keys(doc).forEach(function (k) { kopie[k] = doc[k]; });
-    kopie.seiten = marke;
-    var t = JSON.stringify(kopie), m = '"' + marke + '"', p = t.indexOf(m);
-    if (p < 0 || t.indexOf(m, p + 1) >= 0) return null;
-    var u = [t.slice(0, p) + '['];
-    S.forEach(function (s, i) { var x = JSON.stringify(s); u.push((i ? ',' : '') + (x === undefined ? 'null' : x)); });
-    u.push(']' + t.slice(p + m.length));
+    if (Array.isArray(S)) { kopie.seiten = '@@lw-seiten-' + zufall + '@@'; felder.push('seiten'); }
+    if (ST) { kopie.stories = '@@lw-stories-' + zufall + '@@'; felder.push('stories'); }
+    var t = JSON.stringify(kopie), stellen = [];
+    for (var f = 0; f < felder.length; f++) {
+      var m = '"' + kopie[felder[f]] + '"', p = t.indexOf(m);
+      if (p < 0 || t.indexOf(m, p + 1) >= 0) return null;
+      stellen.push({ feld: felder[f], p: p, len: m.length });
+    }
+    stellen.sort(function (a, b) { return a.p - b.p; });
+    var u = [], vor = 0, offen = '';
+    stellen.forEach(function (st) {
+      var davor = offen + t.slice(vor, st.p);
+      if (st.feld === 'seiten') {
+        u.push(davor + '[');
+        S.forEach(function (s, i) { var x = JSON.stringify(s); u.push((i ? ',' : '') + (x === undefined ? 'null' : x)); });
+        offen = ']';
+      } else {
+        u.push(davor + '{');
+        stKeys.forEach(function (k, i) { u.push((i ? ',' : '') + JSON.stringify(k) + ':' + JSON.stringify(ST[k])); });
+        offen = '}';
+      }
+      vor = st.p + st.len;
+    });
+    u.push(offen + t.slice(vor));
     return u;
   }
+  A._einheiten = einheiten;   // für Tests (werkzeuge): Stücke zusammen = JSON.stringify(doc)
   /* Teile an Seitengrenzen: Seiten werden der Reihe nach in einen Teil gepackt, bis die Grenze erreicht ist. Eine Änderung auf einer Seite verschiebt
      nur dann spätere Teile, wenn ihr Teil dadurch über die Grenze wächst. Der Rest (enthält 'geaendert') bekommt bei mehrteiligen Dokumenten einen eigenen Teil. */
   function teileNachSeiten(doc) {
@@ -230,12 +252,40 @@
       var keys = teilSchluesselAlle(id, kopf);
       return leseSchluessel(keys).then(function (ts) {
         ts.forEach(function (t, i) { fpMerke[keys[i]] = fingerabdruck(t); });   // was dort liegt, ist bekannt
-        var doc = LW.migriere(JSON.parse(ts.join('')));
+        var roh = ts.join(''), doc = JSON.parse(roh), vAlt = +doc.v || 1;
+        doc = LW.migriere(doc);
+        /* X-06a: Läuft eine Umstellung aus der Migrationstabelle, den Rohtext merken (nur im Speicher). Vor dem ersten Speichern wird er
+           als Sicherungsfassung abgelegt; auf der Platte ändert sich bis dahin nichts. */
+        if (!doc.nurLesen && LW.migrationNoetig && LW.migrationNoetig(vAlt)) rohAlt[id] = { text: roh, v: vAlt, seiten: doc.seitenZahl || (doc.seiten || []).length };
+        else delete rohAlt[id];
         geladenGen[id] = kopf.gen;
         return doc;
       });
     });
   };
+
+  /* X-06a: Rohtext eines Dokuments (ohne Migration), für den Trockenlauf (06d-migrationen.js). Speichert nichts. */
+  A.rohLaden = function (id) {
+    return A.bereit.then(function () { return kv.get('d-' + id); }).then(function (kopf) {
+      if (!kopf) throw new Error('Dieses Dokument gibt es in der Ablage nicht mehr.');
+      return leseSchluessel(teilSchluesselAlle(id, kopf)).then(function (ts) { return { text: ts.join(''), kopf: kopf }; });
+    });
+  };
+  var rohAlt = {};   // docId -> { text, v, seiten }: Stand vor der Umstellung, bis die Sicherung geschrieben ist
+  A.sicherungOffen = function (id) { return !!rohAlt[id]; };
+  /* Sicherung als Fassung { sicherung: true, v }; nicht doppelt, falls es für diese Version schon eine gibt. Läuft innerhalb von nacheinander. */
+  function sicherungSchreiben(id) {
+    var alt = rohAlt[id]; if (!alt) return Promise.resolve(null);
+    return kv.get('fl-' + id).then(function (fl) {
+      var liste = (fl && fl.fassungen) || [];
+      if (liste.some(function (f) { return f.sicherung && f.v === alt.v; })) { delete rohAlt[id]; return null; }
+      var fid = LW.neueId('f');
+      return schreibeTeile('f-' + id + '-' + fid, alt.text).then(function (n) {
+        liste.push({ fid: fid, zeit: LW.jetzt(), name: 'Vor Umstellung auf Modell ' + LW.MODELL_V, auto: false, sicherung: true, v: alt.v, teile: n, seiten: alt.seiten });
+        return kv.set('fl-' + id, { fassungen: liste });
+      }).then(function () { delete rohAlt[id]; return fid; });
+    });
+  }
 
   /* speichern: Teile unter neuer Generation, Kopf zuletzt, alte Teile danach weg */
   A.speichern = function (doc, opt) {
@@ -248,6 +298,8 @@
           var e = new Error('Dieses Dokument wurde in einem anderen Fenster oder auf einem anderen Gerät geändert.');
           e.konflikt = true; throw e;
         }
+        return sicherungSchreiben(id).then(function () { return alt; });   // X-06a: Sicherung zuerst; scheitert sie, wird nicht gespeichert
+      }).then(function (alt) {
         var gen = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
         var ts = teileNachSeiten(doc), fps = ts.map(fingerabdruck), tg = [], keys = [], los = [];
         for (var i = 0; i < ts.length; i++) {   // gleicher Inhalt wie der zuletzt bekannte Teil an dieser Stelle: nicht neu schreiben
@@ -329,12 +381,14 @@
       return leseTeile('f-' + id + '-' + fid, f.teile).then(function (text) { return LW.migriere(JSON.parse(text)); });
     });
   };
-  A.fassungLoeschen = function (id, fid) {
+  A.fassungLoeschen = function (id, fid, opt) {
+    opt = opt || {};
     return nacheinander(function () {
       return kv.get('fl-' + id).then(function (fl) {
         var liste = (fl && fl.fassungen) || [];
         var f = liste.filter(function (x) { return x.fid === fid; })[0];
         if (!f) return;
+        if (f.sicherung && !opt.sicherungAuch) throw new Error('Diese Fassung ist die Sicherung vor der Umstellung. Sie wird nur nach einer zweiten Rückfrage gelöscht.');   // X-06a
         return loescheTeile('f-' + id + '-' + fid, f.teile).then(function () {
           return kv.set('fl-' + id, { fassungen: liste.filter(function (x) { return x.fid !== fid; }) });
         });

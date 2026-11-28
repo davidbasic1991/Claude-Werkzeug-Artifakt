@@ -28,7 +28,7 @@
     if (typeof window !== 'undefined' && window.LW && window.LW.migriere) return window.LW;
     return ladeModell();
   }
-  /* Node: die echte LW.migriere aus dem Quelltext laden (06-modell.js, danach 06b-migration.js falls es sie gibt) */
+  /* Node: die echte LW.migriere aus dem Quelltext laden (06-modell.js, danach 06d-migrationen.js (X-06a, Migrationstabelle)) */
   var modellMerk = null;
   function ladeModell() {
     if (modellMerk !== null) return modellMerk || null;
@@ -36,7 +36,7 @@
       var vm = require('vm'), fs = require('fs'), path = require('path'), ordner = path.join(__dirname, '..', '..', 'src', 'js');
       var win = { LW: { zustand: {}, neueId: function (p) { return (p || 'x') + '_n'; }, jetzt: function () { return '2026-01-01T00:00:00.000Z'; } } }; win.window = win;
       var ctx = vm.createContext(Object.assign(win, { console: console }));
-      ['06-modell.js', '06b-migration.js'].forEach(function (n) { var p = path.join(ordner, n); if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, 'utf8'), ctx, { filename: n }); });
+      ['06-modell.js', '06d-migrationen.js'].forEach(function (n) { var p = path.join(ordner, n); if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, 'utf8'), ctx, { filename: n }); });
       modellMerk = typeof win.LW.migriere === 'function' ? win.LW : false;
     } catch (e) { modellMerk = false; }
     return modellMerk || null;
