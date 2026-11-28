@@ -59,7 +59,7 @@ Ergebnis: ok / Fehler / teilweise / ausstehend / nicht prüfbar / nicht geprüft
 | NK-04 Seitenbild-Vergleich | nicht prüfbar | Braucht Playwright (`werkzeuge/gold/seitenbilder.js`), im eingebauten Browser nicht möglich. | |
 | NO-04/NF-01/NF-02/NF-03, NK-01/NK-02, NX-02 | nicht geprüft | Nur STAND gelesen: keine Lieferung nachgestellt. | |
 | NF-04 Druckbogen/Doppelseiten (auch M1-5, M2-F) | ausstehend | Noch nicht geliefert. | |
-| Textrahmen-Gestaltung (Füllung/Kontur) nach Word/PowerPoint | ausstehend | Noch nicht geliefert (STAND: nach M2-E-Rest/M2-F). | |
+| Textrahmen-Gestaltung (Füllung/Kontur) nach Word/PowerPoint | Word: erledigt (Runde 14, Zweig r-word); PowerPoint ausstehend | Word: Füllung (a:solidFill) und Kontur (a:ln, Breite pt→EMU, Farbe) bei Textfeldern, Import liest sie zurück (nur a:srgbClr). Rundreise im Browser gemessen. | Nicht übernommen: Linienart (gestrichelt/gepunktet) beim Export, Radius, Deckkraft, Innenabstand; Aussehen in echtem Word ungeprüft |
 | 75 «vorhanden»-F-Nummern | nicht geprüft | Von Leitung teils gemessen (PRUEFUNG-F-TEIL1/2), hier nicht wiederholt. | |
 | Wortliste | nicht geprüft | Datei `aenderungen/wortliste.html` ist da (gelesen: ls); Abhaken nicht geklickt. | |
 
