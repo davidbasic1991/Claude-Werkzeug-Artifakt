@@ -1,10 +1,10 @@
 # Änderungsliste
 
-Punkte insgesamt: 32
+Punkte insgesamt: 34
 
 ## Je Art
 
-- NEU: 10
+- NEU: 12
 - GEÄNDERT: 12
 - ENTFERNT: 0
 - BEHOBEN: 3
@@ -14,7 +14,7 @@ Punkte insgesamt: 32
 ## Je Herkunft
 
 - A: 18
-- B: 14
+- B: 16
 
 ## Einträge
 
@@ -400,4 +400,28 @@ Risiko: klein, nur ein Text.
 Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (gemessen: Kachel zeigt den neuen Text, Konsole leer)
 Dateien: src/js/59-lp-einfuegen.js
 Commits: e66520b
+STRITTIG: nein
+
+### B15 · NEU · Stimmung «Warmgrau» (Farbmuster 11c) als Vorgabe
+Was du merkst: Die Oberfläche ist warmgrau statt braun. Knöpfe sind Cognac mit hellem Rand, Hauptknöpfe wie «Exportieren» hell-kupfern, und was gewählt ist (Reiter, Seite, Segment, Werkzeug, Ansicht) ist rostbraun mit Kupferring. Der Fokusring ist kupfern. Die alten Stimmungen Abend, Kamin und Nebel bleiben über den Stimmungsknopf unten rechts wählbar.
+Wo ansehen: Jedes Dokument; zum Vergleich unten rechts auf das Stimmungs-Symbol klicken (Warmgrau → Abend → Kamin → Nebel).
+Vorher / nachher: bilder/B15-vorher.png · bilder/B15-nachher.png (dazu B15-zwischen-flaechen.png, B15-zwischen-knoepfe.png, -2 Dialog). Vorlage: farbmuster/muster-11c-rostbraune-auswahl.png
+Herkunft: Entscheid David 28.11. nach HALT V («muster 11c soll es sein»)
+Hängt ab von: –
+Risiko: mittel. Ändert das ganze Aussehen; Glas bleibt, darum etwas wärmer als das flache Muster. Nicht angepasst (behalten die alte Optik): Mehrfachauswahl in der Seitenliste, Vorlagen-/Katalog-Kacheln, Kasten- und Folienkacheln. Seitenleisten-Hinweis und Fokus «Neue Seite» melden im Kontrasttest «NICHT OK»: Messfehler (Hinweis absichtlich unsichtbar; der Ring ist im Bild voll sichtbar, angesehen).
+Stand: gebaut, im Browser geprüft (Opus B angesehen; Subagenten: Kontrast Schrift auf Cognac 5,0, auf Kupfer 8,0, auf Rostbraun 6,4, Ränder 4,4 bis 5,3, Ring 3,5, Konsole leer). alle-tests: 42 von 43, rot nur «rundgang-liste» (wegen der zwei neuen CSS-Dateien; Opus A schreibt die Liste auf ma-vorschau neu).
+Dateien: src/js/03-glas.js, neu src/css/96a-warmgrau-flaechen.css, neu src/css/96b-warmgrau-knoepfe.css, src/REIHENFOLGE.json (zwei Zeilen)
+Commits: b1ff1fb a6982d8 37c0f3e 
+STRITTIG: nein
+
+### B16 · NEU · Neues Logo
+Was du merkst: Oben links in der Kopfleiste und im leeren Zustand der Bibliothek steht dein neues Logo (Feder mit Buch im goldenen Ring auf braunem Grund).
+Wo ansehen: Kopfleiste oben links; Bibliothek ohne Dokumente.
+Vorher / nachher: bilder/B16-vorher.png · bilder/B16-nachher.png (dazu B16-nachher-kopf.png)
+Herkunft: Entscheid David 28.11. (Logo geliefert als app-icon.svg, Ring golden lassen)
+Hängt ab von: – (Favicon und App-Symbol baut Opus A in src/rest/00-kopf.html und 90-ende.html, gleiche Nummer)
+Risiko: klein.
+Stand: gebaut, im Browser angesehen (Kopfleiste, 32 px, Konsole leer).
+Dateien: src/rest/20-geruest.html (Symbol #s-logo), aenderungen/analyse-b/logo/app-icon.svg
+Commits: c4b6b79
 STRITTIG: nein

@@ -59,9 +59,9 @@ footer textarea.offen{display:block}
 <body>
 <header class="kopf"><div class="wrap">
 <h1>Änderungsliste</h1>
-<p>Insgesamt 32 Punkte. Wähle bei jedem Punkt Ja, Streichen oder Ändern. Unten kopierst du die Auswahl.</p>
-<h2>Je Art</h2><ul class="zahlen"><li>NEU: <strong>10</strong></li><li>GEÄNDERT: <strong>12</strong></li><li>ENTFERNT: <strong>0</strong></li><li>BEHOBEN: <strong>3</strong></li><li>STUFE 1 VON N: <strong>3</strong></li><li>NICHT GEBAUT: <strong>4</strong></li></ul>
-<h2>Je Herkunft</h2><ul class="zahlen"><li>Herkunft A: <strong>18</strong></li><li>Herkunft B: <strong>14</strong></li></ul>
+<p>Insgesamt 34 Punkte. Wähle bei jedem Punkt Ja, Streichen oder Ändern. Unten kopierst du die Auswahl.</p>
+<h2>Je Art</h2><ul class="zahlen"><li>NEU: <strong>12</strong></li><li>GEÄNDERT: <strong>12</strong></li><li>ENTFERNT: <strong>0</strong></li><li>BEHOBEN: <strong>3</strong></li><li>STUFE 1 VON N: <strong>3</strong></li><li>NICHT GEBAUT: <strong>4</strong></li></ul>
+<h2>Je Herkunft</h2><ul class="zahlen"><li>Herkunft A: <strong>18</strong></li><li>Herkunft B: <strong>16</strong></li></ul>
 <a class="vorschau" href="neu/index.html">Vorschau öffnen</a>
 </div></header>
 <main class="wrap">
@@ -815,6 +815,59 @@ footer textarea.offen{display:block}
 </div>
 <div class="hinweis" role="status" aria-live="polite"></div>
 <div class="notiz"><label for="n-B14">Notiz zu B14: was soll anders sein?</label><textarea id="n-B14"></textarea></div>
+</article>
+<article class="punkt" id="B15" data-id="B15" data-dependents="">
+<h3>B15<span class="art">NEU</span>Stimmung «Warmgrau» (Farbmuster 11c) als Vorgabe</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Die Oberfläche ist warmgrau statt braun. Knöpfe sind Cognac mit hellem Rand, Hauptknöpfe wie «Exportieren» hell-kupfern, und was gewählt ist (Reiter, Seite, Segment, Werkzeug, Ansicht) ist rostbraun mit Kupferring. Der Fokusring ist kupfern. Die alten Stimmungen Abend, Kamin und Nebel bleiben über den Stimmungsknopf unten rechts wählbar.</dd>
+<dt>Wo ansehen</dt><dd>Jedes Dokument; zum Vergleich unten rechts auf das Stimmungs-Symbol klicken (Warmgrau → Abend → Kamin → Nebel).</dd>
+<dt>Herkunft</dt><dd>Entscheid David 28.11. nach HALT V («muster 11c soll es sein»)</dd>
+<dt>Hängt ab von</dt><dd>–</dd>
+<dt>Risiko</dt><dd>mittel. Ändert das ganze Aussehen; Glas bleibt, darum etwas wärmer als das flache Muster. Nicht angepasst (behalten die alte Optik): Mehrfachauswahl in der Seitenliste, Vorlagen-/Katalog-Kacheln, Kasten- und Folienkacheln. Seitenleisten-Hinweis und Fokus «Neue Seite» melden im Kontrasttest «NICHT OK»: Messfehler (Hinweis absichtlich unsichtbar; der Ring ist im Bild voll sichtbar, angesehen).</dd>
+<dt>Stand</dt><dd>gebaut, im Browser geprüft (Opus B angesehen; Subagenten: Kontrast Schrift auf Cognac 5,0, auf Kupfer 8,0, auf Rostbraun 6,4, Ränder 4,4 bis 5,3, Ring 3,5, Konsole leer). alle-tests: 42 von 43, rot nur «rundgang-liste» (wegen der zwei neuen CSS-Dateien; Opus A schreibt die Liste auf ma-vorschau neu).</dd>
+<dt>Dateien</dt><dd>src/js/03-glas.js, neu src/css/96a-warmgrau-flaechen.css, neu src/css/96b-warmgrau-knoepfe.css, src/REIHENFOLGE.json (zwei Zeilen)</dd>
+<dt>Commits</dt><dd>b1ff1fb a6982d8 37c0f3e</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B15-vorher.png" alt="Vorher: B15 Stimmung «Warmgrau» (Farbmuster 11c) als Vorgabe" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B15-nachher.png" alt="Nachher: B15 Stimmung «Warmgrau» (Farbmuster 11c) als Vorgabe" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B15-zwischen-flaechen.png" alt="Weiteres Bild B15"><figcaption>B15-zwischen-flaechen.png</figcaption></figure>
+<figure><img src="bilder/B15-zwischen-knoepfe.png" alt="Weiteres Bild B15"><figcaption>B15-zwischen-knoepfe.png</figcaption></figure>
+<figure><div class="fehlt">Bild fehlt: muster-11c-rostbraune-auswahl.png</div></figure>
+<figure><img src="bilder/B15-zwischen-knoepfe-2.png" alt="Weiteres Bild B15"><figcaption>B15-zwischen-knoepfe-2.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B15">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B15">Notiz zu B15: was soll anders sein?</label><textarea id="n-B15"></textarea></div>
+</article>
+<article class="punkt" id="B16" data-id="B16" data-dependents="">
+<h3>B16<span class="art">NEU</span>Neues Logo</h3>
+<dl>
+<dt>Was du merkst</dt><dd>Oben links in der Kopfleiste und im leeren Zustand der Bibliothek steht dein neues Logo (Feder mit Buch im goldenen Ring auf braunem Grund).</dd>
+<dt>Wo ansehen</dt><dd>Kopfleiste oben links; Bibliothek ohne Dokumente.</dd>
+<dt>Herkunft</dt><dd>Entscheid David 28.11. (Logo geliefert als app-icon.svg, Ring golden lassen)</dd>
+<dt>Hängt ab von</dt><dd>– (Favicon und App-Symbol baut Opus A in src/rest/00-kopf.html und 90-ende.html, gleiche Nummer)</dd>
+<dt>Risiko</dt><dd>klein.</dd>
+<dt>Stand</dt><dd>gebaut, im Browser angesehen (Kopfleiste, 32 px, Konsole leer).</dd>
+<dt>Dateien</dt><dd>src/rest/20-geruest.html (Symbol #s-logo), aenderungen/analyse-b/logo/app-icon.svg</dd>
+<dt>Commits</dt><dd>c4b6b79</dd>
+</dl>
+<dl><dt>Strittig</dt><dd>nein</dd></dl>
+<div class="bilder"><figure><figcaption>Vorher</figcaption><img src="bilder/B16-vorher.png" alt="Vorher: B16 Neues Logo" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure><figure><figcaption>Nachher</figcaption><img src="bilder/B16-nachher.png" alt="Nachher: B16 Neues Logo" onerror="this.outerHTML='&lt;div class=fehlt&gt;Bild fehlt&lt;/div&gt;'"></figure></div>
+<div class="weitere">
+<figure><img src="bilder/B16-nachher-kopf.png" alt="Weiteres Bild B16"><figcaption>B16-nachher-kopf.png</figcaption></figure>
+</div>
+<div class="knoepfe" role="group" aria-label="Entscheid zu B16">
+<button type="button" data-w="ja" aria-pressed="false">Ja</button>
+<button type="button" data-w="streichen" aria-pressed="false">Streichen</button>
+<button type="button" data-w="aendern" aria-pressed="false">Ändern</button>
+</div>
+<div class="hinweis" role="status" aria-live="polite"></div>
+<div class="notiz"><label for="n-B16">Notiz zu B16: was soll anders sein?</label><textarea id="n-B16"></textarea></div>
 </article>
 </main>
 <footer class="leiste"><div class="innen">
