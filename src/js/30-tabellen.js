@@ -426,7 +426,12 @@
   };
   var AMPEL_REIHE = ['gr', 'ge', 'or', 'ro'];
   var FILL_MIN_MM = 10;
-  function stilVon(b) { var s = b && b.stil; return s === 'gl' || s === 'up' || s === 'fill' || s === 'ampel' ? s : 'standard'; }
+  /* Runde 7 (NF-03): Hat die Tabelle ein Tabellenformat (block.format) oder eigene Werte (block.abw), gilt der wirksame Stil: eigener Stil, sonst der des Formats. */
+  function stilVon(b, doc) {
+    var s = b && b.stil;
+    if (b && (b.format || b.abw) && LW.wirksamWerte) { var w = LW.wirksamWerte(doc || LW.zustand.doc, b, 'tabelle').werte; if (w.stil !== undefined) s = w.stil; }
+    return s === 'gl' || s === 'up' || s === 'fill' || s === 'ampel' ? s : 'standard';
+  }
   /* Farbe einer CSS-Variablen als Hex ohne #, sonst der Ersatzwert (Test ohne Seite) */
   function varHex(name, ers) {
     var v = '';
@@ -435,8 +440,8 @@
     return /^[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : ers;
   }
   /* Reine Funktion: wie sieht Zelle (r, c) aus? { stil, fett, ausrichtung: 'center'|null, fuellung: hex|null, minHoeheMm, gestrichelt, ampel: {code, form, text, fuellung}|null } */
-  function zellStil(b, r, c) {
-    var st = stilVon(b), kopf = b.kopfzeilen || 0, istKopf = r < kopf, n = b.zeilen && b.zeilen[0] ? b.zeilen[0].length : 0;
+  function zellStilBasis(b, r, c, doc) {
+    var st = stilVon(b, doc), kopf = b.kopfzeilen || 0, istKopf = r < kopf, n = b.zeilen && b.zeilen[0] ? b.zeilen[0].length : 0;
     var o = { stil: st, fett: false, ausrichtung: null, fuellung: null, minHoeheMm: 0, gestrichelt: false, ampel: null };
     if (st === 'standard') return o;
     var erh = varHex('--flaeche-erhoeht', 'EBE1D4');
@@ -453,28 +458,69 @@
     }
     return o;
   }
+  function hexOhne(doc, w) { var h = w ? LW.farbe(doc, w, null) : null; return h ? h.replace(/^#/, '').toUpperCase() : null; }
+  /* Wie zellStilBasis, dazu die Werte aus Tabellen- und Zellenformat (Runde 7, NF-03): fuellung (Hex ohne #), fett, ausrichtung 'center', stil;
+     alles Weitere steht in o.zf (LW.zellFormat: kopfFuellung, kopfText, bandHier, farbe, senkrecht, linie, linienbreite, nurWaagrecht, innenV, innenH …).
+     Ohne Format und ohne eigene Werte ist das Ergebnis genau das bisherige (o.zf fehlt). Exporte lesen diese Funktion. */
+  function zellStil(b, r, c, doc) {
+    doc = doc || LW.zustand.doc;
+    var o = zellStilBasis(b, r, c, doc);
+    var z = b && b.zeilen && b.zeilen[r] && b.zeilen[r][c];
+    if (!LW.zellFormat || !(b && (b.format || b.abw)) && !(z && (z.format || z.abw))) return o;
+    var zf = LW.zellFormat(doc, b, r, c);
+    if (zf.fuellung !== undefined && !o.ampel) o.fuellung = hexOhne(doc, zf.fuellung);
+    if (zf.quelle.fett === 'zelle') o.fett = zf.fett === true;
+    if (zf.ausrichtung === 'mitte') o.ausrichtung = 'center';
+    o.zf = zf;
+    return o;
+  }
+  var AUSR = { links: 'left', mitte: 'center', rechts: 'right' }, SENKR = { oben: 'top', mitte: 'middle', unten: 'bottom' };
+  /* Runde 7 (NF-03): Werte aus Tabellen- und Zellenformat als Inline-Stil an die gezeichnete Zelle (nur Anzeige; das Modell bleibt unberührt).
+     Reihenfolge: Kopf, Streifen, Füllung der Tabelle, dann Werte der Zelle. Die Flächen der Tabellenstile (Begriffsspalte, Ampel …) bleiben, wenn nur die Tabelle etwas setzt. */
+  function formatAnZelle(td, doc, b, ri, ci) {
+    var zf = LW.zellFormat(doc, b, ri, ci), s = td.style, q = zf.quelle, zs = td.getAttribute('data-zs') || '';
+    var preset = /(^|\s)flaeche(\s|$)/.test(zs) || td.hasAttribute('data-ampel');
+    function farbe(w) { return w ? LW.farbe(doc, w, null) : null; }
+    if (zf.kopf && zf.kopfFuellung) s.background = farbe(zf.kopfFuellung) || '';
+    if (zf.kopf && zf.kopfText) s.color = farbe(zf.kopfText) || '';
+    if (zf.bandHier && !preset) s.background = farbe(zf.bandHier) || '';
+    if ('fuellung' in zf && q.fuellung === 'tabelle' && !zf.kopf && !preset && !zf.bandHier) s.background = farbe(zf.fuellung) || 'transparent';
+    if ('fuellung' in zf && q.fuellung === 'zelle') s.background = farbe(zf.fuellung) || 'transparent';
+    if (zf.farbe) s.color = farbe(zf.farbe) || '';
+    if (q.fett === 'zelle') s.fontWeight = zf.fett ? '700' : '400';
+    if (zf.ausrichtung && (q.ausrichtung === 'zelle' || !/(^|\s)mitte(\s|$)/.test(zs))) s.textAlign = AUSR[zf.ausrichtung] || '';
+    if (zf.senkrecht) s.verticalAlign = SENKR[zf.senkrecht] || '';
+    if (zf.linie) { var lc = farbe(zf.linie); if (lc) s.borderColor = lc; }
+    if (zf.linienbreite != null) { if (zf.linienbreite > 0) s.borderWidth = zf.linienbreite + 'pt'; else s.borderStyle = 'none'; }
+    if (zf.nurWaagrecht === true) { s.borderLeftStyle = 'none'; s.borderRightStyle = 'none'; }
+    if (zf.innenV != null) { s.paddingTop = zf.innenV + 'mm'; s.paddingBottom = zf.innenV + 'mm'; }
+    if (zf.innenH != null) { s.paddingLeft = zf.innenH + 'mm'; s.paddingRight = zf.innenH + 'mm'; }
+  }
+  function hatFormate(b) {
+    return !!(b.format || b.abw || (b.zeilen || []).some(function (z) { return (z || []).some(function (c) { return c && (c.format || c.abw); }); }));
+  }
   /* Anzeige: Stil und Zellenmerkmale als Attribute an die gezeichnete Seite (Editor, PDF, Vorschau, Folien). Das Modell wird nie berührt. */
-  function dekoriere(sEl, seite, bearbeitbar) {
+  function dekoriere(sEl, seite, bearbeitbar, doc) {
     if (!sEl || !seite || !sEl.querySelectorAll) return;
     (seite.rahmen || []).forEach(function (r) {
       (r.bloecke || []).forEach(function (b) {
         if (!b || b.typ !== 'tabelle' || !b.zeilen) return;
         var t = sEl.querySelector('table[data-block="' + b.id + '"]'); if (!t) return;
-        var st = stilVon(b);
-        if (st === 'standard') { t.removeAttribute('data-stil'); return; }
-        t.setAttribute('data-stil', st);
+        var st = stilVon(b, doc), mitFormat = !!LW.zellFormat && hatFormate(b);   // Runde 7 (NF-03)
+        if (st === 'standard') { t.removeAttribute('data-stil'); if (!mitFormat) return; } else t.setAttribute('data-stil', st);
         Array.prototype.forEach.call(t.rows, function (tr, ri) {
           var zeile = b.zeilen[ri]; if (!zeile) return;
           var cs = [], ci;
           for (ci = 0; ci < zeile.length; ci++) if (zeile[ci] && !zeile[ci].weg) cs.push(ci);
           Array.prototype.forEach.call(tr.cells, function (td, k) {
-            var o = zellStil(b, ri, cs[k] === undefined ? k : cs[k]), m = [];
+            var o = zellStilBasis(b, ri, cs[k] === undefined ? k : cs[k], doc), m = [];
             if (o.fett) m.push('fett');
             if (o.ausrichtung) m.push('mitte');
             if (o.fuellung && !o.ampel) m.push('flaeche');
             if (o.minHoeheMm) m.push('hoch');
             if (o.gestrichelt) m.push('gestrichelt');
             if (m.length) td.setAttribute('data-zs', m.join(' '));
+            if (mitFormat) formatAnZelle(td, doc, b, ri, cs[k] === undefined ? k : cs[k]);
             if (o.ampel) {
               td.setAttribute('data-ampel', o.ampel.code); td.setAttribute('data-ampel-text', o.ampel.form + ' ' + o.ampel.text);
               if (!bearbeitbar) { var sp = document.createElement('span'); sp.className = 'lw-ampel-marke'; sp.textContent = o.ampel.form + ' ' + o.ampel.text + ' '; td.insertBefore(sp, td.firstChild); }
@@ -487,7 +533,7 @@
   var rendereVor = E.rendereSeite;
   E.rendereSeite = function (seite, opt) {
     var s = rendereVor.apply(this, arguments);
-    try { dekoriere(s, seite, !!(opt && opt.bearbeitbar)); } catch (e) { console.error('LW Tabellenstil', e); }
+    try { dekoriere(s, seite, !!(opt && opt.bearbeitbar), (opt && opt.doc) || LW.zustand.doc); } catch (e) { console.error('LW Tabellenstil', e); }
     return s;
   };
   function setzeStil(pos, id) {
@@ -495,7 +541,7 @@
     var f = LW.block(pos.blockId);
     if (f && stilVon(f.block) === id) return true;
     var ok = lauf('Tabellenstil', pos, null, function (b) {
-      if (id === 'standard') delete b.stil; else b.stil = id;
+      if (id === 'standard' && !b.format) delete b.stil; else b.stil = id;   // mit Tabellenformat steht «Standard» ausdrücklich da, sonst käme der Stil des Formats zurück
       return { zeile: pos.zeile, spalte: pos.spalte };
     });
     return ok;
@@ -658,6 +704,7 @@
   });
   LW.an('doc-geladen', function () { merk = null; });
 
-  LW.tabellen = { zahlAus: zahlAus, stile: STILE, ampel: AMPEL, stilVon: stilVon, zellStil: zellStil, varHex: varHex };
+  /* position(): { blockId, zeile, spalte } der Schreibmarke in einer Tabelle oder null (für 13i-objektformate.js) */
+  LW.tabellen = { zahlAus: zahlAus, stile: STILE, ampel: AMPEL, stilVon: stilVon, zellStil: zellStil, varHex: varHex, position: position };
   LW.funktionEcht('W20', 'tabelle.werkzeug');
 })();

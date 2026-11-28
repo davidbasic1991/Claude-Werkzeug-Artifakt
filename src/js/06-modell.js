@@ -511,6 +511,8 @@
   function vorlageZusatzCss(doc, v) {
     var c = '', innen = zahlIn(v.innen, 0, 30) || 0, flaeche = LW.farbe(doc, v.flaeche, null);
     if (AUSRICHTUNG_CSS[v.ausrichtung]) c += AUSRICHTUNG_CSS[v.ausrichtung];
+    /* Runde 7, NK-02 Satzqualität je Vorlage: ausgewogener Umbruch (text-wrap: pretty) und Silbentrennung. Ohne Feld: keine Ausgabe (CSS gleich wie vorher). */
+    if (v.satzqualitaet === true) c += 'text-wrap:pretty;hyphens:auto;-webkit-hyphens:auto;';
     var lu = linieCss(doc, v.linieUnten, 'bottom'), lo = linieCss(doc, v.linieOben, 'top'), ll = linieCss(doc, v.linieLinks, 'left');
     var rahmen = !!(flaeche || lu || lo || ll);
     if (flaeche) c += 'background-color:' + flaeche + ';';
