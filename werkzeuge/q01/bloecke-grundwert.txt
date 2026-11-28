@@ -1,4 +1,4 @@
-SUMME 384
+SUMME 371
 00-kern.js 19
 06-modell.js 10
 06d-migrationen.js 5
@@ -9,7 +9,6 @@ SUMME 384
 10d-fluss.js 18
 11-seiten.js 12
 12b-autofit.js 1
-12c-nummerierung.js 4
 13-objekte.js 12
 13d-ketten.js 8
 15-schau.js 1
@@ -21,9 +20,9 @@ SUMME 384
 36-felder.js 8
 37-serie.js 12
 38-barrierefrei.js 2
-40-export-pdf.js 13
+40-export-pdf.js 11
 42-export-pptx.js 8
-44-import-word.js 9
+44-import-word.js 4
 45-export-word.js 8
 46-import-pptx.js 1
 48-import-html.js 15
@@ -36,7 +35,7 @@ SUMME 384
 58-werkzeugleiste.js 2
 59-kasten.js 10
 59-lernpfad.js 1
-59-lp-einfuegen.js 21
+59-lp-einfuegen.js 19
 59-lp-export.js 4
 59-lp-suchen.js 1
 60-bilder.js 8

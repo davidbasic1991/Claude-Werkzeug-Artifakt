@@ -238,7 +238,7 @@
   function blockKarte(doc) {
     var k = {};
     (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) {
-      (r.bloecke || []).forEach(function (b) { if (b && b.id) k[b.id] = b; });
+      LW.rahmenBloecke(r, doc).forEach(function (b) { if (b && b.id) k[b.id] = b; });   // NX-03
     }); });
     return k;
   }
@@ -440,7 +440,7 @@
     });
   }
   function jederKasten(doc, f) {
-    (doc.seiten || []).forEach(function (se) { (se.rahmen || []).forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (b && b.typ === 'kasten') f(b, r, se); }); }); });
+    (doc.seiten || []).forEach(function (se) { (se.rahmen || []).forEach(function (r) { LW.rahmenBloecke(r, doc).forEach(function (b) { if (b && b.typ === 'kasten') f(b, r, se); }); }); });   // NX-03
   }
   /* Kasten über den Seitenrand: passt er auf eine leere Seite, rückt er ganz auf die nächste. Sonst bricht er an einer Eintragsgrenze um
      (Folgeteil: Beschriftung + «(Fortsetzung)», Nummern laufen weiter, die Lösung steht im letzten Teil). Arbeitet auf einer Kopie des Dokuments. */

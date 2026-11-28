@@ -78,6 +78,7 @@
       if (ppr) {
         p.kn = schalter(kind1(ppr, 'keepNext')); p.kl = schalter(kind1(ppr, 'keepLines')); p.pb = schalter(kind1(ppr, 'pageBreakBefore'));
         var ol = zahlAtt(kind1(ppr, 'outlineLvl'), 'val'); if (ol !== null && ol >= 0 && ol <= 2) p.ebene = ol + 1;
+        var snp = kind1(ppr, 'numPr'); if (snp) st.num = { numId: wv(kind1(snp, 'numId')), ilvl: zahlAtt(kind1(snp, 'ilvl'), 'val') };   // M2-E: Liste über den Absatzstil
         var sp = kind1(ppr, 'spacing');
         if (sp) {
           var vb = zahlAtt(sp, 'before'), na = zahlAtt(sp, 'after'), li = zahlAtt(sp, 'line'), regel = att(sp, 'lineRule');
@@ -175,6 +176,171 @@
       if (nx && nx.typ === 'paragraph' && nx.ziel && nx.ziel !== st.ziel && d.vorlagen[nx.ziel]) d.vorlagen[st.ziel].folge = nx.ziel;
     });
     return neu;
+  }
+
+  /* ---------- Teil 2 (Runde 7, M2-E, EX-NF01): Nummerierungen aus numbering.xml ----------
+     abstractNum -> Definition in doc.nummerierungen (Format, Anfangszahl, Einzüge je Ebene), num/numId -> Instanz (neue numId = «Neu beginnen»).
+     Aufzählungen, die wie Words Standardliste aussehen (nur Punkte, übliche Zeichen, übliche Einzüge), bekommen KEINE Definition: Sie bleiben, was sie heute sind. */
+  var FORMAT_REIHE = ['1.', 'a)', 'i.', '1)'];
+  var PUNKT_UMSETZ = { '': '•', '': '▪', '': '➢', '': '✓', '': '❖', '': '◦', 'o': '◦' };
+  var PUNKT_STANDARD = /^[•●○■□▪◦o]$/;
+  /* Liste eines Absatzes: numPr am Absatz, sonst über den Absatzstil (und dessen «basiert auf»). null = keine Liste. */
+  function numRefVon(ppr, stile) {
+    var np = ppr ? kind1(ppr, 'numPr') : null, numId = null, ilvl = null, sid = ppr ? wv(kind1(ppr, 'pStyle')) : null, kette = [], tiefe = 0;
+    if (np) { numId = wv(kind1(np, 'numId')); ilvl = zahlAtt(kind1(np, 'ilvl'), 'val'); }
+    while (sid && tiefe++ < 30) {
+      var st = stile.nachId[sid];
+      if (!st) break;
+      kette.push(sid);
+      if (st.num) { if (numId === null && st.num.numId !== null) numId = st.num.numId; if (ilvl === null && st.num.ilvl !== null && st.num.numId !== null) ilvl = st.num.ilvl; }
+      sid = st.basedOn;
+    }
+    if (numId === null || numId === '0' || numId === '') return null;
+    return { numId: numId, ilvl: ilvl, kette: kette };
+  }
+  /* Ein Word-Zahlenformat (numFmt + lvlText) -> Format des Werkzeugs. Rückgabe { format, genau, wort } (wort = was in Word steht, für den Bericht) */
+  function formatAus(fmt, text) {
+    var t = String(text || ''), m = /^([^%]*)%(\d)([^%]*)$/.exec(t), nur = !!m, vor = m ? m[1] : '', schluss = m ? m[3] : '', k;
+    var art = { decimal: '1', lowerLetter: 'a', upperLetter: 'A', lowerRoman: 'i', upperRoman: 'I' }[fmt], genau = true;
+    if (!art) { art = '1'; genau = false; }
+    if (!nur || vor) genau = false;
+    var s = schluss === ')' ? ')' : '.';
+    if (schluss !== '.' && schluss !== ')') genau = false;
+    if (art === '1') k = '1' + s;
+    else if (art === 'a') k = 'a' + s;
+    else if (art === 'A') { k = 'A.'; if (s !== '.') genau = false; }
+    else { k = art + '.'; if (s !== '.') genau = false; }
+    return { format: k, genau: genau, wort: (fmt || '?') + ' «' + t + '»' };
+  }
+  function punktAus(text) {
+    var t = String(text || '').replace(/\s+/g, '');
+    if (!t) return '•';
+    var c = t.charAt(0);
+    if (PUNKT_UMSETZ[c]) return PUNKT_UMSETZ[c];
+    if (c.charCodeAt(0) >= 0xE000 && c.charCodeAt(0) <= 0xF8FF) return '•';
+    return c;
+  }
+  function mmClamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+  /* numbering.xml: { abs: { id: { id, name, lvl: { i: {fmt, text, start, left, hanging, firstLine, pStyle} } } }, nums: { numId: { abs, ueber: { ilvl: Anfangszahl } } }, link: { absId: { stilId: ilvl } } } */
+  function nummerierungLesen(xml) {
+    var dom = xml ? xmlLesen(xml) : null;
+    if (!dom || !dom.documentElement) return null;
+    var res = { abs: {}, nums: {}, link: {} };
+    Array.prototype.forEach.call(dom.documentElement.children, function (k) {
+      if (istW(k, 'abstractNum')) {
+        var id = att(k, 'abstractNumId');
+        if (id === null) return;
+        var a = res.abs[id] = { id: id, name: wv(kind1(k, 'name')) || null, lvl: {} };
+        kinderVon(k, 'lvl').forEach(function (l) {
+          var i = zahlAtt(l, 'ilvl');
+          if (i === null || i < 0 || i > 8) return;
+          var ppr = kind1(l, 'pPr'), ind = ppr ? kind1(ppr, 'ind') : null, il = ind ? zahlAtt(ind, 'left') : null;
+          if (ind && il === null) il = zahlAtt(ind, 'start');
+          var st = zahlAtt(kind1(l, 'start'), 'val'), ps = wv(kind1(l, 'pStyle'));
+          a.lvl[i] = { fmt: wv(kind1(l, 'numFmt')), text: wv(kind1(l, 'lvlText')), start: st, left: il, hanging: ind ? zahlAtt(ind, 'hanging') : null, firstLine: ind ? zahlAtt(ind, 'firstLine') : null, pStyle: ps || null };
+          if (ps) (res.link[id] = res.link[id] || {})[ps] = i;
+        });
+      } else if (istW(k, 'num')) {
+        var nid = att(k, 'numId'), ab = wv(kind1(k, 'abstractNumId'));
+        if (nid === null || ab === null) return;
+        var n = res.nums[nid] = { abs: ab, ueber: {} };
+        kinderVon(k, 'lvlOverride').forEach(function (o) {
+          var i = zahlAtt(o, 'ilvl'), so = zahlAtt(kind1(o, 'startOverride'), 'val');
+          if (i !== null && so !== null) n.ueber[i] = so;
+        });
+      }
+    });
+    return res;
+  }
+  /* Eine Ebene aus Word -> Ebene der Definition. e = Nummer der Ebene; aenderung() meldet ein ungefähres Format. */
+  function ebeneAus(lv, e, meldung) {
+    var o;
+    if (!lv) return { art: 'nummer', format: FORMAT_REIHE[e % 4], start: 1, einzug: mmClamp(6 * e, 0, 100), haengend: 6 };
+    if (lv.fmt === 'bullet') o = { art: 'punkt', zeichen: punktAus(lv.text) };
+    else {
+      var f = formatAus(lv.fmt, lv.text);
+      if (!f.genau && meldung) meldung(f.wort, f.format);
+      o = { art: 'nummer', format: f.format };
+    }
+    o.start = Math.round(mmClamp(lv.start === null || lv.start === undefined ? 1 : lv.start, 0, 9999));
+    if (lv.hanging) { o.haengend = mmClamp(twipMm(lv.hanging), 0, 50); o.einzug = mmClamp(twipMm((lv.left || 0) - lv.hanging), 0, 100); }
+    else if (lv.left !== null && lv.left !== undefined) { o.haengend = 6; o.einzug = mmClamp(twipMm(lv.left), 0, 100); }
+    else { o.einzug = mmClamp(6 * e, 0, 100); o.haengend = 6; }
+    return o;
+  }
+  /* Ist es die gewöhnliche Liste, die das Werkzeug ohnehin kennt? Dann bekommt sie keine Definition und bleibt, was sie heute ist (Ausnahme: sie ist durchgehend eine
+     «normale» Liste). Gewöhnlich sind: (1) Words Standardaufzählung (nur Punkte mit üblichen Zeichen, Einzug ein Vielfaches von 0,25 Zoll, hängend 0,25 Zoll) und
+     (2) die Listen, die das Werkzeug selbst ohne Definition exportiert (Einzug 567 × (Ebene + 1), hängend 360; Punkte • – ◦ ▪; Zahlen 1. / a) / 1. / 1.). */
+  var PUNKT_WERKZEUG = ['\u2022', '\u2013', '\u25E6', '\u25AA'];
+  function istStandardListe(a, benutzt) {
+    return Object.keys(benutzt).every(function (k) {
+      var lv = a.lvl[k], e = +k, ch, hang, links;
+      if (!lv) return false;
+      hang = lv.hanging; links = lv.left;
+      var keinEinzug = (hang === null || hang === undefined) && (links === null || links === undefined);
+      var wordRaster = (hang === null || hang === undefined || hang === 360) && (links === null || links === undefined || links % 360 === 0);
+      var werkRaster = hang === 360 && links === 567 * (e + 1);
+      if (lv.fmt === 'bullet') {
+        ch = String(lv.text || '').replace(/\s+/g, '').charAt(0);
+        if (ch && !PUNKT_STANDARD.test(ch) && PUNKT_WERKZEUG.indexOf(ch) < 0) return false;
+        return keinEinzug || wordRaster || werkRaster;
+      }
+      if (!werkRaster) return false;
+      return (e === 1 ? (lv.fmt === 'lowerLetter' && lv.text === '%2)') : (lv.fmt === 'decimal' && lv.text === '%' + (e + 1) + '.')) && (lv.start === null || lv.start === undefined || lv.start === 1);
+    });
+  }
+  /* refs[i] = null | { numId, ilvl (oder null), kette: [Stil-Ids] } in Dokumentreihenfolge.
+     Rückgabe { je: [null | { key, ebene, art, neu }], defs: { key: { name, ebenen } }, ... Zählungen für den Bericht } */
+  function listenPlanen(nb, refs) {
+    var aus = { je: [], defs: {}, defReihe: [], approx: {}, startAbw: 0, gekappt: 0, neuStellen: 0, standard: 0 };
+    if (!nb) { refs.forEach(function () { aus.je.push(null); }); return aus; }
+    var benutzt = {}, ok = [];
+    refs.forEach(function (r, i) {
+      var num = r && nb.nums[r.numId], a = num && nb.abs[num.abs], il = null;
+      if (!a) { ok[i] = null; return; }
+      if (r.ilvl !== null && r.ilvl !== undefined) il = r.ilvl;
+      else (r.kette || []).some(function (sid) { var lk = nb.link[a.id]; if (lk && lk[sid] !== undefined) { il = lk[sid]; return true; } return false; });
+      il = mmClamp(il === null ? 0 : Math.round(il), 0, 8);
+      ok[i] = { numId: r.numId, num: num, abs: a, ilvl: il };
+      (benutzt[a.id] = benutzt[a.id] || {})[il] = 1;
+    });
+    // je abstractNum: Standardaufzählung (keine Definition) oder Definition; gleiche Definitionen werden eine
+    var keyVonAbs = {};
+    Object.keys(benutzt).forEach(function (aid) {
+      var a = nb.abs[aid], hoechste = Math.max.apply(null, Object.keys(benutzt[aid]).map(Number));
+      if (istStandardListe(a, benutzt[aid])) { keyVonAbs[aid] = null; aus.standard++; return; }
+      var n = mmClamp(Math.max(4, hoechste + 1), 1, 9), eb = [], hier = {};
+      for (var e = 0; e < n; e++) eb.push(ebeneAus(a.lvl[e], e, function (w, f) { hier[w] = f; }));
+      var key = JSON.stringify(eb);
+      if (!aus.defs[key]) {
+        aus.defs[key] = { name: (a.name || '').replace(/\s+/g, ' ').trim().slice(0, 80) || ('Liste ' + (aus.defReihe.length + 1)), ebenen: eb };
+        aus.defReihe.push(key);
+        Object.keys(hier).forEach(function (w) { aus.approx[w] = hier[w]; });
+      }
+      keyVonAbs[aid] = key;
+    });
+    /* «Neu beginnen» wie in Word: Eine num-Instanz mit startOverride für die Ebene beginnt diese Ebene beim ersten Gebrauch neu, aber nur dort, wo das Werkzeug
+       sonst weiterzählen würde (Zählerstand z wie in 12c-nummerierung.js: eine höhere Ebene setzt die tieferen zurück). Eine neue numId ohne startOverride zählt in Word weiter. */
+    var zaehler = {}, gesehen = {};
+    ok.forEach(function (o, i) {
+      if (!o || keyVonAbs[o.abs.id] === null || keyVonAbs[o.abs.id] === undefined) { aus.je.push(null); return; }
+      var key = keyVonAbs[o.abs.id], d = aus.defs[key], z = zaehler[key] || (zaehler[key] = []), neu = false, k, gk = key + '|' + o.numId + '|' + o.ilvl;
+      var e = Math.min(o.ilvl, d.ebenen.length - 1), eK = Math.min(e, 3);
+      if (eK !== e) aus.gekappt++;
+      if (!gesehen[gk]) {
+        gesehen[gk] = true;
+        var so = o.num.ueber[o.ilvl];
+        if (so !== undefined) {
+          if (d.ebenen[e].art === 'nummer' && so !== d.ebenen[e].start) aus.startAbw++;
+          if (z[eK] !== undefined) neu = true;
+        }
+      }
+      if (neu) { for (k = eK; k < 9; k++) z[k] = undefined; aus.neuStellen++; }
+      z[eK] = 1;
+      for (k = eK + 1; k < 9; k++) z[k] = undefined;
+      aus.je.push({ key: key, ebene: eK, art: d.ebenen[eK].art, neu: neu });
+    });
+    return aus;
   }
 
   /* Text eines Absatzes im Textfeld als HTML (nur fett, kursiv, unterstrichen, durchgestrichen, hoch/tief, Zeichenvorlage); alles andere bleibt Text */
@@ -283,6 +449,12 @@
       }
       rahmen.push(r);
     });
+    // Teil 2 (M2-E): Listen aus numbering.xml, in Dokumentreihenfolge
+    var listen = null;
+    if (info.numbering) {
+      var refs = jeAbsatz.map(function (a) { return numRefVon(a.ppr, stile); });
+      listen = listenPlanen(info.numbering, refs);
+    }
     // Marker setzen
     var markiert = 0;
     var fehlt = {};
@@ -298,6 +470,7 @@
       }
       if (a.sekt >= 0 && a.sekt + 1 < sects.length && plan[a.sekt + 1].art !== 'fort') tok.push('sec' + (a.sekt + 1));
       (fehlt[i] || []).forEach(function (k) { tok.push('fr' + k); });
+      if (listen && listen.je[i]) tok.push('nl' + i);
       if (!tok.length) return;
       var run = dom.createElementNS(NS_W, 'w:r'), t = dom.createElementNS(NS_W, 'w:t');
       t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
@@ -306,7 +479,7 @@
       a.p.insertBefore(run, a.ppr ? a.ppr.nextSibling : a.p.firstChild);
       markiert++;
     });
-    return { xml: markiert ? new XMLSerializer().serializeToString(dom) : null, abschnitte: sects, plan: plan, rahmen: rahmen };
+    return { xml: markiert ? new XMLSerializer().serializeToString(dom) : null, abschnitte: sects, plan: plan, rahmen: rahmen, listen: listen };
   }
 
   /* Öffnet das ZIP, prüft, dass es ein Word-Dokument ist, und liest, was mammoth nicht übernimmt. */
@@ -317,7 +490,7 @@
       if (summe > MAX_ENTPACKT) throw fehler('Die Datei ist entpackt viel zu gross und wird nicht gelesen.');
       var doku = zip.file('word/document.xml');
       if (!doku) throw fehler('Das ist ein ZIP-Archiv, aber kein Word-Dokument (es fehlt «word/document.xml»). Vielleicht wurde eine Excel- oder PowerPoint-Datei umbenannt.');
-      var info = { kopf: [], fuss: [], kopfzeile: null, fusszeile: null, kfBild: {}, kfTabelle: {}, ersteEigene: {}, tocFeld: false, kommentare: 0, textfelder: 0, formfelder: 0, aenderungen: 0, spalten: 0, formeln: 0, diagramme: 0, formen: 0, bildGetrimmt: 0, stile: null, plan: null, neueBytes: null, rahmenZeichen: {} };
+      var info = { kopf: [], fuss: [], kopfzeile: null, fusszeile: null, kfBild: {}, kfTabelle: {}, ersteEigene: {}, tocFeld: false, kommentare: 0, textfelder: 0, formfelder: 0, aenderungen: 0, spalten: 0, formeln: 0, diagramme: 0, formen: 0, bildGetrimmt: 0, stile: null, numbering: null, plan: null, neueBytes: null, rahmenZeichen: {} };
       var lesen = [doku.async('string').then(function (x) {
         x = x.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, '');
         info.textfelder = zaehle(x, /<w:txbxContent[\s>]/g);
@@ -340,8 +513,10 @@
       var kom = zip.file('word/comments.xml');
       if (kom) lesen.push(kom.async('string').then(function (x) { info.kommentare = zaehle(x, /<w:comment\s/g); }));
       var stf = zip.file('word/styles.xml');
-      var planen = W.alt ? Promise.resolve() : Promise.all([stf ? stf.async('string') : '', doku.async('string')]).then(function (a) {
+      var nuf = zip.file('word/numbering.xml');
+      var planen = W.alt ? Promise.resolve() : Promise.all([stf ? stf.async('string') : '', doku.async('string'), nuf ? nuf.async('string') : '']).then(function (a) {
         info.stile = stileZuordnen(stileLesen(a[0]));
+        try { info.numbering = nummerierungLesen(a[2]); } catch (e) { console.error('LW Word-Import: Nummerierung', e); info.numbering = null; }
         var p = null;
         try { p = dokumentPlan(a[1], info.stile, info); } catch (e) { console.error('LW Word-Import: Struktur', e); p = null; }
         info.plan = p;
@@ -582,7 +757,7 @@
   /* ---------- X-01c: Marker am Absatzanfang (siehe dokumentPlan) ---------- */
   function wahl(ctx, std) { return ctx.vor || std; }
   function markerNehmen(k, ctx) {
-    var tok = { vorlage: null, pb: false, kn: undefined, kl: undefined, sec: 0, fr: [] };
+    var tok = { vorlage: null, pb: false, kn: undefined, kl: undefined, sec: 0, fr: [], nl: null };
     var w = document.createTreeWalker(k, NodeFilter.SHOW_TEXT, { acceptNode: function (t) {   // nur der eigene Text, nicht der verschachtelter Listen
       for (var q = t.parentNode; q && q !== k; q = q.parentNode) if (q.nodeType === 1 && /^(UL|OL)$/.test(q.tagName)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
@@ -599,6 +774,7 @@
         else if (c === 'kl1' || c === 'kl0') tok.kl = c === 'kl1';
         else if ((z = /^sec(\d+)$/.exec(c))) tok.sec = +z[1];
         else if ((z = /^fr(\d+)$/.exec(c))) tok.fr.push(+z[1]);
+        else if ((z = /^nl(\d+)$/.exec(c))) tok.nl = +z[1];
       });
       break;
     }
@@ -687,6 +863,26 @@
     ctx.tabellen++;
   }
 
+  /* Teil 2 (M2-E): Absätze dieses Listenpunkts bekommen Definition, Ebene und «Neu beginnen» aus numbering.xml. Die Definition entsteht erst hier (nur benutzte). */
+  function listeDefinition(k, items, vorher, ctx) {
+    var pl = ctx.plan && ctx.plan.listen, info = pl && pl.je[k];
+    if (!info) return;
+    var id = ctx.nrIds[info.key];
+    if (!id) {
+      do { id = LW.neueId('nr'); } while (ctx.nrDefs[id]);
+      ctx.nrIds[info.key] = id;
+      var def = pl.defs[info.key];
+      ctx.nrDefs[id] = { id: id, name: def.name, ebenen: JSON.parse(JSON.stringify(def.ebenen)) };
+    }
+    var erster = true;
+    for (var q = vorher; q < items.length; q++) {
+      var b = items[q];
+      if (b.typ !== 'absatz' || !b.liste) continue;
+      b.liste = { art: info.art, ebene: info.ebene, def: id };
+      if (info.neu && erster) { b.liste.neu = true; ctx.nrNeu++; }
+      erster = false;
+    }
+  }
   function listeBauen(l, ebene, items, ctx) {
     var art = l.tagName.toLowerCase() === 'ol' ? 'nummer' : 'punkt';
     Array.prototype.forEach.call(l.children, function (li) {
@@ -698,6 +894,7 @@
       var klon = li.cloneNode(true);
       Array.prototype.slice.call(klon.children).forEach(function (k) { if (/^(ul|ol)$/i.test(k.tagName)) klon.removeChild(k); });
       teileZuItems(teile(klon, ctx), wahl(ctx, 'standard'), { art: art, ebene: Math.min(3, eb) }, items, ctx);
+      if (tok && tok.nl !== null) listeDefinition(tok.nl, items, vorher, ctx);
       if (tok) markerNachher(tok, items, vorher, ctx);
       Array.prototype.forEach.call(li.children, function (k) {
         if (/^(ul|ol)$/i.test(k.tagName)) listeBauen(k, ebene + 1, items, ctx);
@@ -974,6 +1171,14 @@
       if (N.umbrueche) uebernommen.push(wort(N.umbrueche, 'Seitenumbruch', 'Seitenumbrüche') + ' aus Word: als «Seitenumbruch davor» am folgenden Absatz übernommen.');
       if (N.direktAbweichend) uebernommen.push(wort(N.direktAbweichend, 'Absatz', 'Absätze') + ' mit eigener Umbruchregel (zum Beispiel «Nicht vom nächsten Absatz trennen») übernommen.');
       if (N.erster) uebernommen.push(N.erster);
+      var nrIds = Object.keys(N.nummern || {}), pn = N.nummernPlan;
+      if (nrIds.length) {
+        uebernommen.push('Nummerierungen aus Word: ' + wort(nrIds.length, 'Listendefinition', 'Listendefinitionen') + ' (' + nrIds.slice(0, 5).map(function (i) { return N.nummern[i].name; }).join(', ') + (nrIds.length > 5 ? ' …' : '') + ') mit Zahlenformat, Anfangszahl und Einzügen je Ebene' + (N.nummernNeu ? '; an ' + wort(N.nummernNeu, 'Stelle', 'Stellen') + ' beginnt die Zählung neu («Neu beginnen»)' : '') + '.');
+        var ap = pn ? Object.keys(pn.approx) : [];
+        if (ap.length) hinweise.push('Nummernformate, die das Lernwerkzeug nicht kennt, wurden durch das nächste passende ersetzt: ' + ap.slice(0, 4).map(function (w) { return w + ' → «' + pn.approx[w] + '»'; }).join(', ') + (ap.length > 4 ? ' und weitere' : '') + '.');
+        if (pn && pn.startAbw) hinweise.push(wort(pn.startAbw, 'Liste beginnt', 'Listen beginnen') + ' in Word bei einer anderen Zahl als der Anfangszahl der Definition: Hier beginnt sie bei der Anfangszahl.');
+        if (pn && pn.gekappt) hinweise.push(wort(pn.gekappt, 'Listenpunkt', 'Listenpunkte') + ' tiefer als Ebene 4: als Ebene 4 übernommen.');
+      }
       if (N.abschnitte) uebernommen.push(wort(N.abschnitte, 'Abschnittswechsel', 'Abschnittswechsel') + ' mit anderen Rändern, anderer Ausrichtung oder neuer Seitenzählung: als Abschnitt übernommen. Seitenzahl, Fussnoten und Abbildungen zählen in jedem Abschnitt neu.');
       if (N.abschnittUmbrueche) uebernommen.push(wort(N.abschnittUmbrueche, 'Abschnittswechsel', 'Abschnittswechsel') + ' ohne anderes Seitenformat: als Seitenumbruch übernommen (die Seitenzahlen laufen weiter).');
       if (N.abschnittFort) nicht.push(wort(N.abschnittFort, 'fortlaufender Abschnittswechsel', 'fortlaufende Abschnittswechsel') + ': nicht übernommen, der Text läuft weiter.');
@@ -1029,7 +1234,7 @@
       var sid = ankerBlock[r.k] && seiteVon[ankerBlock[r.k]], seite = null;
       d.seiten.forEach(function (s) { if (s.id === sid) seite = s; });
       if (!seite) { seite = d.seiten[0]; aus.fallback++; }
-      var bl = r.bloecke && r.bloecke.length ? r.bloecke : [LW.neuerBlock('standard')];
+      var bl = r.inhalt && r.inhalt.length ? r.inhalt : [LW.neuerBlock('standard')];   // r = Textfeld-Plan aus Word (kein Rahmen)
       var fr = LW.neuerRahmen(Math.round(r.x * 10) / 10, Math.round(r.y * 10) / 10, Math.round(r.b * 10) / 10, Math.round(r.h * 10) / 10, bl);
       seite.rahmen.push(fr); angelegt[r.k] = fr; aus.gesetzt++;
     });
@@ -1051,7 +1256,7 @@
     var benutztP = {}, plan = zip.plan, rahmen = plan ? plan.rahmen.filter(function (r) { return r.ok; }) : [];
     fertig.forEach(function (b) { if (b.typ === 'absatz') benutztP[b.vorlage] = 1; });
     rahmen.forEach(function (r) {
-      r.bloecke = r.absaetze.map(function (a) { benutztP[a.ziel] = 1; return LW.neuerBlock(a.ziel, a.html); });
+      r.inhalt = r.absaetze.map(function (a) { benutztP[a.ziel] = 1; return LW.neuerBlock(a.ziel, a.html); });
     });
     var benutztZ = Object.assign({}, ctx.benutztZ, zip.rahmenZeichen);
     var vl = zip.stile ? vorlagenBauen(d, zip.stile, benutztP, benutztZ) : { absatz: [], zeichen: [] };
@@ -1074,6 +1279,11 @@
       if (LW.raenderAnwenden) LW.raenderAnwenden(d);
       if (adoptR || s0.quer) erster = 'Seitenränder' + (adoptR ? ' (oben ' + d.raender.o + ', rechts ' + d.raender.r + ', unten ' + d.raender.u + ', links ' + d.raender.l + ' mm)' : '') + (s0.quer ? ' und Querformat' : '') + ' des ersten Abschnitts übernommen.';
     }
+    if (Object.keys(ctx.nrDefs).length) {   // Teil 2 (M2-E): Listen-Definitionen aus numbering.xml
+      d.nummerierungen = {};
+      Object.keys(ctx.nrDefs).forEach(function (id) { var n = LW.normNummerierung ? LW.normNummerierung(ctx.nrDefs[id], id) : ctx.nrDefs[id]; if (n) d.nummerierungen[id] = n; });
+      fertig.forEach(function (b) { if (b.typ === 'absatz' && b.liste && b.liste.def && !d.nummerierungen[b.liste.def]) delete b.liste.def; });
+    }
     try { LW.story.hauptstoryBilden(d); }
     catch (e) { console.error('LW Word-Import', e); throw fehler('Das Dokument konnte nicht als fortlaufender Text angelegt werden.'); }
     var st = LW.story.hauptstory(d);
@@ -1093,7 +1303,7 @@
       }
     });
     var ber = { neu: true, vorlagen: vl, umbrueche: ctx.umbrueche, abschnitte: ctx.abschnitte, abschnittUmbrueche: ctx.abschnittUmbrueche, abschnittFort: plan ? plan.plan.filter(function (p) { return p && p.art === 'fort'; }).length : 0,
-      direktAbweichend: ctx.direktAbweichend, hinweisSeite: hinweisSeite, erster: erster, vorab: vorab, rahmen: rahmen, ergebnis: null };
+      direktAbweichend: ctx.direktAbweichend, nummern: ctx.nrDefs, nummernNeu: ctx.nrNeu, nummernPlan: plan && plan.listen, hinweisSeite: hinweisSeite, erster: erster, vorab: vorab, rahmen: rahmen, ergebnis: null };
     function bericht() {
       return berichtBauen({ titel: d.titel, zahlen: z, zip: zip, meldungen: mm.messages || [], bildFehler: ctx.bildFehler, linksWeg: ctx.linksWeg || 0, bilderInTabellen: ctx.bilderInTabellen,
         bilderOhneAlt: ctx.bilderOhneAlt, zuVoll: [], endnoten: ctx.endnoten, notenOhneZiffer: ctx.notenOhneZiffer, verzeichnisse: ctx.verzeichnisse,
@@ -1138,7 +1348,7 @@
       var ctx = { noteNr: {}, noteFid: {}, notenListen: [], fussnoten: {}, tabellen: 0, bilderInTabellen: 0, bilder: 0, bilderOhneAlt: 0, medien: {}, bildFehler: {},
         noten: 0, endnoten: 0, notenOhneZiffer: 0, verzeichnisse: 0, beschriftungen: 0, ankerZiel: {}, offeneAnker: null, ankerGut: 0, ankerWeg: 0,
         neu: !W.alt && !!zip.stile, stile: zip.stile, plan: zip.plan, benutztZ: {}, pend: { seiteVorher: false, kn: undefined, kl: undefined, abschnitt: null, rahmen: [] }, direkt: {}, ankerBlock: {},
-        umbrueche: 0, abschnitte: 0, abschnittUmbrueche: 0, direktAbweichend: 0, vor: null };
+        umbrueche: 0, abschnitte: 0, abschnittUmbrueche: 0, direktAbweichend: 0, vor: null, nrIds: {}, nrDefs: {}, nrNeu: 0 };
       var items = [];
       Array.prototype.forEach.call(tot.body.children, function (k) { blockBauen(k, items, ctx); });
       // Titel eines Inhaltsverzeichnisses ohne Verzeichnis dahinter: gewöhnlicher Absatz
@@ -1169,7 +1379,7 @@
         if (!v.seiten.length) throw fehler('Das Dokument ist leer: Es enthält weder Text noch Tabellen noch Bilder.');
         d.seiten = v.seiten.map(function (bl) { var s = LW.neueSeite(d, 'text'); s.rahmen[0].bloecke = bl; return s; });
         var z = { seiten: d.seiten.length, absaetze: 0, ueberschriften: 0, listenpunkte: 0, tabellen: 0, bilder: 0, noten: ctx.noten };
-        d.seiten.forEach(function (s) { s.rahmen[0].bloecke.forEach(function (b) {
+        d.seiten.forEach(function (s) { LW.rahmenBloecke(s.rahmen[0], d).forEach(function (b) {
           if (b.typ === 'tabelle') z.tabellen++;
           else if (b.typ === 'bild') z.bilder++;
           else if (b.typ === 'absatz') {
@@ -1193,7 +1403,7 @@
     });
   };
 
-  W._t = { slug: slug, stileZuordnen: stileZuordnen, vorlagenBauen: vorlagenBauen, seitenSchaetzung: seitenSchaetzung };   // für material-bau/werkzeug/test-word-import.js
+  W._t = { nummerierungLesen: nummerierungLesen, listenPlanen: listenPlanen, formatAus: formatAus, ebeneAus: ebeneAus, istStandardListe: istStandardListe, slug: slug, stileZuordnen: stileZuordnen, vorlagenBauen: vorlagenBauen, seitenSchaetzung: seitenSchaetzung };   // für material-bau/werkzeug/test-word-import.js
 
   /* ---------- 7. Oberfläche ---------- */
   function zeigeBericht(r, name) {
