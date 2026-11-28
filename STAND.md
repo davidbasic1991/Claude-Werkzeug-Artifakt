@@ -3,8 +3,8 @@
 Zuerst lesen: `AUFTRAG.md` (Davids Wünsche im Wortlaut, Stand je Punkt), `MATERIAL-REGELN.md`, `VORLAGEN-REGELN.md`, Berichte in `aenderungen/runde2-*.md` und `runde3-*.md`.
 
 ## Belegt (wer arbeitet gerade an welchen Dateien)
-- David (Sitzung «Werkzeug analysieren»): Bremse prüfen; geplant 04-ablage.js, 10-editor.js, 03-glas.js, 11-seiten.js, 17-panel.js
-- David (Sitzung «Bestandsaufnahme»): 16-rahmen.js
+- Mitarbeiter (claude.ai/code): 10-editor.js, 40-seite.css (F8); aenderungen/16-rahmen-pruefung.md
+- David (Sitzung «Werkzeug analysieren»): 03-glas.js, 17-panel.js und weitere, aber nicht 10-editor.js und 40-seite.css
 
 ## Regeln, die David in dieser Runde gesetzt hat
 - Nichts still weglassen; alles nicht Erledigte sehr gut und belegt begründen.
