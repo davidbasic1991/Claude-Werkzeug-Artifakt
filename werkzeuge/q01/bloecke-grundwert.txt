@@ -1,4 +1,4 @@
-SUMME 375
+SUMME 371
 00-kern.js 19
 06-modell.js 10
 06d-migrationen.js 5
@@ -9,7 +9,6 @@ SUMME 375
 10d-fluss.js 18
 11-seiten.js 12
 12b-autofit.js 1
-12c-nummerierung.js 4
 13-objekte.js 12
 13d-ketten.js 8
 15-schau.js 1

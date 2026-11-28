@@ -46,7 +46,7 @@
     function def(id) { if (!(id in defs)) defs[id] = LW.nummerierung(doc, id); return defs[id]; }
     (doc.seiten || []).forEach(function (s) {
       (s.rahmen || []).forEach(function (r) {
-        (r.bloecke || []).forEach(function (b) {
+        LW.rahmenBloecke(r, doc).forEach(function (b) {
           if (!b || b.typ !== 'absatz' || !b.liste || !b.liste.def) return;
           var d = def(b.liste.def);
           if (!d) return;
@@ -152,7 +152,7 @@
   }
   function merkeNeu(doc) {
     neuBekannt = {};
-    (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (b && b.liste && b.liste.neu === true) neuBekannt[b.id] = 1; }); }); });
+    (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { LW.rahmenBloecke(r, doc).forEach(function (b) { if (b && b.liste && b.liste.neu === true) neuBekannt[b.id] = 1; }); }); });
   }
 
   function umhuellen() {
@@ -231,7 +231,7 @@
   /* Wie viele Absätze tragen die Definition? (für die Anzeige im Bereich) */
   LW.nummerierungBenutzt = function (doc, id) {
     var n = 0;
-    (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (b && b.liste && b.liste.def === id) n += 1; }); }); });
+    (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { LW.rahmenBloecke(r, doc).forEach(function (b) { if (b && b.liste && b.liste.def === id) n += 1; }); }); });
     return n;
   };
   LW.nummerierungListe = function (doc) {
@@ -266,7 +266,7 @@
 
   /* Die ganze zusammenhängende Liste um den ersten gewählten Absatz (Absätze mit liste ohne def, unmittelbar hintereinander im Rahmen) */
   function lauf(f) {
-    var bl = f.rahmen.bloecke, i = f.index, von = i, bis = i;
+    var bl = LW.rahmenBloecke(f.rahmen), i = f.index, von = i, bis = i;
     function frei(b) { return b && b.typ === 'absatz' && b.liste && !b.liste.def; }
     while (von > 0 && frei(bl[von - 1])) von -= 1;
     while (bis < bl.length - 1 && frei(bl[bis + 1])) bis += 1;
