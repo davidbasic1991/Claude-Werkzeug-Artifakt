@@ -589,7 +589,7 @@
   }
   /* LW.vergleich.alsDokument(ergebnis, neu, titel) -> neues Dokument (noch nicht gespeichert). Ändert weder ergebnis noch neu. */
   V.alsDokument = function (erg, neu, titel) {
-    var d = JSON.parse(JSON.stringify(neu));
+    var d = LW.story.kopie(neu);   // X-06c: eine JSON-Kopie verlöre den Text verketteter Rahmen (rahmen.bloecke ist dort nicht aufzählbar)
     d.id = LW.neueId('d'); d.titel = String(titel || 'Vergleich').slice(0, 200); d.erstellt = d.geaendert = LW.jetzt();
     delete d.nurLesen; delete d.nachverfolgen;
     var karte = new Map(), ersterRahmen = null;
@@ -667,6 +667,8 @@
       var p = LW.neuerBlock('standard', LW.saeubern(div.innerHTML));
       for (var q = 0; q < kb.rahmen.bloecke.length; q++) if (kb.rahmen.bloecke[q].id === id) { kb.rahmen.bloecke.splice(q + 1, 0, p); break; }
     });
+    /* X-06c: Markierungen und eingefügte Blöcke stehen in den Rahmen; die Stories der Kopie daraus neu zusammensetzen, die Rahmen tragen wieder die Ansicht */
+    LW.dossier.storiesAusRahmen(d, true);
     return d;
   };
 
