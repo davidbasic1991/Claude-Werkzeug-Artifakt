@@ -4,7 +4,7 @@
    Bei einem Rahmen mit «story» ist rahmen.bloecke eine Ansicht (Entscheid S): nicht aufzählbar, also nie in JSON, nie im
    Rückgängig-Abbild der Seite, nie gespeichert; der Getter liefert ein eingefrorenes Array (push/splice werfen, statt still
    Text zu verlieren), der Setter ersetzt den Anteil des Rahmens in der Story.
-   Solange es keine Verteilung gibt (LW.fluss fehlt bis K-02b), steht der ganze Text im ersten Rahmen der Kette. == */
+   Wie viele Blöcke jeder Rahmen zeigt, misst 10d-fluss.js (K-02b, LW.fluss.teil); vor dem ersten Messen steht alles im ersten Rahmen. == */
 (function () {
   'use strict';
   var LW = window.LW, S = LW.story = {};
@@ -46,7 +46,7 @@
   LW.braucheV3 = function (doc) { return hatStories(doc); };
 
   /* ---------- Ansicht rahmen.bloecke (K-01b) ---------- */
-  function teil(st, rid) { return LW.fluss && LW.fluss.teil ? LW.fluss.teil(st.id, rid) : null; }
+  function teil(st, rid) { return LW.fluss && LW.fluss.teil ? LW.fluss.teil(st.id, rid, st) : null; }
   S.anteil = function (doc, r) {
     var st = doc.stories[r.story], t = teil(st, r.id), n = st.bloecke.length, von, bis;
     if (t) { von = t[0]; bis = t[1]; }
@@ -63,7 +63,7 @@
     if (!alt.length && neu.every(function (b) { return b && b.typ === 'absatz' && !String(b.html || '').replace(/<br\s*\/?>|\s|&nbsp;|​/gi, ''); })) return;
     if (von < 0) { var t = teil(st, r.id); von = t ? t[0] : st.bloecke.length; }
     Array.prototype.splice.apply(st.bloecke, [von, alt.length].concat(neu));
-    if (LW.fluss && LW.fluss.ungueltig) LW.fluss.ungueltig(st.id, r.id);
+    if (LW.fluss && LW.fluss.ungueltig) LW.fluss.ungueltig(st.id, r.id, neu.length);   // K-02b: der Rahmen zeigt jetzt neu.length Blöcke
   }
   function ansicht(doc, r) {
     delete r.bloecke;   // gespeicherte Altlast oder Vorgabe aus migriere

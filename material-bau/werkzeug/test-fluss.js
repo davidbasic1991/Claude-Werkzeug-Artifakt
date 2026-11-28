@@ -1,0 +1,91 @@
+/* test-fluss.js: Test der Verteilung einer Story auf ihre Rahmen (K-02b), ohne Browser.
+   Aufruf: node material-bau/werkzeug/test-fluss.js   (aus dem Ordner Lernwerkzeug-Ueberarbeitung)
+   Geprüft wird die Buchhaltung (Anzahl Blöcke je Rahmen, Ansicht rahmen.bloecke, Schreiben über den Setter).
+   Das Messen im DOM (wie viel in einen Rahmen passt) ist hier NICHT geprüft, nur im Browser. */
+'use strict';
+var fs = require('fs'), vm = require('vm'), path = require('path');
+var P = path.resolve(__dirname, '..', '..');
+var fehler = 0, ok = 0;
+function pruefe(name, bed) { if (bed) ok++; else { fehler++; console.log('FEHLER: ' + name); } }
+function gleich(name, a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); pruefe(name + (x === y ? '' : '\n   ist:  ' + x + '\n   soll: ' + y), x === y); }
+
+var kontext = { console: { log: console.log, warn: function () {}, error: function () {} }, Date: Date, Math: Math, JSON: JSON, Object: Object, Array: Array,
+  document: { createElement: function () { return { content: { textContent: '' } }; }, head: { appendChild: function () {} } }, navigator: {},
+  setTimeout: function () { return 0; }, clearTimeout: function () {} };
+kontext.window = kontext;
+vm.createContext(kontext);
+['00-kern.js', '06-modell.js', '06b-story.js', '10d-fluss.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
+var LW = kontext.LW;
+
+function abs(id) { return { id: id, typ: 'absatz', vorlage: 'standard', html: id }; }
+function ids(a) { return Array.prototype.map.call(a, function (b) { return b.id; }); }
+function neuDok() {
+  return { v: 2, id: 'd1', titel: 'T', art: 'dokument', format: { b: 210, h: 297 }, raender: { o: 20, r: 20, u: 20, l: 25 }, vorlagen: {},
+    stories: { st_1: { id: 'st_1', art: 'text', rahmen: ['ra', 'rb', 'rc'], bloecke: ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'].map(abs) } },
+    seiten: [
+      { id: 's1', notizen: '', rahmen: [{ id: 'ra', typ: 'text', story: 'st_1', x: 0, y: 0, b: 50, h: 50 }, { id: 'rb', typ: 'text', story: 'st_1', x: 0, y: 60, b: 50, h: 50 }] },
+      { id: 's2', notizen: '', rahmen: [{ id: 'rc', typ: 'text', story: 'st_1', x: 0, y: 0, b: 50, h: 50 }] }
+    ] };
+}
+
+pruefe('LW.fluss vorhanden', !!(LW.fluss && LW.fluss.teil && LW.fluss.ungueltig && LW.fluss.verteile && LW.fluss.uebersatz));
+
+var d = LW.migriere(neuDok());
+LW.zustand.doc = d;
+var ra = d.seiten[0].rahmen[0], rb = d.seiten[0].rahmen[1], rc = d.seiten[1].rahmen[0];
+
+/* Vor dem ersten Verteilen: alles im ersten Rahmen */
+gleich('vorher: alles in Rahmen 1', ids(ra.bloecke), ['b1', 'b2', 'b3', 'b4', 'b5', 'b6']);
+gleich('vorher: Rahmen 2 leer', ids(rb.bloecke), []);
+gleich('vorher: letzter Rahmen leer', ids(rc.bloecke), []);
+
+/* Verteilung setzen (so, wie das Messen sie liefert): 2 / 3 / Rest */
+LW.fluss.setze('st_1', { ra: 2, rb: 3, rc: 1 }, 0);
+gleich('teil Rahmen 1', LW.fluss.teil('st_1', 'ra'), [0, 2]);
+gleich('teil Rahmen 2', LW.fluss.teil('st_1', 'rb'), [2, 5]);
+gleich('Ansicht Rahmen 1', ids(ra.bloecke), ['b1', 'b2']);
+gleich('Ansicht Rahmen 2', ids(rb.bloecke), ['b3', 'b4', 'b5']);
+gleich('Ansicht letzter Rahmen bekommt den Rest', ids(rc.bloecke), ['b6']);
+
+/* Tippen in Rahmen 1 (neuer Absatz): Rahmen 2 und 3 behalten ihre Blöcke */
+ra.bloecke = [abs('b1'), abs('n1'), abs('b2')];
+gleich('Story nach Einfügen in Rahmen 1', ids(d.stories.st_1.bloecke), ['b1', 'n1', 'b2', 'b3', 'b4', 'b5', 'b6']);
+gleich('Rahmen 1 zeigt den neuen Absatz', ids(ra.bloecke), ['b1', 'n1', 'b2']);
+gleich('Rahmen 2 unverändert', ids(rb.bloecke), ['b3', 'b4', 'b5']);
+gleich('letzter Rahmen unverändert', ids(rc.bloecke), ['b6']);
+
+/* Danach liest der Editor Rahmen 2 zurück (gleiche Seite, gleicher Schritt): ersetzt genau seinen Anteil */
+rb.bloecke = [abs('b3'), abs('b5')];
+gleich('Löschen in Rahmen 2', ids(d.stories.st_1.bloecke), ['b1', 'n1', 'b2', 'b3', 'b5', 'b6']);
+gleich('letzter Rahmen danach', ids(rc.bloecke), ['b6']);
+
+/* Schreiben im letzten Rahmen hängt hinten an */
+rc.bloecke = [abs('b6'), abs('n2')];
+gleich('Anhängen im letzten Rahmen', ids(d.stories.st_1.bloecke), ['b1', 'n1', 'b2', 'b3', 'b5', 'b6', 'n2']);
+
+/* Übersatz */
+LW.fluss.setze('st_1', { ra: 3, rb: 2, rc: 2 }, 1);
+pruefe('Übersatz zählt', LW.fluss.uebersatz('st_1') === 1);
+gleich('letzter Rahmen trägt den Übersatz in der Ansicht', ids(rc.bloecke), ['b6', 'n2']);
+
+/* Unbekannte Story und Rahmen ausserhalb der Kette */
+pruefe('teil: fremder Rahmen = null', LW.fluss.teil('st_1', 'rx') === null);
+pruefe('teil: fremde Story = null', LW.fluss.teil('st_x', 'ra') === null);
+
+/* Schreiben in einen leeren Folgerahmen, bevor je verteilt wurde: kein Doppel, Rahmen 1 behält alles */
+var d2 = LW.migriere(neuDok()); LW.zustand.doc = d2; LW.fluss.vergiss();
+var a2 = d2.seiten[0].rahmen[0], b2 = d2.seiten[0].rahmen[1];
+b2.bloecke = [abs('x1')];
+gleich('leerer Folgerahmen beschrieben: hinten angehängt', ids(d2.stories.st_1.bloecke), ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'x1']);
+gleich('Rahmen 1 behält alles', ids(a2.bloecke), ['b1', 'b2', 'b3', 'b4', 'b5', 'b6']);
+gleich('Folgerahmen zeigt seinen Text', ids(b2.bloecke), ['x1']);
+
+/* Kopie trägt die sichtbaren Anteile */
+var k = LW.story.kopie(d2);
+gleich('Kopie: Rahmen 2 als echtes Feld', ids(k.seiten[0].rahmen[1].bloecke), ['x1']);
+
+/* Rückgängig: Verteilung wird nicht gespeichert */
+pruefe('Verteilung nicht im JSON', JSON.stringify(d2).indexOf('anzahl') < 0);
+
+console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' ok' : 'GRUEN: ' + ok + ' Prüfungen ok');
+process.exitCode = fehler ? 1 : 0;

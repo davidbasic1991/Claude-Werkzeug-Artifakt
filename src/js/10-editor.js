@@ -231,6 +231,8 @@
   E.gezeigtesDoc = function () { return gezeigt || LW.zustand.doc; };
   function seitenBehaelter() { return document.getElementById('lw-seiten'); }
   function bearbeitbar() { return !!LW.zustand.doc && !LW.gesperrt(); }
+  E.zeichneBlock = function (b, eintraege, i, kontext) { return zeichneBlock(b, eintraege, i, kontext); };   // K-02b: 10d-fluss.js misst damit
+  E.zeichneSeiteNeu = function (id) { zeichneSeiteNeu(id); };
   E.seiteEl = function (id) { var b = seitenBehaelter(); return b ? b.querySelector('.lw-seite[data-seite="' + id + '"]') : null; };
 
   function setzeVorlagenCss() {
@@ -505,6 +507,7 @@
       E.setzeAuswahl(m);
     }
     planeUeberlauf(ids);
+    LW.melde('text-gelesen', { seitenIds: ids });   // K-02b: 10d-fluss.js verteilt verkettete Rahmen dieser Seiten neu
     return ok;
   };
   E.markiereSchmutzig = function (seitenId) { if (seitenId) schmutzig[seitenId] = true; };
@@ -579,6 +582,7 @@
       s.rahmen.forEach(function (r) {
         var rEl = sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]');
         if (!rEl || !rEl.clientHeight) return;
+        if (r.story && LW.story && LW.story.ist(doc, r)) return;   /* K-02b: verkettete Rahmen laufen nie über; ihren Übersatz meldet 10d-fluss.js */
         if (rEl.getAttribute('data-leer') === 'true') return;   /* Runde 4: ein leeres Feld hat keinen Inhalt, der überläuft; sein Hinweis darf keinen Streifen auslösen */
         if (r.rolle === 'frei') {   /* Runde 6: freie Rahmen liegen frei auf der Seite (wie in InDesign); ihr Text darf über den Rahmen hinausragen, die Seite ist dadurch nicht «zu voll».
                                        M-05: nur ein stiller Hinweis in der Liste (kein Streifen, nicht rot), erst über der Schwelle; gesperrte Rahmen und Rahmen ohne Text zählen nicht */
