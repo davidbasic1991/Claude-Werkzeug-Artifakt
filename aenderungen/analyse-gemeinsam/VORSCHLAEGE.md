@@ -4,12 +4,14 @@ Geschrieben von Opus A (Mitarbeiter 2, Zweig `ma-analyse-a`), Stand 28.11.2026.
 Grundlagen:
 - `aenderungen/analyse-a/BERICHT.md` (8f98a2e) und `aenderungen/analyse-b/BERICHT.md` (0323f12)
 - `aenderungen/analyse-a/GEGENREDE-A-zu-B.md`
-- Gegenrede B zu A: bei Erstellung noch nicht auf GitHub; wird eingearbeitet, sobald sie da ist.
+- `aenderungen/analyse-b/GEGENREDE-B-zu-A.md` (B hat den Diff A1/A3/A4 selbst angewendet: Tests grün, 45 Reihen)
+- Die Einwände und Bitten aus der Gegenrede B sind eingearbeitet (Abschnitt 4a).
 
 Nach Davids Vorgabe gab es nur eine Runde Gegenrede, ohne Antwortrunde. Freigabe durch Opus B in `aenderungen/analyse-b/FREIGABE-B.md`.
 
 **Nummern:**
 - A1–A16 sind die Vorschläge V1–V16 aus dem Bericht A, B1–B12 die Vorschläge V1–V12 aus dem Bericht B.
+- Neu aus den Gegenreden: A17 (Namen der Tipp-Schritte, Herkunft A und B) und B13 (Hoch/Quer im Bereich rechts über den Befehl, Herkunft A, baut B).
 - In Commits und Änderungsliste gelten nur noch A… und B….
 - Es gibt keine Doppel: Wo beide dasselbe meinen, ist es als Kombination (K1, K2) mit beiden Nummern verbunden.
 
@@ -20,18 +22,18 @@ Reihenfolge nach Wirkung geteilt durch Aufwand. Abkürzungen für den Aufwand: S
 |---|---|---|---|---|---|---|---|---|
 | 1 | A1 | Wiederholen nach schnellem ⌘Z (Code fertig, `analyse-a/vorschlaege-V1-V3-V4.diff`) | A | hoch | S | 00-kern.js, test-verlauf-block.js neu | A | – |
 | 2 | B1 | Lösungsseite im Lernpfad automatisch «Nur Lehrperson», Export-Hinweis, «Alles» → «Lehrperson und Lernende» | B (A einverstanden) | hoch | S | 59-lp-einfuegen.js, 80-pruefregeln-lp.js, 17-panel.js, werkzeuge/lp-vorlagen-pruefen.js | B | – |
-| 3 | A4 | Broschüre und Doppelseiten melden verlorene Links, Lesezeichen, Formularfelder (Code fertig) | A | mittel | S | 40-export-pdf.js, test-pdf-verlust.js neu | A | – |
-| 4 | A3 | `LW.block` mit Merkzettel (Code fertig) | A | mittel | S | 00-kern.js, test-verlauf-block.js | A | A1 (gleiche Datei, nacheinander) |
+| 3 | A4 | Broschüre und Doppelseiten melden verlorene Links, Lesezeichen, Formularfelder (Code fertig; Wortlaut nach B: «Links, Lesezeichen und Formularfelder fehlen in der Broschüre. Brauchst du sie, speichere mit ‹Als PDF speichern›.») | A | mittel | S | 40-export-pdf.js, test-pdf-verlust.js neu | A | – |
+| 4 | A3 | `LW.block` mit Merkzettel (Code fertig; Grundwert 368 erst auf `ma-vorschau` senken, nach dem Zusammenführen) | A | mittel | S | 00-kern.js, test-verlauf-block.js | A | A1 (gleiche Datei, nacheinander) |
 | 5 | B3 | Kontrast-Paket in den Werten, Fokusring, Kontrasttest | B | mittel | S | 00-werte.css, 11c-statusleiste.css, 31b-band-office.css, 13f-ebenen.css, werkzeuge/q01/kontrast.js neu | B | – |
 | 6 | B2 | Sperrgrund sichtbar (Tooltip ausserhalb des Bands, zweite Zeile im Befehlsfeld, Menü) | B (A: Grundlage gemessen, 0 Befehle ohne Grund) | hoch | M | 14d-band-zeichner.js, 31b-band-office.css, 18-befehlsfeld.js, 02-ui.js | B | B3 (31b) |
 | 7 | A2 | Rückgängig mit Block-Deltas (262 MB → Ziel unter 20 MB bei 150 Seiten) | A | hoch bei langen Dokumenten | M | 00-kern.js | A | A1, A3 |
 | 8 | A5 | Fluss ohne Vollmessung nach geteiltem Absatz | A | hoch ab 60 Seiten | M | 10d-fluss.js | A | – |
-| 9 | A6 | Seitenzuordnung `story.verteilung`; Suche und Statuszeile zeigen die richtige Seite | A | hoch | M | 10d-fluss.js, 06b-story.js, 54b-navigation-suchen.js | A | A5 (gleiche Datei) |
-| 10 | B5 + K1 | Ein Wort für eine Sache, Klartext in Prüfregeln, Titel-Warnung erst beim Export; dazu Export-Prüfung mit drei Gruppen (Prüfregeln laufen mit, Barrierefreiheit, «Geht verloren» je Ziel) | B und A | mittel bis hoch | M | B: 14c-band-daten.js, 14e-band-kontext.js, 80-pruefregeln*.js, 38-barrierefrei.js, 17-panel.js (Anzeige); A: 40-export-pdf.js, 42-export-pptx.js, 45-export-word.js (Funktionen «geht verloren») | B (Anzeige), A (Daten) | B1 (80-pruefregeln-lp, 17-panel), A4 |
+| 9 | A6 | Seitenzuordnung `story.verteilung`; Suche und Statuszeile zeigen die richtige Seite; solange eine Seite noch nicht gezeichnet ist, zeigt die Trefferliste «Seite wird berechnet» (Bitte B) | A | hoch | M | 10d-fluss.js, 06b-story.js, 54b-navigation-suchen.js | A | A5 (gleiche Datei) |
+| 10 | B5 + K1 | Ein Wort für eine Sache (auch die doppelten Titel aus A: «Neue Seite / Folie», «Abweichungen löschen», «Sicherungskopie jetzt schreiben»), Klartext in Prüfregeln, Titel-Warnung erst beim Export; dazu Export-Prüfung mit drei Gruppen (Prüfregeln laufen mit, Barrierefreiheit, «Geht verloren» je Ziel unter der Karte des Ziels, Knopf «Trotzdem speichern», kein Fenster vor jedem Export) | B und A | mittel bis hoch | M | B: 14c-band-daten.js, 14e-band-kontext.js, 80-pruefregeln*.js, 38-barrierefrei.js, 17-panel.js (Anzeige), 11-seiten.js, 16b-schnellzugriff.js, 12-text.js, 13i-objektformate.js, 20-app.js (nur Titeltexte); A: 40-export-pdf.js, 42-export-pptx.js, 45-export-word.js (Funktionen «geht verloren») | B (Anzeige), A (Daten) | B1 (80-pruefregeln-lp, 17-panel), A4 |
 | 11 | A9 + B12 = K2 | Plakat: Dokumentformat A3/A2 hoch und quer (A9), dazu Vorlagen «Plakat A3» und «Lernkontrolle», ⌘K findet «Plakat» und «A3» (B12) | A und B | hoch für Plakate | M | A: 06-modell.js, 66-folien.js, 07b-abschnitte.js; B: 68b-vorlagenpakete.js | A9 zuerst, dann B12 | B12 hängt von A9 und B11 ab |
 | 12 | B4 | F6-Bereichssprung, Band als Werkzeugleiste, Tab verlässt die Objektfläche | B | mittel | M–L | 19c-bereichssprung.js neu, 14d-band-zeichner.js, 13-objekte.js (nur Tab), REIHENFOLGE.json (eine Zeile) | B | B2 (14d) |
 | 13 | A7 | Ablage: Teile nach Blöcken, Auto-Fassungen nach Grösse begrenzen, Fehler sichtbar | A | mittel | M | 04-ablage.js | A | – |
-| 14 | A8 | Zweites Fenster sofort erkennen, Fassung vor «Meinen Stand behalten» | A | mittel | S–M | 04-ablage.js; Anzeige über Bitte an B (16-rahmen.js) | A | A7 (gleiche Datei) |
+| 14 | A8 | Zweites Fenster sofort erkennen, Fassung vor «Meinen Stand behalten»; Anzeige als Band über dem Blatt mit «Neu laden» und «Meinen Stand behalten» (Vorschlag B) | A | mittel | S–M | 04-ablage.js; Anzeige über Bitte an B (16-rahmen.js) | A (Daten), B (Band) | A7 (gleiche Datei) |
 | 15 | B6 | Menüs und Befehlsfeld deckend, höchstens eine Glasebene | B | klein bis mittel | S | 05-glas.css | B | – |
 | 16 | B7 | Zahlenfeld neben jedem Schieberegler | B | klein | S | 13c-rahmenstil.js, 21b-seitengestalt.js, 95-vorlesen.js, 19b-statusleiste.js | B | – |
 | 17 | B8 | Klickziele unter 24 px vergrössern | B | klein | S | 58-werkzeugleiste.css, 13d-ketten.css, 13d-objekte-plus.css, 31b-band-office.css | B | B2, B3 (31b) |
@@ -39,10 +41,12 @@ Reihenfolge nach Wirkung geteilt durch Aufwand. Abkürzungen für den Aufwand: S
 | 19 | B10 | Leeres Dokument ruhiger | B | klein | S | 32-seitenleiste.css, 11c-statusleiste.css | B | B3 (11c) |
 | 20 | B11 | Lernpfad-Dossier in «Neues Dokument», Designliste gruppiert | B | mittel | M | 16-rahmen.js (Dialog «Neues Dokument»), 59-lernpfad.js | B | – |
 | 21 | A10 | Lesbare Zeilenlänge (55–65 Zeichen) als Vorgabe für «Ohne Vorlage» | A | mittel | S | 06-modell.js | A | A9 (gleiche Datei) |
-| 22 | A11 | «Kontext für Claude» mit prüfbaren Änderungen (Übernehmen/Verwerfen je Absatz) | A | mittel | M | 90-hilfe-adapter.js, 92-hilfe.js | A | – |
+| 22 | A11 | «Kontext für Claude» mit prüfbaren Änderungen (Übernehmen/Verwerfen je Absatz; mit Tastatur bedienbar: Pfeil, Enter, Entf, sichtbarer Fokus; Knopfnamen «Änderung 2 von 5 übernehmen») | A | mittel | M | 90-hilfe-adapter.js, 92-hilfe.js | A | – |
 | 23 | A12 | Word-Rückweg: freie Bilder und SVG behalten, kein leerer Absatz vorne | A | mittel | M | 44-import-word.js, 45-export-word.js | A | – |
-| 24 | A13 | Riesige Absätze beim Einfügen teilen (ab 20 000 Zeichen) | A | klein | S–M | 10-editor.js | A | – |
-| 25 | A16 | Kleinigkeiten: STAND-Zeile 500 (Radio) berichtigen, `umfluss.zeigen` in ⌘K, doppelte Titel (H2 Nr. 1, 4) zusammenführen | A | klein | S | 13e-umfluss.js, 16b-schnellzugriff.js, 12-text.js oder 13i-objektformate.js; STAND.md nur durch die Leitung | A | – |
+| 24 | A13 | Riesige Absätze beim Einfügen teilen (ab 20 000 Zeichen); Meldung nach B: «Der eingefügte Text war sehr lang. Er steht jetzt in N Absätzen, damit das Tippen flüssig bleibt. ⌘Z macht es rückgängig.» | A | klein | S–M | 10-editor.js | A | – |
+| 25 | A16 | Kleinigkeiten: `umfluss.zeigen` öffnet in ⌘K dasselbe Menü wie im Band (Vorschlag B); Hinweis an die Leitung, STAND-Zeile 500 (Radio) zu berichtigen. Die doppelten Titel gehen an B5 | A | klein | S | 13e-umfluss.js | A | – |
+| 25a | A17 | Namen der Tipp-Schritte im Verlauf: «Tippen: ‹erste Wörter›» statt nur «Tippen» (Titel entsteht in 10-editor.js:545; Wortlaut von B) | A und B | klein | S | 10-editor.js | A | A13 (gleiche Datei) |
+| 25b | B13 | Hoch/Quer im Bereich rechts ruft den Befehl je Abschnitt auf statt eigenem `LW.aendern` (17-panel.js:176-184) | A (Befund), B | klein | S | 17-panel.js | B | B1 (gleiche Datei) |
 | 26 | A14 | Tagged PDF (Struktur für Vorleseprogramme) | A | hoch für Barrierefreiheit | L | 40-export-pdf.js | A (Stufe 1 von N) | A4 (gleiche Datei) |
 | 27 | A15 | IDML-Export als Spike (eine Story, ein Spread, Absatzformate) | A | klein bis mittel | M | neu 45b-export-idml.js, REIHENFOLGE.json (eine Zeile) | A (Stufe 1 von N) | – |
 
@@ -52,14 +56,14 @@ Nicht in der Liste:
 ## 2. Dateiaufteilung (jede Datei genau ein Besitzer)
 | Besitzer | Dateien |
 |---|---|
-| **A** | src/js/00-kern.js, 04-ablage.js, 06-modell.js, 06b-story.js, 07b-abschnitte.js, 10d-fluss.js, 10-editor.js, 12-text.js (nur A16), 13e-umfluss.js, 16b-schnellzugriff.js, 40-export-pdf.js, 42-export-pptx.js, 44-import-word.js, 45-export-word.js, 54b-navigation-suchen.js, 66-folien.js, 90-hilfe-adapter.js, 92-hilfe.js, neu 45b-export-idml.js; Tests material-bau/werkzeug/test-verlauf-block.js, test-pdf-verlust.js und weitere neue test-*.js von A; werkzeuge/q01/bloecke-grundwert.txt; aenderungen/analyse-a/*, aenderungen/analyse-gemeinsam/* |
-| **B** | src/js/02-ui.js, 13-objekte.js, 13c-rahmenstil.js, 14c-band-daten.js, 14d-band-zeichner.js, 14e-band-kontext.js, 16-rahmen.js, 17-panel.js, 17e-bereich-verlauf.js, 18-befehlsfeld.js, 19b-statusleiste.js, neu 19c-bereichssprung.js, 21b-seitengestalt.js, 38-barrierefrei.js, 59-lernpfad.js, 59-lp-einfuegen.js, 68b-vorlagenpakete.js, 80-pruefregeln.js, 80-pruefregeln-daten.js, 80-pruefregeln-lp.js, 95-vorlesen.js; src/css/00-werte.css, 05-glas.css, 11-kopf.css, 11c-statusleiste.css, 13d-ketten.css, 13d-objekte-plus.css, 13f-ebenen.css, 31b-band-office.css, 32-seitenleiste.css, 58-werkzeugleiste.css; werkzeuge/lp-vorlagen-pruefen.js, neu werkzeuge/q01/kontrast.js; aenderungen/analyse-b/* |
+| **A** | src/js/00-kern.js, 04-ablage.js, 06-modell.js, 06b-story.js, 07b-abschnitte.js, 10d-fluss.js, 10-editor.js, 13e-umfluss.js, 40-export-pdf.js, 42-export-pptx.js, 44-import-word.js, 45-export-word.js, 54b-navigation-suchen.js, 66-folien.js, 90-hilfe-adapter.js, 92-hilfe.js, neu 45b-export-idml.js; Tests material-bau/werkzeug/test-verlauf-block.js, test-pdf-verlust.js und weitere neue test-*.js von A; werkzeuge/q01/bloecke-grundwert.txt; aenderungen/analyse-a/*, aenderungen/analyse-gemeinsam/* |
+| **B** | src/js/02-ui.js, 11-seiten.js, 12-text.js, 13-objekte.js, 13i-objektformate.js, 16b-schnellzugriff.js, 20-app.js (bei 11, 12, 13i, 16b, 20 nur Titeltexte; Logik als Bitte an A), 13c-rahmenstil.js, 14c-band-daten.js, 14d-band-zeichner.js, 14e-band-kontext.js, 16-rahmen.js, 17-panel.js, 17e-bereich-verlauf.js, 18-befehlsfeld.js, 19b-statusleiste.js, neu 19c-bereichssprung.js, 21b-seitengestalt.js, 38-barrierefrei.js, 59-lernpfad.js, 59-lp-einfuegen.js, 68b-vorlagenpakete.js, 80-pruefregeln.js, 80-pruefregeln-daten.js, 80-pruefregeln-lp.js, 95-vorlesen.js; src/css/00-werte.css, 05-glas.css, 11-kopf.css, 11c-statusleiste.css, 13d-ketten.css, 13d-objekte-plus.css, 13f-ebenen.css, 31b-band-office.css, 32-seitenleiste.css, 58-werkzeugleiste.css; werkzeuge/lp-vorlagen-pruefen.js, neu werkzeuge/q01/kontrast.js; aenderungen/analyse-b/* |
 | **gemeinsam, nur eine Zeile je Person** | src/REIHENFOLGE.json: A trägt 45b ein, B trägt 19c ein; jeweils als eigener Commit. Beim Zusammenführen auf `ma-vorschau` prüft A die Datei auf Doppel. |
 | **niemand (Leitung)** | STAND.md (während der Vorschau nicht ändern), aenderungen/wortliste.html (B5 nur als Bitte an die Leitung) |
 
 **Dateien, die in STAND.md unter «Belegt (Leitung, ab 20:10)» stehen:**
-- bei A: 10d-fluss.js (A5, A6), 10-editor.js (A13), 44-import-word.js und 45-export-word.js (A12, K1), 42-export-pptx.js (K1)
-- bei B: 16-rahmen.js (B11)
+- bei A: 10d-fluss.js (A5, A6), 10-editor.js (A13, A17), 44-import-word.js und 45-export-word.js (A12, K1), 42-export-pptx.js (K1)
+- bei B: 16-rahmen.js (B11), 11-seiten.js (B5, nur Titel)
 
 Die Vorschau ändert sie nur auf unseren Zweigen. main bleibt unberührt, und die Leitung entscheidet bei der Übernahme. In der Änderungsliste steht das bei diesen Punkten unter «Risiko».
 
@@ -86,6 +90,25 @@ Die Vorschau ändert sie nur auf unseren Zweigen. main bleibt unberührt, und di
 | Plakat (A9/B12) | Ein Dokument ist fest A4 (06-modell.js:8, 66-folien.js:43, 68b-vorlagenpakete.js:96). Ohne Dokumentformat A3/A2 ist eine Plakat-Vorlage ein A4-Dokument oder eine Präsentation. | Plakat zuerst als Vorlage, keine neue Dokumentart (B Frage 5). | K2: keine neue Dokumentart, aber das Dokumentformat A3/A2 (A9) als Grundlage, darauf die Vorlage (B12). Bis A9 steht, baut B12 «Stufe 1» als Präsentation mit eigenem Format. In der Änderungsliste als STRITTIG markiert, bis B freigibt. |
 | Sperrgrund im Befehlsfeld (B2) | Der Grund ist schon vorlesbar (`title`, `aria-description`, 18-befehlsfeld.js:164); es fehlt nur die sichtbare Zeile. | Der Grund ist im Befehlsfeld nicht angezeigt. | Kein echter Streit: B2 baut die sichtbare zweite Zeile; die vorhandene Vorlesbarkeit bleibt. |
 | Export-Prüfung (B5) | B5 behebt nur Texte; das Mitlaufen der Prüfregeln fehlt. | Befund «Prüfregeln laufen nicht mit» steht im Bericht B. | K1: B5 erweitert um das Mitlaufen; A liefert «Geht verloren». |
+
+## 4a. Aus der Gegenrede B übernommen (keine Antwortrunde, Davids Vorgabe)
+| Punkt B | Übernommen als |
+|---|---|
+| 3 Wortlaut A4 (‹…› innen, Du-Form) | A4, neuer Wortlaut |
+| 2 Grundwert erst auf `ma-vorschau` senken | A3 |
+| 6 16-rahmen.js gehört B; Anzeige zweites Fenster als Band | A8 (Daten A, Band B) |
+| 7 Hoch/Quer im Bereich rechts fehlt als Vorschlag | B13 (baut B, 17-panel.js) |
+| 8 Doppelte Titel gehören zur Sprache | B5; A16 behält nur `umfluss.zeigen` |
+| 9 Plakat-Reihenfolge A9 → B12 | K2, gleich wie A |
+| 10 Zeilenlänge lieber über 12 pt als über Ränder | A10: zuerst 12 pt prüfen (Zeichen je Zeile messen); Ränder nur, falls 12 pt nicht reicht |
+| 11 «Geht verloren» unter der Karte des Ziels, «Trotzdem speichern» | K1 |
+| 12 «Seite wird berechnet» in der Trefferliste | A6 |
+| 13 Tastatur und Knopfnamen bei «Kontext für Claude» | A11 |
+| 14 Wortlaut der Meldung beim Teilen | A13 |
+| 15 Schrittnamen entstehen in 10-editor.js | A17 |
+| 16 Lösungsfassung trägt technisch, der Ablauf nicht | Bericht A §3.4 gilt so berichtigt: «trägt technisch, aber die Vorlage ‹Lösung› setzt die Fassung nicht» (B1) |
+| 17 `umfluss.zeigen` in ⌘K Menü öffnen statt ausblenden | A16 |
+| 18 Neue Sperren von A geben einen Grund in Klartext | Regel für alle A-Punkte (A9, A11, A13 …); B2 zeigt ihn an |
 
 ## 5. Fragen an David (zusammengeführt, ohne Doppel)
 1. **A1, A3, A4** sind fertig und geprüft. Sollen sie in die Vorschau? *Empfehlung:* ja.
