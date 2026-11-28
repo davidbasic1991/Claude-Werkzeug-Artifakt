@@ -76,11 +76,34 @@ gleich('zweimal links hintereinander', U.platzhalter([{ art: 'rechteck', x: 0, y
 gleich('oben-unten unterhalb eines linken Floats', U.platzhalter([{ art: 'rechteck', x: 0, y: 0, b: 20, h: 20 }, { art: 'oben-unten', x: 10, y: 10, b: 20, h: 30 }], feld),
   [{ art: 'hindernis', seite: 'l', b: 20, h: 20 }, { art: 'hindernis', seite: 'b', b: 100, h: 20 }]);   // wird unter den ersten Float geschoben und gekürzt
 
+/* K-07c Kontur: Profil aus Alphamaske, Polygon, Platzhalter mit shape-outside */
+(function () {
+  var pw = 20, ph = 20, al = new Uint8Array(pw * ph);   // Kreis im 20x20-Raster, Hülle 20 x 20 mm
+  for (var y = 0; y < ph; y++) for (var x = 0; x < pw; x++) { var dx = x + 0.5 - 10, dy = y + 0.5 - 10; if (dx * dx + dy * dy <= 100) al[y * pw + x] = 255; }
+  var pr = U.profilAusAlpha(al, pw, ph, 20, 20);
+  pruefe('Profil: Zeilen und Streifenhöhe', pr && pr.zeilen.length === 20 && Math.abs(pr.dz - 1) < 1e-9);
+  pruefe('Profil: Mitte breit, Rand schmal', pr.zeilen[10][1] - pr.zeilen[10][0] >= 19 && pr.zeilen[0][1] - pr.zeilen[0][0] < 8);
+  pruefe('Profil: leere Maske gibt null', U.profilAusAlpha(new Uint8Array(400), 20, 20, 20, 20) === null);
+  var pl = U.polygon(pr, 'l', 3, 3, 26);
+  pruefe('Polygon links: beginnt am linken Rand, Rand der Mitte bei Umriss', pl[0][0] === 0 && pl.some(function (q) { return Math.abs(q[0] - (3 + pr.zeilen[10][1])) < 0.06; }));
+  var pr2 = U.polygon(pr, 'r', 3, 3, 26);
+  pruefe('Polygon rechts: beginnt am rechten Rand', pr2[0][0] === 26);
+  var hi = [{ id: 'k', art: 'kontur', x: 0, y: 0, b: 26, h: 26, a: 3, profil: pr }];
+  var ph2 = U.platzhalter(hi, { b: 100, h: 200 });
+  pruefe('Platzhalter Kontur: Art, Polygon, Rand', ph2.length === 1 && ph2[0].art === 'kontur' && ph2[0].poly.length > 10 && ph2[0].rand === 3 && ph2[0].seite === 'l' && ph2[0].b === 26);
+  gleich('Kontur ohne Profil: Quadrat', U.platzhalter([{ id: 'k', art: 'kontur', x: 0, y: 0, b: 26, h: 26, a: 3, profil: null }], { b: 100, h: 200 }), [{ art: 'hindernis', seite: 'l', b: 26, h: 26 }]);
+  var ph3 = U.platzhalter([{ id: 'k', art: 'kontur', x: 70, y: 10, b: 26, h: 26, a: 3, profil: pr }], { b: 100, h: 200 });
+  pruefe('Kontur rechts: Seite r, Halter davor, Polygon ab rechtem Rand', ph3[0].art === 'halter' && ph3[1].seite === 'r' && ph3[1].b === 30 && ph3[1].poly[0][0] === 30);
+  d = doc([txt('t'), r('k', { x: 30, y: 50, b: 20, h: 20, umfluss: 'kontur', umflussAbstand: 2 })]);
+  gleich('hindernisse: Kontur trägt Abstand', U.hindernisse(d, d.seiten[0], d.seiten[0].rahmen[0]), [{ id: 'k', art: 'kontur', x: 8, y: 28, b: 24, h: 24, a: 2 }]);
+  pruefe('Art Kontur bekannt, Wort Passend', U.art(r('k', { umfluss: 'kontur' })) === 'kontur' && U.arten.kontur === 'Passend' && LW.befehle['umfluss.kontur']);
+})();
+
 /* Daten */
 d = doc([t, r('o', { x: 30, y: 50, umfluss: 'rechteck', umflussAbstand: 5 })]);
 pruefe('migriere behält umfluss und Abstand', d.seiten[0].rahmen[1].umfluss === 'rechteck' && d.seiten[0].rahmen[1].umflussAbstand === 5);
 pruefe('Modellversion bleibt v2 (braucheV3 falsch)', !LW.braucheV3(d));
-pruefe('Befehle da', ['umfluss.keiner', 'umfluss.rechteck', 'umfluss.oben-unten', 'umfluss.abstand', 'umfluss.ignorieren', 'umfluss.zeigen'].every(function (b) { return LW.befehle[b]; }));
+pruefe('Befehle da', ['umfluss.keiner', 'umfluss.rechteck', 'umfluss.kontur', 'umfluss.oben-unten', 'umfluss.abstand', 'umfluss.ignorieren', 'umfluss.zeigen'].every(function (b) { return LW.befehle[b]; }));
 
 console.log(fehler ? fehler + ' FEHLER, ' + ok + ' ok' : 'test-umfluss: alle ' + ok + ' Prüfungen bestanden');
 process.exit(fehler ? 1 : 0);
