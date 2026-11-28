@@ -76,7 +76,7 @@
 (function () {
   'use strict';
   var LW = window.LW;
-  var ALT = LW.BAND || [];
+  var ALT = LW.BAND_TEILE || (Array.isArray(LW.BAND) ? LW.BAND : []);
 
   /* Alten Teil in LW.BAND suchen (per Funktion f oder Befehl b + arg) */
   function findeAlt(t) {
@@ -669,8 +669,11 @@
   LW.BAND_O = {
     dokument: DOKUMENT,
     praesentation: PRAESENTATION,
-    kontext: []
+    kontext: [],
+    verborgen: ALT.filter(function (r) { return !!r.verborgen; })
   };
+  /* NO-01: LW.BAND zeigt direkt auf die neue Struktur (18-befehlsfeld.js liest sie). */
+  LW.BAND = LW.BAND_O;
 
   /* ---------- Abdeckungspruefung LW.bandAbdeckung() (O-01) ----------
      Sammelt alle Funktions-IDs (f) und Befehls-IDs (b) in LW.BAND_O (dokument, praesentation, kontext)
