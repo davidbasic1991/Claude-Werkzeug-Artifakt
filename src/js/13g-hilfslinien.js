@@ -9,7 +9,7 @@
    Ziehen: aus dem Lineal (79-lineal.js ruft H.zieheNeu), bestehende Linie anfassen und verschieben; zurück ins Lineal oder von der Seite ziehen = löschen.
    Hilfslinien gehören keiner Ebene (K-08a bewusst nicht angebunden).
    Schnittstelle: LW.hilfslinien = { liste, ziele, neu, setze, loesche, alleLoeschen, zeigen, setzeZeigen, gesperrt, setzeGesperrt, rasterAn, setzeRaster, rasterFang, setzeRasterFang, rasterAbstand,
-   setzeRasterAbstand, zieheNeu, seiteUnter, zeichne }. Befehle: hilfslinie.neu, hilfslinien.zeigen, hilfslinien.sperren, hilfslinien.loeschen, raster.zeigen, raster.ausrichten, raster.einstellen. == */
+   setzeRasterAbstand, zieheNeu, seiteUnter, zeichne }. Grundlinienraster (K-10d): grundlinieAn, setzeGrundlinie, grundAbstand, setzeGrundAbstand; Befehle grundlinie.zeigen, grundlinie.einstellen. Befehle: hilfslinie.neu, hilfslinien.zeigen, hilfslinien.sperren, hilfslinien.loeschen, raster.zeigen, raster.ausrichten, raster.einstellen. == */
 (function () {
   'use strict';
   var LW = window.LW, H = LW.hilfslinien = {};
@@ -37,6 +37,26 @@
     var a = doc && doc.raster ? +doc.raster.abstand : NaN;
     return a >= RASTER_MIN && a <= RASTER_MAX ? a : RASTER_VORGABE;
   };
+
+  /* K-10d Grundlinienraster: Anzeige ein/aus (Gerät, nicht Dokument); Abstand in pt als doc.grundlinie = { abstand } (nur geschrieben, wenn er von 12 abweicht).
+     Gezeichnet als waagrechte Linien, die an der Oberkante des Haupttextrahmens der Seite beginnen (sonst am Seitenrand oben); Zeilen von Vorlagen mit
+     anGrundlinie (06-modell.js) beginnen darauf. Näherung: Linie = Oberkante der Zeile, nicht die echte Grundlinie der Schrift. */
+  H.grundlinieAn = function () { return ablageLesen('grundlinie-zeigen', false) === true; };
+  H.setzeGrundlinie = function (b) { ablageSchreiben('grundlinie-zeigen', !!b); H.zeichne(); LW.melde('hilfslinien'); return !!b; };
+  H.grundAbstand = function (doc) { return LW.grundlinieAbstand ? LW.grundlinieAbstand(doc || LW.zustand.doc) : 12; };
+  H.setzeGrundAbstand = function (pt) {
+    var G = LW.GRUNDLINIE || { vorgabe: 12, min: 4, max: 48 }, a = Math.round(+pt * 10) / 10, doc = LW.zustand.doc;
+    if (!doc || !(a >= G.min && a <= G.max)) return false;
+    if (a === H.grundAbstand(doc)) return true;
+    return LW.aendern('Grundlinienraster ändern', function (d) {
+      if (a === G.vorgabe) delete d.grundlinie; else d.grundlinie = { abstand: a };
+    }, { seiten: [] });
+  };
+  function grundStart(s) {
+    var y = 0;
+    ((s && s.rahmen) || []).forEach(function (r) { if (r.rolle === 'haupt' && typeof r.y === 'number') y = r.y; });
+    return y;
+  }
 
   /* ---------- Lesen ---------- */
   H.liste = function (seite) { return seite && Array.isArray(seite.hilfslinien) ? seite.hilfslinien.slice() : []; };
@@ -131,15 +151,21 @@
   }
   H.zeichne = function () {
     var b = document.getElementById('lw-seiten'); if (!b) return;
-    var doc = LW.zustand.doc, an = ansichtAktiv(), zeig = an && H.zeigen(), raster = an && H.rasterAn(), gesp = H.gesperrt();
+    var doc = LW.zustand.doc, an = ansichtAktiv(), zeig = an && H.zeigen(), raster = an && H.rasterAn(), gesp = H.gesperrt(), grund = an && H.grundlinieAn();
     Array.prototype.forEach.call(b.querySelectorAll('.lw-seite'), function (sEl) {
-      Array.prototype.forEach.call(sEl.querySelectorAll(':scope > .lw-hl:not(.lw-hl--zug), :scope > .lw-raster'), function (x) { x.remove(); });
+      Array.prototype.forEach.call(sEl.querySelectorAll(':scope > .lw-hl:not(.lw-hl--zug), :scope > .lw-raster, :scope > .lw-grundraster'), function (x) { x.remove(); });
       if (!an) return;
       var s = seiteMit(doc, sEl.getAttribute('data-seite')); if (!s) return;
       if (raster) {
         var r = el('div', { class: 'lw-raster lw-beigabe', 'aria-hidden': 'true', contenteditable: 'false' });
         r.style.setProperty('--lw-raster', H.rasterAbstand(doc) + 'mm');
         sEl.appendChild(r);
+      }
+      if (grund) {
+        var gr = el('div', { class: 'lw-grundraster lw-beigabe', 'aria-hidden': 'true', contenteditable: 'false' });
+        gr.style.setProperty('--lw-grund', H.grundAbstand(doc) + 'pt');
+        gr.style.setProperty('--lw-grund-start', grundStart(s) + 'mm');
+        sEl.appendChild(gr);
       }
       if (zeig) H.liste(s).forEach(function (l) { sEl.appendChild(linienEl(l, gesp)); });
     });
@@ -315,6 +341,30 @@
       var an = H.setzeRasterFang(!H.rasterFang());
       LW.ui.toast(an ? 'Am Raster ausrichten ist an: Objekte rasten beim Ziehen an den Rasterlinien ein (' + mmText(H.rasterAbstand(LW.zustand.doc)).replace(',0', '') + ' mm), auch wenn das Raster nicht angezeigt wird. Mit gedrückter Alt-Taste ziehst du frei.' : 'Am Raster ausrichten ist aus.', 'ok'); return true;
     } });
+  LW.befehl('grundlinie.zeigen', { titel: 'Grundlinienraster anzeigen oder ausblenden', auchGeschuetzt: true,
+    gedrueckt: function () { return H.grundlinieAn(); },
+    aktiv: function () { return LW.zustand.doc ? (LW.zustand.modus === 'bearbeiten' ? true : 'Das Grundlinienraster gibt es nur im Modus «Bearbeiten».') : 'Öffne zuerst ein Dokument.'; },
+    ausfuehren: function () {
+      var an = H.setzeGrundlinie(!H.grundlinieAn());
+      LW.ui.toast(an ? 'Grundlinienraster eingeblendet (' + mmText(H.grundAbstand(LW.zustand.doc)).replace(',0', '') + ' pt). Absätze richten sich daran aus, wenn ihre Formatvorlage «An Grundlinienraster ausrichten» hat.' : 'Grundlinienraster ausgeblendet.', 'ok'); return true;
+    } });
+  LW.befehl('grundlinie.einstellen', { titel: 'Abstand des Grundlinienrasters einstellen', aktiv: grund, ausfuehren: function (arg) {
+    var doc = LW.zustand.doc, G = LW.GRUNDLINIE;
+    if (arg && typeof arg === 'object' && arg.abstand != null) { var ok = H.setzeGrundAbstand(arg.abstand); if (ok && !H.grundlinieAn()) H.setzeGrundlinie(true); return !!ok; }
+    var ui = LW.ui, i = el('input', { class: 'lw-eingabe', type: 'number', step: '0.5', min: String(G.min), max: String(G.max), value: String(H.grundAbstand(doc)) });
+    var lab = el('label', { class: 'lw-feld' }); lab.appendChild(el('span', { text: 'Abstand der Grundlinien (pt)' })); lab.appendChild(i);
+    var inhalt = el('div', { class: 'lw-feldgruppe' }); inhalt.appendChild(lab);
+    inhalt.appendChild(el('p', { class: 'lw-text-leise', text: 'Gilt im ganzen Dokument. Welche Absätze sich daran ausrichten, legst du in der Formatvorlage fest («An Grundlinienraster ausrichten»).' }));
+    ui.dialog({ titel: 'Grundlinienraster einstellen', breite: 440, inhalt: inhalt, eingabe: true, knoepfe: [
+      { text: 'Abbrechen', art: 'ghost' },
+      { text: 'Übernehmen', art: 'haupt', aktion: function () {
+        var w = parseFloat(String(i.value).replace(',', '.'));
+        if (!H.setzeGrundAbstand(w)) { ui.toast('Der Abstand liegt zwischen ' + G.min + ' und ' + G.max + ' pt.', 'hinweis'); return false; }
+        H.setzeGrundlinie(true); return true;
+      } }
+    ] });
+    return true;
+  } });
   LW.befehl('raster.einstellen', { titel: 'Rasterabstand einstellen', aktiv: grund, ausfuehren: function (arg) {
     var doc = LW.zustand.doc;
     if (arg && typeof arg === 'object' && arg.abstand != null) { var ok = H.setzeRasterAbstand(arg.abstand); if (ok && !H.rasterAn()) H.setzeRaster(true); return !!ok; }

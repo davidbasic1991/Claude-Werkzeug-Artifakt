@@ -585,9 +585,12 @@
           },
           { stapel: [
             { haken: 'hilfslinien.zeigen', kurz: 'Hilfslinien', taste: 'H' },
+            { haken: 'hilfslinien.sperren', kurz: 'Hilfslinien sperren', taste: 'HS' }
+          ] },
+          { stapel: [
             { haken: 'raster.zeigen', kurz: 'Raster anzeigen', taste: 'RA' },
             { haken: 'raster.ausrichten', kurz: 'Am Raster ausrichten', taste: 'RZ' },
-            { haken: 'hilfslinien.sperren', kurz: 'Hilfslinien sperren', taste: 'HS' }
+            { haken: 'grundlinie.zeigen', kurz: 'Grundlinienraster', taste: 'GZ' }
           ] },
           T({ f: 'P19', gr: 'g', kurz: 'Notizen', taste: 'NO' })
         ], { name: 'Anzeigen', sym: 'lineal', prio: 2, fest: true }),

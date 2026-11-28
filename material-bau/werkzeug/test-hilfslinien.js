@@ -72,6 +72,16 @@ H.setzeZeigen(false);
 gleich('ausgeblendet: keine Ziele (rastet nichts)', H.ziele(d.seiten[0], d), { x: [], y: [] });
 H.setzeZeigen(true);
 
+/* K-10d Grundlinienraster: Anzeige im Gerät, Abstand im Dokument, v2 bleibt */
+pruefe('Grundlinie: Vorgabe aus, 12 pt', H.grundlinieAn() === false && H.grundAbstand(LW.zustand.doc) === 12);
+H.setzeGrundlinie(true); pruefe('Grundlinie: Anzeige im Gerät, nicht im Dokument', H.grundlinieAn() === true && LW.zustand.doc.grundlinie === undefined);
+pruefe('Grundlinie: Abstand 15', H.setzeGrundAbstand(15) === true && LW.zustand.doc.grundlinie.abstand === 15 && H.grundAbstand(LW.zustand.doc) === 15);
+pruefe('Grundlinie: Dokument bleibt v2', !LW.braucheV3(LW.zustand.doc));
+LW.rueckgaengig(); pruefe('Grundlinie: ⌘Z', LW.zustand.doc.grundlinie === undefined);
+pruefe('Grundlinie: Abstand 2 abgelehnt', H.setzeGrundAbstand(2) === false);
+pruefe('Grundlinie: Vorgabe wieder: Feld weg', H.setzeGrundAbstand(15) && H.setzeGrundAbstand(12) && LW.zustand.doc.grundlinie === undefined);
+H.setzeGrundlinie(false);
+
 /* alle löschen */
 pruefe('alle löschen', H.alleLoeschen('s1') === true && LW.zustand.doc.seiten[0].hilfslinien === undefined);
 LW.rueckgaengig();
