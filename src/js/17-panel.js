@@ -184,7 +184,7 @@
       Array.prototype.slice.call(kopf.querySelectorAll('button')).forEach(function (b) { b.remove(); });
       kopf.setAttribute('aria-label', REITER_P.map(function (x) { return x[1]; }).join(', '));
       REITER_P.forEach(function (x) {
-        var b = el('button', { type: 'button', role: 'tab', id: 'lw-panel-reiter-' + x[0], 'aria-selected': 'false', 'aria-controls': 'lw-panel-inhalt', 'data-tipp': x[1], data: { panel: x[0] } },
+        var b = el('button', { type: 'button', role: 'tab', id: 'lw-panel-reiter-' + x[0], 'aria-label': x[1], 'aria-selected': 'false', 'aria-controls': 'lw-panel-inhalt', 'data-tipp': x[1], data: { panel: x[0] } },
           [ui.sym(x[2]), el('span', { class: 'lw-panel-reiter-name', text: x[1] })]);
         b.addEventListener('click', function () {
           reiter = x[0];
