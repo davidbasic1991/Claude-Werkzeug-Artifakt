@@ -24,7 +24,7 @@
   function standVon(id, st) {
     var s = F.stand[id];
     if (!s) {
-      s = F.stand[id] = { anzahl: {}, uebersatz: 0 };
+      s = F.stand[id] = { anzahl: {}, uebersatz: 0, vorlaeufig: true };   // A6: noch nicht gemessen (F.seiteVonBlock gibt dann -1)
       if (st.rahmen.length) s.anzahl[st.rahmen[0]] = st.bloecke.length;
     }
     return s;
@@ -61,6 +61,44 @@
     return (s.anzahl && s.anzahl[rid] > 0) || !!(t && t.vorlauf);
   };
   F.vergiss = function () { F.stand = {}; };
+  /* A6: Seitenindex (0-basiert) des Blocks blockId nach dem letzten Messstand; -1 = noch nicht gemessen oder unbekannt.
+     Block einer Story: Rahmen der Kette in story.rahmen durchgehen, anzahl aufsummieren; der Block zählt zum Rahmen, in dem er beginnt
+     (ein geteilter Absatz also zur Seite seines Anfangs); Übersatz und Blöcke hinter allen Anzahlen zum letzten Rahmen. Ein Rahmen, den
+     es nicht mehr gibt, gibt seine Blöcke an den nächsten vorhandenen weiter. Block ohne Kette: die Seite seines Rahmens.
+     Nur lesen: ändert weder F.stand noch das Dokument, kein Zwischenspeicher. */
+  F.seiteVonBlock = function (doc, blockId) {
+    if (!doc || !doc.seiten || !blockId) return -1;
+    var wo = {}, ids = doc.stories ? Object.keys(doc.stories) : [];
+    doc.seiten.forEach(function (s, si) { (s.rahmen || []).forEach(function (r) { if (!(r.id in wo)) wo[r.id] = si; }); });
+    for (var k = 0; k < ids.length; k++) {
+      var st = doc.stories[ids[k]], bl = LW.story.bloeckeVon(doc, ids[k]), idx = -1;
+      for (var b = 0; b < bl.length; b++) if (bl[b] && bl[b].id === blockId) { idx = b; break; }
+      if (idx < 0) continue;
+      var s = F.stand[st.id], kette = st.rahmen || [];
+      if (!s || s.vorlaeufig || !s.anzahl) return -1;
+      var von = 0, letzte = -1;
+      for (var i = 0; i < kette.length; i++) {
+        var a = Math.max(0, s.anzahl[kette[i]] || 0), da = kette[i] in wo;
+        if (da) letzte = wo[kette[i]];
+        if (idx < von + a) {
+          if (da) return wo[kette[i]];
+          for (var j = i + 1; j < kette.length; j++) if (kette[j] in wo) return wo[kette[j]];   // Rahmen fehlt: nächster vorhandener
+          return letzte;
+        }
+        von += a;
+      }
+      return letzte;   // Übersatz oder noch nicht neu gezählte Blöcke: letzter vorhandener Rahmen
+    }
+    for (var si = 0; si < doc.seiten.length; si++) {   // Block ohne Kette
+      var rs = doc.seiten[si].rahmen || [];
+      for (var ri = 0; ri < rs.length; ri++) {
+        if (rs[ri].story) continue;
+        var eig = LW.rahmenBloecke(rs[ri], doc);
+        for (var q = 0; q < eig.length; q++) if (eig[q] && eig[q].id === blockId) return si;
+      }
+    }
+    return -1;
+  };
 
   /* ---------- Umbruchregeln (K-04a) ----------
      LW.umbruch(doc, block) -> { seiteVorher, keepNext, keepLines }: direkt am Absatz (block.umbruch) vor Formatvorlage (umbruch, mit Kaskade)
