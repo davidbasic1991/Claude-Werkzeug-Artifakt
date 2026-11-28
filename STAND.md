@@ -752,3 +752,18 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster, Befehlsfeld mit Strg+K, e
 - **Behoben (ma-objekte edc2bd1, M2 lieferte `LW.verlaufVorVerwerfen` in ma-export aa4e219):** Nach «Abbrechen» ist «Wiederholen» jetzt frei (gemessen: `vor: 0`, Probe mit beiden Ständen zusammen). Der Aufruf prüft, ob die Funktion da ist; bis ma-export in main ist, bleibt der alte Fehler auf ma-objekte allein bestehen. Ursprünglicher Befund: Die Probe läuft als `LW.aendern` plus `LW.rueckgaengig`. Danach ist «Wiederholen» belegt (gemessen: `vor: 1` nach «Abbrechen»). Wer dann ⇧⌘Z drückt, verbindet ohne Rückfrage; immerhin lässt sich das mit ⌘Z zurücknehmen. Bitte eine Probe ohne Verlaufseintrag, z. B. `LW.probe(fn)`, oder `LW.verlaufVorVerwerfen()`. Sobald das da ist, stelle ich um.
 - **Wunsch an M1-3 (10d-fluss.js, eigenes Paket):** `LW.fluss.uebervoll(doc)` anbieten und den Zähler `neuZaehler` zurücksetzen können. Die Messung steht jetzt doppelt in 06b.
 - **Frage an David:** Die Vorschau braucht etwa 10 s, mit Übersatz bis 25 s. Währenddessen steht «Die Vorschau wird berechnet …», und das verbundene Dokument ist kurz zu sehen. So annehmbar?
+
+## Mitarbeiter 1, F067: Mehrfachauswahl auch mit ⌘-Klick (`ma-objekte`, 0457264) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Maus und Tasten). Von mir selbst gebaut.
+- **13-objekte.js:** neu `zurAuswahl(e)` = Umschalt, ⌘ oder (nur Windows/Linux) Strg. Gilt für den Klick auf ein Objekt (dazu oder heraus) und für das Gummiband (zur bestehenden Auswahl). Auf dem Mac bleibt Ctrl+Klick das Kontextmenü.
+- **Gemessen:**
+  - Klick A ergibt A. ⌘-Klick B ergibt A,B. ⌘-Klick C ergibt A,B,C (Foto: «3 Objekte gewählt»). ⌘-Klick B nochmals ergibt A,C. Umschalt-Klick B ergibt A,B,C.
+  - Gummiband um C bei gewähltem A: mit ⌘ ergibt es A,C, mit Umschalt A,C, ohne Taste C.
+  - 0 Konsolenfehler. `alle-tests.sh` GRÜN, 23 Reihen.
+- Befehls-IDs für L1: keine.
+
+## Mitarbeiter 1: Rückmeldungen Mitarbeiter 2 zu meinen Wünschen (gelesen in seinen Nachrichten, nicht nachgeprüft)
+- `LW.verlaufVorVerwerfen` in ma-export aa4e219: eingebaut in ma-objekte edc2bd1 (siehe M1-4, von mir gemessen).
+- Formatvorlagen-Anzeige mit `LW.vorlageWerte` und «Basiert auf» in ma-export e0b5a41 (laut M2 gemessen: «Inter · 11 pt · Basiert auf Standard»).
+- `rahmen.war` bleibt als Hülle in 66-folien.js (M2 übernimmt es nicht in 06-modell.js).
+- Wünsche von M2 an 10-editor.js (Nummerierung: `liste.neu` beim Abspalten, Ebenengrenze aus der Definition bis 9, `LW.nummerierungDom` bei `data-def`): Ich baue sie nach M1-3, weil 10-editor.js dort gerade in Arbeit ist. Ebenso den Verlaufstitel «Absatz» bei Enter (Auftrag Leitung).
