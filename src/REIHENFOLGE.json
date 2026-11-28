@@ -83,6 +83,7 @@
  "js/05-symbole.js",
  "js/06-modell.js",
  "js/06b-story.js",
+ "js/06c-kaskade.js",
  "js/06d-migrationen.js",
  "js/07-dossier.js",
  "js/08-medien.js",
