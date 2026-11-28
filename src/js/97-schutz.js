@@ -294,23 +294,30 @@
     if (b.art === 'auswahl') return b.angekreuzt === true;   // M-02: «wert» ist hier der Optionswert, nicht das Ausgefüllte
     return typeof b.wert === 'string' ? b.wert : '';
   }
+  function gruppeVon(b) { return String(b.gruppe || b.name || 'auswahl'); }   // wie setzeFelder in 40-export-pdf.js
   function schreibeFeld(blockId, wert) {
     var s = stand();
     if (!s || s.art !== 'felder') { melde(); return false; }
     var f = LW.block(blockId);
     if (!f || f.block.typ !== 'feld') return false;
     if (feldWert(f.block) === wert) return false;
+    /* Radiogruppe: gleiche Gruppe wie im PDF (gruppe, sonst name); alle Seiten der Gruppe gehören zum Schritt, sonst holt Rückgängig
+       die Wahl auf einer anderen Seite nicht zurück */
+    var grp = f.block.art === 'auswahl' ? gruppeVon(f.block) : null, seitenIds = [f.seite.id];
+    if (grp) LW.zustand.doc.seiten.forEach(function (se) { se.rahmen.forEach(function (r) { (r.bloecke || []).forEach(function (b) {
+      if (b && b.typ === 'feld' && b.art === 'auswahl' && gruppeVon(b) === grp && seitenIds.indexOf(se.id) < 0) seitenIds.push(se.id);
+    }); }); });
     var ok = LW.aendern('Feld ausfüllen', function (d) {
       var g = null;
       d.seiten.forEach(function (se) { se.rahmen.forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (b.id === blockId) g = b; }); }); });
       if (!g) throw new Error('Dieses Feld gibt es nicht mehr.');
       if (g.art === 'auswahl') {   // M-02: Radiogruppe: es gilt nur eine Option; «wert» (Optionswert) bleibt unberührt
         d.seiten.forEach(function (se) { se.rahmen.forEach(function (r) { (r.bloecke || []).forEach(function (b) {
-          if (b && b.typ === 'feld' && b.art === 'auswahl' && b.gruppe === g.gruppe) delete b.angekreuzt;
+          if (b && b.typ === 'feld' && b.art === 'auswahl' && gruppeVon(b) === grp) delete b.angekreuzt;
         }); }); });
         if (wert === true) g.angekreuzt = true;
       } else if (wert === '' || wert === false) delete g.wert; else g.wert = wert;
-    }, { schutz: 'feld', seiten: [f.seite.id], ohneRendern: true, auchGesperrt: true });
+    }, { schutz: 'feld', seiten: seitenIds, ohneRendern: true, auchGesperrt: true });
     if (ok) { fuell += 1; wieder = 0; }
     return ok;
   }
@@ -322,7 +329,7 @@
       e.checked = feldWert(b);
       e.addEventListener('change', function () { schreibeFeld(b.id, !!e.checked); });
     } else if (b.art === 'auswahl') {
-      e = el('input', { type: 'radio', name: 'lw-grp-' + (b.gruppe || b.name), class: 'lw-schutz-eingabe', 'aria-label': name });
+      e = el('input', { type: 'radio', name: 'lw-grp-' + gruppeVon(b), class: 'lw-schutz-eingabe', 'aria-label': name });
       e.checked = feldWert(b) === true;
       e.addEventListener('change', function () { if (e.checked) schreibeFeld(b.id, true); });
     } else {
