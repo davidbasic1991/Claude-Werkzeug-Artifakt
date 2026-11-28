@@ -50,6 +50,19 @@
     if (O.sperreMeldet(O.gewaehlteRahmen(), 'gedreht')) return false;
     return O.aendere('Um 90° drehen', function (liste) { O.logik.drehe90(liste); });   // Gruppen drehen als Ganzes
   } });
+  function spiegelnBefehl(achse, titel) {
+    return { titel: titel, aktiv: function () {
+      var a = mitWahl(1)(); if (a !== true) return a;
+      return O.logik.spiegelGrund(O.gewaehlteRahmen());
+    }, ausfuehren: function () {
+      var l = O.gewaehlteRahmen(), g = O.logik.spiegelGrund(l);
+      if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+      if (O.sperreMeldet(l, 'gespiegelt')) return false;
+      return O.aendere(titel, function (liste) { O.logik.spiegele(liste, achse); });   // jedes Objekt für sich; Gruppe als Ganzes folgt mit K-11b
+    } };
+  }
+  LW.befehl('ausrichten.spiegeln-h', spiegelnBefehl('h', 'Waagrecht spiegeln'));
+  LW.befehl('ausrichten.spiegeln-v', spiegelnBefehl('v', 'Senkrecht spiegeln'));
   LW.befehl('ausrichten.drehung-null', { titel: 'Drehung zurücksetzen', aktiv: function () {
     var a = mitWahl(1)(); if (a !== true) return a;
     return O.gewaehlteRahmen().some(function (r) { return +r.drehung; }) ? true : 'Die gewählten Objekte sind nicht gedreht.';
@@ -64,7 +77,8 @@
     ['Verteilen', [['ausrichten.verteilen-h', 'Waagrecht verteilen'], ['ausrichten.verteilen-v', 'Senkrecht verteilen']]],
     ['Reihenfolge', [['objekt.vorn', 'Ganz nach vorn'], ['objekt.vor', 'Eine Ebene nach vorn'], ['objekt.zurueck', 'Eine Ebene nach hinten'], ['objekt.hinten', 'Ganz nach hinten']]],
     ['Grösse und Drehung', [['ausrichten.gleich-breite', 'Gleiche Breite'], ['ausrichten.gleich-hoehe', 'Gleiche Höhe'], ['ausrichten.gleich-groesse', 'Gleiche Grösse'],
-      ['ausrichten.drehen90', 'Um 90° drehen'], ['ausrichten.drehung-null', 'Drehung zurücksetzen']]]
+      ['ausrichten.drehen90', 'Um 90° drehen'], ['ausrichten.drehung-null', 'Drehung zurücksetzen'],
+      ['ausrichten.spiegeln-h', 'Waagrecht spiegeln'], ['ausrichten.spiegeln-v', 'Senkrecht spiegeln']]]
   ];
   function menueEintraege() {
     var out = [];
