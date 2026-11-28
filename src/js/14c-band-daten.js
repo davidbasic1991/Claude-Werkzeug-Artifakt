@@ -394,7 +394,13 @@
         G('farben', [
           T({ f: 'P4', gr: 'g', kurz: 'Farben & Design', tipp: 'Designfarben anpassen', taste: 'TC' }),
           T({ f: 'W17', gr: 'g', kurz: 'Formatvorlagen', tipp: 'Formatvorlagen und Schriften verwalten', taste: 'TF' })
-        ], { name: 'Farben und Schriften', sym: 'palette', prio: 5 })
+        ], { name: 'Farben und Schriften', sym: 'palette', prio: 5 }),
+
+        /* L1 (Word: Entwurf > Seitenhintergrund): beide Befehle öffnen einen Dialog, daher einfache Knöpfe */
+        G('seitenhintergrund', [
+          T({ b: 'seite.farbe', gr: 'g', kurz: 'Seitenfarbe', sym: 'palette', tipp: 'Hintergrundfarbe aller Seiten wählen', taste: 'SF' }),
+          T({ b: 'seite.wasserzeichen', gr: 'g', kurz: 'Wasserzeichen', sym: 'welle', tipp: 'Wasserzeichen hinter den Seitentext legen', taste: 'WZ' })
+        ], { name: 'Seitenhintergrund', sym: 'palette', prio: 6 })
       ]
     },
 
@@ -607,6 +613,11 @@
           ] },
           T({ f: 'P19', gr: 'g', kurz: 'Notizen', taste: 'NO' })
         ], { name: 'Anzeigen', sym: 'lineal', prio: 2, fest: true }),
+
+        /* L1: Verlauf ist ein Seitenbereich (Ansicht), keine Prüffunktion */
+        G('bereiche-ansicht', [
+          T({ b: 'verlauf.zeigen', gr: 'g', kurz: 'Verlauf', sym: 'verlauf', tipp: 'Schritte-Verlauf öffnen', taste: 'VZ' })
+        ], { name: 'Bereiche', sym: 'verlauf', prio: 6 }),
 
         G('zoom', [
           T({ b: 'zoom.100', gr: 'g', kurz: 'Zoom 100 %', sym: 'suche', taste: 'J' }),
