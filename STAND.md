@@ -703,3 +703,9 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster, Export über echten Klick
 - **Gemessen (von mir):** Merksatz basedOn LWstandard, nur fett + C62828; Merksatz klein basedOn LWmerksatz, nur sz 18; Zeichenstile Fettwort (b), Normalwort (b false); 7 rStyle. LibreOffice-Bild = Editor-Bild (Überschrift + Fettwort normal, Merksatz + Normalwort normal, Merksatz klein rot/fett/klein, Fachwort blau kursiv). **Subagent gemessen:** vorher verlor «Merksatz klein» Fett und Farbe (alte Ausgabe las nur eigene Felder); gold-alles/gold-60-seiten: document.xml gleich (ohne Zufalls-Ids), styles.xml nur 9 `w:next` geändert (Folgevorlagen statt Normal). Alle Tests grün.
 - **Frage an David:** Betont/Hervorgehoben immer als Zeichenvorlage in jede Word-Datei (dann in Word zur Auswahl), oder nur wenn benutzt (umgesetzt)?
 - Offen: Zeichenvorlage mit Grösse/Farbe/Schrift gegen direktes Format nicht abgeglichen (nur fett/kursiv); XOR in Tabellen/Kästen ohne Absatz-Kontext; zurückgesetzte Nummerierung/Gliederungsebene eines Kinds wird nicht ausgeschaltet.
+
+## Mitarbeiter 1, Runde 7 (AUFTEILUNG-RUNDE7.md) – Belegt
+- **M1-1** (ma-austausch): 48-import-html.js, 68b-vorlagenpakete.js, 68c-vorlagenpakete-daten.js, 69-seitenvorlagen.js, 69-seitenvorlagen-daten.js, 04-ablage.js, material-bau/werkzeug/vorlagen_bauen.py, VORLAGEN-REGELN.md.
+- **M1-2** (ma-objekte): 13-objekte.js, 13h-gruppen.js, 13b-fuehrungslinien.js, 66-folien.js.
+- **M1-4** (ma-objekte, Unterzweig ma-objekte-m14, wird in ma-objekte geführt): 06b-story.js, 07-dossier.js, 07b-abschnitte.js, pruefen.sh. Befehl `fluss.verbinden` in 06b-story.js (10d-fluss.js gehört M1-3).
+- **Wartet auf M2-A:** M1-3 (Anker), M1-5 (Druckbogen). M1-6 danach.
