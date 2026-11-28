@@ -34,6 +34,24 @@
     if (d && d.art === 'dokument' && r.rolle === 'haupt') return 'Der Haupttext eines Dokuments läuft über mehrere Seiten; AutoFit ist hier gesperrt.';
     return true;
   };
+  /* Entscheid David (28.11.): Platzhalter NEUER Folien haben sofort «Text verkleinern», wie in PowerPoint. Bestehende, importierte und duplizierte
+     Folien bleiben, wie sie sind. Gilt nur dort, wo der Benutzer eine Folie neu anlegt: Befehl «Neue Folie» (seite.neu, unten umhüllt) und die erste
+     Folie einer neuen Präsentation (LW.neu in 16-rahmen.js ruft A.neueFolie auf: Zeile von der Leitung). Nur Textplatzhalter, nicht verkettet, ohne eigene Einstellung. */
+  A.neueFolie = function (seite, d) {
+    if (!seite || !d || d.art !== 'praesentation') return seite;
+    (seite.rahmen || []).forEach(function (r) {
+      if (r && (r.typ || 'text') === 'text' && r.platzhalter && !r.story && r.autofit === undefined) r.autofit = 'text';
+    });
+    return seite;
+  };
+  (function neueFolieAnschliessen() {   // seite.neu ist schon registriert (11-seiten.js lädt vorher); LW.neueSeite nur während dieses Befehls ergänzen
+    var def = LW.befehle && LW.befehle['seite.neu'], neueSeite = LW.neueSeite, an = false;
+    if (!def || typeof neueSeite !== 'function' || def.__autofit) return;
+    var aus = def.ausfuehren;
+    def.ausfuehren = function () { an = true; try { return aus.apply(this, arguments); } finally { an = false; } };
+    def.__autofit = true;
+    LW.neueSeite = function (d) { var s = neueSeite.apply(this, arguments); return an ? A.neueFolie(s, d) : s; };
+  })();
   A.modus = function (r) { return r && (r.autofit === 'text' || r.autofit === 'form') ? r.autofit : 'aus'; };
   A.faktor = function (rahmenId) {
     var m = merk[rahmenId];
