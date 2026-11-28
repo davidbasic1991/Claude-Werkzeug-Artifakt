@@ -464,3 +464,12 @@ Stand: **im Browser geprüft (Chromium ohne Fenster)**.
 - Befehle `ausrichten.spiegeln-h` «Waagrecht spiegeln», `ausrichten.spiegeln-v` «Senkrecht spiegeln», im Menü «Ausrichten …» (Grösse und Drehung). Felder `spiegelH`/`spiegelV`; Darstellung über CSS `scale` am inneren Element (Rahmen dreht 10-editor.js danach); gedrehtes Objekt: Drehung d → 360−d (sichtbar echte Spiegelung, wie PowerPoint). Nur Bild und Form; Textrahmen gesperrt mit Grund.
 - Gemessen (Sonnet-Subagent, von mir nachgeprüft: Diff gelesen, Fotos angesehen, alle 6 Tests + Invarianten selbst laufen lassen): h/v, zweimal = Ausgang, 30° gespiegelt, mehrere Objekte, ⌘Z/⌘⇧Z, Speichern/Neuladen, Lernende, Textrahmen gesperrt. Selbst mit echtem Rechtsklick → «Ausrichten …» → «Waagrecht spiegeln» geprüft.
 - **Befunde:** Exporte (PDF, PPTX, DOCX) kennen spiegelH/V nicht → X-02. `L.klone` (13-objekte.js ~205): Klon eines verketteten Textrahmens verliert den Text (JSON ohne Ansicht, `ansichtAnbringen` löscht `story`) → mit K-11b zu beheben (gleiche Datei), Entscheid Leitung, wie die Kopie aussehen soll (eigener Einzelrahmen mit Text vorgeschlagen).
+
+## Mitarbeiter, Runde 3: X-06e Rückweg (`ma-austausch`, 0064711 + Sperre) – **bereit**
+Stand: **im Browser geprüft (Chromium ohne Fenster)**; Sonnet-Subagent, Diff von mir gelesen, Probe selbst wiederholt.
+- `LW.ablage.sicherungAlsDatei(id, fid)` (Rohtext, nicht migriert, alte Version, Medien), `LW.ablage.neuesteSicherung(id)`; im Fassungsfenster bei der Sicherung Knopf «Als Datei für ältere Fassung»; Befehle `ablage.sicherung-datei` und `projekt.speichern-v2` (mit `LW.alsV2`), beide nur im Befehlsfeld.
+- Gemessen (Modell 3 nachgestellt): Sicherung als Datei = v2 ohne Stories, Text wie vor dem Verketten; öffnet in der alten Fassung `original/index.html` (Modell 2) mit Text; `projekt.speichern-v2` eines v3-Dokuments = v2, Kettentext in einem Rahmen, alte Fassung öffnet ihn; ohne Sicherung Meldung mit Grund; echter Klick auf den Knopf.
+- Sperre (von mir dazu): Hat eine Migrationsstufe das Dokument umgebaut, gibt es keine Datei «Modell 2», Meldung verweist auf die Sicherung (gemessen mit Teststufe 3).
+- **Wortlaut-Entwürfe (David):** «Als Datei für ältere Fassung», «Sicherung vor der Umstellung als Datei speichern», «Projektdatei für ältere Fassung speichern (Modell 2)», Dateinamen «… (vor Umstellung)», «… (Modell 2)», Meldungen wie oben.
+- Nicht gebaut: `werkzeuge/migration-zurueck.js` (optional, E3).
+- Abgesprochen mit Mitarbeiter 2 (ma-export): `O.alsPng`/`O.svg` spiegeln NICHT (PDF spiegelt um das fertige Bild).
