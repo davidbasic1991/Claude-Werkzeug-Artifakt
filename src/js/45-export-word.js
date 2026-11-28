@@ -1560,6 +1560,42 @@
     });
   }
 
+  /* ---------- NF-04 (M2-F): gespiegelte Ränder (doc.bogen.gespiegelt, 11b-bogen.js von M1) ----------
+     Die Bibliothek docx kennt w:mirrorMargins nicht: nach D.Packer.toBlob in word/settings.xml einsetzen (Reihenfolge nach CT_Settings:
+     nach den Elementen in SETTINGS_VOR, vor allen anderen). Ränder bleiben wie D.seitenRaender: left = innen (raender.l), right = aussen. */
+  var SETTINGS_VOR = { writeProtection: 1, view: 1, zoom: 1, removePersonalInformation: 1, removeDateAndTime: 1, doNotDisplayPageBoundaries: 1, displayBackgroundShape: 1,
+    printPostScriptOverText: 1, printFractionalCharacterWidth: 1, printFormsData: 1, embedTrueTypeFonts: 1, embedSystemFonts: 1, saveSubsetFonts: 1, saveFormsData: 1 };
+  function spiegelSettings(xml) {
+    if (/<w:mirrorMargins\b/.test(xml)) return xml;
+    var auf = /<w:settings\b[^>]*>/.exec(xml); if (!auf) return xml;
+    var ab = auf.index + auf[0].length, re = /<w:(\w+)\b[^>]*?(\/>|>)/g, m, stelle = -1;
+    re.lastIndex = ab;
+    while ((m = re.exec(xml))) {
+      if (!SETTINGS_VOR[m[1]]) { stelle = m.index; break; }
+      if (m[2] === '>') { var zu = xml.indexOf('</w:' + m[1] + '>', re.lastIndex); if (zu < 0) return xml; re.lastIndex = zu + m[1].length + 5; }
+    }
+    if (stelle < 0) stelle = xml.indexOf('</w:settings>');
+    if (stelle < 0) return xml;
+    return xml.slice(0, stelle) + '<w:mirrorMargins/>' + xml.slice(stelle);
+  }
+  function spiegelDatei(ctx, doc, blob) {
+    var b = LW.bogenAktiv ? LW.bogenAktiv(doc) : null;
+    if (!b || !b.gespiegelt) return Promise.resolve(blob);
+    var jz = window.JSZip ? Promise.resolve() : LW.ladeSkript('lib/jszip.min.js');
+    return jz.then(function () { return window.JSZip.loadAsync(blob); }).then(function (zip) {
+      var f = zip.file('word/settings.xml'); if (!f) throw new Error('settings.xml fehlt');
+      return f.async('string').then(function (x) {
+        zip.file('word/settings.xml', spiegelSettings(x));
+        LW.docxExport.gespiegelt = true;
+        return zip.generateAsync({ type: 'blob', mimeType: blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+      });
+    }).catch(function (e) {
+      if (window.console) console.warn('LW Word gespiegelte Ränder', e);
+      ctx.meldungen.push('Die gespiegelten Ränder liessen sich nicht in die Word-Datei übernehmen; dort gelten links und rechts.');
+      return blob;
+    });
+  }
+
   /* ---------- X-01b: verkettete Textfelder (linkedTxbx) ----------
      Heute und als Vorgabe (Weg B, Fragmente): Jedes Textfeld einer Kette im Werkzeug enthält nur SEINEN Anteil (Blöcke der Kopie), die Felder sind in Word nicht
      verkettet; ist der Text in Word länger (andere Schrift), wird er im Feld abgeschnitten. Meldung im Bericht. Ein Absatz, den das Werkzeug zeilenweise zwischen zwei
@@ -2115,6 +2151,9 @@
               ctx.wasserzeichen = true;
             }
             var abLinks = LW.bogenLage ? LW.bogenLage(doc, a.vonSeite) === 'links' : false;   // NF-04: Abschnitt beginnt auf einer linken Seite (11b-bogen.js, M1-5)
+            // NF-04: gespiegelte Ränder – Word nimmt ungerade Seiten als rechte (innen = links); beginnt der Abschnitt links, innen/aussen vertauscht eintragen
+            var bgA = LW.bogenAktiv ? LW.bogenAktiv(doc) : null;
+            if (bgA && bgA.gespiegelt && abLinks) { var mt = sEig.margin.left; sEig.margin.left = sEig.margin.right; sEig.margin.right = mt; ctx.spiegelTausch = true; }
             var kfw = kopfFuss(D, ctx, doc, { nr: a.nr, von: a.vonSeite, bis: a.bisSeite, mehrere: mehrere, links: abLinks }, zeilen[k].kopf, zeilen[k].fuss, vorher, gerade);
             ctx.wzAbsatz = null;
             if (kfw.hat.kopfzeile) sEig.margin.header = twipMm(dd.kopfOben(doc, R));
@@ -2145,7 +2184,7 @@
         if (ctx.umfluss.kontur) ctx.meldungen.push('Textumbruch «Passend» (' + ctx.umfluss.kontur + (ctx.umfluss.kontur === 1 ? ' Objekt' : ' Objekte') + '): Word folgt dort dem umgebenden Rechteck, nicht dem Umriss; in Word lässt sich der Umriss über «Umbruchpunkte bearbeiten» anpassen.');
         if (ctx.umflussTextfeld.length) ctx.meldungen.push('Freie Textfelder auf ' + (ctx.umflussTextfeld.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.umflussTextfeld.join(', ') + ' weichen einem Objekt mit Textumbruch in Word nicht aus (der Umbruch wirkt dort nur auf den Fliesstext): Ihr Text läuft unter dem Objekt durch.');
         if (ctx.umflussTeils.length) ctx.meldungen.push('Auf ' + (ctx.umflussTeils.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.umflussTeils.join(', ') + ' weicht im Werkzeug nur ein Teil des Fliesstextes dem Objekt aus; in Word weicht aller Fliesstext aus.');
-        if (LW.bogenAktiv && LW.bogenAktiv(doc)) ctx.meldungen.push('Doppelseiten: Word zeigt die Seiten einzeln.' + (ctx.bogenTausch ? ' Die Zeile für linke Seiten steht in Abschnitten, die links beginnen, in Word auf den ungeraden Seiten; das stimmt, solange Word die Seiten gleich umbricht.' : '') + ' Der Bundsteg (Abstand zwischen den Seiten) gilt nur in der Ansicht und im PDF «Als Doppelseiten speichern».');
+        if (LW.bogenAktiv && LW.bogenAktiv(doc)) ctx.meldungen.push('Doppelseiten: Word zeigt die Seiten einzeln.' + (LW.bogenAktiv(doc).gespiegelt ? ' Die Ränder sind gespiegelt (innen und aussen).' : '') + (ctx.bogenTausch || ctx.spiegelTausch ? ' Die Zeile oder der Rand für linke Seiten steht in Abschnitten, die links beginnen, in Word auf den ungeraden Seiten; das stimmt, solange Word die Seiten gleich umbricht.' : '') + ' Der Bundsteg (Abstand zwischen den Seiten) gilt nur in der Ansicht und im PDF «Als Doppelseiten speichern».');
         if (ctx.evenOdd) ctx.meldungen.push('«Gerade Seiten anders» gilt in Word für das ganze Dokument: Abschnitte ohne eigene Zeile für gerade Seiten zeigen dort dieselbe Zeile wie auf ungeraden Seiten.');
         function widowDefault(spacing) { var w = witwenWaisen(); return w === undefined ? { spacing: spacing } : { spacing: spacing, widowControl: w }; }
         var d = new D.Document({
@@ -2171,7 +2210,7 @@
           numbering: { config: ctx.numbering.konfig.length ? ctx.numbering.konfig : [{ reference: 'lw-leer', levels: listenEbenen(D, 'punkt') }] },
           sections: abschnitte
         });
-        return D.Packer.toBlob(d).then(function (blob) { return gruppenDatei(ctx, blob); }).then(function (blob) { return ketteDatei(ctx, blob); }).then(function (blob) { return stilDatei(ctx, blob); }).then(function (blob) {
+        return D.Packer.toBlob(d).then(function (blob) { return gruppenDatei(ctx, blob); }).then(function (blob) { return ketteDatei(ctx, blob); }).then(function (blob) { return stilDatei(ctx, blob); }).then(function (blob) { return spiegelDatei(ctx, doc, blob); }).then(function (blob) {
           var m = [];
           ctx.meldungen.forEach(function (t) { m.push(t); });
           var u = Object.keys(ctx.uebersprungen).map(function (k) { return k + (ctx.uebersprungen[k] > 1 ? ' (' + ctx.uebersprungen[k] + ' mal)' : ''); });
@@ -2193,7 +2232,7 @@
   }
 
   /* Reine Umrechnungen für den Test (material-bau/werkzeug/export_test.js); im Werkzeug nicht benutzt */
-  LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, listenZuordnung: listenZuordnung, defFormat: defFormat, defWert: defWert, defEbenen: defEbenen, defSchritt: defSchritt, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen, ketteNachziehen: ketteNachziehen,
+  LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, listenZuordnung: listenZuordnung, defFormat: defFormat, defWert: defWert, defEbenen: defEbenen, defSchritt: defSchritt, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen, ketteNachziehen: ketteNachziehen, spiegelSettings: spiegelSettings,
     formateAufloesen: formateAufloesen, ankerPlan: ankerPlan, ankerLage: ankerLage, ankerZielPruefer: ankerZielPruefer, tabWerte: tabWerte, zellPlan: zellPlan, tabellenStile: tabellenStile, stilNachziehen: stilNachziehen };
 
   LW.docxExport.erzeuge = function (doc) {
