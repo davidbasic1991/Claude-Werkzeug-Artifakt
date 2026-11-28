@@ -476,3 +476,12 @@ Stand: **im Browser geprüft (Chromium ohne Fenster)**. Sonnet-Subagent; von mir
 - **L.klone:** Kopie eines verketteten Textrahmens = Einzelrahmen mit seinem sichtbaren Text, ohne `story` (Duplizieren, Kopieren/Einfügen); Original-Kette unverändert (gemessen).
 - O.alsPng/O.svg: kein Spiegeln (abgesprochen mit ma-export).
 - **Offen:** Mehrfachauswahl Gruppe + Einzelobjekt ohne Drehgriff; Dialog «Lage und Grösse» und Pfeiltasten wirken auf Gruppen in Seitenachsen; Lernpfad-Seiten nicht gemessen; Exporte kennen `seite.gruppen` noch nicht (ma-export).
+
+## Mitarbeiter, Runde 3: K-12a Text verkleinern, K-12b Form an Text (`ma-objekte`, a039120, 2fef4f8) – **bereit**
+Stand: **im Browser geprüft (Chromium ohne Fenster)**. Sonnet-Subagent; von mir nachgeprüft: Diff gelesen, 6 Tests + Invarianten grün, Tipptest (echte Tasten) selbst wiederholt, Fotos angesehen.
+- Neu `12b-autofit.js`; Feld `rahmen.autofit` ('text' | 'form', fehlt = aus); Befehl `rahmen.autofit` (nur Befehlsfeld, Wortlaut ENTWURF «Textanpassung», «Text bei Überlauf verkleinern», «Form an Text anpassen», «Nicht automatisch anpassen»). Faktor nur im Speicher (`--lw-fs` am Rahmen), Binärsuche 0,5–1, nicht während IME. `LW.autofit.faktor(rahmenId)` für Exporte (**ma-export, X-02b:** PPTX `<a:normAutofit fontScale="faktor·100000">` selbst schreiben; bei 'form' ist `r.h` schon richtig).
+- Gemessen: Überlauf → Faktor 0,70, Text passt; beim Tippen nur fallend (kein Hin- und Herspringen); Löschen → steigt bis 1; ⌘Z; Neuladen berechnet neu; Lernende gleich; gold-alles und gold-praesentation Seitenbilder pixelgleich (Subagent, 0 Pixel).
+- **06-modell.js** (nur Formatvorlagen-CSS): Grösse, Abstände, Laufweite als `calc(Xpt * var(--lw-fs,1))`. **Wieder frei** für die Leitung (K-10d).
+- **Für die Leitung:** `material-bau/werkzeug/test-kaskade.js` (euer K-05-Test) angepasst: vergleicht CSS nach Entfernen der calc-Hülle; der alte Prüfwert (8262 Zeichen, sha256) gilt unverändert, eine Prüfung dazu (jetzt 97).
+- **Entscheide (wartet auf David/Leitung):** (1) Platzhalter neuer Folien sofort mit AutoFit? Vorgabe aus. (2) K-12b: Rahmen wächst UND schrumpft bis eine Zeile (wie PowerPoint «Form an Text anpassen»); nur wachsen = eine Zeile in `messeSeite` (`Math.max(r.h, …)`).
+- Gesperrt mit Grund: verkettete Rahmen, Lernpfad-Seiten, Nicht-Textrahmen, Haupttext eines Dokuments. Grenzen: direkt formatierte Schriftgrössen (`span[data-fmt]`), Tabellen-Text (40-seite.css) skalieren nicht mit.
