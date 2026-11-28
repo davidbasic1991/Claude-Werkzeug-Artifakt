@@ -39,6 +39,138 @@ var ok = 0;
 function gleich(a, b, m) { assert.strictEqual(JSON.stringify(a), JSON.stringify(b), m || 'Werte ungleich'); }
 function pruefe(name, fn) { fn(); ok++; console.log('ok  ' + name); }
 
+/* --- NK-03 Verlauf: LW.verlaufListe / LW.verlaufSpringe (00-kern.js) und Bereich «Verlauf» (17e) in eigenem Kontext --- */
+function verlaufTests() {
+  var kern = { console: { log: console.log, warn: function () {}, error: console.error }, Date: Date, Math: Math, JSON: JSON, Object: Object, Array: Array,
+    document: { createElement: function () { return { content: { textContent: '' } }; }, head: { appendChild: function () {} } }, navigator: {}, setTimeout: setTimeout };
+  kern.window = kern; vm.createContext(kern);
+  ['00-kern.js', '06-modell.js', '06b-story.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kern, { filename: f }); });
+  var K = kern.LW;
+  K.ui.toast = function () {};
+  var ereignisse = 0;
+  K.an('verlauf', function () { ereignisse++; });
+  var doc = K.migriere({ v: 2, id: 'd', titel: 'T', art: 'dokument', format: { b: 210, h: 297 }, raender: { o: 20, r: 20, u: 20, l: 25 }, vorlagen: {},
+    seiten: [{ id: 's1', notizen: '', rahmen: [] }] });
+  K.zustand.doc = doc; K.zustand.modus = 'bearbeiten';
+  function setzeNotiz(t) { return K.aendern(t === 'Neu' ? 'Neu' : 'Notiz ' + t, function (d) { d.seiten[0].notizen = t; }); }
+  function notiz() { return doc.seiten[0].notizen; }
+  function arten(l) { return l.schritte.map(function (x) { return x.art; }).join(','); }
+
+  pruefe('Verlauf: leer = keine Schritte, Stand 0', function () {
+    var l = K.verlaufListe();
+    assert.strictEqual(l.schritte.length, 0); assert.strictEqual(l.stand, 0);
+  });
+  [1, 2, 3, 4, 5].forEach(function (i) { assert.strictEqual(setzeNotiz(String(i)), true); });
+  pruefe('Verlauf: nach 5 Änderungen 5 Schritte, Stand 5, Titel und Zeit, alle «rueck», Nummern ab 1', function () {
+    var l = K.verlaufListe();
+    assert.strictEqual(l.schritte.length, 5); assert.strictEqual(l.stand, 5);
+    assert.strictEqual(arten(l), 'rueck,rueck,rueck,rueck,rueck');
+    gleich(l.schritte.map(function (x) { return x.nr; }), [1, 2, 3, 4, 5]);
+    assert.strictEqual(l.schritte[0].titel, 'Notiz 1'); assert.strictEqual(l.schritte[4].titel, 'Notiz 5');
+    assert.ok(l.schritte.every(function (x) { return typeof x.zeit === 'number' && x.zeit > 0; }));
+    assert.ok(ereignisse >= 5, 'Ereignis «verlauf» je Änderung');
+  });
+  pruefe('Verlauf: Schritt ohne Titel heisst «Änderung»', function () {
+    assert.strictEqual(K.aendern('', function (d) { d.seiten[0].notizen = 'x'; }), true);
+    var l = K.verlaufListe(); assert.strictEqual(l.schritte[5].titel, 'Änderung');
+    K.rueckgaengig(); assert.strictEqual(notiz(), '5');
+    K.wiederholen(); K.rueckgaengig();
+    assert.strictEqual(K.verlaufListe().schritte.length, 6);
+    K.verlaufSpringe(5);   // zurück auf 5 Schritte sichtbar; den sechsten verwerfen wir mit der nächsten Änderung
+  });
+  /* neu aufsetzen: genau 5 Schritte */
+  K.verlaufLeeren(); doc.seiten[0].notizen = '';
+  [1, 2, 3, 4, 5].forEach(function (i) { setzeNotiz(String(i)); });
+  pruefe('Verlauf: Springen zu 2 (3 Rückgängig): Dokument = Stand 2', function () {
+    var vorher = ereignisse;
+    assert.strictEqual(K.verlaufSpringe(2), true);
+    assert.strictEqual(notiz(), '2');
+    assert.strictEqual(ereignisse - vorher, 1, 'beim Springen genau ein Ereignis');
+  });
+  pruefe('Verlauf: Liste zeigt Stand 2 aktuell, 3 «vor»', function () {
+    var l = K.verlaufListe();
+    assert.strictEqual(l.stand, 2); assert.strictEqual(l.schritte.length, 5);
+    assert.strictEqual(arten(l), 'rueck,rueck,vor,vor,vor');
+    gleich(l.schritte.map(function (x) { return x.titel; }), ['Notiz 1', 'Notiz 2', 'Notiz 3', 'Notiz 4', 'Notiz 5']);
+  });
+  pruefe('Verlauf: Springen zu 5 (vor) und zu 0 (Ursprung)', function () {
+    assert.strictEqual(K.verlaufSpringe(5), true); assert.strictEqual(notiz(), '5');
+    assert.strictEqual(K.verlaufListe().stand, 5); assert.strictEqual(arten(K.verlaufListe()), 'rueck,rueck,rueck,rueck,rueck');
+    assert.strictEqual(K.verlaufSpringe(0), true); assert.strictEqual(notiz(), '');
+    assert.strictEqual(K.verlaufListe().stand, 0);
+    assert.strictEqual(K.verlaufSpringe(3), true); assert.strictEqual(notiz(), '3');
+  });
+  pruefe('Verlauf: Springen auf den aktuellen Stand tut nichts (kein Ereignis)', function () {
+    var vorher = ereignisse;
+    assert.strictEqual(K.verlaufSpringe(3), true);
+    assert.strictEqual(ereignisse, vorher);
+  });
+  pruefe('Verlauf: Springen ausserhalb 0..5 oder ungültig tut nichts', function () {
+    var vorher = ereignisse;
+    [-1, 6, 99, 1.5, NaN, null, undefined, '2'].forEach(function (n) { assert.strictEqual(K.verlaufSpringe(n), false, String(n)); });
+    assert.strictEqual(K.verlaufListe().stand, 3); assert.strictEqual(notiz(), '3'); assert.strictEqual(ereignisse, vorher);
+  });
+  pruefe('Verlauf: neue Änderung nach Rücksprung verwirft die «vor»-Schritte', function () {
+    assert.strictEqual(K.aendern('Neu', function (d) { d.seiten[0].notizen = 'neu'; }), true);
+    var l = K.verlaufListe();
+    assert.strictEqual(l.schritte.length, 4); assert.strictEqual(l.stand, 4);
+    assert.strictEqual(arten(l), 'rueck,rueck,rueck,rueck'); assert.strictEqual(l.schritte[3].titel, 'Neu');
+    assert.strictEqual(K.verlaufSpringe(5), false); assert.strictEqual(notiz(), 'neu');
+  });
+  pruefe('Verlauf: Rückgängig/Wiederholen melden «verlauf»', function () {
+    var v = ereignisse; K.rueckgaengig(); assert.strictEqual(ereignisse, v + 1);
+    K.wiederholen(); assert.strictEqual(ereignisse, v + 2);
+  });
+  pruefe('Verlauf: Springen im Modus «Lernende» verändert nichts', function () {
+    K.zustand.modus = 'lernen';
+    assert.strictEqual(K.verlaufSpringe(1), false); assert.strictEqual(K.verlaufListe().stand, 4); assert.strictEqual(notiz(), 'neu');
+    K.zustand.modus = 'bearbeiten';
+  });
+
+  /* Bereich «Verlauf» (17e) mit kleinem Ersatz-DOM */
+  function knoten(tag) {
+    var n = { tag: tag, attrs: {}, kinder: [], className: '', textContent: '', ls: {}, setAttribute: function (k, v) { n.attrs[k] = v; },
+      addEventListener: function (e, f) { n.ls[e] = f; }, appendChild: function (c) { n.kinder.push(c); return c; }, focus: function () { n.fokus = true; } };
+    return n;
+  }
+  var reg = null, cmds = {};
+  var B = { window: null, setTimeout: function (f) { f(); }, console: console, Date: Date, document: { createElement: knoten, createTextNode: function (t) { return { text: t }; } } };
+  B.window = B;
+  B.LW = { zustand: K.zustand, ui: { el: null }, an: K.an, uhr: function () { return '12:00'; }, verlaufListe: K.verlaufListe, verlaufSpringe: K.verlaufSpringe,
+    bereiche: { registriere: function (d) { reg = d; return true; } }, befehl: function (id, d) { cmds[id] = d; return d; } };
+  vm.createContext(B);
+  vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', '02-ui.js'), 'utf8').split('\n').slice(0, 29).join('\n') + '\n})();', B, { filename: '02-ui(Auszug)' });
+  vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', '17e-bereich-verlauf.js'), 'utf8'), B, { filename: '17e' });
+  pruefe('Bereich Verlauf: registriert, Befehl «verlauf.zeigen» vorhanden', function () {
+    assert.ok(reg && reg.id === 'verlauf' && reg.name === 'Verlauf' && typeof reg.zeichne === 'function');
+    assert.ok(cmds['verlauf.zeigen'] && cmds['verlauf.zeigen'].titel === 'Verlauf');
+  });
+  pruefe('Bereich Verlauf: Ursprung + Schritte, aktueller Stand mit aria-current, Klick springt', function () {
+    var ziel = knoten('div'); reg.zeichne(ziel);
+    var liste = ziel.kinder[1], zeilen = liste.kinder;
+    var stand = K.verlaufListe().stand, total = K.verlaufListe().schritte.length;
+    assert.strictEqual(zeilen.length, total + 1);
+    var knopf0 = zeilen[0].kinder[0]; assert.strictEqual(knopf0.kinder[0].textContent, 'Ursprung');
+    zeilen.forEach(function (z, i) { assert.strictEqual(z.kinder[0].attrs['aria-current'], i === stand ? 'step' : undefined); });
+    zeilen[1].kinder[0].ls.click();
+    assert.strictEqual(K.verlaufListe().stand, 1);
+    var ziel2 = knoten('div'); reg.zeichne(ziel2);
+    assert.ok(/ist-vor/.test(ziel2.kinder[1].kinder[2].className));
+    assert.strictEqual(ziel2.kinder[1].kinder[1].kinder[0].attrs['aria-current'], 'step');
+  });
+  pruefe('Verlauf: LW.verlaufVorVerwerfen nach Probe (Wunsch M1-4) – Wiederholen leer, Stand bleibt', function () {
+    assert.strictEqual(setzeNotiz('Probe'), true);
+    K.rueckgaengig();
+    var st = K.verlaufListe().stand, nVor = K.verlaufListe().schritte.filter(function (x) { return x.art === 'vor'; }).length;
+    assert.ok(nVor >= 1, 'nach der Probe gibt es einen Wiederholen-Schritt');
+    assert.strictEqual(K.verlaufVorVerwerfen(), nVor);
+    assert.strictEqual(K.verlaufListe().stand, st);
+    assert.strictEqual(K.verlaufListe().schritte.filter(function (x) { return x.art === 'vor'; }).length, 0);
+    assert.strictEqual(K.wiederholen(), false, 'nichts mehr zu wiederholen');
+    assert.strictEqual(K.verlaufVorVerwerfen(), 0);
+  });
+}
+
 /* --- Start lädt nichts --- */
 pruefe('Beim Start: nichts geladen, drei Befehle angemeldet', function () {
   assert.strictEqual(abrufe.length, 0);
@@ -231,6 +363,8 @@ pruefe('zahl, brewerArt, kurzName, merkeBenutzt', function () {
       assert.strictEqual(L.webLink(w[0], ''), 'https://a.example/');
       console.log('ok  Farben und Web: ungültige Werte fallen weg, Suchwort sicher im Link'); ok++;
     });
+  }).then(function () {
+    verlaufTests();
   }).then(function () {
     console.log('\n' + ok + ' Prüfungen bestanden.');
   }).catch(function (e) { console.error('FEHLER', e); process.exit(1); });

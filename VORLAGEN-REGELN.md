@@ -30,6 +30,8 @@ Heute trägt eine Formatvorlage nur Schrift, Grösse, fett, kursiv, Farbe, Zeile
 | `nummer` | `'1'｜'1.1'｜'1.1.1'` | Überschrift wird gezählt (nur wenn das Werkzeug das heute schon kann oder es sich sauber ergänzen lässt; sonst begründen) |
 | `schrift` | Name | wie bisher; neu wählbar: «Century Gothic» (echte Schrift), «TeX Gyre Adventor» (falls beschafft), dazu die freien Schriften der Varianten |
 
+Fassung 2 (Runde 7): zusätzlich `basis` und `art: 'zeichen'`, siehe «Vertrag 3, Fassung 2».
+
 `'@rolle'` = Farbrolle des Dokuments (`@text`, `@ueberschrift`, `@akzent`, `@flaeche`, `@linie`, `@hintergrund`), aufgelöst mit `LW.farbe(doc, wert, ersatz)`.
 
 ## Vertrag 2: Stil des Dokuments (`doc.stil`, neu, freiwillig)
@@ -77,6 +79,22 @@ LW.vorlagenpakete.daten = [ {
 ```
 `vorlagen`: Schlüssel sind die Ids der Standard-Vorlagen des Werkzeugs (`06-modell.js:99–119`: titel, ueberschrift1…3, standard, hinweis, zitat, folientitel, folientext; genaue Ids dort nachlesen) plus neue Ids für Vorlagen der Originale, die es im Werkzeug nicht gibt (z. B. `untertitel`, `kicker`, `akzentstrich`, `beschriftung`, `kalenderwochen`, `lernziele`, `praxissituation`, `glossar`, `hilfe-titel` …). Beim Anwenden werden vorhandene Vorlagen überschrieben und fehlende angelegt (`fest: false`).
 Jede Schrift, die ein Paket nennt, muss im Werkzeug wirklich vorhanden sein (siehe Schriften).
+
+### Vertrag 3, Fassung 2 (Runde 7, NX-02): Zeichenvorlagen und eigene Basis
+**Version:** Der Vertrag 3 hat jetzt Fassungen. Fassung 1 ist alles oben (bis Runde 6). Fassung 2 ergänzt zwei freiwillige Felder in `vorlagen[id]` und ein Paketfeld `vertrag`. Begründung: Die Kaskade (`06c-kaskade.js`, K-05) kennt seit Runde 5 «Basiert auf» (`basis`) und Zeichenvorlagen (`art: 'zeichen'`); Pakete konnten beides nicht ausdrücken (`68b` setzte die Basis immer auf `null`, Zeichenvorlagen kamen nicht vor). Ein Paket kann damit abgeleitete Formate und eigene Zeichenvorlagen mitbringen, statt jedes Format voll auszuschreiben.
+| Feld (in `vorlagen[id]`) | Wert | Bedeutung |
+|---|---|---|
+| `basis` | Id einer Formatvorlage | Das Format beruht auf dieser (Kaskade, `LW.vorlageWerte`). Die Basis steht im Paket, im Werkzeug (Standardvorlagen, bei Zeichenvorlagen die eingebauten `z-betont`, `z-hervorgehoben`) oder schon im Dokument. Gleiche Art (Absatz auf Absatz, Zeichen auf Zeichen), kein Zyklus, nicht sich selbst. |
+| `art` | `'zeichen'` (sonst weglassen oder `'absatz'`) | Zeichenvorlage: gilt für markierte Wörter (`<span data-zv="id">`). Erlaubte Felder: `name`, `schrift`, `groesse`, `fett`, `kursiv`, `farbe` (Hex, `@rolle` oder `~ton`), `basis`. Alle anderen Felder sind ein Fehler (`VP.pruefe`). |
+| `vertrag` (am Paket) | `2` | Pflicht, sobald ein Paket `art` oder `basis` nutzt (`VP.pruefe` meldet es sonst). Pakete der Fassung 1 tragen das Feld nicht und gelten unverändert. |
+Wirkung beim Anwenden (`VP.aufDoc`, 68b):
+- **Abgeleitetes Format** (`basis` gesetzt): Es setzt nur die Felder, die es nennt (`name` ist Pflicht), und erbt alles andere von der Basis. Das Paket füllt Schrift, Farbe, Grösse usw. dort **nicht** auf. Ausnahme: `farbe` mit `@rolle`/`~ton` wird wie bisher in Hex aufgelöst. Die Folgevorlage eines neu angelegten Formats ist es selbst (wie bei Fassung 1). Ist die Basis nicht möglich (fehlt, andere Art, Zyklus), bleibt `basis` `null`, die fehlenden Felder kommen aus dem Standard, die Paketschrift und die Paketfarben gelten wie bei einem Format ohne Basis, und `console.warn` meldet es (ein Fehler in den Daten, den `VP.pruefe` vorher zeigt).
+- **Format ohne `basis`** (alle Pakete der Fassung 1): wie bisher, `basis` wird `null`.
+- **Zeichenvorlage:** Das Paket legt sie an (`fest: false`) oder überschreibt eine Zeichenvorlage gleicher Id im Dokument (nur die genannten Felder gelten danach). Eine **Absatzvorlage gleicher Id wird nie umgebaut**: die Zeichenvorlage des Pakets entfällt dann für dieses Dokument (der Plan nennt sie nicht als überschrieben). Eine eingebaute Zeichenvorlage (`z-betont`), die das Paket überschreibt, wird dadurch Eigentum des Dokuments. Zeichenvorlagen, die das Paket nicht nennt, bleiben unberührt (keine Paketschrift, keine Paketfarbe).
+- Alles geschieht im selben Rückgängig-Schritt wie das übrige Anwenden (`LW.aendern`).
+- Der Plan (`VP.plan`) nennt zusätzlich `zeichenNeu`, `zeichenUeberschrieben` (Namen) und `abgeleitet` (Zahl), die Rückfrage sagt es in einem Satz.
+- Daten: `material-bau/werkzeug/vorlagen_bauen.py` kennt `Z(...)` (Zeichenvorlage) und `ABG(...)` (abgeleitete Absatzvorlage) und setzt `vertrag: 2` selbst. Heute nutzt nur `frei-arbeitsblatt` die Felder (`aufgabe-tipp` auf `aufgabe`, Zeichenvorlagen `z-betont` und `z-merke`, Letztere auf `z-betont`). Test: `material-bau/werkzeug/test-paket-kaskade.js`.
+- Offen (nicht Teil dieses Vertrags): Der Bereich «Formatvorlagen» (`17c`) zeigt «Basiert auf» und Zeichenvorlagen noch nicht an (Paket M2-B).
 
 ## Schriften
 - Century Gothic: Dateien als Nebendateien `schriften/centurygothic.ttf`, `schriften/centurygothic_bold.ttf` (Quelle `P/schriften-neu/`), `@font-face` mit `font-display: swap`; im PDF-Export eingebettet (fontkit liegt bei), sobald eine Vorlage oder Direktformatierung die Schrift verlangt; in Word und PowerPoint der Name.

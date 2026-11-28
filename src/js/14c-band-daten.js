@@ -171,6 +171,37 @@
     return e;
   }
 
+  /* Menü am Nummerierungsknopf (wie Word: Nummerierung ▾): die vier Listenbefehle, Titel aus LW.befehle; nicht anwendbar = gesperrt mit Grund */
+  function befehlsEintrag(id, arg) {
+    var b = LW.befehle[id]; if (!b) return null;
+    var g = LW.befehlAktiv ? LW.befehlAktiv(id) : true;
+    return { text: b.titel, gesperrt: g === true ? false : (g || true), aktion: function () { LW.fuehreAus(id, arg); } };
+  }
+  function menuNummerierung() {
+    return [befehlsEintrag('liste.nummer'), 'trenner', befehlsEintrag('nummerierung.neu'), befehlsEintrag('nummerierung.anwenden'),
+      befehlsEintrag('nummerierung.neuBeginnen'), befehlsEintrag('nummerierung.bearbeiten')].filter(Boolean);
+  }
+  function menuZeichenvorlagen() {
+    var e = (LW.zeichenvorlagenListe ? LW.zeichenvorlagenListe() : []).map(function (v) { return { text: v.name, aktion: function () { LW.fuehreAus('zeichenvorlage.setzen', v.id); } }; });
+    var g = LW.befehlAktiv('zeichenvorlage.setzen');
+    if (g !== true) e.forEach(function (x) { x.gesperrt = g || true; });
+    e.push('trenner', { text: 'Zeichenvorlage entfernen', gesperrt: g === true ? false : (g || true), aktion: function () { LW.fuehreAus('zeichenvorlage.setzen', 'keine'); } });
+    return e;
+  }
+
+  /* Verankern (wie Word: Textumbruch/Position): die vier Ankerbefehle, Titel aus LW.befehle */
+  function menuVerankern() {
+    return [befehlsEintrag('objekt.anker-inline'), befehlsEintrag('objekt.anker-ueber'), befehlsEintrag('objekt.anker-eigen'), 'trenner', befehlsEintrag('objekt.anker-loesen')].filter(Boolean);
+  }
+  /* Objekt-, Tabellen- und Zellenformat: gleiche fuenf Befehle, Art als Argument. Gesperrt wird hier nicht (aktiv() kennt die Art nicht); der Befehl nennt den Grund selbst. */
+  function menuFormat(art) {
+    function e(id, text) { return LW.befehle[id] ? { text: text || LW.befehle[id].titel, aktion: function () { LW.fuehreAus(id, { art: art }); } } : null; }
+    return [e('objektformat.neu'), e('objektformat.anwenden'), e('objektformat.bearbeiten'), 'trenner', e('objektformat.loesen'), e('objektformat.abweichungenLoeschen')].filter(Boolean);
+  }
+  function menuObjektformat() { return menuFormat('objekt'); }
+  function menuTabellenformat() { return menuFormat('tabelle'); }
+  function menuZellenformat() { return menuFormat('zelle'); }
+
   function menuLinks() {
     var e = [];
     if (LW.befehle['link.einfuegen']) e.push({ text: 'Link einfügen …', aktion: function () { LW.fuehreAus('link.einfuegen'); } });
@@ -288,7 +319,7 @@
             zeilen: [
               [
                 T({ b: 'liste.punkt', gr: 's', taste: 'U' }),
-                T({ b: 'liste.nummer', gr: 's', taste: 'N' }),
+                T({ b: 'liste.nummer', gr: 's', geteilt: true, menu: menuNummerierung, tipp: 'Nummerierung (Pfeil: Zahlenformat, Neu beginnen, Liste bearbeiten)', taste: 'N' }),
                 T({ f: 'W19', gr: 's', kurz: 'Listen', pfeil: true, taste: 'M' }),
                 { trenner: true },
                 T({ b: 'liste.ausruecken', gr: 's', kurz: 'Einzug verkleinern', sym: 'einzug', spiegel: true, taste: 'AO' }),
@@ -310,7 +341,8 @@
 
         G('formatvorlagen', [
           { katalog: 'formatvorlagen', taste: 'L' },
-          T({ f: 'W17', gr: 'g', kurz: 'Formatvorlagen', tipp: 'Formatvorlagen verwalten', taste: 'FV' })
+          T({ f: 'W17', gr: 'g', kurz: 'Formatvorlagen', tipp: 'Formatvorlagen verwalten', taste: 'FV' }),
+          T({ b: 'zeichenvorlage.setzen', gr: 'g', kurz: 'Zeichen', name: 'Zeichenvorlage', tipp: 'Zeichenvorlage auf den markierten Text anwenden', sym: 'beschriftung', pfeil: true, menu: menuZeichenvorlagen, taste: 'ZV' })
         ], { name: 'Formatvorlagen', sym: 'vorlagen', prio: 6 }),
 
         G('bearbeiten', [
@@ -394,7 +426,13 @@
         G('farben', [
           T({ f: 'P4', gr: 'g', kurz: 'Farben & Design', tipp: 'Designfarben anpassen', taste: 'TC' }),
           T({ f: 'W17', gr: 'g', kurz: 'Formatvorlagen', tipp: 'Formatvorlagen und Schriften verwalten', taste: 'TF' })
-        ], { name: 'Farben und Schriften', sym: 'palette', prio: 5 })
+        ], { name: 'Farben und Schriften', sym: 'palette', prio: 5 }),
+
+        /* L1 (Word: Entwurf > Seitenhintergrund): beide Befehle öffnen einen Dialog, daher einfache Knöpfe */
+        G('seitenhintergrund', [
+          T({ b: 'seite.farbe', gr: 'g', kurz: 'Seitenfarbe', sym: 'palette', tipp: 'Hintergrundfarbe aller Seiten wählen', taste: 'SF' }),
+          T({ b: 'seite.wasserzeichen', gr: 'g', kurz: 'Wasserzeichen', sym: 'welle', tipp: 'Wasserzeichen hinter den Seitentext legen', taste: 'WZ' })
+        ], { name: 'Seitenhintergrund', sym: 'palette', prio: 6 })
       ]
     },
 
@@ -454,7 +492,8 @@
 
         G('textfluss', [
           T({ b: 'fluss.einschalten', gr: 'g', kurz: 'Textfluss ein', tipp: 'Textfluss einschalten: Text läuft über die Seiten weiter', sym: 'k-rahmen-verkettet', gedrueckt: function () { return flussAn(); }, taste: 'FE' }),
-          T({ b: 'fluss.ausschalten', gr: 'g', kurz: 'Textfluss aus', tipp: 'Textfluss ausschalten: jede Seite behält ihren Text', sym: 'k-rahmen-getrennt', gedrueckt: function () { return !flussAn(); }, taste: 'FA' })
+          T({ b: 'fluss.ausschalten', gr: 'g', kurz: 'Textfluss aus', tipp: 'Textfluss ausschalten: jede Seite behält ihren Text', sym: 'k-rahmen-getrennt', gedrueckt: function () { return !flussAn(); }, taste: 'FA' }),
+          T({ b: 'fluss.verbinden', gr: 'g', kurz: 'Seiten verbinden', tipp: 'Seiten zu einem Textstrom verbinden (mit Vorschau)', sym: 'verbindung', taste: 'FS' })
         ], { name: 'Textfluss', sym: 'k-rahmen-verkettet', prio: 6 }),
 
         G('anordnen', [
@@ -467,8 +506,15 @@
               T({ b: 'objekt.gruppe-aufheben', gr: 'k', kurz: 'Aufheben', sym: 'k-gruppe-auf', taste: 'AU' })
             ]
           },
-          T({ b: 'ausrichten.drehen90', gr: 'g', kurz: 'Drehen', sym: 'k-dreh-rechts', geteilt: true, menu: menuDrehen, taste: 'AY' })
-        ], { name: 'Anordnen', sym: 'ausrichten', prio: 6 })
+          T({ b: 'ausrichten.drehen90', gr: 'g', kurz: 'Drehen', sym: 'k-dreh-rechts', geteilt: true, menu: menuDrehen, taste: 'AY' }),
+          T({ b: 'objekt.anker-inline', gr: 'g', kurz: 'Verankern', tipp: 'Objekt am Text verankern (Pfeil: Mit Text in Zeile, Über dem Text, An Absatz verankert, Anker lösen)', sym: 'lesezeichen', geteilt: true, menu: menuVerankern, taste: 'AV' })
+        ], { name: 'Anordnen', sym: 'ausrichten', prio: 6 }),
+
+        G('objektformate', [
+          T({ b: 'objektformat.neu', arg: { art: 'objekt' }, gr: 'g', kurz: 'Objektformat', tipp: 'Objektformat: neu aus Auswahl, anwenden, bearbeiten, lösen', sym: 'vorlagen', geteilt: true, menu: menuObjektformat, taste: 'OF' }),
+          T({ b: 'objektformat.neu', arg: { art: 'tabelle' }, gr: 'g', kurz: 'Tabellenformat', name: 'Tabellenformat', tipp: 'Tabellenformat: neu aus der Tabelle, anwenden, bearbeiten, lösen', sym: 'tabelle-stil', geteilt: true, menu: menuTabellenformat, taste: 'TF' }),
+          T({ b: 'objektformat.neu', arg: { art: 'zelle' }, gr: 'g', kurz: 'Zellenformat', name: 'Zellenformat', tipp: 'Zellenformat: neu aus der Zelle, anwenden, bearbeiten, lösen', sym: 'raster', geteilt: true, menu: menuZellenformat, taste: 'ZF' })
+        ], { name: 'Objektformate', sym: 'vorlagen', prio: 7 })
       ]
     },
 
@@ -607,6 +653,11 @@
           ] },
           T({ f: 'P19', gr: 'g', kurz: 'Notizen', taste: 'NO' })
         ], { name: 'Anzeigen', sym: 'lineal', prio: 2, fest: true }),
+
+        /* L1: Verlauf ist ein Seitenbereich (Ansicht), keine Prüffunktion */
+        G('bereiche-ansicht', [
+          T({ b: 'verlauf.zeigen', gr: 'g', kurz: 'Verlauf', sym: 'verlauf', tipp: 'Schritte-Verlauf öffnen', taste: 'VZ' })
+        ], { name: 'Bereiche', sym: 'verlauf', prio: 6 }),
 
         G('zoom', [
           T({ b: 'zoom.100', gr: 'g', kurz: 'Zoom 100 %', sym: 'suche', taste: 'J' }),

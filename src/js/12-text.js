@@ -143,7 +143,7 @@
         var aus = !!(erster && erster.block.liste && erster.block.liste.art === art);
         return aendereBloecke(aus ? 'Liste entfernen' : titel, function (b) {
           if (aus) b.liste = null;
-          else { var l = b.liste || { ebene: 0 }; l.art = art; b.liste = l; }
+          else { var l = b.liste || { ebene: 0 }; if (l.def && l.art !== art) { delete l.def; delete l.neu; } l.art = art; b.liste = l; }   // Runde 7, M2-B: andere Listenart verlässt die Definition
         });
       }
     });
@@ -457,11 +457,15 @@
           el('label', { class: 'lw-feld' }, [el('span', { text: 'Schreibweise' }), versal]),
           zahlFeldLeer('Zeichenabstand (pt, auch weniger als 0)', v.laufweite, -5, 20, 0.1, function (z) { setze('laufweite', z || undefined, 'Zeichenabstand der Formatvorlage'); }, 'laufweite'),
           el('label', { class: 'lw-feld lw-feld--zeile' }, [unter, el('span', { text: 'Unterstrichen' })])];
+        /* Runde 7, NK-02: Satzqualität (ENTWURF): ausgewogene Zeilen und Silbentrennung für diese Vorlage */
+        var satz = el('input', { type: 'checkbox', data: { feld: 'satzqualitaet' } }); satz.checked = v.satzqualitaet === true;
+        satz.addEventListener('change', function () { setze('satzqualitaet', satz.checked ? true : undefined, 'Satzqualität der Formatvorlage'); });
+        zeichenKinder.push(el('label', { class: 'lw-feld lw-feld--zeile' }, [satz, el('span', { text: 'Satzqualität: ausgewogene Zeilen und Silbentrennung' })]));
         if (+v.ebene >= 1) {
           zeichenKinder.push(el('label', { class: 'lw-feld' }, [el('span', { text: 'Nummerierung der Überschrift' }),
             auswahlFeld([['', 'Keine'], ['1', '1, 2, 3 (Stufe 1)'], ['1.1', '1.1, 1.2 (Stufe 2)'], ['1.1.1', '1.1.1 (Stufe 3)']], v.nummer || '', function (w) { setze('nummer', w || undefined, 'Nummerierung der Formatvorlage'); }, 'nummer')]));
         }
-        form.appendChild(gruppe('Ausrichtung und Schreibweise', !!(v.ausrichtung || v.versal || v.laufweite || v.unterstrichen || v.nummer), zeichenKinder, 'zeichen'));
+        form.appendChild(gruppe('Ausrichtung und Schreibweise', !!(v.ausrichtung || v.versal || v.laufweite || v.unterstrichen || v.nummer || v.satzqualitaet), zeichenKinder, 'zeichen'));
         /* Einzüge */
         form.appendChild(gruppe('Einzüge', !!(v.einzugLinks || v.einzugRechts || v.einzugErste), [
           zahlFeldLeer('Einzug links (mm)', v.einzugLinks, 0, 100, 0.5, function (z) { setze('einzugLinks', z || undefined, 'Einzug der Formatvorlage'); }, 'einzugLinks'),
@@ -504,19 +508,22 @@
           form.appendChild(gruppe('Grundlinienraster', wirk.anGrundlinie === true, glKinder, 'grundlinie'));
         }
       }
+      /* aufgelöste Werte einer Vorlage (Basis-Kette, 06c-kaskade.js), sonst die Vorlage selbst */
+      function vw(v) { return (v && LW.vorlageWerte && LW.vorlageWerte(LW.zustand.doc, v.id || gewaehlt)) || v; }
       function zeichneListe() {
         liste.textContent = '';
         LW.vorlagenListe().forEach(function (v) {
           var b = el('button', { type: 'button', class: 'lw-vorlagen-eintrag', role: 'option', 'aria-selected': v.id === gewaehlt ? 'true' : 'false', data: { vorlage: v.id } },
-            [el('span', { text: v.name, style: { fontWeight: v.fett ? '700' : '400', fontStyle: v.kursiv ? 'italic' : 'normal' } }), el('small', { text: v.groesse + ' pt' })]);
+            [el('span', { text: v.name, style: { fontWeight: vw(v).fett ? '700' : '400', fontStyle: vw(v).kursiv ? 'italic' : 'normal' } }), el('small', { text: vw(v).groesse + ' pt' })]);
           b.addEventListener('click', function () { gewaehlt = v.id; zeichneListe(); zeichneForm(); });
           liste.appendChild(b);
         });
       }
       function zeichneForm() {
-        var v = LW.zustand.doc.vorlagen[gewaehlt];
+        var v0 = LW.zustand.doc.vorlagen[gewaehlt];
         form.textContent = '';
-        if (!v) return;
+        if (!v0) return;
+        var v = vw(v0);   // Wunsch Mitarbeiter 1: Felder zeigen die aufgelösten Werte (abgeleitete Vorlage, Feld basis); Ändern setzt den eigenen Wert
         var name = el('input', { class: 'lw-eingabe', type: 'text', value: v.name, data: { feld: 'name' } });
         name.addEventListener('change', function () { if (name.value.trim()) setze('name', name.value.trim(), 'Formatvorlage umbenennen'); });
         var fett = el('input', { type: 'checkbox', data: { feld: 'fett' } }); fett.checked = !!v.fett;

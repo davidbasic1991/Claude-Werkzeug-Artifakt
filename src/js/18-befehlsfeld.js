@@ -39,12 +39,30 @@
     'absatz.abschnitt': 'abschnittsumbruch abschnitt umbruch textfluss layout',
     'fluss.einschalten': 'textfluss einschalten ein seiten verketten',
     'fluss.ausschalten': 'textfluss ausschalten aus seiten trennen',
+    'fluss.verbinden': 'textstrom verbinden seiten hauptrahmen fluss textfluss vorschau layout',
+    'nummerierung.neu': 'zahlenformat neues nummerierung liste definition word',
+    'nummerierung.anwenden': 'nummerierung liste anwenden zahlenformat',
+    'nummerierung.neuBeginnen': 'neu beginnen nummerierungswert festlegen bei 1 anfangen liste',
+    'nummerierung.bearbeiten': 'nummerierung liste bearbeiten zahlenformat definition',
+    'objekt.anker-inline': 'verankern anker mit text in zeile inline zeichen objekt bild form',
+    'objekt.anker-ueber': 'verankern anker über dem text vor dem text objekt bild form',
+    'objekt.anker-eigen': 'verankern anker eigene position absatz objekt bild form',
+    'objekt.anker-loesen': 'anker lösen loesen verankerung aufheben objekt',
+    'objektformat.neu': 'objektformat tabellenformat zellenformat neu aus auswahl anlegen format',
+    'objektformat.anwenden': 'objektformat tabellenformat zellenformat anwenden format',
+    'objektformat.bearbeiten': 'objektformat tabellenformat zellenformat bearbeiten format ändern',
+    'objektformat.loesen': 'objektformat tabellenformat zellenformat lösen loesen format entfernen',
+    'objektformat.abweichungenLoeschen': 'objektformat tabellenformat zellenformat abweichungen löschen zurücksetzen format',
+    'zeichenvorlage.setzen': 'zeichenvorlage zeichenformat betont hervorgehoben text formatvorlage',
     'absatz.zusammenhalten': 'zusammenhalten textfluss umbruch',
     'objekt.einrasten': 'intelligente führungslinien führungslinien einrasten objektkanten',
     'raster.zeigen': 'raster anzeigen gitter',
     'grundlinie.zeigen': 'grundlinienraster grundlinien grundlinie raster zeilenraster',
     'grundlinie.einstellen': 'grundlinienraster grundlinien abstand baseline grid',
-    'raster.ausrichten': 'am raster ausrichten einrasten gitter'
+    'raster.ausrichten': 'am raster ausrichten einrasten gitter',
+    'seite.farbe': 'seitenfarbe hintergrund hintergrundfarbe seitenhintergrund papierfarbe entwurf',
+    'seite.wasserzeichen': 'wasserzeichen entwurf vertraulich kopie muster stempel hintergrund seitenhintergrund',
+    'verlauf.zeigen': 'verlauf schritte historie rückgängig änderungen protokoll'
   };
 
   function eintraege() {

@@ -6,7 +6,10 @@
    Standardmuster. Überschriebene Musterobjekte (rahmen.vonMuster), die auf ein ersetztes Standardobjekt zeigten, werden gewöhnliche Rahmen (Text und Lage bleiben): LW.muster.nachfuehren, im selben Schritt.
    Anwenden ist gesperrt, solange die Musteransicht offen ist (sie würde beim Schliessen das alte Standardmuster zurückschreiben). seite.gruppen und rahmen.gruppe rührt das Anwenden nicht an.
    Kaskade (K-05, 06c-kaskade.js): Paketformate setzen alle Felder selbst und die Basis ausdrücklich auf null («keine»); neue Formate bekommen folge = sich selbst (Überschriften: «standard»).
-   Zeichenvorlagen (art 'zeichen') kommen in Paketen nicht vor und werden vom Anwenden nicht berührt.
+   Vertrag 3, Fassung 2 (NX-02, VORLAGEN-REGELN.md): Ein Paketformat darf eine eigene Basis nennen (Feld «basis», Id einer Absatzvorlage des Pakets oder des Dokuments): Es setzt dann nur die Felder,
+   die es nennt, und erbt den Rest von der Basis (Kaskade, LW.vorlageWerte). Ist die Basis nicht möglich (fehlt, andere Art, Zyklus), bleibt die Basis null und die fehlenden Felder kommen aus dem Standard
+   (VP.pruefe meldet es). Zeichenvorlagen (art 'zeichen', Felder schrift, groesse, fett, kursiv, farbe, basis) legt das Paket an oder überschreibt gleiche Ids; eine Absatzvorlage gleicher Id wird nie umgebaut.
+   Ohne die neuen Felder (alle Pakete bis Fassung 1): Verhalten wie bisher (Basis null, Zeichenvorlagen unberührt).
    Miniatur: zeichnet eine Probeseite mit LW.editor.rendereSeite und dem CSS aus LW.vorlagenCss(doc, wurzel): dieselben Regeln wie der Editor.
    Befehl: vorlagenpaket.zeigen (Dialog «Vorlagen und Designsysteme»). Schnittstelle: LW.vorlagenpakete.{ liste, finde, aufDoc, plan, anwenden, zeigen, waehlen, miniatur }. */
 (function () {
@@ -21,6 +24,7 @@
   var ROLLENNAME = { hintergrund: 'Hintergrund', text: 'Text', ueberschrift: 'Überschrift', akzent: 'Akzent', flaeche: 'Fläche', linie: 'Linie' };
   /* Felder einer Formatvorlage: Kern (bisher) und neu (Vertrag 1) */
   var KERNFELDER = ['name', 'schrift', 'groesse', 'fett', 'kursiv', 'farbe', 'zeilenhoehe', 'davor', 'danach', 'ebene'];
+  var ZEICHENFELDER = ['schrift', 'groesse', 'fett', 'kursiv', 'farbe'];   // Vertrag 3, Fassung 2: Felder einer Zeichenvorlage im Paket (dazu name, basis)
   var NEUFELDER = ['ausrichtung', 'linieUnten', 'linieOben', 'linieLinks', 'flaeche', 'innen', 'einzugLinks', 'einzugRechts', 'einzugErste', 'versal', 'laufweite', 'unterstrichen', 'nummer'];
   var MM_PX = 96 / 25.4;
 
@@ -49,6 +53,30 @@
       if (s && LW.SCHRIFTEN.indexOf(s) < 0) f.push('Schrift «' + s + '» gibt es im Werkzeug nicht.');
     });
     Object.keys(p.vorlagen || {}).forEach(function (k) { if (!/^[a-z0-9-]+$/.test(k)) f.push('Formatvorlage «' + k + '»: Id nur mit a bis z, Ziffern und Bindestrich.'); });
+    /* Fassung 2 (NX-02): art und basis. Basis: Id im Paket oder im Werkzeug (Standardvorlagen, eingebaute Zeichenvorlagen), gleiche Art, kein Zyklus. */
+    var pv0 = p.vorlagen || {}, stdv = LW.standardVorlagen(), neuGenutzt = false;
+    function artVon(id) { var q = pv0[id] || stdv[id] || (LW.EINGEBAUTE_ZEICHENVORLAGEN && LW.EINGEBAUTE_ZEICHENVORLAGEN[id]); return q ? (q.art === 'zeichen' ? 'zeichen' : 'absatz') : null; }
+    Object.keys(pv0).forEach(function (k) {
+      var q = pv0[k]; if (!q || typeof q !== 'object') return;
+      if (q.art !== undefined && q.art !== 'absatz' && q.art !== 'zeichen') f.push('Formatvorlage «' + k + '»: art ist «' + q.art + '», erlaubt sind «absatz» und «zeichen».');
+      if (q.art === 'zeichen') {
+        neuGenutzt = true;
+        Object.keys(q).forEach(function (x) { if (x !== 'name' && x !== 'art' && x !== 'basis' && ZEICHENFELDER.indexOf(x) < 0) f.push('Zeichenvorlage «' + k + '»: Das Feld «' + x + '» gibt es bei Zeichenvorlagen nicht.'); });
+      }
+      if (q.basis !== undefined && q.basis !== null) {
+        neuGenutzt = true;
+        if (typeof q.basis !== 'string' || !q.basis) { f.push('Formatvorlage «' + k + '»: basis muss eine Id sein.'); return; }
+        var a = artVon(q.basis), mein = q.art === 'zeichen' ? 'zeichen' : 'absatz';
+        if (q.basis === k) f.push('Formatvorlage «' + k + '»: Sie kann nicht auf sich selbst beruhen.');
+        else if (!a) f.push('Formatvorlage «' + k + '»: Die Basis «' + q.basis + '» gibt es weder im Paket noch im Werkzeug.');
+        else if (a !== mein) f.push('Formatvorlage «' + k + '»: Die Basis «' + q.basis + '» hat eine andere Art (' + a + ').');
+        else {
+          var gesehen = {}, x = q.basis;
+          while (x && pv0[x] && !gesehen[x]) { if (x === k) { f.push('Formatvorlage «' + k + '»: Die Basiskette läuft im Kreis.'); break; } gesehen[x] = 1; x = pv0[x].basis; }
+        }
+      }
+    });
+    if (neuGenutzt && !(+p.vertrag >= 2)) f.push('Das Paket nutzt art oder basis, trägt aber nicht «vertrag: 2».');
     /* Vorlage je Layout (Nachtrag): genannte Formatvorlagen müssen im Paket oder im Werkzeug vorhanden sein */
     var lay = p.stil && p.stil.folie && p.stil.folie.layouts, std = LW.standardVorlagen();
     if (lay && typeof lay === 'object') Object.keys(lay).forEach(function (lid) {
@@ -93,12 +121,17 @@
   /* Was das Anwenden ändert (für die Rückfrage und die Meldung). opt.raender: Seitenränder übernehmen */
   VP.plan = function (doc, p, opt) {
     opt = opt || {};
-    var pv = p.vorlagen || {}, ueber = [], neu = [];
-    Object.keys(pv).forEach(function (id) { if (doc.vorlagen[id]) ueber.push(doc.vorlagen[id].name || id); else neu.push((pv[id] && pv[id].name) || id); });
+    var pv = p.vorlagen || {}, ueber = [], neu = [], zUeber = [], zNeu = [], abgeleitet = 0;
+    Object.keys(pv).forEach(function (id) {
+      var q = pv[id], zeichen = !!(q && q.art === 'zeichen'), v = doc.vorlagen[id];
+      if (q && typeof q.basis === 'string' && q.basis) abgeleitet++;
+      if (zeichen) { if (!v) zNeu.push((q && q.name) || id); else if (v.art === 'zeichen') zUeber.push(v.name || id); return; }   // gleiche Id einer Absatzvorlage: wird nicht umgebaut
+      if (v) ueber.push(v.name || id); else neu.push((q && q.name) || id);
+    });
     var inhalt = false;
     (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (b && (b.typ !== 'absatz' || LW.textAus(b.html || '').trim())) inhalt = true; }); }); });
     var aus = {
-      ueberschrieben: ueber, neu: neu, inhalt: inhalt,
+      ueberschrieben: ueber, neu: neu, zeichenUeberschrieben: zUeber, zeichenNeu: zNeu, abgeleitet: abgeleitet, inhalt: inhalt,
       schrift: p.schrift || null, stil: !!(p.stil && typeof p.stil === 'object'),
       raender: !!(opt.raender && p.raender && doc.art === 'dokument'),
       master: doc.art === 'praesentation' && p.master ? { alt: ((doc.master && doc.master.elemente) || []).length, neu: (p.master.elemente || []).length } : null
@@ -132,25 +165,47 @@
         if (l && Array.isArray(l.elemente)) l.elemente = l.elemente.map(function (r) { return rahmenAusPaket(doc, r); }).filter(Boolean);
       });
     }
-    var pv = p.vorlagen || {}, df = {}, std = doc.vorlagen.standard || LW.standardVorlagen().standard;
+    var pv = p.vorlagen || {}, df = {}, std = doc.vorlagen.standard || LW.standardVorlagen().standard, mitBasis = [];
     /* 1. Vorlagen des Pakets: überschreiben oder neu anlegen */
     Object.keys(pv).forEach(function (id) {
       var q = pv[id]; if (!q || typeof q !== 'object' || !/^[a-zA-Z0-9_-]+$/.test(id)) return;
-      var v = doc.vorlagen[id], neuAngelegt = !v;
+      if (q.art === 'zeichen') { zeichenvorlageAnlegen(doc, id, q, mitBasis); return; }   // Fassung 2: Zeichenvorlage des Pakets
+      var v = doc.vorlagen[id], neuAngelegt = !v, abgel = typeof q.basis === 'string' && q.basis !== '' && q.basis !== id;
       if (v && (typeof v !== 'object' || v.art === 'zeichen')) return;   /* K-05c: eine Zeichenvorlage gleicher Id wird nicht zur Absatzvorlage umgebaut */
       if (!v) { v = kopie(std); v.id = id; v.name = id; v.fest = false; NEUFELDER.forEach(function (k) { delete v[k]; }); delete v.folge; doc.vorlagen[id] = v; }
       KERNFELDER.forEach(function (k) { if (q[k] !== undefined && q[k] !== null) v[k] = kopie(q[k]); });
-      if (!q.schrift) v.schrift = (istUeberschrift(id, v) && p.schriftTitel) ? p.schriftTitel : (p.schrift || v.schrift);
-      if (q.farbe !== undefined && q.farbe !== null) v.farbe = LW.stilFarbe(doc, q.farbe, null) || v.farbe;
-      else v.farbe = istUeberschrift(id, v) ? f.ueberschrift : f.text;
+      if (abgel) {
+        /* Fassung 2: abgeleitetes Format setzt nur, was es nennt; der Rest kommt von der Basis (Schrift, Farbe, Grösse … werden nicht aufgefüllt) */
+        KERNFELDER.forEach(function (k) { if (k !== 'name' && (q[k] === undefined || q[k] === null)) delete v[k]; });
+        if (q.farbe !== undefined && q.farbe !== null) v.farbe = LW.stilFarbe(doc, q.farbe, null) || v.farbe;
+      } else {
+        if (!q.schrift) v.schrift = (istUeberschrift(id, v) && p.schriftTitel) ? p.schriftTitel : (p.schrift || v.schrift);
+        if (q.farbe !== undefined && q.farbe !== null) v.farbe = LW.stilFarbe(doc, q.farbe, null) || v.farbe;
+        else v.farbe = istUeberschrift(id, v) ? f.ueberschrift : f.text;
+      }
       NEUFELDER.forEach(function (k) { if (q[k] !== undefined && q[k] !== null) v[k] = kopie(q[k]); else delete v[k]; });
-      v.ebene = Math.max(0, Math.min(3, parseInt(v.ebene, 10) || 0));
+      if (!abgel || v.ebene !== undefined) v.ebene = Math.max(0, Math.min(3, parseInt(v.ebene, 10) || 0));
       /* K-05a/b: Das Paket setzt alle Felder selbst. Die Basis-Vorlage ist ausdrücklich «keine» (null), damit das Aussehen genau dem Paket entspricht und eine
          spätere Änderung einer anderen Vorlage (z. B. «Standard») das Paketformat nicht unbemerkt verändert. Die Folgevorlage (Feld «folge») ändert das Paket
          nur bei neu angelegten Formaten: sie selbst, Überschriften «Standard» (wie Word). Vorhandene Formate behalten ihre Folge. */
       v.basis = null;
+      if (abgel) mitBasis.push({ id: id, basis: q.basis, q: q });
       if (neuAngelegt) v.folge = (istUeberschrift(id, v) && id !== 'standard' && doc.vorlagen.standard && doc.vorlagen.standard.art !== 'zeichen') ? 'standard' : id;
-      df[id] = v.farbe;
+      if (v.farbe !== undefined) df[id] = v.farbe;
+    });
+    /* 1b. Fassung 2: Basis setzen, wenn sie möglich ist (gleiche Art, kein Zyklus). Sonst bleibt sie null, und das Format bekommt die fehlenden Felder wie ein Format ohne Basis. */
+    mitBasis.forEach(function (m) {
+      var v = doc.vorlagen[m.id];
+      if (v.art === 'zeichen' && LW.zeichenvorlageSicherstellen && LW.EINGEBAUTE_ZEICHENVORLAGEN && LW.EINGEBAUTE_ZEICHENVORLAGEN[m.basis] && !doc.vorlagen[m.basis]) LW.zeichenvorlageSicherstellen(doc, m.basis);
+      if (LW.vorlageBasisMoeglich && LW.vorlageBasisMoeglich(doc, m.id, m.basis)) { v.basis = m.basis; return; }
+      console.warn('LW Vorlagenpaket «' + p.id + '»: Die Basis «' + m.basis + '» für «' + m.id + '» ist nicht möglich; Format ohne Basis.');
+      if (v.art === 'zeichen') return;
+      var ue = istUeberschrift(m.id, v);
+      KERNFELDER.forEach(function (k) { if (v[k] === undefined && std[k] !== undefined) v[k] = kopie(std[k]); });
+      if (m.q.schrift == null) v.schrift = (ue && p.schriftTitel) ? p.schriftTitel : (p.schrift || v.schrift);
+      if (m.q.farbe == null) v.farbe = ue ? f.ueberschrift : f.text;
+      v.ebene = Math.max(0, Math.min(3, parseInt(v.ebene, 10) || 0));
+      df[m.id] = v.farbe;
     });
     /* 2. Übrige Vorlagen: Schrift des Pakets; Farbe wie im Dialog «Designs» (nur, wenn sie nicht von Hand geändert ist) */
     Object.keys(doc.vorlagen).forEach(function (id) {
@@ -181,6 +236,21 @@
     doc.vorlagenpaket = { id: p.id, name: p.name, herkunft: p.herkunft || null, stamm: p.stamm || null };
     return doc;
   };
+  /* Fassung 2: Zeichenvorlage des Pakets anlegen oder überschreiben (nur gleiche Art; die Basis setzt aufDoc danach über mitBasis) */
+  function zeichenvorlageAnlegen(doc, id, q, mitBasis) {
+    var v = doc.vorlagen[id];
+    if (v && (typeof v !== 'object' || v.art !== 'zeichen')) return;   // eine Absatzvorlage gleicher Id wird nicht zur Zeichenvorlage
+    if (!v) v = doc.vorlagen[id] = { id: id, name: id, art: 'zeichen', fest: false };
+    if (typeof q.name === 'string' && q.name) v.name = q.name;
+    ZEICHENFELDER.forEach(function (k) {
+      var w = q[k];
+      if (w === undefined || w === null) { delete v[k]; return; }
+      if (k === 'farbe') w = LW.stilFarbe(doc, w, null) || undefined; else w = kopie(w);
+      if (w === undefined) delete v[k]; else v[k] = w;
+    });
+    v.basis = null;
+    if (typeof q.basis === 'string' && q.basis && q.basis !== id) mitBasis.push({ id: id, basis: q.basis, q: q });
+  }
   /* Satz für die Rückfrage: welche Layouts eigene Vorlagen oder Zusatz-Platzhalter bekommen (Vorlage je Layout) -> Text oder null */
   function layoutVorlagenText(p) {
     var lay = p && p.stil && p.stil.folie && p.stil.folie.layouts, mit = [], zusatz = false;
@@ -248,6 +318,9 @@
     t.push('Farben und Schrift' + (pl.schrift ? ' («' + pl.schrift + '»)' : '') + ' der Vorlage gelten für das ganze Dokument.');
     if (pl.ueberschrieben.length) t.push(pl.ueberschrieben.length + (pl.ueberschrieben.length === 1 ? ' Formatvorlage wird' : ' Formatvorlagen werden') + ' überschrieben: ' + pl.ueberschrieben.join(', ') + '.');
     if (pl.neu.length) t.push(pl.neu.length + (pl.neu.length === 1 ? ' Formatvorlage kommt' : ' Formatvorlagen kommen') + ' dazu: ' + pl.neu.join(', ') + '.');
+    var zv = (pl.zeichenNeu || []).concat(pl.zeichenUeberschrieben || []);
+    if (zv.length) t.push(zv.length + (zv.length === 1 ? ' Zeichenvorlage' : ' Zeichenvorlagen') + ' (für einzelne Wörter): ' + zv.join(', ') + (pl.zeichenUeberschrieben && pl.zeichenUeberschrieben.length ? '; gleichnamige werden überschrieben.' : '.'));
+    if (pl.abgeleitet) t.push(pl.abgeleitet + (pl.abgeleitet === 1 ? ' Formatvorlage baut' : ' Formatvorlagen bauen') + ' auf einer anderen auf («Basiert auf») und erbt von ihr.');
     if (pl.stil) t.push('Tabellen, Listen, Kästen' + (p.fuer === 'dokument' ? ', Kopf- und Fusszeile' : ' und Folien') + ' bekommen das Aussehen der Vorlage.');
     if (pl.raender) t.push('Die Seitenränder werden die der Vorlage.');
     if (p.fuer === 'praesentation' && p.layouts) t.push('Titel- und Textfelder rücken an die Stellen der Vorlage; was du von Hand verschoben hast, bleibt.');

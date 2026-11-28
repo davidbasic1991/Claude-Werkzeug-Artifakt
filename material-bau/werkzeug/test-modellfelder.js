@@ -87,5 +87,11 @@ fs.readdirSync(GOLD).filter(function (f) { return /\.lernwerk\.json$/.test(f); }
   pruefe('Gold ' + f + ' enthält Dokumente', docs.length > 0);
 });
 
+// 6. NK-02 Satzqualität je Vorlage: CSS nur mit Feld
+var d6 = neuDok(), css0 = LW.vorlagenCss(d6);
+pruefe('ohne satzqualitaet kein text-wrap', css0.indexOf('text-wrap') < 0);
+d6.vorlagen.standard.satzqualitaet = true; var css1 = LW.vorlagenCss(d6);
+pruefe('mit satzqualitaet text-wrap:pretty und hyphens:auto', css1.indexOf('text-wrap:pretty') >= 0 && css1.indexOf('hyphens:auto') >= 0);
+
 console.log(fehler ? 'FEHLER: ' + fehler + ' von ' + (ok + fehler) : 'test-modellfelder: alle ' + ok + ' Prüfungen ok');
 process.exit(fehler ? 1 : 0);

@@ -58,7 +58,11 @@
     });
   }
 
+  /* Wunsch Mitarbeiter 1: abgeleitete Vorlagen (Feld basis, NX-02) tragen Grösse/Schrift oft nicht selbst: aufgelöste Werte zeigen */
+  function werte(doc, v) { return (v && LW.vorlageWerte && LW.vorlageWerte(doc || LW.zustand.doc, v.id)) || v || {}; }
+  function basisText(doc, v) { var b = v && v.basis, vs = (doc || LW.zustand.doc || {}).vorlagen || {}; return b && vs[b] ? ' · Basiert auf ' + (vs[b].name || b) : ''; }
   function zeigeVorschauStil(doc, v) {
+    v = werte(doc, v);
     var px = Math.min(18, Math.max(12, Math.round((+v.groesse || 12) * 1.1)));
     return {
       fontFamily: v.schrift || 'Inter',
@@ -85,7 +89,7 @@
     if (lage.status === 'eindeutig' && lage.vorlage) {
       aktKachel.appendChild(el('div', { class: 'lw-fv-vorschau lw-hell' }, [
         el('span', { class: 'lw-fv-vorschau-name', style: zeigeVorschauStil(doc, lage.vorlage), text: lage.vorlage.name + (lage.abweichung ? '+' : '') }),
-        el('span', { class: 'lw-fv-vorschau-meta', text: (lage.vorlage.schrift || 'Inter') + ' · ' + lage.vorlage.groesse + ' pt' })
+        el('span', { class: 'lw-fv-vorschau-meta', text: (werte(doc, lage.vorlage).schrift || 'Inter') + ' · ' + werte(doc, lage.vorlage).groesse + ' pt' + basisText(doc, lage.vorlage) })
       ]));
     } else if (lage.status === 'gemischt') {
       aktKachel.appendChild(el('p', { class: 'lw-text-leise', text: 'Mehrere Formatvorlagen sind gewählt.' }));
@@ -154,11 +158,11 @@
         class: 'lw-fv-eintrag lw-hell' + (gew ? ' ist-aktiv' : ''),
         'aria-selected': gew ? 'true' : 'false',
         'aria-disabled': kannSetzen ? null : 'true',
-        title: kannSetzen ? v.name + ' (' + (v.schrift || 'Inter') + ', ' + v.groesse + ' pt) zuweisen' : 'Setze zuerst die Schreibmarke in einen Absatz.',
+        title: kannSetzen ? v.name + ' (' + (werte(doc, v).schrift || 'Inter') + ', ' + werte(doc, v).groesse + ' pt' + basisText(doc, v) + ') zuweisen' : 'Setze zuerst die Schreibmarke in einen Absatz.',
         data: { vorlage: v.id }
       }, [
         el('span', { class: 'lw-fv-probe', style: zeigeVorschauStil(doc, v), text: v.name }),
-        el('span', { class: 'lw-fv-groesse', text: v.groesse + ' pt' })
+        el('span', { class: 'lw-fv-groesse', text: werte(doc, v).groesse + ' pt' })
       ]);
       k.addEventListener('mousedown', function (e) { e.preventDefault(); });
       k.addEventListener('click', function () {
@@ -185,6 +189,8 @@
       alle[zielIdx].focus();
     });
     ziel.appendChild(listeEl);
+    if (LW.nummerierungAbschnitt) ziel.appendChild(LW.nummerierungAbschnitt(doc, !!gesperrt));   /* Runde 7, M2-B (NF-01): Abschnitt «Listen» (12c-nummerierung.js) */
+    if (LW.objektformate && LW.objektformate.abschnitte) { try { ziel.appendChild(LW.objektformate.abschnitte(doc, !!gesperrt)); } catch (err) { console.error('LW Objektformate', err); } }   /* Runde 7, M2-B (NF-03): «Objektformate», «Tabellenformate», «Zellenformate» (13i-objektformate.js) */
   }
 
   /* Bereich in O-07 registrieren */
