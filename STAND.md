@@ -912,3 +912,4 @@ Stand: **im Browser geprüft** (echte Tasten, 30 bis 50 Zeilen getippt, dann jed
   - 50 Zeilen, 70× Rückgängig, dann «x» getippt: Seitenzahl und Text stimmen, keine leere Seite.
   - test-anker 49, test-fluss 66, `alle-tests.sh` GRÜN, 35 Reihen.
 - **Hinweis für David:** 50 getippte Zeilen ergeben jetzt 100 Verlaufsschritte («Tippen» und «Absatz» je Zeile). Der Verlauf fasst höchstens 200 Schritte (M2-D).
+- **Nachtrag zum Eintrag Nummerierung (`ma-objekte`, 97441a8):** Die Ebenengrenze liest jetzt über `LW.nummerierung(doc, def)`, also die bereinigte Definition wie im Export (Hinweis M2). Erneut gemessen mit ma-export zusammen: Tab bis Ebene 5 bei 6 Ebenen, kein Schritt «Neu beginnen». `alle-tests.sh` GRÜN, 36 Reihen. Beim Zusammenführen ma-objekte + ma-export gibt es nur einen Konflikt in `werkzeuge/q01/bloecke-grundwert.txt` (neu schreiben mit `BLOECKE_GRUNDWERT_SCHREIBEN=1`, wenn die Summe nicht gestiegen ist).
