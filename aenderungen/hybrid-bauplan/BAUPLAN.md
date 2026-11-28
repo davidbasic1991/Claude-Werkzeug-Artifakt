@@ -77,7 +77,7 @@ Spuren derselben Welle teilen keine Datei und laufen gleichzeitig. Innerhalb ein
 | F | **K-01a–d schon in Welle 0** (Story-Modell) | `06b-story.js`; 06-modell.js erst nach Absprache mit Spur D | Leitung (Opus) |
 | E | `hybrid-bau` ist erledigt: von David getestet, in main zusammengeführt (2bfa611, 56f4491), nicht gepusht; die vier Dateien sind wieder frei. Bleibt: M-08 (Auswahlrechteck auf Lernpfad- und Frei-Seiten) und als Rest von M-09 die zwei Punkte aus `../hybrid-grundlagen/uebergabe/gegenpruefung.md`, «Nachprüfung»: MITTEL, der Halt hängt, wenn die Dateiwahl nicht antwortet (14-band.js:461, 60-bilder.js:76); NIEDRIG, Klick in den Text beim Zuschneiden | 13-objekte.js, 14-band.js, 60-bilder.js | Leitung (Sonnet-Subagent) |
 
-**Craft Anything (Vorschlag vom 28.11., Start erst auf Davids Wort)**
+**Craft Anything (von David am 28.11. gestartet)**
 - Welle O geht an zwei Craft-Projekte. Jedes hat eine eigene Arbeitskopie unter `.craft/` (nicht eingecheckt) und einen eigenen Zweig; der Auftrag liegt dort als `CRAFT-AUFTRAG.md`.
   - **Projekt 1 `craft-word`:** O-01 bis O-05b, O-10, O-11, NO-02 bis NO-04.
   - **Projekt 2 `craft-praesentation`:** O-06 bis O-09, M-10, danach die Präsentationsreiter.
