@@ -301,7 +301,7 @@
     offenerWechsel = null;   // M3
     return allesGespeichert().then(function (ok) {
       if (!ok) return bleibtOffen(nochmal, 'Anlegen');
-      var doc = LW.neuesDokument(titel, art);
+      var doc = LW.neuesDokument(titel, art, { ohneVorlage: !paketId });   // A10: nur «Ohne Vorlage» bekommt die lesbare Zeilenlänge (06-modell.js, Opus A)
       /* Runde 3: mit einer Vorlage aus «Vorlagen und Designsysteme» (68b-vorlagenpakete.js); ein neues Dokument übernimmt auch die Seitenränder */
       var paket = paketId && LW.vorlagenpakete && LW.vorlagenpakete.finde ? LW.vorlagenpakete.finde(paketId) : null;
       if (paket && paket.fuer === doc.art) LW.vorlagenpakete.aufDoc(doc, paket, { raender: true });
