@@ -177,7 +177,8 @@
     LW.layoutElemente(doc, seite).forEach(function (r) {
       var m = zeichneRahmen(r, false, doc); m.classList.add('lw-master'); m.removeAttribute('data-rahmen'); m.setAttribute('data-master', r.id); m.setAttribute('data-layout-element', 'true'); m.setAttribute('aria-hidden', 'true'); s.appendChild(m);
     });
-    seite.rahmen.forEach(function (r) { s.appendChild(zeichneRahmen(r, !!opt.bearbeitbar, doc)); });
+    /* K-08a: Zeichenfolge nach Ebene, dann nach Stapelfolge (ohne doc.ebenen: seite.rahmen wie bisher); ausgeblendet/gesperrt markiert 13f-ebenen.js */
+    (LW.ebenen ? LW.ebenen.zeichenfolge(doc, seite) : seite.rahmen).forEach(function (r) { var rEl = zeichneRahmen(r, !!opt.bearbeitbar, doc); if (LW.ebenen) LW.ebenen.markiere(rEl, r, doc); s.appendChild(rEl); });
     E.nummernSetzen(s, doc);
     if (!opt.ohneSchmuck && LW.objekte) { try { LW.objekte.schmuecke(s, seite, { doc: doc }); } catch (e) { console.error('LW Objekte', e); } }
     /* Kopf- und Fusszeile, Fussnoten, Verweise, Verzeichnisse (07-dossier.js) */

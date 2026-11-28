@@ -43,7 +43,7 @@
     });
     return out;
   };
-  LW.braucheV3 = function (doc) { return hatStories(doc); };
+  LW.braucheV3 = function (doc) { return hatStories(doc) || !!(LW.ebenen && LW.ebenen.braucheV3(doc)); };   // K-08: Ebenen und verborgene Objekte (13f-ebenen.js)
 
   /* ---------- Ansicht rahmen.bloecke (K-01b) ---------- */
   function teil(st, rid) { return LW.fluss && LW.fluss.teil ? LW.fluss.teil(st.id, rid, st) : null; }
