@@ -369,6 +369,24 @@
   LW.befehl('app.zeigen', { titel: 'App und Dateien', ausfuehren: function () { return App.zeigen(); } });
 
   /* ---------- App-Rahmen: Symbol und Menü ---------- */
+  /* B16 (Logo von David, aenderungen/analyse-b/logo/app-icon.svg): App-Symbol aus dem Logo. Braunverlauf an B15 «Warmgrau» angeglichen
+     (Wunsch David: «aus einem Guss»): oben Cognac #8C5832 der Knöpfe, unten #2A1810; Ring golden wie geliefert. symbolAusLogo() -> Promise<PNG-Data-URL | null>;
+     gelingt das Zeichnen nicht (kein Canvas, Bild lädt nicht), gilt die bisherige Zeichnung zeichneSymbol(). Das Favicon steht in src/rest/00-kopf.html. */
+  var LOGO_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" width=\"1024\" height=\"1024\"><defs><linearGradient id=\"bs-hg\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8C5832\"/><stop offset=\"1\" stop-color=\"#2A1810\"/></linearGradient></defs><defs><linearGradient id=\"bs-e-g\" gradientUnits=\"userSpaceOnUse\" x1=\"20\" y1=\"5\" x2=\"75\" y2=\"95\"><stop offset=\"0\" stop-color=\"#FFEBB0\"/><stop offset=\"1\" stop-color=\"#DD9C34\"/></linearGradient><linearGradient id=\"bs-e-w\" gradientUnits=\"userSpaceOnUse\" x1=\"20\" y1=\"5\" x2=\"75\" y2=\"95\"><stop offset=\"0\" stop-color=\"#FFFFFF\"/><stop offset=\"1\" stop-color=\"#E6D8C8\"/></linearGradient></defs><rect width=\"100\" height=\"100\" rx=\"22.5\" fill=\"url(#bs-hg)\"/><g transform=\"translate(14 14) scale(.72)\"><path d=\"M65.39 12.92A42 42 0 1 1 34.61 12.92\" fill=\"none\" stroke=\"url(#bs-e-g)\" stroke-width=\"6.2\" stroke-linecap=\"round\"/><mask id=\"bs-e-b\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"100\" height=\"100\"><rect width=\"100\" height=\"100\" fill=\"#fff\"/><path d=\"M48.6 4.6Q50 1.8 51.4 4.6C57 16 69.5 28.5 69.5 41C69.5 49 64 54 57 57.5L52 60Q50 61 48 60L43 57.5C36 54 30.5 49 30.5 41C30.5 28.5 43 16 48.6 4.6Z\" fill=\"#000\" stroke=\"#000\" stroke-width=\"8.8\" stroke-linejoin=\"round\"/></mask><g mask=\"url(#bs-e-b)\"><path d=\"M48.2 69.5C42 62 33.5 60 25.5 61.4Q23 62 23 64.8V74.5Q23 77.6 26.2 77C34 75.8 42 78.2 48.2 86Z\" fill=\"url(#bs-e-w)\"/><g transform=\"matrix(-1 0 0 1 100 0)\"><path d=\"M48.2 69.5C42 62 33.5 60 25.5 61.4Q23 62 23 64.8V74.5Q23 77.6 26.2 77C34 75.8 42 78.2 48.2 86Z\" fill=\"url(#bs-e-w)\"/></g></g><mask id=\"bs-e-f\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"100\" height=\"100\"><rect width=\"100\" height=\"100\" fill=\"#fff\"/><path d=\"M49.7 0H50.3L51.9 24.2V39H48.1V24.2Z\" fill=\"#000\"/><circle cx=\"50\" cy=\"39\" r=\"6.4\" fill=\"#000\"/></mask><g mask=\"url(#bs-e-f)\"><path d=\"M48.6 4.6Q50 1.8 51.4 4.6C57 16 69.5 28.5 69.5 41C69.5 49 64 54 57 57.5L52 60Q50 61 48 60L43 57.5C36 54 30.5 49 30.5 41C30.5 28.5 43 16 48.6 4.6Z\" fill=\"url(#bs-e-w)\"/></g></g></svg>";
+  function symbolAusLogo() {
+    return new Promise(function (ok) {
+      try {
+        var c = document.createElement('canvas'); c.width = c.height = 256;
+        var g = c.getContext('2d'), bildEl = new Image();
+        if (!g) { ok(null); return; }
+        bildEl.onload = function () { try { g.drawImage(bildEl, 0, 0, 256, 256); ok(c.toDataURL('image/png')); } catch (e) { ok(null); } };
+        bildEl.onerror = function () { ok(null); };
+        bildEl.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO_SVG);
+      } catch (e) { ok(null); }
+    });
+  }
+  App._symbolAusLogo = symbolAusLogo;   // zum Prüfen
+  App._logoSvg = LOGO_SVG;
   function zeichneSymbol() {
     var c = document.createElement('canvas'); c.width = c.height = 256;
     var g = c.getContext('2d'); if (!g) return null;
@@ -453,8 +471,10 @@
     if (!App.da()) return true;
     LW.befehle['app.sicherung-jetzt'].versteckt = false;
     try {
-      var bild = zeichneSymbol();
-      if (bild && D.app && D.app.dock && D.app.dock.setIcon) D.app.dock.setIcon(bild).catch(function (e) { console.warn('App-Symbol:', msg(e)); });
+      if (D.app && D.app.dock && D.app.dock.setIcon) symbolAusLogo().then(function (logo) {
+        var bild = logo || zeichneSymbol();
+        if (bild) return D.app.dock.setIcon(bild);
+      }).catch(function (e) { console.warn('App-Symbol:', msg(e)); });
     } catch (e) { console.warn('App-Symbol:', msg(e)); }
     return startOk.then(baueMenue).then(function () { return setzeMenueleiste(false); }).then(function () { return true; });
   }).catch(function (e) { console.warn('App-Anschluss:', msg(e)); return true; });
