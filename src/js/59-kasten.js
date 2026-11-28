@@ -190,9 +190,11 @@
         rahmen.bloecke.forEach(function (b, i) { if (b.id === letzter) pos = i + 1; });
       }
       var b = erzeuge();
-      rahmen.bloecke.splice(pos, 0, b);
-      var danach = rahmen.bloecke[pos + 1];
-      if (!danach || !LW.istTextblock(danach)) rahmen.bloecke.splice(pos + 1, 0, LW.neuerBlock(LW.rahmenVorlage(rahmen)));   // Platz zum Weiterschreiben
+      var nb = rahmen.bloecke.slice();   // Story-sicher: auf Kopie ändern, dann zuweisen
+      nb.splice(pos, 0, b);
+      var danach = nb[pos + 1];
+      if (!danach || !LW.istTextblock(danach)) nb.splice(pos + 1, 0, LW.neuerBlock(LW.rahmenVorlage(rahmen)));   // Platz zum Weiterschreiben
+      rahmen.bloecke = nb;
       neuId = b.id;
     });
     return neuId && ok ? neuId : false;
@@ -320,8 +322,9 @@
   }
   function entferne(doc, id) {
     var f = finde(doc, id); if (!f) return;
-    f.rahmen.bloecke = f.rahmen.bloecke.filter(function (b) { return b.id !== id; });
-    if (!f.rahmen.bloecke.length) f.rahmen.bloecke.push(LW.neuerBlock(LW.rahmenVorlage(f.rahmen)));
+    var nb = f.rahmen.bloecke.filter(function (b) { return b.id !== id; });
+    if (!nb.length) nb.push(LW.neuerBlock(LW.rahmenVorlage(f.rahmen)));
+    f.rahmen.bloecke = nb;
   }
   /* ---------- Kopieren, Ausschneiden, Einfügen (eigene interne Zwischenablage) ----------
      Die Lösung geht nie in die System-Zwischenablage: dorthin nur der Klartext ohne Lösung. Einfügen holt den Block aus der internen Ablage. */

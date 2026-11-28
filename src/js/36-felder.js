@@ -55,9 +55,10 @@
         rahmen.bloecke.forEach(function (b, i) { if (b.id === letzter) pos = i + 1; });
       }
       var feld = LW.neuesFeld(art, '', doc);
-      rahmen.bloecke.splice(pos, 0, feld);
-      var danach = rahmen.bloecke[pos + 1];
-      if (!danach || !LW.istTextblock(danach)) rahmen.bloecke.splice(pos + 1, 0, LW.neuerBlock(LW.rahmenVorlage(rahmen)));   // Platz zum Weiterschreiben
+      var nb = rahmen.bloecke.slice(); nb.splice(pos, 0, feld);
+      var danach = nb[pos + 1];
+      if (!danach || !LW.istTextblock(danach)) nb.splice(pos + 1, 0, LW.neuerBlock(LW.rahmenVorlage(rahmen)));   // Platz zum Weiterschreiben
+      rahmen.bloecke = nb;   // Story-sicher
       neuId = feld.id;
     });
     if (!ok || !neuId) return false;
@@ -160,8 +161,9 @@
   }
   function loesche(doc, blockId) {
     var f = finde(doc, blockId); if (!f) return;
-    f.rahmen.bloecke = f.rahmen.bloecke.filter(function (b) { return b.id !== blockId; });
-    if (!f.rahmen.bloecke.length) f.rahmen.bloecke.push(LW.neuerBlock(LW.rahmenVorlage(f.rahmen)));
+    var nb = f.rahmen.bloecke.filter(function (b) { return b.id !== blockId; });
+    if (!nb.length) nb.push(LW.neuerBlock(LW.rahmenVorlage(f.rahmen)));
+    f.rahmen.bloecke = nb;   // Story-sicher
   }
 
   LW.an('block-doppelklick', function (d) {

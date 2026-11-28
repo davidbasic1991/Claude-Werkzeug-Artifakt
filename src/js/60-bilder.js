@@ -274,8 +274,9 @@
     var hatText = typeof bl.beschriftung === 'string' && bl.beschriftung.trim();
     var ok = LW.aendern('Bild vom Text lösen', function (d) {
       var g = findeBlockIn(d, z.id); if (!g) throw new Error('Das Bild gibt es nicht mehr.');
-      g.rahmen.bloecke = g.rahmen.bloecke.filter(function (k) { return k.id !== z.id; });
-      if (!g.rahmen.bloecke.length) g.rahmen.bloecke.push(LW.neuerBlock(LW.rahmenVorlage(g.rahmen)));
+      var nb = g.rahmen.bloecke.filter(function (k) { return k.id !== z.id; });
+      if (!nb.length) nb.push(LW.neuerBlock(LW.rahmenVorlage(g.rahmen)));
+      g.rahmen.bloecke = nb;   // Story-sicher
       g.seite.rahmen.push(neu);
     }, { seiten: [f.seite.id] });
     if (ok) { O.waehle([neu.id]); ui.toast('Das Bild ist frei platziert und gewählt.' + (hatText ? ' Die Bildbeschriftung gibt es nur bei Bildern im Text; mit Rückgängig holst du sie zurück.' : ''), 'ok'); }
@@ -310,9 +311,10 @@
       g.seite.rahmen.forEach(function (k) { if (k.id === zielId) zr = k; });
       if (!zr) throw new Error('Der Textrahmen gibt es nicht mehr.');
       g.seite.rahmen = g.seite.rahmen.filter(function (k) { return k.id !== z.id; });
-      zr.bloecke.splice(Math.min(pos, zr.bloecke.length), 0, bl);
-      var danach = zr.bloecke[Math.min(pos, zr.bloecke.length - 1) + 1];
-      if (!danach || !LW.istTextblock(danach)) zr.bloecke.splice(zr.bloecke.indexOf(bl) + 1, 0, LW.neuerBlock(LW.rahmenVorlage(zr)));
+      var nb = zr.bloecke.slice(); nb.splice(Math.min(pos, nb.length), 0, bl);
+      var danach = nb[Math.min(pos, nb.length - 1) + 1];
+      if (!danach || !LW.istTextblock(danach)) nb.splice(nb.indexOf(bl) + 1, 0, LW.neuerBlock(LW.rahmenVorlage(zr)));
+      zr.bloecke = nb;   // Story-sicher
     }, { seiten: [seite.id] });
     if (ok) { halte({ art: 'block', id: bl.id }); O.abwaehlen(); ui.toast('Das Bild steht jetzt im Text und wandert mit ihm.', 'ok'); }
     return ok;
