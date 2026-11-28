@@ -417,10 +417,13 @@
     return b;
   }
   function leseRahmen(rEl, rahmen) {
+    /* K-04b: Fortsetzung eines geteilten Absatzes (10d-fluss.js) gehört dem vorigen Rahmen; zeigt der Rahmen nur sie, gibt es nichts zu lesen */
+    if (rEl.querySelector(':scope > .lw-fortsetzung') && !Array.prototype.some.call(rEl.children, function (k) { return !k.classList.contains('lw-fortsetzung'); })) return;
     ordneRahmen(rEl);
     var alt = {}, gesehen = {}, neu = [], std = LW.rahmenVorlage(rahmen);
     rahmen.bloecke.forEach(function (b) { alt[b.id] = b; });
     Array.prototype.slice.call(rEl.children).forEach(function (k) {
+      if (k.classList.contains('lw-fortsetzung')) return;   // K-04b: steht im Modell beim vorigen Rahmen
       var id = k.getAttribute('data-block'), quelle = id ? alt[id] : null, b;
       if (k.classList.contains('lw-fest')) {   // fester Block: unverändert weitertragen; ohne Vorbild im Modell (z. B. fremd eingefügt) entfernen
         if (!quelle) { k.remove(); return; }
