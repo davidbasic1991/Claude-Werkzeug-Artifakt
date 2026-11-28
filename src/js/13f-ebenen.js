@@ -6,7 +6,8 @@
    Standardebene: die Ebene «e_1», sonst die unterste. So bleibt die Zuordnung auch nach dem Umordnen der Ebenen stabil.
    Ausgeblendet = unsichtbar und nicht anklickbar (der Rahmen bleibt im DOM, damit der Textfluss weiter misst). Gesperrte Ebene = nicht anklickbar, nicht
    verschiebbar (L.gesperrt aus 13-objekte.js wird hier zur Laufzeit erweitert, die Datei selbst bleibt unberührt).
-   K-08b: LW.ebenen.ausgabe(doc[, rahmen]) für die Exporte (sichtbar und druckbar); der Einbau in die Exporte gehört zu X-01/X-02. == */
+   K-08b: LW.ebenen.ausgabe(doc[, rahmen]) für die Exporte (sichtbar und druckbar); der Einbau in die Exporte gehört zu X-01/X-02.
+   Druckbar aus: Ebene bleibt im Editor sichtbar, fehlt in @media print und im PDF (40-export-pdf.js misst über rendereSeite in .lw-pdf-mess; CSS 13f-ebenen.css). == */
 (function () {
   'use strict';
   var LW = window.LW, E = LW.ebenen = {};
@@ -111,6 +112,7 @@
   };
   E.setzeSichtbar = function (id, wert) { return E.setze(id, 'sichtbar', wert, wert ? 'Ebene einblenden' : 'Ebene ausblenden'); };
   E.setzeGesperrt = function (id, wert) { return E.setze(id, 'gesperrt', wert, wert ? 'Ebene sperren' : 'Ebene entsperren'); };
+  E.setzeDruck = function (id, wert) { return E.setze(id, 'druck', wert, wert ? 'Ebene druckbar' : 'Ebene nicht druckbar'); };
   E.verschiebe = function (id, richtung) {   // richtung +1 = nach vorn (weiter oben), -1 = nach hinten
     var doc = LW.zustand.doc, i = hat(doc) ? finde(doc, id) : -1, j = i + richtung;
     if (i < 0 || j < 0 || j >= doc.ebenen.length) return false;
@@ -118,21 +120,57 @@
       var e = d.ebenen.splice(i, 1)[0]; d.ebenen.splice(j, 0, e);
     });
   };
-  /* Die Objekte der gelöschten Ebene (auch die ohne Eintrag) wandern auf die Ebene darunter (die unterste: darüber). Bleibt eine einzige,
-     unveränderte Ebene übrig, entfällt doc.ebenen ganz: das Dokument ist wieder v2. */
+  /* Ebene löschen (David, 28.11.): Die Objekte der Ebene (auch die ohne Eintrag) werden MITGELÖSCHT, in einem Schritt (⌘Z holt Ebene und Objekte zurück).
+     Ausnahme: Textfluss-Rahmen (Rolle «haupt», Rahmen einer verketteten Story) dürfen nicht gelöscht werden; sie wandern auf die Ebene darunter
+     (die unterste: darüber). Bleibt eine einzige, unveränderte Ebene übrig, entfällt doc.ebenen ganz: das Dokument ist wieder v2. */
+  function geschuetzt(doc, r) { return !!(r && (r.rolle === 'haupt' || (LW.story && LW.story.ist(doc, r)))); }
+  function zielEbene(doc, i) { return doc.ebenen[i > 0 ? i - 1 : 1]; }
+  /* Was löschen würde: { name, weg: Anzahl, bleiben: Anzahl der geschützten Rahmen, ziel: Name der Zielebene } oder null */
+  E.loeschVorschau = function (id) {
+    var doc = LW.zustand.doc, i = hat(doc) ? finde(doc, id) : -1;
+    if (i < 0 || doc.ebenen.length < 2) return null;
+    var weg = 0, bleiben = 0;
+    alleRahmen(doc, function (r) { if (E.von(doc, r).id === id) { if (geschuetzt(doc, r)) bleiben++; else weg++; } });
+    return { name: doc.ebenen[i].name, weg: weg, bleiben: bleiben, ziel: zielEbene(doc, i).name };
+  };
   E.loesche = function (id) {
     var doc = LW.zustand.doc, i = hat(doc) ? finde(doc, id) : -1;
     if (i < 0) return false;
     if (doc.ebenen.length < 2) return false;
-    return aend('Ebene löschen', function (d) {
-      var ziel = d.ebenen[i > 0 ? i - 1 : 1].id;
-      alleRahmen(d, function (r) { if (E.von(d, r).id === id) r.ebene = ziel; });
+    var O = LW.objekte, gew = O && O.gewaehlt ? O.gewaehlt() : [], geloescht = [];
+    var ok = aend('Ebene löschen', function (d) {
+      var ziel = zielEbene(d, i).id;
+      (d.seiten || []).forEach(function (s) {
+        var vorher = (s.rahmen || []).length;
+        s.rahmen = (s.rahmen || []).filter(function (r) {
+          if (E.von(d, r).id !== id) return true;
+          if (geschuetzt(d, r)) { r.ebene = ziel; return true; }
+          geloescht.push(r.id); return false;
+        });
+        if (s.rahmen.length !== vorher && O && O.logik && O.logik.bereinige) O.logik.bereinige(s);
+      });
+      if (geloescht.length && LW.dossier && LW.dossier.raeumeFussnoten) LW.dossier.raeumeFussnoten(d);
       d.ebenen.splice(i, 1);
       var rest = d.ebenen[0];
       if (d.ebenen.length === 1 && rest.sichtbar !== false && !rest.gesperrt && rest.druck !== false) {
         delete d.ebenen; alleRahmen(d, function (r) { delete r.ebene; });
       } else { var std = d.ebenen[E.standardIndex(d)].id; alleRahmen(d, function (r) { if (r.ebene === std) delete r.ebene; }); }
-    }, null);
+    }, {});   // alle Seiten in den Schritt (die aend()-Vorgabe {seiten: []} nähme keine Seite ins Rückgängig auf)
+    if (ok && O && O.waehle && gew.some(function (x) { return geloescht.indexOf(x) >= 0; })) O.waehle([]);
+    return ok;
+  };
+  /* Mit Rückfrage (vorhandener Dialog LW.ui.frage, wie beim Löschen von Seiten im Textfluss). Gibt true zurück, wenn gefragt wird. */
+  E.loescheMitFrage = function (id) {
+    var v = E.loeschVorschau(id), doc = LW.zustand.doc, ui = LW.ui;
+    if (!v) return false;
+    var text = 'Die Ebene «' + v.name + '» wird gelöscht, mit ' + (v.weg === 1 ? 'ihrem 1 Objekt' : v.weg === 0 ? 'keinem Objekt' : 'ihren ' + v.weg + ' Objekten') + '.';
+    if (v.bleiben) text += ' ' + (v.bleiben === 1 ? 'Ein Rahmen des Textflusses (Haupttext oder verkettet) bleibt erhalten und wandert' : v.bleiben + ' Rahmen des Textflusses (Haupttext oder verkettet) bleiben erhalten und wandern') + ' auf die Ebene «' + v.ziel + '».';
+    text += ' Mit ⌘Z holst du alles zurück.';
+    ui.frage('Ebene löschen?', text, 'Löschen', 'sperre').then(function (ja) {
+      if (!ja || LW.zustand.doc !== doc) return;
+      if (E.loesche(id) && ui.geloescht) ui.geloescht('Ebene «' + v.name + '» gelöscht.');
+    });
+    return true;
   };
   /* Rahmen (mit allen Gruppenmitgliedern) auf eine Ebene legen; Standardebene = Feld entfernen. Aufruf innerhalb von LW.aendern. */
   E.legeAuf = function (doc, rahmenListe, id) {
@@ -194,7 +232,7 @@
   LW.befehl('ebene.loeschen', { titel: 'Ebene löschen', aktiv: function () {
       var g = grund(); if (g !== true) return g;
       return E.liste(LW.zustand.doc).length > 1 ? true : 'Mindestens eine Ebene bleibt.';
-    }, ausfuehren: function (a) { return E.loesche(idAus(a)); } });
+    }, ausfuehren: function (a) { return E.loescheMitFrage(idAus(a)); } });
   LW.befehl('ebene.hoch', { titel: 'Ebene nach vorn', aktiv: grund, ausfuehren: function (a) { return E.verschiebe(idAus(a), 1); } });
   LW.befehl('ebene.runter', { titel: 'Ebene nach hinten', aktiv: grund, ausfuehren: function (a) { return E.verschiebe(idAus(a), -1); } });
   LW.befehl('ebene.sichtbar', { titel: 'Ebene ein- oder ausblenden', aktiv: grund, ausfuehren: function (a) {
@@ -204,6 +242,10 @@
   LW.befehl('ebene.sperren', { titel: 'Ebene sperren oder entsperren', aktiv: grund, ausfuehren: function (a) {
     var id = idAus(a), e = E.liste(LW.zustand.doc)[finde(LW.zustand.doc, id)];
     return E.setzeGesperrt(id, a && a.wert != null ? !!a.wert : !(e && e.gesperrt));
+  } });
+  LW.befehl('ebene.druck', { titel: 'Ebene druckbar oder nicht druckbar', aktiv: grund, ausfuehren: function (a) {
+    var id = idAus(a), e = E.liste(LW.zustand.doc)[finde(LW.zustand.doc, id)];
+    return E.setzeDruck(id, a && a.wert != null ? !!a.wert : !(e && e.druck !== false));
   } });
   LW.befehl('ebene.auswahl-hierher', { titel: 'Auswahl auf diese Ebene legen', aktiv: function () {
       var g = grund(); if (g !== true) return g;

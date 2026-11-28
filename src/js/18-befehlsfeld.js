@@ -36,7 +36,12 @@
     'kette.trennen': 'verketten verkettung textfluss textrahmen',
     'kette.zeigen': 'verketten verkettung textfluss textrahmen',
     'absatz.seitenumbruch': 'seitenumbruch textfluss umbruch',
-    'absatz.zusammenhalten': 'zusammenhalten textfluss umbruch'
+    'absatz.zusammenhalten': 'zusammenhalten textfluss umbruch',
+    'objekt.einrasten': 'intelligente führungslinien führungslinien einrasten objektkanten',
+    'raster.zeigen': 'raster anzeigen gitter',
+    'grundlinie.zeigen': 'grundlinienraster grundlinien grundlinie raster zeilenraster',
+    'grundlinie.einstellen': 'grundlinienraster grundlinien abstand baseline grid',
+    'raster.ausrichten': 'am raster ausrichten einrasten gitter'
   };
 
   function eintraege() {
