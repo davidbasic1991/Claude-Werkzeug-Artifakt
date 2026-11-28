@@ -44,7 +44,10 @@
     'raster.zeigen': 'raster anzeigen gitter',
     'grundlinie.zeigen': 'grundlinienraster grundlinien grundlinie raster zeilenraster',
     'grundlinie.einstellen': 'grundlinienraster grundlinien abstand baseline grid',
-    'raster.ausrichten': 'am raster ausrichten einrasten gitter'
+    'raster.ausrichten': 'am raster ausrichten einrasten gitter',
+    'seite.farbe': 'seitenfarbe hintergrund hintergrundfarbe seitenhintergrund papierfarbe entwurf',
+    'seite.wasserzeichen': 'wasserzeichen entwurf vertraulich kopie muster stempel hintergrund seitenhintergrund',
+    'verlauf.zeigen': 'verlauf schritte historie rückgängig änderungen protokoll'
   };
 
   function eintraege() {
