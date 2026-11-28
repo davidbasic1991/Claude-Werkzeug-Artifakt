@@ -63,5 +63,9 @@ var d2 = LW.migriere(neuDok()); d2.seiten[0].rahmen.push({ id: 'x', typ: 'form',
 var d3 = LW.migriere(neuDok()); var m3 = M.neu(d3, 'X'); d3.muster[m3].elemente.push({ id: 'i', typ: 'bild', x: 10, y: 10, b: 20, h: 20, medienId: 'med_1' });
 pruefe('medienIds zählt Muster', LW.medienIds(d3).indexOf('med_1') >= 0);
 LW.formatSetzen(d3, 420, 594); pruefe('Format skaliert Muster', d3.muster[m3].elemente[0].x === 20 && d3.muster[m3].elemente[0].b === 40);
+var d4 = LW.migriere(neuDok()); d4.seiten.push({ id: 'ms1', notizen: '', rahmen: [], musterSeite: 'standard' }, { id: 'ms2', notizen: '', rahmen: [], musterSeite: 'x' });
+var z1 = LW.seitenZaehlung(d4, 's2'), z2 = LW.seitenZaehlung(d4, 'ms2');
+gleich('Zählung echte Seite (Musterseiten nicht mitgezählt)', [z1.n, z1.nr, z1.muster, z1.mn], [3, 2, false, 2]);
+gleich('Zählung Musterseite', [z2.n, z2.nr, z2.muster, z2.mnr], [3, 0, true, 2]);
 console.log((fehler ? 'FEHLER ' + fehler + ', ' : '') + ok + ' Prüfungen ok' + (fehler ? '' : ', 0 Fehler'));
 process.exit(fehler ? 1 : 0);

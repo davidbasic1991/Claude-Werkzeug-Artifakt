@@ -45,8 +45,8 @@
   function zeichneSeite() {
     if (!t) return;
     var doc = LW.zustand.doc;
-    var n = doc ? doc.seiten.length : 0, nr = doc ? LW.seitenNr(LW.zustand.seitenId) + 1 : 0;
-    t.wort.nodeValue = (doc && doc.art === 'praesentation' ? 'Folie' : 'Seite') + ' ';
+    var z = LW.seitenZaehlung(doc, LW.zustand.seitenId), n = z.muster ? z.mn : z.n, nr = z.muster ? z.mnr : z.nr;
+    t.wort.nodeValue = (z.muster ? 'Muster' : doc && doc.art === 'praesentation' ? 'Folie' : 'Seite') + ' ';
     t.nr.textContent = String(n ? (nr || 1) : 0);
     t.von.nodeValue = ' / ' + n;
   }

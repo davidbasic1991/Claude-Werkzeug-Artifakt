@@ -140,12 +140,16 @@
     wahl = wahl || LW.seitenWahl(); var viele = !!mehr[s.id] && wahl.length > 1;
     var voll = !!(hinweisSeiten || hinweiseJeSeite())[s.id];
     var titel = seitenTitel(s, ersteUeberschrift), art = seitenArt(s, doc), folie = doc.art === 'praesentation';
+    /* K-09: Musterseiten der offenen Musteransicht zählen nicht mit: Nummer unter den echten Seiten, Musterseiten heissen «Muster» */
+    var z = LW.seitenZaehlung ? LW.seitenZaehlung(doc, s.id) : { nr: i + 1 };
+    var nrText = z.muster ? 'M' : String(z.nr || i + 1), nrWort = z.muster ? 'Muster «' + (LW.muster ? LW.muster.name(doc, s.musterSeite) : s.musterSeite) + '»' : wort() + ' ' + (z.nr || i + 1);
+    if (z.muster) art = 'Musterseite';
     var e = el('button', {
       type: 'button', class: 'lw-sl-eintrag', draggable: 'true', data: { seite: s.id },
       'aria-current': LW.zustand.seitenId === s.id ? 'true' : null,
       'data-gewaehlt': viele ? 'true' : null,
-      'aria-label': wort() + ' ' + (i + 1) + (titel ? ': ' + titel : '') + ', ' + art + (voll ? ', mit Hinweis' : '') + (viele ? ', gewählt' : '')
-    }, [el('span', { class: 'lw-sl-nr', text: String(i + 1) }), listenMini(s, folie ? 128 : 42),
+      'aria-label': nrWort + (titel ? ': ' + titel : '') + ', ' + art + (voll ? ', mit Hinweis' : '') + (viele ? ', gewählt' : '')
+    }, [el('span', { class: 'lw-sl-nr', text: nrText }), listenMini(s, folie ? 128 : 42),
       el('span', { class: 'lw-sl-text' }, [
         el('strong', { class: 'lw-sl-titel' + (titel ? '' : ' lw-sl-titel--leer'), text: titel || 'Ohne Titel' }),
         el('small', { class: 'lw-sl-name', text: art })]),

@@ -100,7 +100,7 @@
     var titel = el('input', { class: 'lw-eingabe', type: 'text', value: doc.titel, id: 'lw-panel-titel' });
     titel.addEventListener('change', function () { if (titel.value.trim()) LW.aendern('Titel ändern', function (d) { d.titel = titel.value.trim(); }, { seiten: [] }); });
     var gruppe = [paar('Titel', titel),
-      paar(praes ? 'Folien' : 'Seiten', el('span', { id: 'lw-panel-seitenzahl', text: String(doc.seiten.length) }), 'div'),
+      paar(praes ? 'Folien' : 'Seiten', el('span', { id: 'lw-panel-seitenzahl', text: String(LW.seitenZaehlung(doc).n) }), 'div'),
       el('p', { class: 'lw-text-leise', text: (praes ? 'Präsentation' + (Math.abs(doc.format.b / doc.format.h - 16 / 9) < 0.01 ? ' 16:9' : Math.abs(doc.format.b / doc.format.h - 4 / 3) < 0.01 ? ' 4:3' : '') : 'Dokument A4') + ', ' + Math.round(doc.format.b) + ' × ' + Math.round(doc.format.h) + ' mm' })];
     if (doc.art === 'dokument') {
       /* K-13c: Ränder je Abschnitt (Auswahl nur, wenn der Text mehr als einen änderbaren Abschnitt hat; gleich gelöst wie in 51-kopffuss.js) */

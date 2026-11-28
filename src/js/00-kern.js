@@ -267,6 +267,16 @@
     for (var i = 0; i < d.seiten.length; i++) if (d.seiten[i].id === id) return i;
     return -1;
   };
+  /* Seitenzahlen fuer Anzeigen (K-09): ohne die Musterseiten der offenen Musteransicht.
+     -> { n: Anzahl echter Seiten, nr: Nummer der Seite id unter den echten (1-basiert, 0 = fehlt oder Musterseite), muster: id ist eine Musterseite, mn: Anzahl Musterseiten, mnr: Nummer unter ihnen } */
+  LW.seitenZaehlung = function (d, id) {
+    var z = { n: 0, nr: 0, muster: false, mn: 0, mnr: 0 }; if (!d) return z;
+    for (var i = 0; i < d.seiten.length; i++) {
+      var s = d.seiten[i];
+      if (s.musterSeite) { z.mn++; if (s.id === id) { z.muster = true; z.mnr = z.mn; } } else { z.n++; if (s.id === id) z.nr = z.n; }
+    }
+    return z;
+  };
   LW.block = function (id) {
     var d = LW.zustand.doc; if (!d) return null;
     for (var i = 0; i < d.seiten.length; i++) {
