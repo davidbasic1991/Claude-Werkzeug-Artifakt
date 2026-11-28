@@ -61,6 +61,8 @@
     'grundlinie.einstellen': 'grundlinienraster grundlinien abstand baseline grid',
     'raster.ausrichten': 'am raster ausrichten einrasten gitter',
     'seite.farbe': 'seitenfarbe hintergrund hintergrundfarbe seitenhintergrund papierfarbe entwurf',
+    'seite.doppelseiten': 'doppelseiten druckbogen buch aufgeschlagen linke rechte seite bundsteg ränder spiegeln layout seite einrichten ansicht',
+    'export.pdf-doppelseiten': 'doppelseiten pdf druckbogen speichern exportieren export ansicht',
     'seite.wasserzeichen': 'wasserzeichen entwurf vertraulich kopie muster stempel hintergrund seitenhintergrund',
     'form.einfuegen': 'form formen grundform ellipse kreis oval rechteck viereck dreieck linie pfeil stern herz wolke sprechblase',
     'verlauf.zeigen': 'verlauf schritte historie rückgängig änderungen protokoll'

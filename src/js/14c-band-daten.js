@@ -440,6 +440,8 @@
       id: 'layout', name: 'Layout', taste: 'P', gruppen: [
         G('seite', [
           T({ b: 'seite.quer', gr: 'g', kurz: 'Ausrichtung', tipp: 'Querformat und Hochformat umschalten', taste: 'O' }),
+          /* Runde 15 (Druckbogen): Doppelseiten ein/aus mit Dialog «Ränder spiegeln»; der Knopf zeigt den Zustand (gedrueckt im Befehl) */
+          T({ b: 'seite.doppelseiten', gr: 'g', kurz: 'Doppelseiten', sym: 'buch-offen', tipp: 'Doppelseiten (Druckbogen) ein- oder ausschalten; Dialog mit Rändern spiegeln', taste: 'DS' }),
           {
             stapel: [
               T({ f: 'W5', gr: 'k', kurz: 'Silbentrennung', taste: 'BE' })
@@ -631,6 +633,8 @@
         G('ansichten', [
           T({ f: 'P6', gr: 'g', kurz: 'Seiten sortieren', taste: 'SO' }),
           T({ b: 'muster.ansicht', gr: 'g', kurz: 'Musteransicht', sym: 'master', taste: 'MA' }),
+          T({ b: 'seite.doppelseiten', gr: 'g', kurz: 'Doppelseiten', sym: 'buch-offen', tipp: 'Doppelseiten (Druckbogen) ein- oder ausschalten', taste: 'DS' }),
+          T({ b: 'export.pdf-doppelseiten', gr: 'g', kurz: 'Doppelseiten-PDF', sym: 'pdf', tipp: 'Als Doppelseiten speichern (PDF); nur mit eingeschalteten Doppelseiten', taste: 'DP' }),
           T({ b: 'pdfwerkstatt.zeigen', gr: 'g', kurz: 'PDF-Werkstatt', taste: 'PW' })
         ], { name: 'Ansichten', sym: 'sortieren', prio: 3 }),
 
