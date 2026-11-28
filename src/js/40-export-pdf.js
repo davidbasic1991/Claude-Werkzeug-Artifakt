@@ -1827,6 +1827,50 @@
     }).then(function (b) { PDF.letzterBericht = hinweise || []; return b; }, function (e) { throw deutsch(e); });
   };
 
+  /* ======================= Doppelseiten (NF-04, EX-NF04, M2-F) =======================
+     Druckbogen (doc.bogen, 11b-bogen.js von M1-5) als Seitenpaare: Je Bogen ein PDF-Blatt mit linker und rechter Seite nebeneinander in
+     Originalgrösse, dazwischen der Bundsteg (wie in der Ansicht). Eine Seite ohne Gegenüber (erste rechte, letzte linke) steht allein auf einem
+     Blatt in Seitengrösse. Seiten verschiedener Höhe (Abschnitt quer) stehen oben bündig. Gebaut wie die Broschüre: erst das normale PDF, dann
+     die Seiten als eingebettete Seiten platzieren (darum ohne Links, Lesezeichen und Formularfelder; Meldung). */
+  PDF.doppelPlan = function (doc, breiten) {
+    var b = LW.bogenAktiv ? LW.bogenAktiv(doc) : null, steg = b ? b.bundsteg * MM : 0;
+    return (LW.boegen ? LW.boegen(doc) : []).map(function (paar) {
+      var x = 0, teile = paar.map(function (e, k) { var t = { index: e.index, lage: e.lage, x: x }; x += breiten[e.index] + (k === 0 && paar.length > 1 ? steg : 0); return t; });
+      return { teile: teile, breite: x };
+    });
+  };
+  PDF.doppelseiten = function (doc, opt) {
+    doc = doc || LW.zustand.doc;
+    if (!doc) return Promise.reject(fehlerDe('Es ist kein Dokument offen.'));
+    if (!LW.bogenAktiv || !LW.bogenAktiv(doc)) return Promise.reject(fehlerDe('Dieses Dokument hat keine Doppelseiten. Schalte sie zuerst unter «Doppelseiten» ein.'));
+    var L, hinweise;
+    return PDF.bytes(doc, { art: 'pdf', fortschritt: opt && opt.fortschritt }).then(function (bytes) {
+      hinweise = (PDF.letzterBericht || []).slice();
+      L = window.PDFLib;
+      return Promise.all([L.PDFDocument.load(bytes), L.PDFDocument.create()]);
+    }).then(function (zwei) {
+      var quelle = zwei[0], ziel = zwei[1], seiten = quelle.getPages();
+      if (seiten.length !== (doc.seiten || []).length) throw fehlerDe('Die Seiten des PDF passen nicht zu den Seiten des Dokuments.');
+      var verloren = seiten.some(function (pg) { var a = pg.node.Annots && pg.node.Annots(); return a && a.size && a.size() > 0; }) || !!quelle.catalog.get(L.PDFName.of('Outlines'));
+      seiten.forEach(sicherInhalt);
+      return ziel.embedPages(seiten).then(function (eingebettet) {
+        var breiten = seiten.map(function (pg) { return pg.getWidth(); });
+        PDF.doppelPlan(doc, breiten).forEach(function (blatt) {
+          var h = Math.max.apply(null, blatt.teile.map(function (t) { return seiten[t.index].getHeight(); }));
+          var page = ziel.addPage([blatt.breite, h]);
+          blatt.teile.forEach(function (t) {
+            var q = seiten[t.index];
+            page.drawPage(eingebettet[t.index], { x: t.x, y: h - q.getHeight(), xScale: 1, yScale: 1 });
+          });
+          sicherInhalt(page);
+        });
+        if (verloren) hinweise.push('Links und Lesezeichen sind im PDF mit Doppelseiten nicht enthalten. Wer sie braucht, speichert mit «Als PDF speichern» (einzelne Seiten).');
+        metadaten(ziel, (doc.titel || 'Ohne Titel') + ' (Doppelseiten)', doc);
+        return ziel.save();
+      });
+    }).then(function (b) { PDF.letzterBericht = hinweise || []; return b; }, function (e) { throw deutsch(e); });
+  };
+
   /* ======================= Befehle ======================= */
   function dateiname(doc, zusatz, fassung) {
     var t = String(doc.titel || 'Ohne Titel').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Ohne Titel';
@@ -1835,6 +1879,7 @@
   var WIE = {
     pdf: { name: 'Das PDF', zusatz: '', start: 'PDF wird erstellt …' },
     broschuere: { name: 'Die Broschüre', zusatz: '-Broschuere', start: 'Broschüre wird erstellt …' },
+    doppelseiten: { name: 'Das PDF mit Doppelseiten', zusatz: ' (Doppelseiten)', start: 'PDF mit Doppelseiten wird erstellt …' },
     formular: { name: 'Das ausfüllbare PDF', zusatz: ' (ausfüllbar)', start: 'Ausfüllbares PDF wird erstellt …' }
   };
   function exportiere(wie) {
@@ -1853,7 +1898,7 @@
     var meldung = fort ? function (anteil, text) { fort.text(w.start.replace(/ …$/, '') + ': ' + text); fort.anteil(anteil); } : null;
     // «Als PDF speichern» gibt Ausfüllfelder als echte Formularfelder aus, sobald das Dokument welche hat (felder: 'auto'); die Broschüre bleibt flach
     // Davids Entscheid 28.11.2026: Was im Werkzeug in die Felder geschrieben wurde (block.wert), steht im PDF in den Feldern (mitWerten).
-    (wie === 'broschuere' ? PDF.broschuere(doc, { fortschritt: meldung }) : PDF.bytes(doc, { art: wie === 'formular' ? 'formular' : 'pdf', felder: wie === 'pdf' ? 'auto' : null, fortschritt: meldung, mitWerten: true })).then(function (bytes) {
+    (wie === 'broschuere' ? PDF.broschuere(doc, { fortschritt: meldung }) : wie === 'doppelseiten' ? PDF.doppelseiten(doc, { fortschritt: meldung }) : PDF.bytes(doc, { art: wie === 'formular' ? 'formular' : 'pdf', felder: wie === 'pdf' ? 'auto' : null, fortschritt: meldung, mitWerten: true })).then(function (bytes) {
       var hinweise = (PDF.letzterBericht || []).slice();
       return LW.herunterladen(dname, bytes).then(function (ok) {
         var fertigText = w.name + ' ist gespeichert: ' + dname;
@@ -1891,6 +1936,14 @@
       return LW.zustand.doc.art === 'dokument' ? true : 'Die Broschüre gibt es nur für Dokumente, nicht für Präsentationen.';
     },
     ausfuehren: function () { return exportiere('broschuere'); }
+  });
+  function doppelAktiv() {
+    var g = docDa(); if (g !== true) return g;
+    return LW.bogenAktiv && LW.bogenAktiv(LW.zustand.doc) ? true : 'Dieses Dokument hat keine Doppelseiten. Schalte sie zuerst unter «Doppelseiten» ein.';
+  }
+  LW.befehl('export.pdf-doppelseiten', {
+    titel: 'Als Doppelseiten speichern (PDF)', funktion: 'W38', aktiv: doppelAktiv,
+    ausfuehren: function () { return doppelAktiv() === true ? exportiere('doppelseiten') : false; }
   });
   LW.befehl('export.pdf-formular', {
     titel: 'Ausfüllbares PDF für Lernende speichern', funktion: 'W38', aktiv: formularAktiv,
@@ -1935,6 +1988,13 @@
           knoBr
         ])
       ];
+      if (LW.bogenAktiv && LW.bogenAktiv(doc)) {
+        teile.splice(1, 0, el('div', { class: 'lw-feldgruppe' }, [
+          el('h3', { text: 'Als Doppelseiten speichern' }),
+          el('p', { class: 'lw-text-leise', text: 'Linke und rechte Seite nebeneinander auf einem Blatt, wie in der Ansicht «Doppelseiten», in Originalgrösse. Zum Ansehen am Bildschirm; für die Druckerei die einzelnen Seiten speichern.' }),
+          ui.knopf('Als Doppelseiten speichern', '', weg('export.pdf-doppelseiten'), 'pdf')
+        ]));
+      }
       if (hatFelder(doc)) {
         teile.push(el('div', { class: 'lw-feldgruppe' }, [
           el('h3', { text: 'Ausfüllbares PDF' }),

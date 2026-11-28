@@ -1951,6 +1951,8 @@
         var anders = []; (doc.seiten || []).forEach(function (sx, i) { var f = LW.dossier.seitenFormat(doc, i); if (f && (f.b !== fb.b || f.h !== fb.h)) anders.push(i + 1); });
         if (anders.length) meldungen.push('PowerPoint kennt nur eine Foliengrösse: ' + (anders.length === 1 ? 'Seite ' : 'Die Seiten ') + anders.join(', ') + (anders.length === 1 ? ' steht' : ' stehen') + ' im Lernwerkzeug quer bzw. hoch, in der Datei im Format des Dokuments; der Inhalt kann dort über den Rand ragen.');
       }
+      // NF-04 (M2-F): Druckbogen – PowerPoint kennt keine Doppelseiten; jede Seite ist eine Folie
+      if (LW.bogenAktiv && LW.bogenAktiv(doc)) meldungen.push('Doppelseiten: In PowerPoint ist jede Seite eine eigene Folie. Linke und rechte Seite nebeneinander gibt es im PDF «Als Doppelseiten speichern».');
       if (weg) meldungen.push(weg === 1 ? 'Ein Objekt auf einer ausgeblendeten oder nicht druckbaren Ebene (oder einzeln ausgeblendet) ist nicht in der Datei.' : weg + ' Objekte auf ausgeblendeten oder nicht druckbaren Ebenen (oder einzeln ausgeblendet) sind nicht in der Datei.');
       if (UMFLUSS_FOLIE.length) meldungen.push('Textumbruch um Objekte gibt es in PowerPoint nicht: Der Text läuft auf ' + (UMFLUSS_FOLIE.length === 1 ? 'Folie ' : 'den Folien ') + UMFLUSS_FOLIE.join(', ') + ' unter dem Objekt durch.');
       if (MU_FOLIE.length) meldungen.push('Auf ' + (MU_FOLIE.length === 1 ? 'Folie ' : 'den Folien ') + MU_FOLIE.join(', ') + ' sind Musterobjekte geändert: Die Musterobjekte stehen dort auf der Folie selbst, nicht im Layout.');

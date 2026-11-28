@@ -66,6 +66,10 @@ LW.modellFelderBereinigen(d3);
 pruefe('Bogen an:false entfernt (= aus)', !('bogen' in d3));
 pruefe('Seitenfarbe als Rolle bleibt', d3.seitenfarbe === '@akzent');
 gleich('Wasserzeichen Vorgaben', d3.wasserzeichen, { text: 'Kopie', farbe: '#9E9E9E', groesse: 72, winkel: -45, deckkraft: 0.15 });
+var d3b = neuDok(); d3b.bogen = { an: true, erste: 'links', bundsteg: 4, gespiegelt: true }; var v3b = JSON.stringify(d3b);
+pruefe('Bogen gespiegelt bleibt', LW.modellFelderBereinigen(d3b) === false && JSON.stringify(d3b) === v3b);
+var d3c = neuDok(); d3c.bogen = { an: true, gespiegelt: 'ja' }; LW.modellFelderBereinigen(d3c);
+gleich('Bogen gespiegelt nur bei true', d3c.bogen, { an: true, erste: 'rechts', bundsteg: 0 });
 var d4 = neuDok(); d4.objektformate = {}; LW.modellFelderBereinigen(d4); pruefe('leere Sammlung entfernt', !('objektformate' in d4));
 
 // 4. Lesen ändert das Dokument nicht

@@ -317,7 +317,7 @@
      rahmen.anker       = { block: <Block-Id>, art: 'inline'|'ueber'|'eigen', dx: mm, dy: mm }   (NF-02/NK-01, M1-3): das Objekt hängt an
                             diesem Absatz und folgt ihm im Fluss; inline = in der Zeile, ueber = über der Zeile (ganze Breite), eigen = Versatz dx/dy
                             zum Absatzanfang. Ohne anker liegt das Objekt wie bisher fest auf der Seite.
-     doc.bogen          = { an: true, erste: 'rechts'|'links', bundsteg: mm }   (NF-04, M1-5): Druckbogen (Doppelseiten); erste = Lage der
+     doc.bogen          = { an: true, erste: 'rechts'|'links', bundsteg: mm, gespiegelt?: true }   (NF-04, M1-5): Druckbogen (Doppelseiten); erste = Lage der
                             ersten Seite (Vorgabe rechts wie Buch/InDesign).
      doc.seitenfarbe    = Farbe ('#RRGGBB', '@rolle' oder '~ton')   (NO-05, M2-C)
      doc.wasserzeichen  = { text, farbe, groesse: pt, winkel: Grad, deckkraft: 0..1 }   (NO-05, M2-C; text Pflicht) */
@@ -361,7 +361,9 @@
   };
   LW.normBogen = function (b) {
     if (!b || typeof b !== 'object' || b.an !== true) return null;
-    return { an: true, erste: b.erste === 'links' ? 'links' : 'rechts', bundsteg: zahlBereich(b.bundsteg, 0, 50, 0) };
+    var n = { an: true, erste: b.erste === 'links' ? 'links' : 'rechts', bundsteg: zahlBereich(b.bundsteg, 0, 50, 0) };
+    if (b.gespiegelt === true) n.gespiegelt = true;   // gespiegelte Ränder (innen/aussen statt links/rechts); fehlt = aus
+    return n;
   };
   LW.normSeitenfarbe = function (f) { return farbWert(f); };
   LW.normWasserzeichen = function (w) {

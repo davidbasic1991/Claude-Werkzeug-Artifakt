@@ -1103,3 +1103,40 @@ Stand: **im Browser geprüft** im Wegwerf-Stand ma-objekte + ma-export (243b561,
   - Seite 2 gelöscht (5 → 4): alle Seiten wieder stimmig. Das Löschen habe ich über den Befehl `seite.loeschen` ausgelöst; das Seitenmenü fand mein Skript nicht.
   - Strg+Z: stimmig. Nach Neuladen: stimmig, `doc.bogen.gespiegelt: true`. 0 Fehler.
 - `test-bogen.js`: 49 Prüfungen (12 neu: Ränder je Seite, x je Seite, Breite, `D.seitenRaender` ungespiegelt, Nachführen nach Einfügen, Setzen mit Rückgängig). Ohne M2-F setzt der Test die Fassung von `normBogen` aus ma-export ein. `alle-tests.sh` GRÜN, 36 Reihen.
+
+## Mitarbeiter 2, Runde 7, M2-F: Druckbogen in den Exporten (EX-NF04) (`ma-export`) — **bereit**
+Stand: **im Browser geprüft** an einer Probe-Zusammenführung ma-export + ma-objekte (b663cd0, M1-5), nicht committet. Chromium ohne Fenster, Port 8806. Echte Klicks: Dialog «Doppelseiten» (Schalter an, «links», Bundsteg 10, Übernehmen), Dialog «PDF und Drucken» → «Als Doppelseiten speichern» und «Als PDF speichern», «Exportieren» → Word und PowerPoint. Den PDF-Dialog öffnet die Probe über `LW.fuehreAus('export.pdf-dialog')`, weil ⌘K «PDF, Broschüre, Drucken» nicht fand (Befehlsfeld, nicht meine Datei). Mit `LW.bogenAktiv`/`LW.boegen`/`LW.bogenLage` aus 11b; ohne 11b (ma-export allein) bleibt alles wie bisher.
+- **PDF (40):**
+  - Neuer Befehl **`export.pdf-doppelseiten`** «Als Doppelseiten speichern (PDF)» (Band-Eintrag für L1). Gesperrt ohne Druckbogen; dann mit Grund.
+  - Im Dialog «PDF und Drucken» steht ein eigener Abschnitt, aber nur mit Druckbogen.
+  - Je Bogen ein Blatt: linke und rechte Seite in Originalgrösse, dazwischen der Bundsteg. Eine Seite ohne Gegenüber steht allein in Seitengrösse; Seiten verschiedener Höhe stehen oben bündig.
+  - Gebaut wie die Broschüre (eingebettete Seiten). Links und Lesezeichen fehlen darum; das steht als Meldung im Bericht, wenn das PDF welche hätte.
+  - «Als PDF speichern» bleibt einzeln.
+  - Gemessen mit 5 Seiten, erste links, Bundsteg 10 mm: 3 Blätter, 1218,9 × 841,89 pt zweimal (= 2 × 595,28 + 28,35 pt) und 595,28 × 841,89 pt. Text bleibt durchsuchbar: «LINKS 1 RECHTS 2», «LINKS 3 RECHTS 4», «LINKS 5». Das Bild stimmt.
+  - Einzel-PDF: 5 Seiten A4.
+- **Word (45):**
+  - Mit Bogen gilt die Zeile «gerade» für linke Seiten. Word wählt nach der Seitenzahl, die je Abschnitt bei 1 beginnt. Beginnt der Abschnitt links (`LW.bogenLage(doc, vonSeite) === 'links'`), werden «default» und «even» vertauscht.
+  - Gemessen bei erste links: header default «LINKS», even «RECHTS», evenAndOddHeaders an.
+  - Neue Meldung: Word zeigt die Seiten einzeln, und der Bundsteg gilt nur in der Ansicht und im PDF.
+  - Grenze: Bei Text, der in Word anders umbricht, kann die Lage abweichen (steht in der Meldung).
+- **PowerPoint (42):** neue Meldung «Doppelseiten: In PowerPoint ist jede Seite eine eigene Folie …» (im Browser gesehen). Seitenfarbe und Wasserzeichen sind aus M2-C vollständig; weitere Reste habe ich keine gefunden (gelesen).
+- **06-modell.js (Wunsch M1):** `normBogen` behält `gespiegelt: true` (nur bei true, sonst fehlt das Feld). Den Word-Export gespiegelter Ränder (mirrorMargins) baue ich, sobald M1 die gespiegelten Ränder hat.
+- **Tests:**
+  - Neu: test-pdf-doppelseiten (9).
+  - test-modellfelder: 42 Prüfungen (+2).
+  - alle-tests: grün ausser «rundgang-liste» (erwartet).
+  - NX-03: 367.
+- **Hinweis für die Zusammenführung:** In der Probe ma-export + ma-objekte zählt pruefen.sh 369 statt 367. Die 2 zusätzlichen Stellen stehen in 59-lp-einfuegen.js (19 → 21). Sie gehören zu ma-objekte, mitgeteilt an M1.
+- Wörter ENTWURF: «Als Doppelseiten speichern (PDF)», Dialogtext, Meldungen in PDF, Word und PowerPoint, Dateiname-Zusatz « (Doppelseiten)».
+- **Frage an David:** Soll der Bundsteg im PDF als Lücke zwischen den Seiten stehen (jetzt, wie in der Ansicht) oder sollen die Seiten im PDF direkt aneinanderstossen, wie bei gedruckten Doppelseiten?
+
+## Mitarbeiter 2, Runde 7, M2-F Nachtrag: gespiegelte Ränder im Word-Export (`ma-export`) — **bereit**
+- 45: Mit `doc.bogen.gespiegelt` (M1, ma-objekte 416f69e) schreibt der Export `<w:mirrorMargins/>` in word/settings.xml. Die Bibliothek docx kennt das Feld nicht, darum wird es nach dem Packen eingesetzt (`spiegelSettings`, Reihenfolge nach CT_Settings).
+- pgMar bleibt wie `D.seitenRaender`: left = innen, right = aussen. Beginnt ein Abschnitt auf einer linken Seite (zum Beispiel «erste links»), werden left und right in diesem Abschnitt vertauscht, wie bei den Kopfzeilen. Word nimmt ungerade Seiten als rechte (vermutet nach der Word-Regel, in Word selbst nicht gesehen).
+- Meldung ergänzt: «Die Ränder sind gespiegelt (innen und aussen).»
+- Geprüft im Browser an einer Probe-Zusammenführung ma-export + ma-objekte (ohne Commit). Echte Klicks: Doppelseiten an, erste links bzw. rechts, «gespiegelt», Word-Export.
+- Gemessen bei Rändern l 30 / r 15 mm:
+  - erste rechts: pgMar left 1701, right 850.
+  - erste links: left 850, right 1701.
+  - In beiden Fällen steht `w:mirrorMargins` nach displayBackgroundShape. Keine Konsolenfehler.
+- Neu: test-word-gespiegelt (6). alle-tests: grün ausser «rundgang-liste» (erwartet).
