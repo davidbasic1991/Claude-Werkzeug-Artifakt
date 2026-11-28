@@ -314,7 +314,7 @@
     return new Promise(function (ok) {
       var doc = LW.zustand.doc, vorher = doc.seiten.length, F = LW.fluss, letzte = '', ruhig = 0, t0 = Date.now(), z0 = flussFertig;
       if (LW.aendern('Hauptrahmen verbinden (Probe)', function (d) { S.hauptstoryBilden(d, { voll: voll }); }) === false) { ok(null); return; }
-      function ende(erg) { LW.rueckgaengig(); ok(erg); }
+      function ende(erg) { LW.rueckgaengig(); if (LW.verlaufVorVerwerfen) LW.verlaufVorVerwerfen(); ok(erg); }   // Probe nicht als «Wiederholen» stehen lassen (00-kern.js, M2)
       (function tick() {
         var d2 = LW.zustand.doc;
         if (d2 !== doc) { ok(null); return; }   // inzwischen anderes Dokument: nichts mehr anfassen
