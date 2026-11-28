@@ -1,0 +1,80 @@
+644|Tiefes Venensystem, seitlich|venen
+645|Diastole|herz
+646|Bikonkavlinse|zerstreuungslinse optik
+647|Bikonvexlinse|sammellinse optik
+648|Kapsel 1|medikament pille
+649|Kapsel 2|medikament pille
+650|Kapsel 3|medikament pille
+651|Kapsel 4|medikament pille
+652|Granulatflasche geschlossen|medikament
+653|Medikamentenpackung|arzneimittel
+654|Tablette 1|medikament pille
+655|Tablette 2|medikament pille
+656|Tablette 3|medikament pille
+657|Tablette 4|medikament pille
+658|Tablette 5|medikament pille
+659|Tablette 6|medikament pille
+660|Tablette 7|medikament pille
+661|Elektrokardiogramm EKG|herz
+662|Auge
+663|Augentropfen
+664|Augentropfen, Einzeldosis-Ampulle
+665|Fusspumpe 1|venen
+666|Fusspumpe 2|venen
+667|Fusspumpe 3|venen
+668|Hand
+669|Herz von vorne
+670|Herz einfarbig
+671|Herz Umriss
+672|Hepatomegalie|vergrösserte leber
+673|Implantat
+674|Infusionsbeutel blau
+675|Infusionsbeutel grün
+676|Inhalator|inhaliergerät asthma
+677|Injektionslösung|ampulle
+678|Darm|verdauung
+679|Darm-Segmentation 2|verdauung
+680|Keratinozyt 1|haut
+681|Keratinozyt 2|haut
+682|Keratinozyt 3|haut
+683|Niere 2
+684|Langerhans-Zelle|haut immunzelle
+685|Bein
+686|Bein von hinten
+687|Bein von vorne
+688|Bein seitlich
+689|Leber
+690|Leber 2
+691|Leber 3D
+692|Lotion|creme
+693|Lungenlappen 1
+694|Lungenlappen 2
+695|Muskel 1
+696|Muskel 2
+697|Muskel 3
+698|Muskel 4
+699|Muskel 5
+700|Muskel 6
+701|Muskel mit Myofibrillen
+702|Negative Meniskuslinse|optik
+703|Neonatale Herzmuskelzellen 1|kardiomyozyten
+704|Neonatale Herzmuskelzellen 2|kardiomyozyten
+705|Neonatale Herzmuskelzellen 3|kardiomyozyten
+706|Neonatale Herzmuskelzellen 4|kardiomyozyten
+707|Neonatale Herzmuskelzellen 5|kardiomyozyten
+708|Salbe|creme
+709|Gesicht eines alten Mannes
+710|Orale Dosierspritze
+711|Päckchen|beutel
+712|Bauchspeicheldrüse|pankreas
+713|Bauchspeicheldrüse 2|pankreas
+714|Nasennebenhöhle
+715|Ohrspeicheldrüse
+716|Wirkstoffpflaster|pflaster
+717|Gestielter Polyp
+718|Infusionsflasche
+719|Infusionsständer
+720|Peristaltik|darm
+721|Pessar
+722|Plankonkavlinse|optik
+723|Plankonvexlinse|optik

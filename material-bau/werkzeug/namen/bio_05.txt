@@ -1,0 +1,80 @@
+404|Bürettenklemme|titration
+405|Bürettenstativ|titration
+406|Bürettenstativ schwarz|titration
+407|Erlenmeyerkolben blau
+408|Erlenmeyerkolben aus Glas
+409|Erlenmeyerkolben violett
+410|Erlenmeyerkolben rot
+411|Erlenmeyerkolben gelb
+412|Filtration 2|spritzenfilter
+413|Messkolben 4|kolben
+414|Messkolben leer|kolben
+415|Messkolben grau|kolben
+416|Messkolben grün|kolben
+417|Messkolben orange|kolben
+418|Glastrichter
+419|Trichter mit Filterpapier
+420|Messbecher
+421|Messzylinder blau
+422|Messzylinder leer
+423|Messzylinder grün
+424|Messzylinder orange
+425|Messzylinder rosa
+426|Mikropipette
+427|Mörser
+428|Pipettenbox
+429|Pipettierball|peleusball
+430|Glaspipette
+431|Pipettierpistole|pipettierhilfe
+432|Kunststoffpipette
+433|Gummistopfen
+434|Spritzflasche
+435|Reagenzglas
+436|Reagenzglas grün
+437|Reagenzglas rosa
+438|Reagenzglas violett
+439|Reagenzglas gelb
+440|Pinzette
+441|Vakuumkolben|saugflasche
+442|Reagenzflasche
+443|Reagenzflasche braun
+444|Kolben
+445|Kolben 2
+446|Kolben 3 leer
+447|Graduierter Messzylinder
+448|Biomolekulares Kondensat, Ko-Konzentration
+449|Biomolekulares Kondensat, Konzentration
+450|Biomolekulares Kondensat, homogen
+451|Biomolekulares Kondensat, Sequestrierung
+452|Laptop|computer notebook
+453|Nvidia-Grafikkarte|gpu
+454|Bildschirm|monitor
+455|Workstation|computer
+456|Cytoflex Durchflusszytometer
+457|Pockenvirus
+458|Balkendiagramm|barras
+459|Aktionspotenziale|nervenzelle
+460|Patch-Clamp-Messung
+461|qPCR-Diagramm|pcr
+462|Ausreisser|outlier
+463|Dosis-Wirkungs-Beziehung
+464|Enterohepatischer Kreislauf
+465|Exponentieller Abfall
+466|Gauss-Kurve|normalverteilung
+467|Intravenöse Gabe, Infusion
+468|Intravenöse Gabe, wiederholt
+469|Orale Gabe, Blutkonzentration
+470|Orale Gabe, Blutkonzentration, wiederholt
+471|Pluriexponentieller Abfall
+472|Niereninsuffizienz im Vergleich zu normal
+473|Heatmap
+474|Heatmap symmetrisch
+475|Einzelnes Nukleosom
+476|Transkriptionsmaschinerie
+477|Proteoglykan 1
+478|Proteoglykan 2
+479|CRISPR-Cas9
+480|CRISPR-Plasmid
+481|Sequenz-Histogramm
+482|GEO-Logo
+483|Sequenzierung mit Long Reads 1

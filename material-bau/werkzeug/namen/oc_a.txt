@@ -1,0 +1,137 @@
+0|Uhr, zehn Uhr
+1|Uhr, elf Uhr
+2|Uhr, zwölf Uhr
+3|Kaffeetasse
+4|Balkenwaage|waage gewicht
+5|Personenwaage|waage badezimmer
+6|Batterieanzeige rot|akku ladestand
+7|Schwarzes Smartphone|handy telefon
+8|Uhr ohne Zeiger
+9|Handy-Symbol|smartphone telefon
+10|Taste Bildschirmfoto|tastatur screenshot
+11|Kaffeetasse mit Dampf
+12|Kaffeetasse mit Untertasse
+13|Kaffeetasse mit Untertasse
+14|Kaffeetasse Silhouette
+15|Kaffeebecher zum Mitnehmen
+16|E-Mail-Umschlag|brief post
+17|Eingabetaste|tastatur
+18|Briefumschlag schwarz-weiss|brief post
+19|Briefumschlag-Symbol|brief post
+20|Geschenk rosa|päckli
+21|Geschenk zum Valentinstag|herz päckli
+22|Kaffeetasse gezeichnet
+23|Geschenk-Symbol|päckli
+24|Kawaii-Brief mit Umschlag|brief post
+25|Kawaii-Kaffeebecher|tee
+26|Schreibtischlampe|lampe licht
+27|Laternenbaum|lampe licht
+28|Bunter Regenschirm|schirm
+29|Glühbirne|lampe licht idee
+30|Glühbirne|lampe licht idee
+31|Glühbirne|lampe licht idee
+32|Glühbirne|lampe licht idee
+33|Glühbirnen-Symbol|lampe licht idee
+34|Glühbirne Silhouette|lampe licht idee
+35|Glühbirne Umriss|lampe licht idee
+36|Glühbirne Skizze|lampe licht idee
+37|Briefumschlag|brief post
+38|Briefumschlag|brief post
+39|Metallschlüssel
+40|Schlüssel modern
+41|Öllampe|licht
+42|Altmodische Strassenlaterne|lampe licht
+43|Bewertungsskala grau|punkte
+44|Telefon-Symbol|handy
+45|Geschenkpaket|päckli
+46|Farbskala rot bis grün|ampel
+47|Waage|gewicht
+48|Einkaufswagen|einkaufen
+49|Einkaufswagen|einkaufen
+50|Strassenlaterne|lampe licht
+51|Strassenlaterne Silhouette|lampe licht
+52|Smartphone mit Touchscreen|handy telefon
+53|Regenschirm schwarz|schirm
+54|Regenschirm geschlossen|schirm
+55|Sonnenschirm rosa|schirm
+56|Regenschirm rot|schirm
+57|Regenschirm gelb|schirm
+58|Regenschirm|schirm
+59|Wandlampe|licht
+60|Wandlampe 2|licht
+61|Weihnachtsgeschenk 1|päckli
+62|Weihnachtsgeschenk 4|päckli
+63|Yin-Yang-Uhr
+64|Aminosäure allgemein|chemie
+65|Aminosäure hervorgehoben|chemie
+66|Junge lässt Drachen steigen
+67|Fliegender Drache
+68|Babyflasche|nuggi schoppen
+69|Baby Mädchen
+70|Baby Mädchen
+71|Teddybär mit Ballons
+72|Junge auf Schaukel Silhouette
+73|Bausteine|spielzeug
+74|Bausteine 2|spielzeug
+75|Bauklötze|spielzeug
+76|Bauklötze|spielzeug
+77|Bleistift gezeichnet
+78|Kind Silhouette
+79|Buntstift
+80|Familie beim Picknick Silhouette
+81|Spruch zur Familie|schrift text
+82|Familie Silhouette 1
+83|Familie Silhouette 2
+84|Vater und Kind mit Drachen
+85|Roboter mit Bildschirm
+86|Glückliche Familie Silhouette
+87|Heissluftballon
+88|Heissluftballon
+89|Heissluftballon bunt
+90|Heissluftballon mit Wappen
+91|Schild «Inneres Kind an Bord»
+92|Puzzleteile
+93|Kind mit Drachen
+94|Drachen|flugdrache
+95|Frau auf Schaukel Silhouette
+96|Mann auf Schaukel Silhouette
+97|Mann mit Wetterballon
+98|Kind im Sportdress mit Aufschrift «non-binary»
+99|Stift
+100|Rutschbahn 1|spielplatz rutsche
+101|Rutschbahn 2|spielplatz rutsche
+102|Rutschbahn 3|spielplatz rutsche
+103|Rutschbahn 4 mit Kindern|spielplatz rutsche
+104|Spielplatz-Schaukel
+105|Schild «Spielplatz vorübergehend geschlossen»
+106|Spielplatz
+107|Puzzle-Symbol
+108|Puzzleteile mit Lupe
+109|Spielzeugauto
+110|Kinderfigur blau-rosa 1
+111|Baum rosa
+112|Labyrinth mit Lösung
+113|Sprechblase
+114|Sprechblase
+115|Storch bringt Baby
+116|Teddybär
+117|Teddybär Umriss
+118|Roller
+119|Kinderfigur blau-rosa 2
+120|Kinderfigur blau-rosa 3
+121|Kinderfigur mit Pronomen they/them
+122|Apfel rot
+123|Apfelgehäuse mit Kernen|bützgi
+124|Apfel
+125|Angebissener Apfel
+126|Garderobe Mantel
+127|Banane
+128|Banane
+129|Banane
+130|Pizza
+131|Geburtstagstorte|kuchen
+132|Brot
+133|Rose gelb
+134|Napfkuchen|gugelhopf kuchen
+135|Karotte|rüebli gemüse
+136|Karotte|rüebli gemüse

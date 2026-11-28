@@ -1,0 +1,84 @@
+137|Karotte Umriss|rüebli gemüse
+138|Käse
+139|Cherrytomate|gemüse
+140|Verziertes Osterei 5|ostern
+141|Verziertes Osterei 6|ostern
+142|Verziertes Osterei 7|ostern
+143|Verziertes Osterei 8|ostern
+144|Tropfen im Glas|wasser
+145|Osterei 6|ostern
+146|Osterei 5|ostern
+147|Grüner Apfel|obst
+148|Leeres Wasserglas
+149|Geburtstagstorte mit Kerzen|kuchen
+150|Karotte|rüebli gemüse
+151|Stinkkäse
+152|Frucht|obst
+153|Glas Wasser gezeichnet
+154|Glas Wasser voll
+155|Glas Wasser halb voll
+156|Glas Wasser transparent
+157|Glänzende Flasche für Wasser oder Wein
+158|Grüne Tomate an der Rispe|gemüse
+159|Tortenständer Jubiläum blau|cupcake
+160|Tortenständer Jubiläum rot|cupcake
+161|Tortenständer Jubiläum rot 2|cupcake
+162|Kind mag das Sandwich nicht|essen
+163|Kind mag das Sandwich|essen
+164|Fleischbällchen in Tomatensauce
+165|Pizzastück mit Käse
+166|Pizzastück mit Käse
+167|Minitomate|gemüse
+168|Verschimmelter Käse
+169|Kein Trinkwasser|schild
+170|Karotte Pixelbild|rüebli gemüse
+171|Pizzastück
+172|Milchpackung|milch
+173|Bananenstecker|elektrik
+174|Roter Apfel|obst
+175|Tomatenscheibe|gemüse
+176|Sojamilch-Packung violett|milch
+177|Sojamilch-Packung grün|milch
+178|Sojamilch-Packung mit Gesicht|milch
+179|Käse in Herzform|schweizer käse
+180|Tomate|gemüse
+181|Tomate|gemüse
+182|Tomate farbig|gemüse
+183|Tomate Umriss|gemüse
+184|Herz-Tomate|gemüse
+185|Trinkwasser|schild
+186|Daumen hoch schwarzer Umriss|gefällt
+187|Daumen hoch schwarz|gefällt
+188|Daumen hoch grün|gefällt
+189|Wütender Mann|ärger zorn gesicht
+190|Wütendes Manga-Gesicht|ärger zorn gesicht
+191|Wütender Smiley|ärger zorn emoji
+192|Wütender Smiley|ärger zorn emoji
+193|Weihnachtsstern
+194|Clown-Gesicht
+195|Süsses Smiley|emoji gesicht
+196|Abzeichen «Death Star»
+197|Sehr wütend|ärger zorn
+198|Herz|liebe
+199|Goldener Stern
+200|Herz gezeichnet|liebe
+201|Fröhlicher Smiley schwarz|emoji gesicht
+202|Fröhliches Gesicht|smiley emoji
+203|Fröhliches Gesicht gezeichnet|smiley emoji
+204|Fröhliches Gesicht einfach|smiley emoji
+205|Breites Grinsen|smiley emoji
+206|Fröhlicher Smiley mit Victory-Zeichen|smiley emoji frieden
+207|Herzinfarkt|herz
+208|Herz mit Daumen hoch|liebe gefällt
+209|Herz zum Valentinstag|liebe
+210|Rosa Spitzenherz|liebe
+211|Rote Herzen im Herz|liebe
+212|Roter Smiley wütend|ärger zorn emoji
+213|Weinender Smiley|traurig emoji
+214|Trauriger Smiley schwarz|traurig emoji
+215|Trauriges Gesicht rosa|traurig smiley
+216|Trauriger Smiley gelb|traurig emoji
+217|Trauriges Kind|traurig
+218|Trauriger Smiley schwarz-weiss|traurig emoji
+219|Daumen hoch|gefällt
+220|Einfacher Smiley 1|emoji gesicht

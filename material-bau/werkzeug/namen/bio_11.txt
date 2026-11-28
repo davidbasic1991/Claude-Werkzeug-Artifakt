@@ -1,0 +1,80 @@
+884|Agarosegel|gelelektrophorese
+885|Bakterium allgemein
+886|12-Well-Platte|multiwell
+887|6-Well-Platte|multiwell
+888|Nährmedium-Flasche grün
+889|Nährmedium-Flasche orange
+890|Nährmedium-Flasche rosa
+891|Pipettenspitze
+892|Zellkultur-Zubehör
+893|Zellkultur-Zubehör 1
+894|Zellkultur-Zubehör 4
+895|Zellkultur-Zubehör 3
+896|Zellschaber
+897|Zählkammer|hämozytometer
+898|Zählkammer 2D 2
+899|Zählkammer 3D 1
+900|Zählkammer nach Lemaur
+901|Zählkammer nach Neubauer
+902|Zählkammer nach Thoma
+903|Zählraster
+904|Zellkulturflasche leer
+905|Zellkulturflasche gefüllt mit Deckel
+906|Zellkulturflasche gefüllt ohne Deckel
+907|Falcon-Röhrchen 15 ml leer|zentrifugenröhrchen
+908|Falcon-Röhrchen 15 ml rosa|zentrifugenröhrchen
+909|Falcon-Röhrchen 50 ml leer|zentrifugenröhrchen
+910|Falcon-Röhrchen 50 ml rosa|zentrifugenröhrchen
+911|Objektträger flach
+912|Objektträger von oben
+913|Reaktionsgefäss geschlossen rosa|eppendorf microtube
+914|Reaktionsgefäss geschlossen blau|eppendorf microtube
+915|Reaktionsgefäss geschlossen durchscheinend|eppendorf microtube
+916|Reaktionsgefäss offen blau|eppendorf microtube
+917|Reaktionsgefäss offen rosa|eppendorf microtube
+918|Reaktionsgefäss offen durchscheinend|eppendorf microtube
+919|Multiwell-Platte mit Flüssigkeiten
+920|Petrischale
+921|Petrischale blau
+922|Petrischale braun
+923|Petrischale grün
+924|Petrischale mit Deckel blau
+925|Petrischale mit Deckel braun
+926|Petrischale mit Deckel grün
+927|Petrischale mit Deckel rot
+928|Petrischale mit Deckel gelb
+929|Petrischale rot
+930|Petrischale von oben braun
+931|Petrischale von oben grau
+932|Petrischale von oben rot
+933|Petrischale von oben gelb
+934|Petrischale mit Kolonie braun|agar bakterienkolonie
+935|Petrischale mit Kolonie hellgrau|agar bakterienkolonie
+936|Petrischale mit Kolonie hellgelb|agar bakterienkolonie
+937|Petrischale mit Kolonie rot|agar bakterienkolonie
+938|Petrischale gelb
+939|Röhrchen leer mit blauem Deckel
+940|Röhrchen leer rosa
+941|Röhrchen gefüllt mit grauem Deckel
+942|Röhrchen gefüllt mit grünem Deckel
+943|Röhrchen rot mit blauem Deckel
+944|Schraubdeckelröhrchen geschlossen grün
+945|Schraubdeckelröhrchen geschlossen orange
+946|Schraubdeckelröhrchen geschlossen rosa
+947|Schraubdeckelröhrchen offen grün
+948|Schraubdeckelröhrchen offen orange
+949|Schraubdeckelröhrchen offen rosa
+950|Röhrchen leer mit grauem Deckel, mehrere
+951|Röhrchen leer mit grünem Deckel, mehrere
+952|Röhrchen gefüllt mit rosa Deckel, mehrere
+953|Holzklammer
+954|Zentrifuge
+955|Konidien|pilzsporen
+956|Konidien orange|pilzsporen
+957|Konidien rot|pilzsporen
+958|Konidien gelb|pilzsporen
+959|Verdünnungsreihe in Reaktionsgefässen|eppendorf
+960|Erlenmeyerkolben mit rundem Etikett
+961|Erlenmeyerkolben mit Etiketten
+962|Erlenmeyerkolben mit rechteckigem Etikett
+963|Falcon-Röhrchen mit Etikett|zentrifugenröhrchen

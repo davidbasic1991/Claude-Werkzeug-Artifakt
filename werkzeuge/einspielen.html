@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><title>einspielen</title><pre id="o">läuft</pre>
+<script>
+fetch('/lw-dump.json',{cache:'no-store'}).then(r=>r.json()).then(o=>{
+  Object.keys(localStorage).filter(k=>k.startsWith('lw1:')).forEach(k=>localStorage.removeItem(k));
+  var n=0; for (var k in o){ localStorage.setItem(k,o[k]); n++; }
+  document.getElementById('o').textContent='fertig '+n; document.title='fertig '+n;
+}).catch(e=>{document.getElementById('o').textContent='FEHLER '+e; document.title='FEHLER';});
+</script>

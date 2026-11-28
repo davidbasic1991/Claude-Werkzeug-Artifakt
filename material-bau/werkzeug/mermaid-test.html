@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Test: Mermaid-Vorlagen des Lernwerkzeugs</title>
+<!--
+  Prüft jede Vorlage aus src/js/84b-mermaid.js mit denselben Einstellungen wie im Werkzeug:
+  Der Teil zwischen «TESTBAR-ANFANG» und «TESTBAR-ENDE» wird aus der Moduldatei gelesen und ausgeführt
+  (Vorlagen, einstellung(), svgZuPng(), altText(), fehlerSatz()).
+  Ausliefern über einen lokalen Server. Gesucht werden die Dateien in dieser Reihenfolge:
+    Bibliothek: lib/mermaid.min.js, dann ../../lib-neu/mermaid.min.js
+    Modul:      84b-mermaid.js, dann ../../src/js/84b-mermaid.js
+    Schrift:    schriften/InterVariable.woff2, dann ../../neu/schriften/InterVariable.woff2
+  Ergebnis: Tabelle auf der Seite und window.ERGEBNIS (für automatische Prüfung).
+-->
+<style>
+  @font-face { font-family: "Inter"; src: url("schriften/InterVariable.woff2") format("woff2"), url("../../neu/schriften/InterVariable.woff2") format("woff2"); font-weight: 100 900; }
+  body { font-family: Inter, system-ui, sans-serif; margin: 24px; color: #2C100E; background: #F5F1EC; }
+  table { border-collapse: collapse; width: 100%; background: #fff; }
+  td, th { border: 1px solid #D9CDBD; padding: 6px 8px; vertical-align: top; font-size: 13px; }
+  img.png { max-width: 520px; max-height: 360px; border: 1px solid #ccc; }
+  .ok { color: #1E6B3A; font-weight: 600; } .nein { color: #A31F1F; font-weight: 600; }
+  code { white-space: pre-wrap; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Mermaid-Vorlagen im Test</h1>
+<p id="stand">Lädt …</p>
+<table><thead><tr><th>Vorlage</th><th>Ergebnis</th><th>PNG (so kommt es ins Dokument)</th><th>Alternativtext</th></tr></thead><tbody id="zeilen"></tbody></table>
+<h2>Fehlermeldungen</h2>
+<table><thead><tr><th>Text mit Fehler</th><th>Meldung</th></tr></thead><tbody id="fehler"></tbody></table>
+<script>
+(function () {
+  'use strict';
+  function ladeSkript(urls) {
+    return urls.reduce(function (p, u) {
+      return p.catch(function () {
+        return new Promise(function (ok, nein) { var s = document.createElement('script'); s.src = u; s.onload = function () { ok(u); }; s.onerror = function () { s.remove(); nein(new Error(u)); }; document.head.appendChild(s); });
+      });
+    }, Promise.reject());
+  }
+  function holeText(urls) { return urls.reduce(function (p, u) { return p.catch(function () { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.text().then(function (t) { return { url: u, text: t }; }); }); }); }, Promise.reject()); }
+  function holeBytes(urls) { return urls.reduce(function (p, u) { return p.catch(function () { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }); }); }, Promise.reject()); }
+  var stand = document.getElementById('stand');
+  var FARBEN = { akzent: '#9A4A22', flaeche: '#F3E9E1', text: '#2C100E', linie: '#8A6F63' };   // Vorgaben aus 06-modell.js (LW.FARBEN_VORGABE)
+  var FEHLER = [
+    'flowchart TD\n  A[Start --> B[Ende]',
+    'pie title Test\n  "Eins" 3',
+    'blabla\n  A --> B',
+    'sequenceDiagram\n  Mutter->>: Hallo',
+    'gantt\n  dateFormat YYYY-MM-DD\n  Aufgabe :a1, gestern, 3x'
+  ];
+  var ERG = window.ERGEBNIS = { vorlagen: [], fehler: [], fremdeAnfragen: [] };
+  Promise.all([
+    ladeSkript(['lib/mermaid.min.js', '../../lib-neu/mermaid.min.js']),
+    holeText(['84b-mermaid.js', '../../src/js/84b-mermaid.js']),
+    holeBytes(['schriften/InterVariable.woff2', '../../neu/schriften/InterVariable.woff2']).catch(function () { return null; })
+  ]).then(function (r) {
+    var quelle = r[1].text, a = quelle.indexOf('/* TESTBAR-ANFANG'), b = quelle.indexOf('/* TESTBAR-ENDE */');
+    if (a < 0 || b < 0) throw new Error('Marken TESTBAR nicht gefunden');
+    var T = new Function(quelle.slice(a, b) + '\nreturn { VORLAGEN: VORLAGEN, einstellung: einstellung, svgZuPng: svgZuPng, altText: altText, fehlerSatz: fehlerSatz, artAus: artAus };')();
+    var schrift = '';
+    if (r[2]) { var u8 = new Uint8Array(r[2]), s = ''; for (var i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); schrift = 'data:font/woff2;base64,' + btoa(s); }
+    ERG.version = window.mermaid.version || '';
+    ERG.schrift = !!schrift;
+    stand.textContent = 'Bibliothek: ' + r[0] + ', Modul: ' + r[1].url + ', Schrift eingebettet: ' + (schrift ? 'ja' : 'nein');
+    var M = window.mermaid, n = 0;
+    return (document.fonts ? document.fonts.load('16px Inter') : Promise.resolve()).then(function () {
+      return T.VORLAGEN.reduce(function (p, v) {
+        return p.then(function () {
+          M.initialize(T.einstellung(FARBEN));
+          var zeile = { id: v.id, name: v.name };
+          var t0 = performance.now();
+          return Promise.resolve(M.parse(v.text)).then(function () { return M.render('t' + (++n), v.text); }).then(function (res) {
+            zeile.foreignObject = (res.svg.match(/<foreignObject/g) || []).length;
+            zeile.svgZeichen = res.svg.length;
+            zeile.art = T.artAus(v.text, v.id);
+            return T.svgZuPng(res.svg, schrift).then(function (bild) {
+              zeile.ok = true; zeile.bpx = bild.bpx; zeile.hpx = bild.hpx; zeile.ms = Math.round(performance.now() - t0); zeile.pngBytes = bild.blob.size;
+              zeile.url = URL.createObjectURL(bild.blob);
+            });
+          }).catch(function (e) { zeile.ok = false; zeile.fehler = String(e && e.message || e).slice(0, 300); })
+            .then(function () {
+              zeile.alt = T.altText(v.id, v.text);
+              ERG.vorlagen.push(zeile);
+              var tr = document.createElement('tr');
+              tr.innerHTML = '<td><b></b><br><code></code></td><td></td><td></td><td></td>';
+              tr.children[0].querySelector('b').textContent = v.name + ' (' + v.id + ')';
+              tr.children[0].querySelector('code').textContent = v.text;
+              tr.children[1].innerHTML = zeile.ok ? '<span class="ok">gezeichnet</span>' : '<span class="nein">Fehler</span>';
+              tr.children[1].appendChild(document.createTextNode(zeile.ok ? ' ' + zeile.bpx + ' × ' + zeile.hpx + ' px, foreignObject: ' + zeile.foreignObject + ', ' + zeile.ms + ' ms' : ' ' + zeile.fehler));
+              if (zeile.url) { var img = document.createElement('img'); img.className = 'png'; img.src = zeile.url; img.alt = zeile.alt; tr.children[2].appendChild(img); }
+              tr.children[3].textContent = zeile.alt + ' (' + zeile.alt.length + ' Zeichen)';
+              document.getElementById('zeilen').appendChild(tr);
+            });
+        });
+      }, Promise.resolve());
+    }).then(function () {
+      return FEHLER.reduce(function (p, text) {
+        return p.then(function () {
+          return Promise.resolve().then(function () { return M.parse(text); }).then(function () { return { satz: '(kein Fehler erkannt)', zeile: 0 }; }, function (e) { return T.fehlerSatz(e, text); }).then(function (f) {
+            ERG.fehler.push({ text: text, satz: f.satz, zeile: f.zeile });
+            var tr = document.createElement('tr'); tr.innerHTML = '<td><code></code></td><td></td>';
+            tr.children[0].firstChild.textContent = text; tr.children[1].textContent = f.satz + (f.zeile ? ' [Zeile ' + f.zeile + ']' : '');
+            document.getElementById('fehler').appendChild(tr);
+          });
+        });
+      }, Promise.resolve());
+    });
+  }).then(function () {
+    ERG.fremdeAnfragen = performance.getEntriesByType('resource').map(function (x) { return x.name; }).filter(function (u) { return u.indexOf(location.origin) !== 0 && u.indexOf('blob:') !== 0 && u.indexOf('data:') !== 0; });
+    ERG.fertig = true;
+    stand.textContent += '. Fertig: ' + ERG.vorlagen.filter(function (z) { return z.ok; }).length + ' von ' + ERG.vorlagen.length + ' Vorlagen gezeichnet. Fremde Anfragen: ' + ERG.fremdeAnfragen.length + '.';
+  }).catch(function (e) { ERG.fertig = true; ERG.abbruch = String(e && e.message || e); stand.textContent = 'Abbruch: ' + ERG.abbruch; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+/* == 18-befehlsfeld.js: Befehle und Suche (⌘K). Findet Befehle, die 60 Funktionen und Seiten. Besitzer: Paket Bauteile ==
+   Glas-Design: ein Vordergrundfenster aus Glas (ui.fensterAuf/-Zu), das Interface dahinter weicht zurück. */
+(function () {
+  'use strict';
+  var LW = window.LW, el = LW.ui.el, ui = LW.ui;
+  var offen = null;
+
+  function eintraege() {
+    var out = [];
+    LW.BAND.forEach(function (r) {
+      r.teile.forEach(function (t) {
+        if (!t.f) return;
+        var f = LW.funktion(t.f), echt = !!LW.echt[t.f];
+        var namen = [f.name].concat(LW.FUNKTIONEN.filter(function (x) { return x.mergedInto === t.f; }).map(function (x) { return x.name; })).join(' ');
+        out.push({ gruppe: 'Funktionen', titel: f.name, such: (LW.nummern(t.f) + ' ' + namen + ' ' + t.kurz + ' ' + r.name).toLowerCase(), rechts: echt ? '' : 'noch nicht verfügbar', stand: echt ? 'echt' : 'gespielt',
+          unter: r.verborgen || t.verborgen ? '' : 'Reiter ' + r.name, aktion: function () { LW.funktionAusfuehren(t.f); } });
+      });
+    });
+    Object.keys(LW.befehle).forEach(function (id) {
+      var b = LW.befehle[id];
+      if (id === 'befehlsfeld' || b.versteckt || b.funktion && LW.echt[b.funktion] === id) return;
+      out.push({ gruppe: 'Befehle', titel: b.titel, such: (b.titel + ' ' + id).toLowerCase(), kuerzel: b.kuerzel, aktion: function () { LW.fuehreAus(id); }, gesperrt: LW.befehlAktiv(id) });
+    });
+    [['bibliothek', 'Bibliothek'], ['editor', 'Editor'], ['funktionen', 'Funktionsverzeichnis'], ['export', 'Export']].forEach(function (a) {
+      out.push({ gruppe: 'Gehe zu', titel: a[1], such: ('gehe zu ' + a[1]).toLowerCase(), aktion: function () { LW.zeigeAnsicht(a[0]); } });
+    });
+    var d = LW.zustand.doc;
+    if (d) d.seiten.forEach(function (s, i) {
+      var text = '';
+      s.rahmen.forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (!text && b.typ === 'absatz') text = LW.textAus(b.html).trim(); }); });
+      var wort = d.art === 'praesentation' ? 'Folie' : 'Seite';
+      out.push({ gruppe: wort + 'n', titel: wort + ' ' + (i + 1) + (text ? ': ' + text.slice(0, 50) : ''), such: (wort + ' ' + (i + 1) + ' ' + text).toLowerCase(),
+        aktion: function () { LW.zeigeAnsicht('editor'); LW.editor.zeige(s.id); } });
+    });
+    return out;
+  }
+  function oeffne() {
+    if (offen) { offen.schliessen(); return; }
+    LW.editor.syncAusDom();
+    var gemerkt = LW.editor.merkeAuswahl();
+    var vorher = document.activeElement;
+    function zurueck() { // Fokus dorthin, wo er vorher war: zum Knopf oder Reiter, sonst in den Text
+      if (vorher && vorher !== document.body && document.body.contains(vorher) && !vorher.closest('.lw-rahmen') && vorher.focus) vorher.focus();
+      else LW.editor.setzeAuswahl(gemerkt);
+    }
+    var alle = eintraege(), sichtbar = [], gewaehlt = 0;
+    /* C3: Combobox mit Liste; die gewählte Option nennt aria-activedescendant, die Trefferzahl ein verstecktes Statusfeld */
+    var eingabe = el('input', { type: 'text', placeholder: 'Befehl, Funktion oder Seite suchen', 'aria-label': 'Befehle und Suche', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'lw-bf-liste', 'aria-autocomplete': 'list' });
+    var liste = el('div', { class: 'lw-bf-liste', id: 'lw-bf-liste', role: 'listbox', 'aria-label': 'Treffer' });
+    var stand = el('div', { class: 'lw-nur-leser', role: 'status' });
+    var feld = el('div', { class: 'lw-befehlsfeld', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Befehle und Suche' }, [eingabe, liste, stand]);
+    var schleier = el('div', { class: 'lw-schleier lw-schleier--oben' }, feld);
+    function zeichne() {
+      var q = eingabe.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      sichtbar = alle.filter(function (e) { return q.every(function (w) { return e.such.indexOf(w) >= 0; }); });
+      if (!q.length) sichtbar = sichtbar.filter(function (e) { return e.gruppe !== 'Befehle' || !e.gesperrt || e.gesperrt === true; });
+      sichtbar = sichtbar.slice(0, 60);
+      gewaehlt = Math.min(gewaehlt, Math.max(0, sichtbar.length - 1));
+      liste.textContent = '';
+      if (!sichtbar.length) {
+        liste.appendChild(el('div', { class: 'lw-bf-leer', role: 'presentation', text: 'Nichts gefunden. Versuch ein anderes Wort.' }));
+        eingabe.removeAttribute('aria-activedescendant');
+        sage('Nichts gefunden.');
+        return;
+      }
+      var gruppe = null;
+      sichtbar.forEach(function (e, i) {
+        if (e.gruppe !== gruppe) { gruppe = e.gruppe; liste.appendChild(el('div', { class: 'lw-bf-gruppe', role: 'presentation', text: gruppe })); }
+        var rechts = el('span', { class: 'lw-bf-rechts' });
+        if (e.kuerzel) rechts.appendChild(el('kbd', { text: e.kuerzel }));
+        var z = el('div', { class: 'lw-bf-eintrag', role: 'option', id: 'lw-bf-o' + i, 'aria-selected': i === gewaehlt ? 'true' : 'false', data: { i: String(i) } },
+          [el('span', { class: 'lw-bf-titel' }, [e.titel, e.unter ? el('small', { class: 'lw-text-leise', text: '  ' + e.unter }) : null]), rechts]);
+        if (e.gesperrt && e.gesperrt !== true) { z.setAttribute('aria-disabled', 'true'); z.title = String(e.gesperrt); z.setAttribute('aria-description', String(e.gesperrt)); }
+        z.addEventListener('mousemove', function () { if (gewaehlt !== i) { gewaehlt = i; markiere(); } });
+        z.addEventListener('click', function () { waehle(i); });
+        liste.appendChild(z);
+      });
+      eingabe.setAttribute('aria-activedescendant', 'lw-bf-o' + gewaehlt);
+      sage(sichtbar.length === 1 ? 'Ein Treffer.' : sichtbar.length + ' Treffer.');
+    }
+    var sageUhr = 0;
+    function sage(text) { clearTimeout(sageUhr); sageUhr = setTimeout(function () { stand.textContent = text; }, 350); }   // erst nach einer Tipppause ansagen
+    function markiere() {
+      Array.prototype.forEach.call(liste.querySelectorAll('.lw-bf-eintrag'), function (z) {
+        var an = z.getAttribute('data-i') === String(gewaehlt);
+        z.setAttribute('aria-selected', an ? 'true' : 'false');
+        if (an && z.scrollIntoView) z.scrollIntoView({ block: 'nearest' });
+      });
+      if (sichtbar.length) eingabe.setAttribute('aria-activedescendant', 'lw-bf-o' + gewaehlt);
+    }
+    function waehle(i) {
+      var e = sichtbar[i]; if (!e) return;
+      api.schliessen();
+      LW.editor.setzeAuswahl(gemerkt);
+      e.aktion();
+    }
+    var api = { schliessen: function () { if (offen !== api) return; offen = null; ui.fensterZu(schleier, feld, 'befehlsfeld'); } };
+    eingabe.addEventListener('input', function () { gewaehlt = 0; zeichne(); });
+    feld.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); gewaehlt = Math.min(sichtbar.length - 1, gewaehlt + 1); markiere(); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); gewaehlt = Math.max(0, gewaehlt - 1); markiere(); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); waehle(gewaehlt); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); api.schliessen(); zurueck(); }
+      else if (ev.key === 'Tab') { ev.preventDefault(); eingabe.focus(); } // Fokus bleibt im Feld
+    });
+    schleier.addEventListener('mousedown', function (ev) { if (ev.target === schleier) api.schliessen(); });
+    document.getElementById('lw-dialoge').appendChild(schleier);
+    offen = api;
+    ui.fensterAuf(schleier, feld, 'befehlsfeld');
+    zeichne();
+    eingabe.focus();
+  }
+  LW.befehl('befehlsfeld', { titel: 'Befehle und Suche', kuerzel: '⌘K', ausfuehren: oeffne });
+})();

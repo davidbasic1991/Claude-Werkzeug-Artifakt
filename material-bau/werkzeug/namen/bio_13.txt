@@ -1,0 +1,80 @@
+1044|CRISPR-Cas9 rosa
+1045|Chromatinstruktur
+1046|DNA farbig|erbgut
+1047|DNA einfarbig|erbgut
+1048|RNA-Ausbuchtung|rna bulge
+1049|RNA-Haarnadelschleife|rna hairpin
+1050|RNA-Innenschleife|rna internal loop
+1051|RNA-Interferenz RNAi
+1052|DNA-Rückgrat einfach|erbgut
+1053|Ancylostoma duodenale (Hakenwurm), Eier|parasit
+1054|Ancylostoma duodenale (Hakenwurm), Larve|parasit
+1055|Ascaris lumbricoides (Spulwurm), Eier|parasit
+1056|Ascaris lumbricoides (Spulwurm), Eier 2|parasit
+1057|Ascaris lumbricoides (Spulwurm), Weibchen|parasit
+1058|Ascaris lumbricoides (Spulwurm), Männchen|parasit
+1059|Bilharzie (Pärchenegel), erwachsen|schistosoma parasit
+1060|Bilharzie (Pärchenegel), Zerkarie|schistosoma parasit
+1061|Bilharzie (Pärchenegel), Ei|schistosoma parasit
+1062|Bilharzie (Pärchenegel), Mirazidium|schistosoma parasit
+1063|Zyste (eminuta)|parasit
+1064|Echinococcus granulosus (Hundebandwurm), erwachsen|parasit
+1065|Echinococcus granulosus (Hundebandwurm), Ei|parasit
+1066|Echinococcus granulosus (Hundebandwurm), Hydatidenzyste|parasit finne
+1067|Gametozyt weiblich|plasmodium parasit
+1068|Gametozyt männlich|plasmodium parasit
+1069|Giardia intestinalis, Zyste|parasit
+1070|Giardia intestinalis, Trophozoit|parasit
+1071|Leishmania, Amastigote|parasit
+1072|Leishmania, Promastigote|parasit
+1073|Leberegel, Zerkarie|parasit
+1074|Leberegel, Ei mit Embryo|parasit
+1075|Leberegel, Metazerkarie|parasit
+1076|Leberegel, Sporozyste|parasit
+1077|Leberegel, Ei ohne Embryo|parasit
+1078|Läuseei|nisse
+1079|Merozoiten|parasit
+1080|Oozyste|parasit
+1081|Plasmodium weiblich|malaria parasit
+1082|Plasmodium weiblich 2|malaria parasit
+1083|Plasmodium männlich|malaria parasit
+1084|Plasmodium männlich 2|malaria parasit
+1085|Sporozoiten|parasit
+1086|Taenia, Finne (Zystizerkus)|bandwurm parasit
+1087|Taenia, Ei|bandwurm parasit
+1088|Entamoeba histolytica, Trophozoit|amöbe parasit
+1089|Toxoplasma gondii, Bradyzoit|parasit
+1090|Toxoplasma gondii, Gamet|parasit
+1091|Toxoplasma gondii, Merozoit|parasit
+1092|Toxoplasma gondii, Oozyste|parasit
+1093|Toxoplasma gondii, Sporozyste|parasit
+1094|Toxoplasma gondii, sporulierte Oozyste|parasit
+1095|Trichinella, Larve|trichine parasit
+1096|Trichinella, Männchen|trichine parasit
+1097|Trichuris (Peitschenwurm), Eier|parasit
+1098|Trichuris (Peitschenwurm), Eier 2|parasit
+1099|Trichuris (Peitschenwurm), Weibchen|parasit
+1100|Trichuris (Peitschenwurm), Männchen|parasit
+1101|Trypanosoma|parasit
+1102|Zygote
+1103|Plasmodium, Austritt aus der Zelle|malaria
+1104|Plasmodium dringt in rotes Blutkörperchen ein|malaria erythrozyt
+1105|Plasmodium, Platzen der parasitophoren Vakuolenmembran|malaria
+1106|Plasmodium, Ringstadium|malaria
+1107|Plasmodium, Schizont mit Kernteilung|malaria
+1108|Plasmodium, Schizont mit Segmentierung|malaria
+1109|Plasmodium, segmentierter Schizont|malaria
+1110|Plasmodium, Trophozoit|malaria
+1111|Signalpeptid C-terminal, Schema
+1112|Signalpeptid N-terminal, Schema
+1113|Signalpeptid intern, Schema
+1114|Zweikeimblättriger Keimling|dikotyl pflanze
+1115|Zweikeimblättriger Keimling mit Apikalhaken|dikotyl pflanze
+1116|Blatt|pflanze
+1117|Wasserlinse Lemna|pflanze
+1118|Arabidopsis-Keimlinge|ackerschmalwand pflanze
+1119|Moos, Gametophor|pflanze
+1120|Moos, Protonema|pflanze
+1121|Wasserschlauch, Fangblase Utricularia|pflanze
+1122|Banane|obst
+1123|Paprika|gemüse

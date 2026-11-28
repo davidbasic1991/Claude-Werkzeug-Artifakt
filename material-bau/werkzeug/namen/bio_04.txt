@@ -1,0 +1,80 @@
+324|Monozyt 20
+325|Monozyt 21
+326|Monozyt 22
+327|Monozyt 3
+328|Monozyt 4
+329|Monozyt 5
+330|Monozyt 6
+331|Monozyt 7
+332|Monozyt 8
+333|Monozyt 9
+334|Myeloblast
+335|Neutrophile Vorläuferzelle
+336|NK-Zelle|natürliche killerzelle
+337|Thrombozyt 1|blutplättchen platelet
+338|Thrombozyt 2|blutplättchen platelet
+339|Thrombozyt 3|blutplättchen platelet
+340|Thrombozyt 4|blutplättchen platelet
+341|Thrombozyt 5|blutplättchen platelet
+342|Thrombozyt 6|blutplättchen platelet
+343|Thrombozyt 7|blutplättchen platelet
+344|Pluripotente Stammzelle
+345|Polychromatischer Erythroblast
+346|Proerythroblast
+347|Radioaktive Markierung|radiotag strahlung
+348|Retikulozyt
+349|T-Lymphozyt|t-zelle weisse blutkörperchen
+350|VLDL-Partikel 1|lipoprotein cholesterin
+351|VLDL-Partikel 2|lipoprotein cholesterin
+352|VLDL-Partikel 3|lipoprotein cholesterin
+353|VLDL-Partikel 4|lipoprotein cholesterin
+354|VLDL-Partikel 5|lipoprotein cholesterin
+355|VLDL-Partikel 6|lipoprotein cholesterin
+356|VLDL-Partikel 7|lipoprotein cholesterin
+357|VLDL-Partikel 8|lipoprotein cholesterin
+358|Krebszelle|tumorzelle
+359|MHC-II
+360|Eosinophiler Granulozyt
+361|Eosinophiler Granulozyt 2
+362|Immunglobulin IgG blau|antikörper
+363|Immunglobulin IgG braun|antikörper
+364|Immunglobulin IgG grau|antikörper
+365|Immunglobulin IgG grün|antikörper
+366|Immunglobulin IgG orange|antikörper
+367|Immunglobulin IgG rosa|antikörper
+368|Immunglobulin IgG violett|antikörper
+369|Immunglobulin IgG gelb|antikörper
+370|MHC-I
+371|MHC-I mit Ligand
+372|MHC-II mit Ligand
+373|Neutrophiler Granulozyt
+374|T-Zell-Rezeptor
+375|T-Zell-Rezeptor 2
+376|Antikörper C1q
+377|Becherglas mit Wasser und Rührfisch|rührstäbchen
+378|Legierung
+379|Legierung mit Gas
+380|Braune Flasche, lichtgeschützt
+381|Durchsichtige Flasche, geschützt
+382|Durchscheinende Flaschen 2D
+383|Braune Flaschen 2D
+384|Teilchen Blasen
+385|Teilchen Rauch
+386|Rundkolben 1000 ml, Form 1|kolben labor
+387|Rundkolben 100 ml, Form 1|kolben labor
+388|Rundkolben 2000 ml, Form 1|kolben labor
+389|Rundkolben 250 ml, Form 1|kolben labor
+390|Rundkolben 500 ml, Form 1|kolben labor
+391|Rundkolben 50 ml, Form 1|kolben labor
+392|Rundkolben 1000 ml, Form 2|kolben labor
+393|Rundkolben 100 ml, Form 2|kolben labor
+394|Rundkolben 250 ml, Form 2|kolben labor
+395|Rundkolben 500 ml, Form 2|kolben labor
+396|U-Rohr
+397|Becherglas mit Wasser
+398|Becherglas leer
+399|Becherglas grau
+400|Becherglas orange
+401|Becherglas rot
+402|Becherglas gelb
+403|Büchnertrichter|nutsche filter

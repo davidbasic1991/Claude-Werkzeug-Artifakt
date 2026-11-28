@@ -1,0 +1,80 @@
+244|Antikörper mit Ligand 4
+245|Antikörper mit Ligand 5
+246|Antikörper mit Radiomarkierung 1|radioaktiv
+247|Antikörper mit Radiomarkierung 2|radioaktiv
+248|Antikörper mit Radiomarkierung 3|radioaktiv
+249|Antikörper mit Radiomarkierung 4|radioaktiv
+250|Antikörper mit Radiomarkierung 5|radioaktiv
+251|B-Lymphozyt|b-zelle weisse blutkörperchen
+252|Basophile Vorläuferzelle
+253|Basophiler Erythroblast
+254|Dendritische Zelle 1
+255|Dendritische Zelle 2
+256|Eosinophile Vorläuferzelle
+257|Erythrozyt|rote blutkörperchen
+258|Erythrozyt 1|rote blutkörperchen
+259|Erythrozyt 2|rote blutkörperchen
+260|Erythrozyt 3|rote blutkörperchen
+261|Erythrozyt 4|rote blutkörperchen
+262|Erythrozyt 5|rote blutkörperchen
+263|Sichelzell-Erythrozyt 2|sichelzellanämie
+264|Sichelzell-Erythrozyt 3|sichelzellanämie
+265|Sichelzell-Erythrozyten|sichelzellanämie
+266|Fibrin 1|blutgerinnung
+267|Fibrin 10|blutgerinnung
+268|Fibrin 11|blutgerinnung
+269|Fibrin 12|blutgerinnung
+270|Fibrin 13|blutgerinnung
+271|Fibrin 2|blutgerinnung
+272|Fibrin 3|blutgerinnung
+273|Fibrin 4|blutgerinnung
+274|Fibrin 5|blutgerinnung
+275|Fibrin 6|blutgerinnung
+276|Fibrin 7|blutgerinnung
+277|Fibrin 8|blutgerinnung
+278|Fibrin 9|blutgerinnung
+279|Schaumzelle 2
+280|Schaumzelle 3
+281|HDL-Partikel 1|lipoprotein cholesterin
+282|HDL-Partikel 2|lipoprotein cholesterin
+283|HDL-Partikel 3|lipoprotein cholesterin
+284|HDL-Partikel 4|lipoprotein cholesterin
+285|HDL-Partikel 5|lipoprotein cholesterin
+286|HDL-Partikel 6|lipoprotein cholesterin
+287|HDL-Partikel 7|lipoprotein cholesterin
+288|HDL-Partikel 8|lipoprotein cholesterin
+289|Hämatopoetische Stammzelle|blutstammzelle
+290|Erythrozyt in hypertoner Lösung
+291|Erythrozyt in hypotoner Lösung
+292|Erythrozyt in isotoner Lösung
+293|LDL-Partikel 1|lipoprotein cholesterin
+294|LDL-Partikel 2|lipoprotein cholesterin
+295|LDL-Partikel 3|lipoprotein cholesterin
+296|LDL-Partikel 4|lipoprotein cholesterin
+297|LDL-Partikel 5|lipoprotein cholesterin
+298|LDL-Partikel 6|lipoprotein cholesterin
+299|LDL-Partikel 7|lipoprotein cholesterin
+300|LDL-Partikel 8|lipoprotein cholesterin
+301|Lymphozyten 1|weisse blutkörperchen
+302|Lymphozyten 2|weisse blutkörperchen
+303|Lymphozyten 3|weisse blutkörperchen
+304|Lymphozyten 4|weisse blutkörperchen
+305|Lymphozyten 5|weisse blutkörperchen
+306|Lymphatische Stammzelle
+307|Makrophage|fresszelle
+308|Megakaryoblast
+309|Megakaryozyt
+310|Monoblast
+311|Monozyt
+312|Monozyt 1
+313|Monozyt 10
+314|Monozyt 11
+315|Monozyt 12
+316|Monozyt 13
+317|Monozyt 14
+318|Monozyt 15
+319|Monozyt 16
+320|Monozyt 17
+321|Monozyt 18
+322|Monozyt 19
+323|Monozyt 2

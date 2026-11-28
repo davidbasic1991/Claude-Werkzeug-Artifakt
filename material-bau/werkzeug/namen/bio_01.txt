@@ -1,0 +1,80 @@
+84|Kräuterglas 7
+85|Heisse Schokolade
+86|Tasse heisser Tee
+87|Schlüssel
+88|Kidneybohnen|bohnen
+89|Messer
+90|Laborbuch|protokoll
+91|Reaktionsgefäss geschlossen, blau, leer|eppendorf microtube
+92|Milchflasche
+93|Milchpackung
+94|Pilze|champignon
+95|Nacht
+96|Notizblock
+97|Vorhängeschloss geschlossen
+98|Vorhängeschloss offen
+99|Pfanne
+100|Bleistift
+101|Pfefferstreuer|pfeffer
+102|Pfeife|rauchen
+103|Teller
+104|Dampfkochtopf
+105|Topf mit heissem Wasser
+106|Quark
+107|Salzstreuer|salz
+108|Waage im Gleichgewicht
+109|Waage links schwerer 1
+110|Waage links schwerer 2
+111|Waage rechts schwerer 1
+112|Waage rechts schwerer 2
+113|Gewürzsack 1|gewürz
+114|Gewürzsack 2|gewürz
+115|Gewürzsack 3|gewürz
+116|Gewürzsack 4|gewürz
+117|Gewürzsack 5|gewürz
+118|Gewürzsack 6|gewürz
+119|Löffel
+120|Steak|fleisch
+121|Stoppuhr
+122|Digitale Stoppuhr
+123|Zucker
+124|Sonne
+125|Sonnenbrille
+126|Sonnenbrille 2
+127|Sonnencreme|sonnenschutz
+128|Süssigkeiten|bonbons
+129|Tisch
+130|Toast
+131|Ampel alle Lichter
+132|Ampel grün
+133|Ampel rot
+134|Ampel gelb
+135|UV-Strahlung
+136|Ventilator
+137|Wasserflasche
+138|Wein
+139|Joghurt
+140|Mörser|mörser pistill
+141|Western Blot|immunoblot
+142|Western Blot 2|immunoblot
+143|Wissenschaftlicher Artikel|paper publikation
+144|Alanin, Kugelmodell|aminosäure
+145|Alanin, Strukturformel|aminosäure
+146|Alanin, Kugelmodell ohne H|aminosäure
+147|Aminosäure-Grundgerüst, Kugelmodell
+148|Aminosäure-Grundgerüst, Strukturformel
+149|Arginin, Strukturformel|aminosäure
+150|Arginin, Kugelmodell ohne H|aminosäure
+151|Asparagin, Kugelmodell|aminosäure
+152|Asparagin, Strukturformel|aminosäure
+153|Asparagin, Kugelmodell ohne H|aminosäure
+154|Asparaginsäure, Kugelmodell|aminosäure
+155|Asparaginsäure, Strukturformel|aminosäure
+156|Asparaginsäure, Kugelmodell ohne H|aminosäure
+157|Cystein, Kugelmodell|aminosäure
+158|Cystein, Strukturformel|aminosäure
+159|Cystein, Kugelmodell ohne H|aminosäure
+160|Glutaminsäure, Strukturformel|aminosäure
+161|Glutaminsäure, Kugelmodell ohne H|aminosäure
+162|Glutamin, Strukturformel|aminosäure
+163|Glutamin, Kugelmodell ohne H|aminosäure

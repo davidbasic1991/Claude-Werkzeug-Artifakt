@@ -1,0 +1,80 @@
+1204|Fruchtfliege Drosophila|insekt
+1205|Drosophila rund|fruchtfliege insekt
+1206|Säbelschnäbler|vogel
+1207|Anopheles-Mücke|malaria insekt
+1208|Hund|tier
+1209|Hund Beagle|tier
+1210|Fisch 1|tier
+1211|Maus mollig|tier
+1212|Maus cyan|tier
+1213|Maus dunkelgrau|tier
+1214|Mausembryo früh|tier
+1215|Mausembryo spät|tier
+1216|Maus dick|tier
+1217|Maus grau|tier
+1218|Maus grün|tier
+1219|Jungmaus|tier
+1220|Maus orange|tier
+1221|Maus klein|tier
+1222|Maus dünn|tier
+1223|Maus gelb|tier
+1224|Schwein grün|tier
+1225|Schwein orange|tier
+1226|Schwein rosa|tier
+1227|Schwein weiss|tier
+1228|Kaninchen blau|tier hase
+1229|Kaninchen braun|tier hase
+1230|Kaninchen grün|tier hase
+1231|Kaninchen orange|tier hase
+1232|Kaninchen gelb|tier hase
+1233|Ratte erwachsen|tier
+1234|Ratte blau|tier
+1235|Rattenembryo früh|tier
+1236|Jungratte|tier
+1237|Ratte orange|tier
+1238|Ratte weiss|tier
+1239|Ratte gelb|tier
+1240|Schnecke|tier
+1241|Seidenraupe|insekt
+1242|Afrikanischer Krallenfrosch Xenopus laevis|frosch
+1243|Seeanemonen-Ei
+1244|Grillenei
+1245|Grillenei mit Injektion
+1246|Grillenembryo 21 Stunden nach der Eiablage
+1247|Raupe im ersten Larvenstadium
+1248|Fliegenei
+1249|Ei eines Schwärmers|nachtfalter
+1250|Honigbienen-Eier|biene
+1251|Honigbienenlarve|biene
+1252|Alter Bienenstock|biene
+1253|Honigbiene: Sonne und Futterplatz|biene schwänzeltanz
+1254|Honigbiene, Rundtanz|biene
+1255|Tote Larve
+1256|Markierte Seidenraupe
+1257|Markierte Seidenraupe 2
+1258|Fadenwurm vereinfacht|nematode
+1259|Tote Puppe
+1260|Puppe Symbol
+1261|Samenkäfer-Ei
+1262|Samenkäfer-Larve
+1263|Verkümmerte Flügel
+1264|Flügellos
+1265|Chlamydomonas|grünalge
+1266|Krallenfrosch Anatomie: Kreislauf und Verdauungssystem|frosch
+1267|Krallenfrosch Anatomie: männliches Harn- und Fortpflanzungssystem|frosch
+1268|Krallenfrosch vor der Sektion|frosch
+1269|Drei-Kammer-Test: Geselligkeit
+1270|Drei-Kammer-Test: Geselligkeit, Schnüffeln
+1271|Drei-Kammer-Test: soziale Neuheit
+1272|Drei-Kammer-Test: soziale Neuheit, Schnüffeln
+1273|Porsolt-Test mit erzwungenem Schwimmen
+1274|Schwanzaufhängetest
+1275|Plaque-Assay zur Virustiter-Bestimmung
+1276|Virus Skizze
+1277|Histonkomplex
+1278|Histonkomplex acetyliert
+1279|Zinkfinger
+1280|Endoplasmatisches Retikulum|er zelle
+1281|Mitochondrium|mitochondrien zelle
+1282|Proteasom
+1283|Ribosom|zelle

@@ -1,0 +1,805 @@
+/* == 10-editor.js: Seiten zeichnen, direktes Schreiben, DOM <-> Modell, Auswahl, Hinweis «Seite zu voll». Besitzer: Leitung == */
+(function () {
+  'use strict';
+  var LW = window.LW, E = LW.editor, el = LW.ui.el;
+  var BLOCKTAGS = /^(P|DIV|H[1-6]|BLOCKQUOTE|PRE|LI)$/;
+
+  /* ---------- Hinweise (Sammelstelle für alle Module) ---------- */
+  var hinweisQuellen = {};
+  LW.hinweise.melde = function (quelle, liste) { hinweisQuellen[quelle] = liste || []; LW.melde('hinweise'); };
+  LW.hinweise.alle = function () {
+    var out = [];
+    Object.keys(hinweisQuellen).forEach(function (q) { hinweisQuellen[q].forEach(function (h) { out.push(h); }); });
+    var d = LW.zustand.doc;
+    return out.sort(function (a, b) {
+      if (a.art !== b.art) return a.art === 'sperre' ? -1 : 1;
+      return (d ? LW.seitenNr(a.seitenId) - LW.seitenNr(b.seitenId) : 0);
+    });
+  };
+  LW.hinweise.leeren = function () { hinweisQuellen = {}; LW.melde('hinweise'); };
+
+  /* ---------- Zeichnen ---------- */
+  function setzeListenAttr(p, block, eintraege, i) {
+    if (block.liste) {
+      p.setAttribute('data-liste', block.liste.art === 'nummer' ? 'nummer' : 'punkt');
+      p.setAttribute('data-ebene', String(block.liste.ebene || 0));
+      p.setAttribute('data-nr', LW.listenZeichen(eintraege, i));
+    }
+  }
+  /* Fester Block (Bild, Feld …): nicht beschreibbar, wird beim Tippen unverändert weitergetragen */
+  function zeichneFest(block, kontext) {
+    var def = LW.blocktypen[block.typ], e = null;
+    try { e = def ? def.zeichne(block, kontext || { doc: LW.zustand.doc, bearbeitbar: false }) : null; } catch (err) { console.error('LW Blocktyp ' + block.typ, err); }
+    if (!e) e = el('div', { class: 'lw-unbekannt', text: def ? 'Dieser Inhalt lässt sich nicht zeigen.' : 'Inhalt «' + block.typ + '»: Diese Fassung des Werkzeugs kann ihn nicht zeigen. Er bleibt erhalten.' });
+    e.classList.add('lw-b', 'lw-fest');
+    e.setAttribute('data-block', block.id); e.setAttribute('data-typ', block.typ);
+    e.setAttribute('contenteditable', 'false');
+    setzeFassung(e, block);
+    return e;
+  }
+  function setzeFassung(e, block) { if (block.fassung === 'lehr' || block.fassung === 'lern') e.setAttribute('data-fassung', block.fassung); }
+  function zeichneBlock(block, eintraege, i, kontext) {
+    if (block.typ === 'tabelle') return zeichneTabelle(block);
+    if (block.typ !== 'absatz' && block.typ) return zeichneFest(block, kontext);
+    var p = el('p', { class: 'lw-b', data: { block: block.id, vorlage: block.vorlage || 'standard' } });
+    p.innerHTML = LW.saeubern(block.html) || '<br>';
+    setzeListenAttr(p, block, eintraege, i);
+    if (block.ausrichtung) p.setAttribute('data-aus', block.ausrichtung);
+    if (block.zeilenhoehe) { p.setAttribute('data-zh', String(block.zeilenhoehe)); p.style.lineHeight = String(block.zeilenhoehe); }   // direkter Zeilenabstand dieses Absatzes
+    setzeFassung(p, block);
+    return p;
+  }
+  function zeichneTabelle(block) {
+    var t = el('table', { class: 'lw-b lw-tabelle', data: { block: block.id, kopfzeilen: String(block.kopfzeilen || 0) } });
+    var cg = el('colgroup');
+    var sp = block.spalten || [], summe = sp.reduce(function (a, b) { return a + b; }, 0) || 1;
+    sp.forEach(function (a) { cg.appendChild(el('col', { style: { width: (a / summe * 100).toFixed(3) + '%' } })); });
+    t.appendChild(cg);
+    var tb = el('tbody');
+    (block.zeilen || []).forEach(function (zeile, r) {
+      var tr = el('tr');
+      zeile.forEach(function (z) {
+        if (!z || z.weg) return;
+        var c = el(r < (block.kopfzeilen || 0) ? 'th' : 'td');
+        c.innerHTML = LW.saeubern(z.html) || '<br>';
+        if (z.cs > 1) c.colSpan = z.cs;
+        if (z.rs > 1) c.rowSpan = z.rs;
+        tr.appendChild(c);
+      });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    setzeFassung(t, block);
+    return t;
+  }
+  function zeichneRahmen(rahmen, bearbeitbar, doc) {
+    var kontext = { doc: doc || LW.zustand.doc, bearbeitbar: !!bearbeitbar };
+    var r = el('div', {
+      class: 'lw-rahmen', data: { rahmen: rahmen.id, rolle: rahmen.rolle || 'frei' },
+      style: { left: rahmen.x + 'mm', top: rahmen.y + 'mm', width: rahmen.b + 'mm', height: rahmen.h + 'mm' }
+    });
+    if (rahmen.fassung === 'lehr' || rahmen.fassung === 'lern') r.setAttribute('data-fassung', rahmen.fassung);
+    if (+rahmen.drehung) r.style.transform = 'rotate(' + (+rahmen.drehung) + 'deg)';   // auch Textrahmen
+    if (rahmen.link) r.setAttribute('data-link', String(rahmen.link));
+    if (rahmen.typ !== 'text') {   // Objekt (Form, freies Bild …): zeichnet der Rahmentyp aus 13-objekte.js
+      r.classList.add('lw-objekt'); r.setAttribute('data-typ', rahmen.typ);
+      var def = LW.rahmentypen && LW.rahmentypen[rahmen.typ], innen = null;
+      try { innen = def ? def.zeichne(rahmen, kontext) : null; } catch (err) { console.error('LW Rahmentyp ' + rahmen.typ, err); }
+      if (!innen) innen = el('div', { class: 'lw-unbekannt', text: 'Inhalt «' + rahmen.typ + '»: Diese Fassung des Werkzeugs kann ihn nicht zeigen. Er bleibt erhalten.' });
+      r.appendChild(innen);
+      return r;
+    }
+    if (bearbeitbar) { r.setAttribute('contenteditable', 'true'); r.setAttribute('spellcheck', 'false'); r.setAttribute('role', 'textbox'); r.setAttribute('aria-multiline', 'true'); }
+    var eintraege = rahmen.bloecke.map(function (b) { return { liste: b.typ === 'absatz' ? b.liste : null }; });
+    rahmen.bloecke.forEach(function (b, i) { r.appendChild(zeichneBlock(b, eintraege, i, kontext)); });
+    setzeLeer(r, rahmen);
+    return r;
+  }
+  function setzeLeer(rEl, rahmen) {
+    var leer = rEl.children.length === 1 && rEl.firstElementChild.tagName === 'P' && rEl.firstElementChild.textContent === '';
+    rEl.setAttribute('data-leer', leer ? 'true' : 'false');
+    var rolle = rahmen ? rahmen.rolle : rEl.getAttribute('data-rolle');
+    rEl.setAttribute('data-platzhalter', rolle === 'titel' ? 'Titel eingeben' : rolle === 'inhalt' ? 'Text eingeben' : 'Hier schreiben');
+  }
+  E.rendereSeite = function (seite, opt) {
+    opt = opt || {};
+    var doc = opt.doc || LW.zustand.doc;
+    var s = el('div', { class: 'lw-seite', data: { seite: seite.id, art: doc.art }, style: { width: doc.format.b + 'mm', height: doc.format.h + 'mm' } });
+    if (seite.fassung === 'lehr' || seite.fassung === 'lern') s.setAttribute('data-fassung', seite.fassung);
+    /* Hintergrund und Master-Elemente (hinter dem Inhalt), dann die Rahmen der Seite */
+    var hg = LW.hintergrund(doc); if (hg && hg !== '#FFFFFF') s.style.backgroundColor = hg;
+    if (doc.master && !seite.ohneMaster) (doc.master.elemente || []).forEach(function (r) {
+      var m = zeichneRahmen(r, false, doc); m.classList.add('lw-master'); m.removeAttribute('data-rahmen'); m.setAttribute('data-master', r.id); m.setAttribute('aria-hidden', 'true'); s.appendChild(m);
+    });
+    seite.rahmen.forEach(function (r) { s.appendChild(zeichneRahmen(r, !!opt.bearbeitbar, doc)); });
+    if (!opt.ohneSchmuck && LW.objekte) { try { LW.objekte.schmuecke(s, seite, { doc: doc }); } catch (e) { console.error('LW Objekte', e); } }
+    /* Kopf- und Fusszeile, Fussnoten, Verweise, Verzeichnisse (07-dossier.js) */
+    if (!opt.ohneSchmuck) { try { LW.dossier.schmuecke(s, seite, { doc: doc }); } catch (e) { console.error('LW Dossier', e); } }
+    /* Lernpfad-Dossier (docs/LERNPFAD-SPEZ.md): Seitenklassen, Register und Fussleiste (59-lernpfad.js) */
+    if (doc.lernpfad && seite.lp && LW.lernpfad) { try { LW.lernpfad.schmueckeSeite(s, seite, doc, opt); } catch (e) { console.error('LW Lernpfad', e); } }
+    return s;
+  };
+  /* Im Modus «Lernende» zeigt der Editor die Lernendenfassung (nichts ist dort beschreibbar). */
+  var gezeigt = null;
+  function sichtDoc() {
+    var d = LW.zustand.doc;
+    if (d && LW.zustand.modus === 'lernende' && LW.fassung.hat(d)) return LW.fassung.filtere(d, 'lern');
+    return d;
+  }
+  E.gezeigtesDoc = function () { return gezeigt || LW.zustand.doc; };
+  function seitenBehaelter() { return document.getElementById('lw-seiten'); }
+  function bearbeitbar() { return !!LW.zustand.doc && !LW.gesperrt(); }
+  E.seiteEl = function (id) { var b = seitenBehaelter(); return b ? b.querySelector('.lw-seite[data-seite="' + id + '"]') : null; };
+
+  function setzeVorlagenCss() {
+    var st = document.getElementById('lw-vorlagen');
+    if (!st) { st = el('style', { id: 'lw-vorlagen' }); document.head.appendChild(st); }
+    st.textContent = LW.zustand.doc ? LW.vorlagenCss(LW.zustand.doc) : '';
+    var lp = document.getElementById('lw-lp-css');   // Gestaltung eines Lernpfad-Dossiers, eingegrenzt auf .lw-lp (59-lernpfad.js)
+    if (!lp) { lp = el('style', { id: 'lw-lp-css' }); document.head.appendChild(lp); }
+    var lpCss = ''; try { lpCss = LW.zustand.doc && LW.zustand.doc.lernpfad && LW.lernpfad ? LW.lernpfad.css(LW.zustand.doc) : ''; } catch (e) { console.error('LW Lernpfad CSS', e); }
+    if (lp.textContent !== lpCss) lp.textContent = lpCss;
+  }
+  E.zeichne = function () {
+    var b = seitenBehaelter(); if (!b) return;
+    b.textContent = '';
+    var doc = LW.zustand.doc;
+    setzeVorlagenCss();
+    if (!doc) return;
+    gezeigt = sichtDoc();
+    b.setAttribute('data-sicht', gezeigt !== doc ? 'lern' : 'alle');
+    gezeigt.seiten.forEach(function (s) { b.appendChild(E.rendereSeite(s, { doc: gezeigt, bearbeitbar: bearbeitbar() })); });
+    b.style.zoom = LW.zustand.zoom; b.style.setProperty('--gz', String(1 / (LW.zustand.zoom || 1)));
+    if (!LW.seite(LW.zustand.seitenId)) LW.zustand.seitenId = doc.seiten.length ? doc.seiten[0].id : null;
+    pruefeUeberlauf();
+  };
+  function zeichneSeiteNeu(id) {
+    if (gezeigt && gezeigt !== LW.zustand.doc) { E.zeichne(); return; }   // gefilterte Sicht: ganz neu
+    var alt = E.seiteEl(id), s = LW.seite(id);
+    if (!s) { if (alt) alt.remove(); return; }
+    var neu = E.rendereSeite(s, { bearbeitbar: bearbeitbar() });
+    if (alt) alt.replaceWith(neu); else E.zeichne();
+  }
+
+  /* ---------- Auswahl merken und wiederherstellen (über Block-ID und Textposition) ---------- */
+  function blockElVon(knoten) {
+    var k = knoten && knoten.nodeType === 3 ? knoten.parentNode : knoten;
+    return k && k.closest ? k.closest('.lw-rahmen > .lw-b, .lw-rahmen > p, .lw-rahmen > table, .lw-rahmen > .lw-fest') : null;
+  }
+  function rahmenElVon(knoten) {
+    var k = knoten && knoten.nodeType === 3 ? knoten.parentNode : knoten;
+    return k && k.closest ? k.closest('.lw-rahmen') : null;
+  }
+  function ortVon(knoten, versatz) {
+    var bEl = blockElVon(knoten);
+    if (!bEl) return null;
+    var behaelter = bEl, zelle = null;
+    if (bEl.tagName === 'TABLE') {
+      var c = (knoten.nodeType === 3 ? knoten.parentNode : knoten).closest('td,th');
+      if (!c) return { block: bEl.getAttribute('data-block'), zelle: null, pos: 0 };
+      zelle = [c.parentNode.rowIndex, c.cellIndex]; behaelter = c;
+    }
+    var r = document.createRange();
+    r.selectNodeContents(behaelter);
+    try { r.setEnd(knoten, versatz); } catch (e) { return null; }
+    return { block: bEl.getAttribute('data-block'), zelle: zelle, pos: r.toString().length };
+  }
+  function punktAus(ort) {
+    if (!ort) return null;
+    var b = seitenBehaelter().querySelector('[data-block="' + ort.block + '"]');
+    if (!b) return null;
+    var behaelter = b;
+    if (ort.zelle && b.tagName === 'TABLE') {
+      var tr = b.rows[ort.zelle[0]]; behaelter = tr && tr.cells[ort.zelle[1]] ? tr.cells[ort.zelle[1]] : b;
+    }
+    var w = document.createTreeWalker(behaelter, NodeFilter.SHOW_TEXT, null), rest = ort.pos, n, letzter = null;
+    while ((n = w.nextNode())) {
+      if (rest <= n.nodeValue.length) return [n, rest];
+      rest -= n.nodeValue.length; letzter = n;
+    }
+    if (letzter) return [letzter, letzter.nodeValue.length];
+    return [behaelter, 0];
+  }
+  E.merkeAuswahl = function () {
+    var sel = window.getSelection();
+    if (!sel.rangeCount) return null;
+    var r = sel.getRangeAt(0);
+    if (!rahmenElVon(r.startContainer)) return null;
+    var a = ortVon(r.startContainer, r.startOffset), b = r.collapsed ? a : ortVon(r.endContainer, r.endOffset);
+    return a && b ? { a: a, b: b } : null;
+  };
+  E.setzeAuswahl = function (m) {
+    if (!m) return false;
+    var a = punktAus(m.a), b = punktAus(m.b);
+    if (!a || !b) return false;
+    var r = document.createRange();
+    try { r.setStart(a[0], a[1]); r.setEnd(b[0], b[1]); } catch (e) { return false; }
+    var rEl = rahmenElVon(a[0]);
+    if (rEl && rEl.isContentEditable && document.activeElement !== rEl) rEl.focus({ preventScroll: true });
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    return true;
+  };
+  /* Auswahl für Module */
+  E.auswahl = function () {
+    var sel = window.getSelection(), leer = { seitenId: LW.zustand.seitenId, rahmenId: null, blockIds: [], range: null, text: '', inTabelle: null };
+    if (!sel.rangeCount) return leer;
+    var r = sel.getRangeAt(0), rEl = rahmenElVon(r.startContainer);
+    if (!rEl || !seitenBehaelter() || !seitenBehaelter().contains(rEl)) return leer;
+    var ids = [];
+    Array.prototype.forEach.call(rEl.children, function (c) {
+      if (!c.hasAttribute('data-block') || !r.intersectsNode(c)) return;
+      if (!r.collapsed && ids.length) {   // Markierung endet genau am Anfang dieses Blocks (z. B. Dreifachklick): Er gehört nicht dazu
+        var rc = document.createRange(); rc.selectNodeContents(c);
+        if (r.compareBoundaryPoints(Range.START_TO_END, rc) <= 0) return;
+      }
+      ids.push(c.getAttribute('data-block'));
+    });
+    if (r.collapsed) { var b0 = blockElVon(r.startContainer); ids = b0 ? [b0.getAttribute('data-block')] : ids; }
+    var inTab = null, bEl = blockElVon(r.startContainer);
+    if (bEl && bEl.tagName === 'TABLE') {
+      var c = (r.startContainer.nodeType === 3 ? r.startContainer.parentNode : r.startContainer).closest('td,th');
+      if (c) inTab = { blockId: bEl.getAttribute('data-block'), zeile: c.parentNode.rowIndex, spalte: c.cellIndex, zelle: c };
+    }
+    return { seitenId: rEl.parentNode.getAttribute('data-seite'), rahmenId: rEl.getAttribute('data-rahmen'), blockIds: ids, range: r, text: sel.toString(), inTabelle: inTab, rahmenEl: rEl };
+  };
+
+  /* ---------- DOM -> Modell ---------- */
+  var schmutzig = {};        // seitenId -> true
+  var tippTimer = null, komponiert = false;
+  function alsAbsatz(elm) {
+    if (elm.tagName === 'P') return elm;
+    var p = document.createElement('p');
+    Array.prototype.forEach.call(elm.attributes, function (a) { if (/^data-/.test(a.name)) p.setAttribute(a.name, a.value); });
+    while (elm.firstChild) p.appendChild(elm.firstChild);
+    elm.replaceWith(p);
+    return p;
+  }
+  function ordneRahmen(rEl) {
+    // lose Textstücke und fremde Blockelemente in Absätze fassen, Listen flach machen
+    var lauf = null;
+    Array.prototype.slice.call(rEl.childNodes).forEach(function (k) {
+      if (k.nodeType === 1 && (BLOCKTAGS.test(k.tagName) || k.tagName === 'TABLE' || k.tagName === 'UL' || k.tagName === 'OL' || k.classList.contains('lw-fest'))) { lauf = null; return; }
+      if (k.nodeType === 3 && !k.nodeValue.trim() && !lauf) { k.remove(); return; }
+      if (k.nodeType !== 1 && k.nodeType !== 3) { k.remove(); return; }
+      if (!lauf) { lauf = document.createElement('p'); rEl.insertBefore(lauf, k); }
+      lauf.appendChild(k);
+    });
+    Array.prototype.slice.call(rEl.children).forEach(function (k) {
+      if (k.tagName === 'UL' || k.tagName === 'OL') {
+        var art = k.tagName === 'OL' ? 'nummer' : 'punkt';
+        Array.prototype.slice.call(k.querySelectorAll('li')).forEach(function (li) {
+          var p = document.createElement('p');
+          p.setAttribute('data-liste', art); p.setAttribute('data-ebene', '0');
+          Array.prototype.slice.call(li.childNodes).forEach(function (c) { if (!(c.nodeType === 1 && /^(UL|OL)$/.test(c.tagName))) p.appendChild(c); });
+          rEl.insertBefore(p, k);
+        });
+        k.remove();
+      } else if (k.tagName !== 'P' && k.tagName !== 'TABLE' && !k.classList.contains('lw-fest')) alsAbsatz(k);
+    });
+  }
+  function leseTabelle(t, alt) {
+    var zeilen = [], belegt = [], breite = 0;
+    Array.prototype.forEach.call(t.rows, function (tr, r) {
+      zeilen[r] = zeilen[r] || []; belegt[r] = belegt[r] || [];
+      var c = 0;
+      Array.prototype.forEach.call(tr.cells, function (zelle) {
+        while (belegt[r][c]) { zeilen[r][c] = { weg: true }; c++; }
+        var cs = zelle.colSpan || 1, rs = zelle.rowSpan || 1;
+        var basis = alt && alt.zeilen && alt.zeilen[r] && alt.zeilen[r][c] && !alt.zeilen[r][c].weg ? alt.zeilen[r][c] : {};
+        var z = {}; Object.keys(basis).forEach(function (k) { z[k] = basis[k]; });
+        z.html = LW.saeubern(zelle.innerHTML); z.cs = cs; z.rs = rs;
+        zeilen[r][c] = z;
+        for (var dr = 0; dr < rs; dr++) for (var dc = 0; dc < cs; dc++) {
+          if (!dr && !dc) continue;
+          belegt[r + dr] = belegt[r + dr] || []; belegt[r + dr][c + dc] = true;
+        }
+        c += cs;
+      });
+      while (belegt[r][c]) { zeilen[r][c] = { weg: true }; c++; }
+      breite = Math.max(breite, c);
+    });
+    zeilen.forEach(function (z) { while (z.length < breite) z.push({ html: '', cs: 1, rs: 1 }); });
+    var b = {}; Object.keys(alt || {}).forEach(function (k) { b[k] = alt[k]; });
+    b.typ = 'tabelle';
+    b.kopfzeilen = Math.min(parseInt(t.getAttribute('data-kopfzeilen'), 10) || 0, zeilen.length);
+    b.zeilen = zeilen;
+    var sp = (alt && alt.spalten) || [];
+    if (sp.length !== breite) { sp = []; for (var i = 0; i < breite; i++) sp.push(1); }
+    b.spalten = sp;
+    return b;
+  }
+  function leseRahmen(rEl, rahmen) {
+    ordneRahmen(rEl);
+    var alt = {}, gesehen = {}, neu = [], std = LW.rahmenVorlage(rahmen);
+    rahmen.bloecke.forEach(function (b) { alt[b.id] = b; });
+    Array.prototype.slice.call(rEl.children).forEach(function (k) {
+      var id = k.getAttribute('data-block'), quelle = id ? alt[id] : null, b;
+      if (k.classList.contains('lw-fest')) {   // fester Block: unverändert weitertragen; ohne Vorbild im Modell (z. B. fremd eingefügt) entfernen
+        if (!quelle) { k.remove(); return; }
+        if (gesehen[id]) { b = JSON.parse(JSON.stringify(quelle)); b.id = LW.neueId('b'); k.setAttribute('data-block', b.id); neu.push(b); gesehen[b.id] = true; return; }
+        gesehen[id] = true; neu.push(quelle); return;
+      }
+      if (quelle && !LW.istTextblock(quelle)) quelle = null;
+      if (!id || gesehen[id]) {            // neu getippt oder vom Browser verdoppelt (Enter)
+        b = quelle ? JSON.parse(JSON.stringify(quelle)) : {};
+        id = LW.neueId('b'); k.setAttribute('data-block', id);
+      } else { b = {}; if (quelle) Object.keys(quelle).forEach(function (f) { b[f] = quelle[f]; }); }
+      gesehen[id] = true; b.id = id;
+      if (k.tagName === 'TABLE') {
+        b = leseTabelle(k, b); b.id = id;
+        var fat = k.getAttribute('data-fassung');
+        if (fat === 'lehr' || fat === 'lern') b.fassung = fat; else delete b.fassung;
+        if (!k.classList.contains('lw-tabelle')) k.className = 'lw-b lw-tabelle';
+      } else {
+        if (b.typ === 'tabelle') b = { id: id };
+        b.typ = 'absatz';
+        if (!k.getAttribute('data-vorlage')) k.setAttribute('data-vorlage', std);
+        b.vorlage = k.getAttribute('data-vorlage');
+        b.html = LW.saeubern(k.innerHTML);
+        var art = k.getAttribute('data-liste');
+        if (art === 'punkt' || art === 'nummer') {
+          var l = {}; if (b.liste) Object.keys(b.liste).forEach(function (f) { l[f] = b.liste[f]; });
+          l.art = art; l.ebene = Math.max(0, Math.min(3, parseInt(k.getAttribute('data-ebene'), 10) || 0));
+          b.liste = l;
+        } else b.liste = null;
+        b.ausrichtung = k.getAttribute('data-aus') || null;
+        var zh = parseFloat(k.getAttribute('data-zh'));
+        if (zh >= 1 && zh <= 2.5) b.zeilenhoehe = Math.round(zh * 100) / 100; else delete b.zeilenhoehe;
+        var fa = k.getAttribute('data-fassung');
+        if (fa === 'lehr' || fa === 'lern') b.fassung = fa; else delete b.fassung;
+        if (!k.classList.contains('lw-b')) k.classList.add('lw-b');
+        if (!k.firstChild) k.appendChild(document.createElement('br'));
+      }
+      neu.push(b);
+    });
+    // nach einem festen Block am Schluss braucht es eine Zeile zum Weiterschreiben (nicht in freien Rahmen, die nur das Bild fassen)
+    if (!neu.length || (!LW.istTextblock(neu[neu.length - 1]) && rahmen.rolle !== 'frei')) {
+      var nb = LW.neuerBlock(std);
+      neu.push(nb);
+      rEl.appendChild(zeichneBlock(nb, [{ liste: null }], 0));
+    }
+    rahmen.bloecke = neu;
+    nummeriereDom(rEl);
+    setzeLeer(rEl, rahmen);
+  }
+  function nummeriereDom(rEl) {
+    var kinder = Array.prototype.slice.call(rEl.children);
+    var eintraege = kinder.map(function (k) {
+      var a = k.tagName === 'P' ? k.getAttribute('data-liste') : null;
+      return { liste: a ? { art: a, ebene: parseInt(k.getAttribute('data-ebene'), 10) || 0 } : null };
+    });
+    kinder.forEach(function (k, i) {
+      if (eintraege[i].liste) k.setAttribute('data-nr', LW.listenZeichen(eintraege, i));
+      else if (k.hasAttribute('data-nr')) k.removeAttribute('data-nr');
+    });
+  }
+  function unsauber(sEl) { return !!sEl.querySelector('.lw-rahmen p [style]:not([data-fmt]), .lw-rahmen td [style]:not([data-fmt]), .lw-rahmen th [style]:not([data-fmt]), .lw-rahmen font, .lw-rahmen p div, .lw-rahmen p p'); }
+  /* Übernimmt, was im DOM getippt wurde, ins Modell. titel gesetzt = eigener Rückgängig-Schritt (kein Tippen). */
+  E.syncAusDom = function (titel, opt) {
+    if (tippTimer) { clearTimeout(tippTimer); tippTimer = null; }
+    var ids = Object.keys(schmutzig);
+    if (!ids.length || !LW.zustand.doc) return false;
+    schmutzig = {};
+    var neuZeichnen = [];
+    var ok = LW.aendern(titel || 'Tippen', function () {
+      ids.forEach(function (id) {
+        var s = LW.seite(id), sEl = E.seiteEl(id);
+        if (!s || !sEl) return;
+        s.rahmen.forEach(function (r) {
+          if (r.typ !== 'text') return;
+          var rEl = sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]');
+          if (rEl) leseRahmen(rEl, r);
+        });
+        if (titel || unsauber(sEl)) neuZeichnen.push(id);
+      });
+    }, { seiten: ids, ausSync: true, ohneRendern: true, tippen: !titel, auchGesperrt: true, anhaengen: !!(opt && opt.anhaengen) });
+    if (neuZeichnen.length) {
+      var m = E.merkeAuswahl();
+      neuZeichnen.forEach(zeichneSeiteNeu);
+      E.setzeAuswahl(m);
+    }
+    planeUeberlauf();
+    return ok;
+  };
+  E.markiereSchmutzig = function (seitenId) { if (seitenId) schmutzig[seitenId] = true; };
+  /* Für Werkzeuge, die direkt im DOM arbeiten (fett, Marker …): ein sauberer Rückgängig-Schritt. */
+  E.domBefehl = function (titel, fn) {
+    var a = E.auswahl();
+    if (!a.rahmenId) { LW.ui.toast('Setze zuerst die Schreibmarke in einen Text.', 'hinweis'); return false; }
+    if (!bearbeitbar()) { LW.ui.toast(LW.gesperrt() || 'Nur im Modus «Bearbeiten» möglich.', 'hinweis'); return false; }
+    E.syncAusDom();
+    a = E.auswahl();
+    fn(a);
+    schmutzig[a.seitenId] = true;
+    E.syncAusDom(titel);
+    return true;
+  };
+
+  /* ---------- «Seite zu voll» ---------- */
+  var ueberlaufTimer = null;
+  function planeUeberlauf() { clearTimeout(ueberlaufTimer); ueberlaufTimer = setTimeout(function () { E.schmueckeAlle(); pruefeUeberlauf(); }, 120); }
+  /* Alles Abgeleitete auf allen Seiten nachführen (Seitenzahlen, Ziffern, Verweise, Verzeichnisse, Fussnotenbereich). */
+  E.schmueckeAlle = function () {
+    var d = E.gezeigtesDoc(); if (!d || !seitenBehaelter()) return;
+    d.seiten.forEach(function (s) { var sEl = E.seiteEl(s.id); if (sEl) { try { LW.dossier.schmuecke(sEl, s, { doc: d }); if (LW.objekte) LW.objekte.schmuecke(sEl, s, { doc: d }); } catch (e) { console.error('LW Dossier', e); } } });
+  };
+  function pruefeUeberlauf() {
+    var doc = LW.zustand.doc, b = seitenBehaelter();
+    if (!doc || !b) return;
+    var liste = [], wort = doc.art === 'praesentation' ? 'Folie' : 'Seite';
+    doc.seiten.forEach(function (s, i) {
+      var sEl = E.seiteEl(s.id); if (!sEl) return;
+      var maxMm = 0;
+      s.rahmen.forEach(function (r) {
+        if (s.lp) return;   /* Lernpfad-Seiten folgen dem Seitengerüst des Studios (feste und lange Seiten), die Messung greift dort nicht */
+        var rEl = sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]');
+        if (!rEl || !rEl.clientHeight) return;
+        var ueber = rEl.scrollHeight - rEl.clientHeight;
+        if (ueber > 2) maxMm = Math.max(maxMm, sEl.offsetHeight ? ueber / sEl.offsetHeight * doc.format.h : ueber / rEl.clientHeight * r.h);
+      });
+      var streifen = sEl.querySelector('.lw-ueberlauf');
+      if (maxMm > 0.5) {
+        var mm = Math.ceil(maxMm);
+        sEl.classList.add('ist-voll');
+        if (!streifen) {
+          streifen = el('button', { type: 'button', class: 'lw-ueberlauf', contenteditable: 'false', on: { click: function () { LW.melde('zeige-hinweise'); } } });
+          sEl.appendChild(streifen);
+        }
+        streifen.textContent = '+' + mm + ' mm';
+        streifen.title = wort + ' zu voll: ' + mm + ' mm Inhalt haben keinen Platz. Klick zeigt die Hinweise.';
+        liste.push({ id: 'voll-' + s.id, art: 'hinweis', text: wort + ' ' + (i + 1) + ' ist zu voll (+' + mm + ' mm).', seitenId: s.id, mm: mm,
+          aktion: doc.art === 'dokument' ? { text: 'Rest auf neue Seite', befehl: 'seite.ueberlauf', arg: s.id } : null });
+      } else {
+        sEl.classList.remove('ist-voll');
+        if (streifen) streifen.remove();
+      }
+    });
+    var alt = JSON.stringify(hinweisQuellen.ueberlauf || []);
+    if (alt !== JSON.stringify(liste)) LW.hinweise.melde('ueberlauf', liste);
+  }
+  E.pruefeUeberlauf = pruefeUeberlauf;
+  /* Schiebt die Absätze, die unten keinen Platz haben, auf eine neue Seite danach. Nur auf ausdrücklichen Klick. */
+  LW.befehl('seite.ueberlauf', { titel: 'Rest auf neue Seite schieben', versteckt: true, ausfuehren: function (seitenId) {
+    E.syncAusDom();
+    var s = LW.seite(seitenId || LW.zustand.seitenId), sEl = s && E.seiteEl(s.id);
+    if (!s || !sEl) return false;
+    var r = s.rahmen.filter(function (x) { return x.rolle === 'haupt'; })[0];
+    var rEl = r && sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]');
+    if (!rEl) return false;
+    var ab = -1;
+    Array.prototype.forEach.call(rEl.children, function (k, i) { if (ab < 0 && i > 0 && k.offsetTop + k.offsetHeight > rEl.clientHeight + 1) ab = i; });
+    if (ab < 0) { LW.ui.toast('Hier lässt sich nichts verschieben: Schon der erste Absatz ist zu hoch.', 'hinweis'); return false; }
+    var neuId = null;
+    LW.aendern('Rest auf neue Seite', function (doc) {
+      var neu = LW.neueSeite(doc, s.layout), ziel = neu.rahmen[0];
+      ziel.bloecke = r.bloecke.splice(ab);
+      doc.seiten.splice(LW.seitenNr(s.id) + 1, 0, neu); neuId = neu.id;
+    });
+    if (neuId) E.zeige(neuId);
+    return true;
+  } });
+
+  /* ---------- Springen ---------- */
+  E.springeZu = function (blockId) {
+    var d = E.gezeigtesDoc(), sid = null;
+    if (d) LW.dossier.jederBlock(d, function (b, o) { if (b.id === blockId) sid = o.seite.id; });
+    if (!sid) { LW.ui.toast('Das Ziel gibt es nicht mehr.', 'hinweis'); return false; }
+    return E.zeige(sid, blockId);
+  };
+  E.zeige = function (seitenId, blockId) {
+    var sEl = E.seiteEl(seitenId); if (!sEl) return false;
+    LW.zustand.seitenId = seitenId;
+    var ziel = blockId ? sEl.querySelector('[data-block="' + blockId + '"]') : null;
+    (ziel || sEl).scrollIntoView({ block: ziel ? 'center' : 'start', behavior: 'auto' });
+    var ring = ziel || sEl;
+    ring.classList.add('lw-ring');
+    setTimeout(function () { ring.classList.remove('lw-ring'); }, 1500);
+    LW.melde('auswahl');
+    return true;
+  };
+  /* ---------- Zoom (Paket Fläche) ----------
+     Bereich 40 bis 200 %. Beim Öffnen passt sich das Blatt an die Breite an (höchstens 125 %) und folgt ihr,
+     solange niemand selbst zoomt (ResizeObserver auf der Arbeitsfläche). Die Knöpfe der unteren Leiste lassen den
+     Zoom weich zum Ziel laufen (480 ms); bei LW.glas.ruhig() sofort.
+     setzeZoom(z)      sofort, gilt als eigener Zoom (wie bisher; meldet «zoom», setzt --gz)
+     zoomGleiten(ziel) weich zum Ziel, gilt als eigener Zoom
+     zoomEinpassen()   ganzes Blatt sichtbar (weich)
+     zoomStart()       Breite, höchstens 125 %; das Blatt folgt danach wieder der Breite. einpassen() ist dasselbe. */
+  var ZOOM_MIN = 0.4, ZOOM_MAX = 2, ZOOM_START_MAX = 1.25, ZOOM_DAUER = 480;
+  var RAND_QUER = 40, RAND_HOCH = 76;     // Luft um das Blatt in px (siehe 33-flaeche.css: 20 px je Seite, 14 px oben, 62 px unten)
+  var zoomFolgt = false, zoomAuto = null, zoomLauf = 0, zoomZiel = null, zoomMerkTimer = null;
+  function zoomGrenze(z) { z = +z; return isNaN(z) ? 1 : Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z)); }
+  function flaeche() { return document.getElementById('lw-arbeitsflaeche'); }
+  function wendeZoomAn(z) {
+    var alt = LW.zustand.zoom, b = seitenBehaelter(), fl = flaeche();
+    /* Der Ausschnitt bleibt stehen: Die Mitte des Sichtbaren ist nach dem Zoomen dieselbe Stelle (ganz oben bleibt oben). */
+    var ry = null, rx = null;
+    if (b && fl && fl.clientHeight && alt !== z) {
+      if (fl.scrollTop > 0) ry = (fl.scrollTop + fl.clientHeight / 2) / fl.scrollHeight;
+      rx = fl.scrollWidth > fl.clientWidth + 1 ? (fl.scrollLeft + fl.clientWidth / 2) / fl.scrollWidth : 0.5;
+    }
+    LW.zustand.zoom = z;
+    if (b) { b.style.zoom = z; b.style.setProperty('--gz', String(1 / z)); }
+    if (rx !== null) {
+      var oben = ry === null ? fl.scrollTop : ry * fl.scrollHeight - fl.clientHeight / 2;
+      var links = fl.scrollWidth > fl.clientWidth + 1 ? rx * fl.scrollWidth - fl.clientWidth / 2 : 0;
+      if (Math.abs(oben - fl.scrollTop) > 0.5 || Math.abs(links - fl.scrollLeft) > 0.5) fl.scrollTo({ left: Math.max(0, links), top: Math.max(0, oben), behavior: 'instant' });
+    }
+    LW.melde('zoom');
+  }
+  function stoppeZoomLauf() { if (zoomLauf) { cancelAnimationFrame(zoomLauf); zoomLauf = 0; } zoomZiel = null; }
+  function merkeZoom() { clearTimeout(zoomMerkTimer); zoomMerkTimer = null; LW.ablage.merke('zoom', LW.zustand.zoom); }
+  function zoomFuerBreite() {
+    var fl = flaeche(), doc = LW.zustand.doc;
+    if (!fl || !doc || !fl.clientWidth) return null;
+    return zoomGrenze(Math.min(ZOOM_START_MAX, (fl.clientWidth - RAND_QUER) / (doc.format.b * LW.MM)));
+  }
+  function zoomFuerBlatt() {
+    var fl = flaeche(), doc = LW.zustand.doc;
+    if (!fl || !doc || !fl.clientWidth || !fl.clientHeight) return null;
+    return zoomGrenze(Math.min((fl.clientWidth - RAND_QUER) / (doc.format.b * LW.MM), (fl.clientHeight - RAND_HOCH) / (doc.format.h * LW.MM)));
+  }
+  /* Folgt der Breite, solange niemand selbst gezoomt hat. Wer LW.zustand.zoom von Hand setzt, hat auch selbst gezoomt. */
+  function folgeBreite() {
+    if (!zoomFolgt || zoomLauf) return;
+    if (zoomAuto !== null && LW.zustand.zoom !== zoomAuto) { zoomFolgt = false; return; }
+    if (LW.zustand.ansicht !== 'editor' || (window.matchMedia && window.matchMedia('print').matches)) return;
+    var z = zoomFuerBreite(); if (z === null) return;
+    if (zoomAuto !== null && Math.abs(z - LW.zustand.zoom) < 0.0005) return;
+    zoomAuto = z;
+    if (z !== LW.zustand.zoom) wendeZoomAn(z); else { var b = seitenBehaelter(); if (b) { b.style.zoom = z; b.style.setProperty('--gz', String(1 / z)); } LW.melde('zoom'); }
+    clearTimeout(zoomMerkTimer); zoomMerkTimer = setTimeout(merkeZoom, 300);
+  }
+  E.setzeZoom = function (z) {
+    stoppeZoomLauf(); zoomFolgt = false;
+    wendeZoomAn(zoomGrenze(z));
+    merkeZoom();
+  };
+  /* Wohin der Zoom gerade unterwegs ist (für «einen Schritt weiter», auch während er noch gleitet). */
+  E.zoomZiel = function () { return zoomZiel !== null ? zoomZiel : LW.zustand.zoom; };
+  E.zoomFolgt = function () { return zoomFolgt && (zoomAuto === null || LW.zustand.zoom === zoomAuto); };
+  E.zoomGleiten = function (ziel) {
+    ziel = zoomGrenze(ziel);
+    var von = LW.zustand.zoom, ruhig = !LW.glas || LW.glas.ruhig();
+    if (ruhig || !window.requestAnimationFrame || Math.abs(ziel - von) < 0.001) { E.setzeZoom(ziel); return ziel; }
+    stoppeZoomLauf(); zoomFolgt = false; zoomZiel = ziel;
+    var start = null;
+    function schritt(t) {
+      if (start === null) start = t;
+      var k = Math.min(1, (t - start) / ZOOM_DAUER);
+      if (k >= 1) { zoomLauf = 0; E.setzeZoom(ziel); return; }
+      wendeZoomAn(von + (ziel - von) * (1 - Math.pow(1 - k, 3)));
+      zoomLauf = requestAnimationFrame(schritt);
+    }
+    zoomLauf = requestAnimationFrame(schritt);
+    return ziel;
+  };
+  E.zoomEinpassen = function () {
+    var z = zoomFuerBlatt(); if (z === null) return false;
+    E.zoomGleiten(z); return true;
+  };
+  E.zoomStart = function () {
+    if (!LW.zustand.doc) return false;
+    stoppeZoomLauf(); zoomFolgt = true; zoomAuto = null;   // null: gilt, sobald die Fläche eine Breite hat
+    folgeBreite();
+    return true;
+  };
+  E.einpassen = function () { E.zoomStart(); };
+  E.ZOOM = { min: ZOOM_MIN, max: ZOOM_MAX, startMax: ZOOM_START_MAX };
+
+  /* ---------- Tasten und Eingabe ---------- */
+  var tastenHoerer = [];
+  E.taste = function (fn) { tastenHoerer.push(fn); };       // fn(ereignis, auswahl) -> true, wenn erledigt
+  var kontextHoerer = [];
+  E.kontext = function (fn) { kontextHoerer.push(fn); };    // fn(auswahl) -> [Menüeinträge]
+  E.kontextEintraege = function (a) { var out = []; kontextHoerer.forEach(function (fn) { try { out = out.concat(fn(a) || []); } catch (e) { console.error(e); } }); return out; };
+
+  function caretAmAnfang(p) {
+    var sel = window.getSelection();
+    if (!sel.rangeCount || !sel.isCollapsed) return false;
+    var r = document.createRange(); r.selectNodeContents(p);
+    r.setEnd(sel.getRangeAt(0).startContainer, sel.getRangeAt(0).startOffset);
+    return r.toString().length === 0;
+  }
+  function listeAendern(p, art, ebene) {
+    if (!art) { p.removeAttribute('data-liste'); p.removeAttribute('data-ebene'); p.removeAttribute('data-nr'); }
+    else { p.setAttribute('data-liste', art); p.setAttribute('data-ebene', String(Math.max(0, Math.min(3, ebene)))); }
+    nummeriereDom(p.parentNode);
+  }
+  /* Ist genau ein fester Block als Ganzes gewählt? -> sein Element */
+  function festGewaehlt() {
+    var sel = window.getSelection();
+    if (!sel.rangeCount) return null;
+    var r = sel.getRangeAt(0);
+    if (r.startContainer !== r.endContainer || r.startContainer.nodeType !== 1 || r.endOffset - r.startOffset !== 1) return null;
+    var k = r.startContainer.childNodes[r.startOffset];
+    return k && k.nodeType === 1 && k.classList.contains('lw-fest') ? k : null;
+  }
+  E.festGewaehlt = function () { var k = festGewaehlt(); return k ? k.getAttribute('data-block') : null; };
+  function beiTaste(e) {
+    var rEl = rahmenElVon(e.target);
+    if (!rEl || !rEl.isContentEditable) return;
+    var a = null;
+    for (var i = 0; i < tastenHoerer.length; i++) {
+      a = a || E.auswahl();
+      try { if (tastenHoerer[i](e, a) === true) return; } catch (err) { console.error(err); }
+    }
+    var seitenId = rEl.parentNode.getAttribute('data-seite');
+    var sel = window.getSelection();
+    var gewaehlt = festGewaehlt();
+    if (gewaehlt && (e.key === 'Delete' || e.key === 'Backspace')) {   // gewählten festen Block als Ganzes löschen
+      e.preventDefault(); E.syncAusDom();
+      var nachbar = gewaehlt.nextElementSibling || gewaehlt.previousElementSibling;
+      gewaehlt.remove();
+      if (nachbar && nachbar.tagName === 'P') { var rg = document.createRange(); rg.selectNodeContents(nachbar); rg.collapse(true); sel.removeAllRanges(); sel.addRange(rg); }
+      schmutzig[seitenId] = true; E.syncAusDom('Block löschen'); return;
+    }
+    var p = sel.rangeCount ? blockElVon(sel.getRangeAt(0).startContainer) : null;
+    var mod = e.metaKey || e.ctrlKey;
+    if (mod && !e.altKey && !e.shiftKey && /^[biu]$/i.test(e.key)) {
+      e.preventDefault();
+      LW.fuehreAus({ b: 'text.fett', i: 'text.kursiv', u: 'text.unterstrichen' }[e.key.toLowerCase()]);
+      return;
+    }
+    if (!p || p.tagName !== 'P') return;
+    var istListe = p.hasAttribute('data-liste');
+    if (e.key === 'Tab' && !mod) {
+      /* Tab rückt nur in Listen ein. Sonst geht der Fokus weiter, damit man mit der Tastatur aus dem Text herauskommt. */
+      if (istListe) {
+        e.preventDefault();
+        var eb = (parseInt(p.getAttribute('data-ebene'), 10) || 0) + (e.shiftKey ? -1 : 1);
+        if (eb >= 0 && eb <= 3) { E.syncAusDom(); listeAendern(p, p.getAttribute('data-liste'), eb); schmutzig[seitenId] = true; E.syncAusDom(e.shiftKey ? 'Liste ausrücken' : 'Liste einrücken'); }
+      }
+      return;
+    }
+    if (e.key === 'Enter' && !e.shiftKey && !mod) {
+      if (istListe && p.textContent.trim() === '') {
+        e.preventDefault(); E.syncAusDom(); listeAendern(p, null); schmutzig[seitenId] = true; E.syncAusDom('Liste beenden'); return;
+      }
+      var vorlage = p.getAttribute('data-vorlage'), v = LW.zustand.doc.vorlagen[vorlage];
+      var kopfartig = v && (v.ebene > 0 || vorlage === 'titel') && rEl.getAttribute('data-rolle') === 'haupt';
+      setTimeout(function () {
+        var s2 = window.getSelection(), neu = s2.rangeCount ? blockElVon(s2.getRangeAt(0).startContainer) : null;
+        if (neu && neu !== p && neu.tagName === 'P') {
+          if (kopfartig && neu.textContent === '') neu.setAttribute('data-vorlage', 'standard');
+          schmutzig[seitenId] = true;
+        }
+      }, 0);
+      return;
+    }
+    if (e.key === 'Backspace' && istListe && caretAmAnfang(p)) {
+      e.preventDefault(); E.syncAusDom(); listeAendern(p, null); schmutzig[seitenId] = true; E.syncAusDom('Liste beenden');
+    }
+  }
+  function beiEingabe(e) {
+    var rEl = rahmenElVon(e.target);
+    if (!rEl) return;
+    var seitenId = rEl.parentNode.getAttribute('data-seite');
+    schmutzig[seitenId] = true;
+    LW.zustand.seitenId = seitenId;
+    nummeriereDom(rEl); setzeLeer(rEl);
+    LW.melde('tippt', { seitenId: seitenId });
+    if (komponiert) return;
+    clearTimeout(tippTimer);
+    tippTimer = setTimeout(function () { tippTimer = null; E.syncAusDom(); }, 400);
+  }
+  function absaetzeAusHtml(html, stile) {
+    var t = document.createElement('template'); t.innerHTML = html;
+    var inert = t.content.ownerDocument;   // totes Dokument: dort lädt und läuft nichts (kein onerror, kein Bild)
+    var teile = [], lauf = inert.createElement('div');
+    function schliesse() { var h = LW.saeubern(lauf.innerHTML, { stile: stile }); if (LW.textAus(h).trim() || /<br>/.test(h)) teile.push(h); lauf = inert.createElement('div'); }
+    (function geh(k) {
+      Array.prototype.forEach.call(k.childNodes, function (c) {
+        if (c.nodeType === 1 && /^(STYLE|SCRIPT|META|LINK|TITLE|HEAD)$/.test(c.tagName)) return;
+        if (c.nodeType === 1 && (BLOCKTAGS.test(c.tagName) || /^(TR|TABLE|TBODY|THEAD|UL|OL|SECTION|ARTICLE|BODY|HTML)$/.test(c.tagName))) {
+          schliesse();
+          if (c.querySelector && c.querySelector('p,div,li,h1,h2,h3,h4,h5,h6,tr,ul,ol,table')) geh(c);
+          else { lauf.appendChild(c.cloneNode(true)); schliesse(); }
+        } else lauf.appendChild(c.cloneNode(true));
+      });
+    })(t.content);
+    schliesse();
+    return teile;
+  }
+  function beiEinfuegen(e) {
+    var rEl = rahmenElVon(e.target);
+    if (!rEl || !rEl.isContentEditable) return;
+    e.preventDefault();
+    var cd = e.clipboardData, html = cd.getData('text/html'), text = cd.getData('text/plain');
+    var wordHtml = /urn:schemas-microsoft-com:office:word|class=["']?Mso|mso-[a-z-]+:/i.test(html || '');   // Word (und Office) schreibt Stil nur an Stellen mit eigener Formatierung; bei anderen Quellen zählt nur, was dieses Werkzeug selbst kopiert hat (data-fmt)
+    var teile = html ? absaetzeAusHtml(html, wordHtml ? 'word' : 'eigene') : text.split(/\r?\n/).filter(function (z, i, a) { return z !== '' || a.length === 1; }).map(LW.esc);
+    if (!teile.length) return;
+    var seitenId = rEl.parentNode.getAttribute('data-seite');
+    E.syncAusDom();
+    var a = E.auswahl(), inZelle = !!a.inTabelle;
+    if (teile.length === 1 || inZelle) document.execCommand('insertHTML', false, teile.join('<br>'));
+    else {
+      var p = blockElVon(window.getSelection().getRangeAt(0).startContainer);
+      var vorl = (p && p.getAttribute('data-vorlage')) || LW.rahmenVorlage({ rolle: rEl.getAttribute('data-rolle') });
+      document.execCommand('insertHTML', false, teile.map(function (h) { return '<p class="lw-b" data-vorlage="' + LW.esc(vorl) + '">' + (h || '<br>') + '</p>'; }).join(''));
+    }
+    schmutzig[seitenId] = true;
+    E.syncAusDom('Einfügen');
+  }
+
+  /* ---------- Anschluss an den Kern ---------- */
+  var auswahlTimer = null;
+  function start() {
+    var b = seitenBehaelter();
+    if (!b) return;
+    try { document.execCommand('defaultParagraphSeparator', false, 'p'); document.execCommand('styleWithCSS', false, false); } catch (e) { /* egal */ }
+    b.addEventListener('keydown', beiTaste);
+    b.addEventListener('input', beiEingabe);
+    b.addEventListener('paste', beiEinfuegen);
+    b.addEventListener('compositionstart', function () { komponiert = true; });
+    b.addEventListener('compositionend', function (e) { komponiert = false; beiEingabe(e); });
+    b.addEventListener('dblclick', function (e) {
+      var fest = e.target.closest && e.target.closest('.lw-fest');
+      if (fest) { e.preventDefault(); LW.melde('block-doppelklick', { blockId: fest.getAttribute('data-block'), typ: fest.getAttribute('data-typ') }); return; }
+      var t = e.target.closest ? e.target : e.target.parentNode;
+      if (!t || !t.closest) return;
+      var kf = t.closest('.lw-kopfzeile, .lw-fusszeile'), fn = t.closest('.lw-fn-eintrag, span[data-lw-fn]'), rf = t.closest('span[data-lw-ref]'), ix = t.closest('span[data-lw-ix]');
+      if (kf) { e.preventDefault(); LW.melde('kopffuss-doppelklick', { teil: kf.classList.contains('lw-kopfzeile') ? 'kopf' : 'fuss' }); }
+      else if (fn) { e.preventDefault(); LW.melde('fussnote-doppelklick', { id: fn.getAttribute('data-fn') || fn.getAttribute('data-lw-fn') }); }
+      else if (rf) { e.preventDefault(); LW.melde('verweis-doppelklick', { element: rf, ziel: rf.getAttribute('data-lw-ref') }); }
+      else if (ix) { LW.melde('stichwort-doppelklick', { element: ix, begriff: ix.getAttribute('data-lw-ix') }); }
+    });
+    /* Sprünge: Verzeichniseintrag, Verweis, Sprung im Text. Im Modus «Bearbeiten» mit ⌘ oder Ctrl, sonst mit einfachem Klick. Links gehen nie von selbst auf. */
+    b.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target : e.target.parentNode;
+      if (!t || !t.closest) return;
+      var a = t.closest('a[href]');
+      if (a) e.preventDefault();
+      var mit = e.metaKey || e.ctrlKey || !bearbeitbar();
+      if (!mit) return;
+      var vz = t.closest('.lw-vz-eintrag[data-ziel]'), rf = t.closest('span[data-lw-ref]');
+      var ziel = vz ? vz.getAttribute('data-ziel') : rf ? rf.getAttribute('data-lw-ref') : a && a.getAttribute('href').charAt(0) === '#' ? a.getAttribute('href').slice(1) : null;
+      if (ziel) { e.preventDefault(); E.springeZu(ziel); return; }
+      if (a) LW.melde('link-klick', { href: a.getAttribute('href'), element: a });
+    });
+    b.addEventListener('drop', function (e) { e.preventDefault(); });
+    b.addEventListener('dragover', function (e) { e.preventDefault(); });
+    b.addEventListener('focusin', function (e) {
+      var rEl = rahmenElVon(e.target);
+      if (rEl) { LW.zustand.seitenId = rEl.parentNode.getAttribute('data-seite'); LW.melde('auswahl'); }
+    });
+    b.addEventListener('mousedown', function (e) {
+      var fest = e.target.closest && e.target.closest('.lw-fest');
+      if (fest && fest.closest('.lw-rahmen[contenteditable]')) {   // festen Block als Ganzes auswählen
+        var rEl = fest.closest('.lw-rahmen'); rEl.focus({ preventScroll: true });
+        var rg = document.createRange(); rg.selectNode(fest);
+        var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(rg);
+        e.preventDefault();
+      }
+      var sEl = e.target.closest && e.target.closest('.lw-seite');
+      if (sEl && LW.zustand.seitenId !== sEl.getAttribute('data-seite')) { LW.zustand.seitenId = sEl.getAttribute('data-seite'); LW.melde('auswahl'); }
+    });
+    document.addEventListener('selectionchange', function () {
+      clearTimeout(auswahlTimer);
+      var alt = b.querySelector('.lw-fest.ist-gewaehlt'), neu = festGewaehlt();
+      if (alt && alt !== neu) alt.classList.remove('ist-gewaehlt');
+      if (neu) neu.classList.add('ist-gewaehlt');
+      auswahlTimer = setTimeout(function () { if (LW.zustand.ansicht === 'editor') LW.melde('auswahl'); }, 80);
+    });
+    LW.zustand.zoom = zoomGrenze(LW.ablage.gemerkt('zoom', 1));
+    var fl = flaeche();
+    if (fl && window.ResizeObserver) new ResizeObserver(folgeBreite).observe(fl);
+    window.addEventListener('beforeprint', stoppeZoomLauf);
+  }
+  LW.an('start', start);
+  LW.an('doc-geladen', function () { schmutzig = {}; LW.hinweise.leeren(); E.zeichne(); });
+  LW.an('modus', function () { E.syncAusDom(); E.zeichne(); });
+  LW.an('ansicht', function (a) { if (a !== 'editor') E.syncAusDom(); else setTimeout(pruefeUeberlauf, 50); });
+  LW.an('doc-geaendert', function (d) {
+    if (d.ohneRendern) { planeUeberlauf(); return; }
+    var m = E.merkeAuswahl(), fl = document.getElementById('lw-arbeitsflaeche'), oben = fl ? fl.scrollTop : 0;
+    if (d.kopf || !d.seitenIds) { E.zeichne(); if (fl) fl.scrollTop = oben; }
+    else d.seitenIds.forEach(zeichneSeiteNeu);
+    setzeVorlagenCss();
+    if (!(d.marke && E.setzeAuswahl(d.marke))) E.setzeAuswahl(m);
+    planeUeberlauf();
+    if (d.kopf || !d.seitenIds) folgeBreite();   // neues Format: Das Blatt passt sich wieder an die Breite an
+  });
+  LW.an('ansicht', function (a) { if (a === 'editor') folgeBreite(); });
+  window.addEventListener('beforeunload', function () { E.syncAusDom(); });
+})();

@@ -1,0 +1,9 @@
+# Runde 4: Schrift in Tabellen, Kästen, Kopf-/Fusszeile
+
+Ursache: src/css/40-seite.css:5 (.lw-seite) und :58 (table.lw-tabelle) setzen font-family:var(--schrift) = Inter (00-werte.css:65). src/js/06-modell.js (LW.vorlagenCss) setzte die Vorlagenschrift nur auf [data-vorlage]-Elemente. Tabellenzellen, Kästen (59-kasten.css, ohne eigene Schrift) und Kopf-/Fusszeile (60-kern.css:65) tragen kein data-vorlage und erbten Inter.
+Export: Word (45-export-word.js:988 Header/Footer basedOn Normal, Tabellen/Kästen ohne eigene Schrift) und PowerPoint (42-export-pptx.js:10, 1609 TEXT_SCHRIFT) nehmen die Schrift der Vorlage «standard». Vorlagen tabellentext/kopfzeile/fusszeile liest keiner der Exporte, daher gilt auch im Editor «standard» (Editor = Export).
+Änderung: src/js/06-modell.js in LW.vorlagenCss, neue Regel vor dem Nummern-Block (ca. Zeile 520): W table.lw-tabelle, W .lw-kasten, W .lw-kopfzeile, W .lw-fusszeile {font-family: schriftCss(doc.vorlagen.standard.schrift)}. Gilt für Dokumente und Präsentationen; ohne Paket ist standard Inter, also unverändert. Oberfläche unberührt (Regel nur unter der Seitenwurzel W).
+PDF (40-export-pdf.js:301ff): bettet nach gemessener Schrift der Textknoten ein; Century Gothic und TeX Gyre Adventor sind in SCHRIFT_DATEIEN, Dateien in neu/schriften. Mit der Editor-Korrektur landen die Elemente automatisch in der Vorlagenschrift, kein PDF-Code geändert.
+Prüfung: node --check 06-modell.js ok; export_test.js: «Alles in Ordnung (72 Prüfungen bestanden)».
+Browser-Prüfung: Vorlage basix-pro anwenden, getComputedStyle auf th, td, .lw-kasten-name, .lw-kasten-text, .lw-kf-links/-mitte/-rechts: erwartet TeX Gyre Adventor (fabe-arbeitsdossier, ls101-praesentation: Century Gothic). Danach PDF exportieren: kein InterVariable mehr in den Schriften. Ohne Paket: weiterhin Inter.
+Stand: gebaut, ungeprüft (nicht neu gebaut, kein Browser).

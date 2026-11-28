@@ -1,0 +1,80 @@
+484|Sequenziergerät Long Read 2
+485|Sequenziergerät Long Read 3
+486|Sequenziergerät Long Read 5
+487|Sequenziergerät Short Read 6
+488|Sequenziergerät Short Read 1
+489|Sequenziergerät Short Read 3
+490|6-Well-Platte für Zellkultur|multiwell
+491|AAV (Adeno-assoziiertes Virus)|adenovirus virus
+492|Sprosshefe|hefe bäckerhefe
+493|CRISPR-Cas9-Expressionsvektor
+494|CRISPR-Cas9-Expressionsvektor, Klonierung
+495|Illumina-Sequenzierung, Reads
+496|Sanger-Sequenzierung
+497|Chromosom
+498|Chromosom 1 farbig
+499|Chromosom blau
+500|Chromosom grau
+501|Chromosom grün
+502|Chromosom hellblau
+503|Chromosom orange
+504|Chromosom rosa
+505|Chromosom violett
+506|Chromosom rot
+507|Karyotyp Chromosom 1|chromosomensatz
+508|Karyotyp Chromosom 10|chromosomensatz
+509|Karyotyp Chromosom 11|chromosomensatz
+510|Karyotyp Chromosom 12|chromosomensatz
+511|Karyotyp Chromosom 13|chromosomensatz
+512|Karyotyp Chromosom 14|chromosomensatz
+513|Karyotyp Chromosom 15|chromosomensatz
+514|Karyotyp Chromosom 16|chromosomensatz
+515|Karyotyp Chromosom 17|chromosomensatz
+516|Karyotyp Chromosom 18|chromosomensatz
+517|Karyotyp Chromosom 19|chromosomensatz
+518|Karyotyp Chromosom 2|chromosomensatz
+519|Karyotyp Chromosom 20|chromosomensatz
+520|Karyotyp Chromosom 21|chromosomensatz
+521|Karyotyp Chromosom 22|chromosomensatz
+522|Karyotyp Chromosom 23|chromosomensatz
+523|Karyotyp Chromosom 24|chromosomensatz
+524|Karyotyp Chromosom 3|chromosomensatz
+525|Karyotyp Chromosom 4|chromosomensatz
+526|Karyotyp Chromosom 5|chromosomensatz
+527|Karyotyp Chromosom 6|chromosomensatz
+528|Karyotyp Chromosom 7|chromosomensatz
+529|Karyotyp Chromosom 8|chromosomensatz
+530|Karyotyp Chromosom 9|chromosomensatz
+531|Zebrafischembryo im frühen Somitenstadium
+532|Chromatin-Domäne
+533|Promotor-Enhancer-Schleife
+534|Promotor-Enhancer-Schleife mit Transkriptionsfaktor
+535|SNP Einzelnukleotid-Polymorphismus
+536|SNP-Deletion
+537|STR Short Tandem Repeat|mikrosatellit
+538|Chromosom 3 mit Bandenmuster
+539|Chromosom 9 mit Bandenmuster
+540|Deletionsmutation
+541|Insertion|einfügung mutation
+542|Inversion|mutation
+543|Beschädigte DNA|dna schaden
+544|Illumina-Sequenzierung, Farberkennung
+545|Riparian-Plots|synteniediagramm
+546|Biosynthetisches Gencluster
+547|Tn5-Chromatin ATAC
+548|Nanopore-Sequenzierung|ont
+549|Mausniere mit Zysten, Längsschnitt|niere
+550|Nephron 2D|niere
+551|Zelle 1
+552|Zelle 2
+553|Säulenförmige Zelle 1|zylinderepithel
+554|Säulenförmige Zelle 2|zylinderepithel
+555|Kubische Zelle 1|epithel
+556|Kubische Zelle 2|epithel
+557|Mehrreihige Säulenzelle|pseudostratifiziert epithel
+558|Plattenepithelzelle|epithel
+559|Kollagen 3
+560|Kollagen 5
+561|Kollagen 6
+562|Fibroblast 1
+563|Fibroblast 2

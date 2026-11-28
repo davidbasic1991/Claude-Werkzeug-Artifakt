@@ -1,0 +1,372 @@
+[
+ {
+  "id": "openpeeps",
+  "name": "Open Peeps",
+  "reiter": "figuren",
+  "art": "farbe",
+  "anzahl": 93,
+  "vb": "0 0 240 324",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/openpeeps-01.json",
+    "anzahl": 93
+   }
+  ],
+  "index": "material/openpeeps.index.json",
+  "sprache": "de",
+  "lizenz": "CC0-1.0",
+  "lizenzDatei": "material/lizenzen/openpeeps.txt",
+  "quelle": "https://www.openpeeps.com",
+  "urheber": "Pablo Stanley",
+  "fassung": "Webseite-Stand 2026-11-28",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "openpeeps.com, Kopfzeile: «Free for commercial and personal use under CC0 License.»; Bilddateien von cdn.prod.website-files.com (die fertigen Figuren der Startseite; die Bibliothek zum Zusammenbauen liegt nur bei Gumroad/Blush und ist nicht maschinell ladbar)"
+ },
+ {
+  "id": "opendoodles",
+  "name": "Open Doodles",
+  "reiter": "figuren",
+  "art": "farbe",
+  "anzahl": 33,
+  "vb": "0 0 1024 768",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/opendoodles.json",
+    "anzahl": 33
+   }
+  ],
+  "index": null,
+  "sprache": "de",
+  "lizenz": "CC0-1.0",
+  "lizenzDatei": "material/lizenzen/opendoodles.txt",
+  "quelle": "https://www.opendoodles.com",
+  "urheber": "Pablo Stanley",
+  "fassung": "Webseite-Stand 2026-11-28",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "opendoodles.com, Fusszeile mit CC0-Zeichen; SVG von opendoodles.s3-us-west-1.amazonaws.com (verlinkt auf der Seite)"
+ },
+ {
+  "id": "humaaans",
+  "name": "Humaaans (Szenen)",
+  "reiter": "figuren",
+  "art": "farbe",
+  "anzahl": 5,
+  "vb": "0 0 1024 768",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/humaaans.json",
+    "anzahl": 5
+   }
+  ],
+  "index": null,
+  "sprache": "de",
+  "lizenz": "CC0-1.0",
+  "lizenzDatei": "material/lizenzen/humaaans.txt",
+  "quelle": "https://www.humaaans.com",
+  "urheber": "Pablo Stanley",
+  "fassung": "Webseite-Stand 2026-11-28",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "humaaans.com: «CC0 Free for commercial or personal use» mit Link auf creativecommons.org/share-your-work/public-domain/cc0/; nur die 5 Szenen der Webseite sind ladbar, die Bibliothek (gum.co/humaaans, blush.design) ist nicht maschinell ladbar"
+ },
+ {
+  "id": "openclipart",
+  "name": "Openclipart (Auswahl)",
+  "reiter": "illustrationen",
+  "art": "farbe",
+  "anzahl": 623,
+  "vb": "0 0 100 100",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/openclipart-01.json",
+    "anzahl": 351
+   },
+   {
+    "datei": "material/openclipart-02.json",
+    "anzahl": 272
+   }
+  ],
+  "index": "material/openclipart.index.json",
+  "sprache": "en",
+  "lizenz": "CC0-1.0",
+  "lizenzDatei": "material/lizenzen/openclipart.txt",
+  "quelle": "https://openclipart.org",
+  "urheber": "Openclipart-Künstlerinnen und -Künstler (CC0, keine Nennung nötig)",
+  "fassung": "Suche und Download 2026-11-28",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "openclipart.org/faq: «entirely in the public domain», «we use the Creative Commons Zero license»; Detailseiten: JSON-LD license CC0; robots.txt ohne Sperre. Die API v2 verlangt ein Token («UnauthorizedError: No authorization token was found»), darum Suchseiten und /download/<id>/<name>.svg; 637 von 1392 Kandidaten aufgenommen; Nachtrag: Nr. 267196 (Firmenlogo) und 314125 (reale Person) entfernt, 263954 berichtigt (Quellseite openclipart.org/detail/263954 heisst «Train», zeigt aber eine Schere)"
+ },
+ {
+  "id": "kenney-brettspiel-symbole",
+  "name": "Kenney: Brettspiel-Symbole",
+  "reiter": "illustrationen",
+  "art": "flaeche",
+  "anzahl": 255,
+  "vb": "-37 -37 74 74",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/kenney-brettspiel-symbole.json",
+    "anzahl": 255
+   }
+  ],
+  "index": null,
+  "sprache": "de",
+  "lizenz": "CC0-1.0",
+  "lizenzDatei": "material/lizenzen/kenney-brettspiel-symbole.txt",
+  "quelle": "https://kenney.nl/assets/board-game-icons",
+  "urheber": "Kenney",
+  "fassung": "Board Game Icons 1.1 (22.07.2024)",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "License.txt im Paket: «License: (Creative Commons Zero, CC0)»; Seite: «Creative Commons CC0»"
+ },
+ {
+  "id": "kenney-brettspiel-angaben",
+  "name": "Kenney: Brettspiel-Angaben (Alter, Dauer, Spielende)",
+  "reiter": "illustrationen",
+  "art": "farbe",
+  "anzahl": 96,
+  "vb": "-64 -64 128 128",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/kenney-brettspiel-angaben.json",
+    "anzahl": 96
+   }
+  ],
+  "index": null,
+  "sprache": "de",
+  "lizenz": "CC0-1.0",
+  "lizenzDatei": "material/lizenzen/kenney-brettspiel-angaben.txt",
+  "quelle": "https://kenney.nl/assets/board-game-info",
+  "urheber": "Kenney",
+  "fassung": "Board Game Info (nur Ordner Default)",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "License.txt im Paket: CC0; Ordner Fantasy und Space bewusst nicht aufgenommen (gleiche Symbole in anderer Gestaltung)"
+ },
+ {
+  "id": "kenney-ui",
+  "name": "Kenney: Knöpfe, Pfeile, Auswahlfelder",
+  "reiter": "illustrationen",
+  "art": "farbe",
+  "anzahl": 82,
+  "vb": "0 0 64 64",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/kenney-ui.json",
+    "anzahl": 82
+   }
+  ],
+  "index": null,
+  "sprache": "de",
+  "lizenz": "CC0-1.0",
+  "lizenzDatei": "material/lizenzen/kenney-ui.txt",
+  "quelle": "https://kenney.nl/assets/ui-pack",
+  "urheber": "Kenney",
+  "fassung": "UI Pack (nur Farbe Blau)",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "License.txt im Paket: CC0; Farben Grün, Grau, Rot, Gelb, Extra nicht aufgenommen (gleiche Formen)"
+ },
+ {
+  "id": "kenney-emotes",
+  "name": "Kenney: Emotes",
+  "reiter": "illustrationen",
+  "art": "farbe",
+  "anzahl": 48,
+  "vb": "0 0 64 64",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/kenney-emotes.json",
+    "anzahl": 48
+   }
+  ],
+  "index": null,
+  "sprache": "de",
+  "lizenz": "CC0-1.0",
+  "lizenzDatei": "material/lizenzen/kenney-emotes.txt",
+  "quelle": "https://kenney.nl/assets/emotes-pack",
+  "urheber": "Kenney",
+  "fassung": "Emotes Pack, Vektorbogen emotes_vector.svg",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "License.txt im Paket: CC0; aus dem Vektorbogen nach Raster zerlegt (die 513 PNG nicht aufgenommen, Grenze 60 Bilddateien)"
+ },
+ {
+  "id": "kenney-formfiguren",
+  "name": "Kenney: Formfiguren (Übersicht)",
+  "reiter": "illustrationen",
+  "art": "farbe",
+  "anzahl": 1,
+  "vb": "0 0 1280 720",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/kenney-formfiguren.json",
+    "anzahl": 1
+   }
+  ],
+  "index": null,
+  "sprache": "de",
+  "lizenz": "CC0-1.0",
+  "lizenzDatei": "material/lizenzen/kenney-formfiguren.txt",
+  "quelle": "https://kenney.nl/assets/shape-characters",
+  "urheber": "Kenney",
+  "fassung": "Shape Characters, overview.svg",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "License.txt im Paket: CC0; nur die Übersichtsgrafik, Einzelteile liegen im Paket nur als PNG"
+ },
+ {
+  "id": "naturalearth",
+  "name": "Natural Earth: Karten",
+  "reiter": "illustrationen",
+  "art": "flaeche",
+  "anzahl": 249,
+  "vb": "0 0 100 100",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/naturalearth.json",
+    "anzahl": 249
+   }
+  ],
+  "index": null,
+  "sprache": "de",
+  "lizenz": "Public Domain",
+  "lizenzDatei": "material/lizenzen/naturalearth.txt",
+  "quelle": "https://www.naturalearthdata.com",
+  "urheber": "Natural Earth (Tom Patterson, Nathaniel Vaughn Kelso und Mitwirkende)",
+  "fassung": "natural-earth-vector master, ne_50m_admin_0_countries, Stand 2026-11-28",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE.md im Repository: «Everything here is public domain.»; naturalearthdata.com/about/terms-of-use: «All versions of Natural Earth raster + vector map data found on this website are in the public domain.» Umrisse in Plattkarte, Landesgrenzen so, wie Natural Earth sie zeigt."
+ },
+ {
+  "id": "bioicons",
+  "name": "Bioicons (Wissenschaft, Biologie, Körper)",
+  "reiter": "illustrationen",
+  "art": "farbe",
+  "anzahl": 1468,
+  "vb": "0 0 100 100",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/bioicons-01.json",
+    "anzahl": 413
+   },
+   {
+    "datei": "material/bioicons-02.json",
+    "anzahl": 366
+   },
+   {
+    "datei": "material/bioicons-03.json",
+    "anzahl": 329
+   },
+   {
+    "datei": "material/bioicons-04.json",
+    "anzahl": 303
+   },
+   {
+    "datei": "material/bioicons-05.json",
+    "anzahl": 57
+   }
+  ],
+  "index": "material/bioicons.index.json",
+  "sprache": "en",
+  "lizenz": "CC0-1.0 / CC-BY-4.0 / CC-BY-3.0 (je Eintrag)",
+  "lizenzDatei": "material/lizenzen/bioicons.txt",
+  "quelle": "https://bioicons.com",
+  "urheber": "Verschieden, je Eintrag in der Quellenzeile (u. a. Servier, DBCLS/TogoTV)",
+  "fassung": "GitHub duerrsimon/bioicons main, Stand 2026-11-28",
+  "nennung": "je Eintrag",
+  "geprueft": "2026-11-28",
+  "beleg": "README.md: «Please always cite the individual icons and their respective license.»; Lizenz je Ordner static/icons/<lizenz>/LICENSE; verteilt: {\"CC0-1.0\": 368, \"CC-BY-3.0\": 878, \"CC-BY-4.0\": 222}; ausgelassen: CC BY-SA, MIT, BSD (nicht verlangt), SVG ueber 22 KB Innenleben (Tempo und Gesamtgroesse) und fehlerhafte SVG; Zahlen auf 1 Nachkommastelle gerundet"
+ },
+ {
+  "id": "heropatterns",
+  "name": "Hero Patterns",
+  "reiter": "muster",
+  "art": "kachel",
+  "anzahl": 86,
+  "vb": "0 0 100 100",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/heropatterns.json",
+    "anzahl": 86
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "CC-BY-4.0",
+  "lizenzDatei": "material/lizenzen/heropatterns.txt",
+  "quelle": "https://heropatterns.com",
+  "urheber": "Steve Schoger",
+  "fassung": "npm hero-patterns@2.1.0 (Muster-Stand der Webseite 2026-11-28)",
+  "nennung": "Muster: Hero Patterns von Steve Schoger, CC BY 4.0 (farblich angepasst)",
+  "geprueft": "2026-11-28",
+  "beleg": "Fusszeile heropatterns.com: «CC BY 4.0» mit Link creativecommons.org/licenses/by/4.0/; npm-Paket hero-patterns@2.1.0 enthaelt nur MIT-Code (LICENSE, Alec Lomas)"
+ },
+ {
+  "id": "patternmonster",
+  "name": "Pattern Monster",
+  "reiter": "muster",
+  "art": "kachel",
+  "anzahl": 330,
+  "vb": "0 0 100 100",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/patternmonster.json",
+    "anzahl": 330
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/patternmonster.txt",
+  "quelle": "https://pattern.monster",
+  "urheber": "pattern.monster (catchspider2002)",
+  "fassung": "GitHub catchspider2002/svelte-svg-patterns, Stand 2026-11-28",
+  "nennung": "Muster: pattern.monster, MIT-Lizenz (Copyright (c) 2020-2023 pattern.monster)",
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE.md und README.md Abschnitt «License»: «MIT License … Copyright (c) 2020 - 2023 pattern.monster» fuer das ganze Repository, in dem auch die Mustervorlagen (src/routes/_index.js) liegen; keine Ausnahme genannt. Mehrfarbige Muster als Deckkraft-Stufen von currentColor vereinfacht"
+ },
+ {
+  "id": "kenney-pattern-pack",
+  "name": "Kenney Pattern Pack",
+  "reiter": "muster",
+  "art": "kachel",
+  "anzahl": 83,
+  "vb": "0 0 64 64",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/kenney-pattern-pack.json",
+    "anzahl": 83
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "CC0-1.0",
+  "lizenzDatei": "material/lizenzen/kenney-pattern-pack.txt",
+  "quelle": "https://kenney.nl/assets/pattern-pack",
+  "urheber": "Kenney",
+  "fassung": "Pattern Pack (Download 2026-11-28)",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "License.txt im Paket: «License: (Creative Commons Zero, CC0)»; Seite kenney.nl/assets/pattern-pack nennt «Creative Commons CC0»"
+ }
+]

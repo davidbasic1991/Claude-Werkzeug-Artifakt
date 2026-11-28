@@ -1,0 +1,84 @@
+221|Einfacher Smiley 2|emoji gesicht
+222|Einfacher Smiley 3|emoji gesicht
+223|Einfacher Smiley 4|emoji gesicht
+224|Daumen hoch grüner Kreis|gefällt
+225|Einfaches fröhliches Gesicht|smiley emoji
+226|Stern Umriss
+227|Daumen hoch weiss mit Umriss|gefällt
+228|Stern Sirius|hundsstern
+229|Smiley Engel|emoji
+230|Smiley verärgert|emoji
+231|Smiley Teufel|emoji
+232|Smiley ratlos|emoji
+233|Smiley Grimasse|emoji
+234|Smiley beschämt|emoji
+235|Smiley cool mit Sonnenbrille|emoji
+236|Smiley unzufrieden|emoji
+237|Smiley schluchzt|traurig emoji
+238|Smiley pfeift|emoji
+239|Smiley streckt die Zunge raus|emoji
+240|Smiley mit Friedenszeichen|emoji
+241|Smiley gelb|emoji
+242|Nachdenklicher Smiley|emoji
+243|Daumen hoch Philippinen|gefällt flagge
+244|Daumen hoch Slowakei|gefällt flagge
+245|Rahmen aus Daumen|gefällt
+246|Frau mit zwei Daumen hoch Silhouette|gefällt
+247|Gelber wütender Kopf|ärger zorn
+248|Gelbes Gesicht wütend|ärger zorn
+249|Gelbes Gesicht zufrieden
+250|Atompille|medikament
+251|Pflaster-Symbol
+252|Pflaster
+253|Blaue Pille Schaltfläche|medikament
+254|Platzendes Thermometer|fieber
+255|Kapsel|medikament pille
+256|Klinik|spital
+257|Comicfigur im Rollstuhl
+258|Comicfigur im Rollstuhl
+259|Zahn mit Zahnbürste Comic|zahnarzt
+260|Zahn mit Zahnbürste Comic|zahnarzt
+261|Defibrillator|herz notfall
+262|Digitales Thermometer|fieber
+263|Elektrorollstuhl Symbol|behinderung
+264|Elektrorollstuhl ohne Joystick|behinderung
+265|Erste-Hilfe-Koffer|notfall
+266|Erste-Hilfe-Koffer grau|notfall
+267|Zahnbürste von vorne
+268|Stethoskop mit Herz|arzt
+269|Stethoskop mit Herz schwarz|arzt
+270|Spital-Symbol|krankenhaus
+271|Hygieneartikel
+272|Pflegerin mit Thermometer|krankenschwester
+273|Verband
+274|Verband gekreuzt
+275|Arzt mit Stethoskop|ärztin
+276|Arzt mit Stethoskop erklärend|ärztin
+277|Tablette|medikament pille
+278|Tablettenflasche|medikament
+279|Fragezeichen aus Stethoskop
+280|Spritze mit Fragezeichen
+281|Rote Pille, blaue Pille|medikament
+282|Fussballspieler schiesst Ball ins Spital
+283|Stethoskop|arzt
+284|Stethoskop 2|arzt
+285|Stethoskop farbig|arzt
+286|Stethoskop-Symbol|arzt
+287|Stethoskop Umriss|arzt
+288|Spritze|impfung
+289|Spritze Zeichnung|impfung
+290|Spritze in der Hand|impfung
+291|Thermometer|fieber
+292|Thermometer|fieber
+293|Thermometer mit Min-Max-Anzeige|fieber
+294|Dünne Spritze Silhouette|impfung
+295|Zahnbürste blau
+296|Zahnbürste grün
+297|Zahnbürste gelb
+298|Erste Hilfe beim Tier|tierarzt
+299|Erste Hilfe beim Tier mit Herz|tierarzt
+300|Rollstuhl-Warnzeichen schwarz|behinderung
+301|Zahnrad 10 Zähne, runde Löcher|zahnräder
+302|Zahnrad 10 Zähne, trapezförmige Löcher|zahnräder
+303|Zahnrad 20 Zähne, runde Löcher|zahnräder
+304|Zahnrad 20 Zähne, trapezförmige Löcher|zahnräder

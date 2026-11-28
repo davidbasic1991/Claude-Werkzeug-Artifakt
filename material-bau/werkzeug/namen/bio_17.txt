@@ -1,0 +1,104 @@
+1364|CD4-Rezeptor
+1365|Rubisco|enzym photosynthese
+1366|Rubisco-Aktivität
+1367|TCR-CD3-Komplex
+1368|T-Zell-Rezeptor-Aktivierung
+1369|Heterochromatin-Protein
+1370|Lineares Chromatin
+1371|Mitochondrien-Netzwerk einfach
+1372|Mitochondrien-Netzwerk einfach 2
+1373|Mitochondrien punktförmig
+1374|Mitochondrien stäbchenförmig
+1375|Bakterielle Ribosomen mit mRNA
+1376|Impföse mit Bakterienkultur
+1377|E. coli einfach|escherichia bakterium
+1378|6-Well-Platte|multiwell
+1379|Zellkulturschale
+1380|Zellkulturschale seitlich
+1381|Zellen mit GFP-Fleck
+1382|GFP-positive Zellen
+1383|Kapseln Zellkultur
+1384|Zellklumpen
+1385|Zellen, Doppelschicht
+1386|Zellen mit Feeder-Zellen, Kokultur
+1387|Zellherde Foci
+1388|Zellen in Matrix
+1389|Zellen Seitenansicht
+1390|Krankheitsmodell
+1391|Eingebettetes Organoid
+1392|Embryoid Bodies|embryoidkörper
+1393|Hydrogel
+1394|Mikroporöses Gerüst|scaffold
+1395|Organoid
+1396|Stammzellkolonie
+1397|Toxizitätsstudie|gift
+1398|4-Zell-Stadium|embryo
+1399|Neuron|nervenzelle
+1400|Oligodendrozyt|gliazelle
+1401|Stammzelle
+1402|Falcon-Röhrchen 50 ml|zentrifugenröhrchen
+1403|Falcon-Röhrchen 50 ml mit Medium|zentrifugenröhrchen
+1404|HeLa-Zellen|zelllinie
+1405|MDCK-Zellen|zelllinie
+1406|S2-Zellen|zelllinie
+1407|Vero-Zellen|zelllinie
+1408|Phospholipid|zellmembran
+1409|Rezeptor|zellmembran
+1410|Leere Zelle 1
+1411|Leere Zelle 2
+1412|Leere Zelle 3
+1413|Leere Zelle 4
+1414|Leere Zelle 5
+1415|Leere Zelle 6
+1416|Leere Zelle 7
+1417|Halbe Zelle 1
+1418|Halbe Zelle 2
+1419|Halbe Zelle 3
+1420|Halbe Zelle 4
+1421|Leere Zelle oval
+1422|Leere Zelle abgerundet-quadratisch
+1423|Leere Zelle abgerundet-quadratisch, Hochformat
+1424|Zelle mit Vakuole 11
+1425|Zelle mit Vakuole 12
+1426|Zelle mit Vakuole blau 1
+1427|Zelle mit Vakuole blau 2
+1428|Zelle mit Vakuole orange 1
+1429|Zelle mit Vakuole orange 2
+1430|Zelle mit Vakuole rosa 1
+1431|Zelle mit Vakuole rosa 2
+1432|Zelle mit Vakuole rosa 2 gespiegelt
+1433|Zelle mit Vakuole gelb 1
+1434|Zelle mit Vakuole gelb 2
+1435|Zelle mit Vakuole gelb 2 gespiegelt
+1436|Viertelzelle 1
+1437|Viertelzelle 2
+1438|Endozytose 2D
+1439|Exozytose 2D
+1440|Lipid blau|zellmembran
+1441|Lipid hellblau|zellmembran
+1442|Lipid grün|zellmembran
+1443|Lipid orange-gelb|zellmembran
+1444|Lipid violett|zellmembran
+1445|Lipid rot|zellmembran
+1446|Lipid gelb-blau|zellmembran
+1447|Lipid gelb-grau|zellmembran
+1448|Phagozytose 2D|fresszelle
+1449|Transporter rosa|zellmembran
+1450|Transporter rosa 2|zellmembran
+1451|Zellgleichgewicht
+1452|Zellungleichgewicht
+1453|Glatte Muskelzelle 2
+1454|Glatte Muskelzelle 1
+1455|Rotes Blutkörperchen|erythrozyt
+1456|Zellgruppe
+1457|Herzmuskelzelle einfach|kardiomyozyt
+1458|Einfache Zelle 1
+1459|Zygote im Ein-Zell-Stadium PN4
+1460|Embryo im 2-Zell-Stadium
+1461|Embryo im 4-Zell-Stadium, Stil 1
+1462|Embryo im 4-Zell-Stadium, Stil 2
+1463|Embryo im 8-Zell-Stadium
+1464|Oozyte MII Metaphase II|eizelle
+1465|Neuronale Vorläuferzellen
+1466|Neuronen|nervenzellen
+1467|iPS-Zellen|induzierte pluripotente stammzellen

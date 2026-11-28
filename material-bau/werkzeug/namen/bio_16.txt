@@ -1,0 +1,80 @@
+1284|Aktinfilament in der Zelle|mikrofilament zytoskelett
+1285|Intermediärfilament in der Zelle|zytoskelett
+1286|Mikrotubuli in der Zelle|zytoskelett
+1287|Endoplasmatisches Retikulum 3D mittel|er
+1288|Endoplasmatisches Retikulum 3D klein|er
+1289|Endoplasmatisches Retikulum mittel|er
+1290|Raues Endoplasmatisches Retikulum|er
+1291|Raues Endoplasmatisches Retikulum 2|er
+1292|Raues Endoplasmatisches Retikulum 3D|er
+1293|Endoplasmatisches Retikulum klein|er
+1294|Enzym blau
+1295|Enzym blau 3D
+1296|Enzym grün
+1297|Enzym grün 3D
+1298|Enzym orange
+1299|Enzym orange 3D
+1300|Enzym rosa 2D
+1301|Enzym rosa 3D
+1302|Enzym gelb
+1303|Enzym gelb 3D
+1304|Golgi-Apparat 2D 1
+1305|Golgi-Apparat 2D 2
+1306|Golgi-Apparat 3D 1
+1307|Intermediärfilament|zytoskelett
+1308|Mitochondrium 1|mitochondrien zelle
+1309|Mitochondrium 2|mitochondrien zelle
+1310|Mitochondrium 3|mitochondrien zelle
+1311|Mitochondrium 4|mitochondrien zelle
+1312|Mitochondrium 6|mitochondrien zelle
+1313|Mitochondrium blau|mitochondrien zelle
+1314|Mitochondrium blass 1|mitochondrien zelle
+1315|Mitochondrium blass 2|mitochondrien zelle
+1316|Mitochondrium blass 3|mitochondrien zelle
+1317|Mitochondrium blass 4|mitochondrien zelle
+1318|Mitochondrium blass 5|mitochondrien zelle
+1319|Mitochondrium grün|mitochondrien zelle
+1320|Mitochondrium leuchtend grün|mitochondrien zelle
+1321|Mitochondrium grün-rot|mitochondrien zelle
+1322|Mitochondrium orange|mitochondrien zelle
+1323|Mitochondrium leuchtend orange|mitochondrien zelle
+1324|Mitochondrium gelb|mitochondrien zelle
+1325|Mitochondrium leuchtend gelb|mitochondrien zelle
+1326|Zellkern Nahaufnahme
+1327|Zellkern ganz 3D
+1328|Protein 1|eiweiss
+1329|Protein 10|eiweiss
+1330|Protein 11|eiweiss
+1331|Protein 12|eiweiss
+1332|Protein 13|eiweiss
+1333|Protein 14|eiweiss
+1334|Protein 15|eiweiss
+1335|Protein 16|eiweiss
+1336|Protein 17|eiweiss
+1337|Protein 18|eiweiss
+1338|Protein 19|eiweiss
+1339|Protein 2|eiweiss
+1340|Protein 20|eiweiss
+1341|Protein 21|eiweiss
+1342|Protein 22|eiweiss
+1343|Protein 23|eiweiss
+1344|Protein 24|eiweiss
+1345|Protein 25|eiweiss
+1346|Protein 26|eiweiss
+1347|Protein 27|eiweiss
+1348|Protein 28|eiweiss
+1349|Protein 29|eiweiss
+1350|Protein 3|eiweiss
+1351|Protein 30|eiweiss
+1352|Protein 31|eiweiss
+1353|Protein 32|eiweiss
+1354|Protein 33|eiweiss
+1355|Protein 34|eiweiss
+1356|Protein 4|eiweiss
+1357|Protein 5|eiweiss
+1358|Protein 6|eiweiss
+1359|Protein 7|eiweiss
+1360|Protein 8|eiweiss
+1361|Protein 9|eiweiss
+1362|Protein einfarbig|eiweiss
+1363|Alpha-Helix|protein sekundärstruktur

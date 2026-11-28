@@ -1,0 +1,2 @@
+FaBe Basix: Farbtöne aus dem Design-System-Artefakt «FaBe Basix». Eigenes Material von David Basic; keine fremde Lizenz.
+dunkelbraun #241812, braun #5B3A29, mittelbraun #976B3F, gold #C49A6C, graubraun #8C7B6B, sand #DCD0C2, hell #F4EEE7, weiss #FFFFFF.

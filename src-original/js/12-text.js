@@ -1,0 +1,440 @@
+/* == 12-text.js: Zeichenformat, Textmarker (W21), Formatvorlagen (W17), Format übertragen (W18), Listen (W19),
+   Zwischenablage, Ausrichtung und die Werte der Formatvorlage des aktuellen Absatzes (für das Menüband). Besitzer: Paket Band == */
+(function () {
+  'use strict';
+  var LW = window.LW, E = LW.editor, el = LW.ui.el, ui = LW.ui;
+  function imText() {
+    if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.';
+    if (LW.zustand.modus !== 'bearbeiten') return 'Nur im Modus «Bearbeiten» möglich.';
+    return E.auswahl().rahmenId ? true : 'Setze zuerst die Schreibmarke in einen Text.';
+  }
+  function mitMarkierung() {
+    var g = imText(); if (g !== true) return g;
+    return E.auswahl().text ? true : 'Markiere zuerst Text.';
+  }
+
+  /* ---------- Textstücke der Auswahl einzeln formatieren ---------- */
+  function textKnoten(range) {
+    var sc = range.startContainer, ec = range.endContainer;
+    if (ec.nodeType === 3 && range.endOffset < ec.nodeValue.length) ec.splitText(range.endOffset);
+    if (sc.nodeType === 3 && range.startOffset > 0) sc.splitText(range.startOffset);
+    var wurzel = range.commonAncestorContainer.nodeType === 3 ? range.commonAncestorContainer.parentNode : range.commonAncestorContainer;
+    var w = document.createTreeWalker(wurzel, NodeFilter.SHOW_TEXT, null), n, out = [];
+    while ((n = w.nextNode())) {
+      if (!n.nodeValue.length) continue;
+      var p = n.parentNode.closest('.lw-rahmen p, .lw-rahmen td, .lw-rahmen th');
+      if (!p) continue;
+      var r2 = document.createRange(); r2.selectNodeContents(n);
+      if (range.compareBoundaryPoints(Range.START_TO_START, r2) <= 0 && range.compareBoundaryPoints(Range.END_TO_END, r2) >= 0) out.push(n);
+    }
+    return out;
+  }
+  function loeseAus(k, vorfahr) {
+    var cur = k;
+    for (;;) {
+      var p = cur.parentNode, links = p.cloneNode(false), rechts = p.cloneNode(false), gp = p.parentNode;
+      while (p.firstChild !== cur) links.appendChild(p.firstChild);
+      while (cur.nextSibling) rechts.appendChild(cur.nextSibling);
+      if (links.firstChild) gp.insertBefore(links, p);
+      gp.insertBefore(cur, p);
+      if (rechts.firstChild) gp.insertBefore(rechts, p);
+      gp.removeChild(p);
+      if (p === vorfahr) break;
+      var h = p.cloneNode(false); gp.replaceChild(h, cur); h.appendChild(cur); cur = h;
+    }
+  }
+  /* opt.entferne: ['MARK','B',…]; opt.huellen: [['mark', {'data-farbe':'gelb'}], ['b']] */
+  function formatiere(range, opt) {
+    var knoten = textKnoten(range);
+    knoten.forEach(function (k) {
+      (opt.entferne || []).forEach(function (tag) {
+        var grenze = k.parentNode.closest('.lw-rahmen p, .lw-rahmen td, .lw-rahmen th'), v;
+        while ((v = k.parentNode.closest(tag.toLowerCase())) && grenze.contains(v) && v !== grenze) loeseAus(k, v);
+      });
+      (opt.huellen || []).forEach(function (h) {
+        var e = document.createElement(h[0]);
+        Object.keys(h[1] || {}).forEach(function (a) { e.setAttribute(a, h[1][a]); });
+        k.parentNode.replaceChild(e, k); e.appendChild(k);
+      });
+    });
+    if (knoten.length) {
+      var r = document.createRange();
+      r.setStart(knoten[0], 0); r.setEnd(knoten[knoten.length - 1], knoten[knoten.length - 1].nodeValue.length);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    }
+    return knoten.length;
+  }
+  LW.textFormatiere = formatiere;
+  LW.textKnoten = textKnoten; LW.textLoeseAus = loeseAus;   // für «Direkt formatieren» (Modul direktformat)
+
+  /* ---------- fett, kursiv, unterstrichen ---------- */
+  function zeichenBefehl(id, titel, kommando, kuerzel) {
+    LW.befehl(id, {
+      titel: titel, kuerzel: kuerzel, aktiv: imText,
+      gedrueckt: function () { try { return E.auswahl().rahmenId ? document.queryCommandState(kommando) : false; } catch (e) { return false; } },
+      ausfuehren: function () {
+        var a0 = E.auswahl(), f0 = a0.blockIds[0] && LW.block(a0.blockIds[0]), v0 = f0 && f0.block.typ === 'absatz' && LW.zustand.doc.vorlagen[f0.block.vorlage];
+        if (v0 && ((kommando === 'bold' && v0.fett) || (kommando === 'italic' && v0.kursiv))) {
+          ui.toast('Die Formatvorlage «' + v0.name + '» ist schon ' + (kommando === 'bold' ? 'fett' : 'kursiv') + '. Wähle eine andere Formatvorlage, wenn der Text das nicht sein soll.', 'hinweis');
+          return false;
+        }
+        if (!E.auswahl().text) { document.execCommand(kommando); LW.melde('auswahl'); return true; } // gilt fürs Weitertippen
+        return E.domBefehl(titel, function () { document.execCommand(kommando); });
+      }
+    });
+  }
+  zeichenBefehl('text.fett', 'Fett', 'bold', '⌘B');
+  zeichenBefehl('text.kursiv', 'Kursiv', 'italic', '⌘I');
+  zeichenBefehl('text.unterstrichen', 'Unterstrichen', 'underline', '⌘U');
+
+  /* ---------- W21 Textmarker ---------- */
+  var markerFarbe = 'gelb';
+  LW.MARKERNAMEN = { gelb: 'Gelb', gruen: 'Grün', blau: 'Blau', rosa: 'Rosa', orange: 'Orange' };
+  LW.befehl('text.marker', {
+    titel: 'Textmarker', funktion: 'W21', aktiv: mitMarkierung,
+    ausfuehren: function (farbe) {
+      if (farbe && farbe !== 'keine' && LW.MARKERFARBEN.indexOf(farbe) < 0) farbe = null;
+      farbe = farbe || markerFarbe;
+      if (farbe !== 'keine') markerFarbe = farbe;
+      return E.domBefehl(farbe === 'keine' ? 'Textmarker entfernen' : 'Textmarker', function (a) {
+        formatiere(a.range, { entferne: ['MARK'], huellen: farbe === 'keine' ? [] : [['mark', { 'data-farbe': farbe }]] });
+      });
+    }
+  });
+  LW.befehl('text.marker-weg', { titel: 'Textmarker entfernen', aktiv: mitMarkierung, ausfuehren: function () { return LW.fuehreAus('text.marker', 'keine'); } });
+  LW.markerFarbe = function () { return markerFarbe; };
+  LW.funktionEcht('W21', 'text.marker');
+
+  /* ---------- Blöcke der Auswahl im Modell ändern ---------- */
+  function aendereBloecke(titel, fn) {
+    E.syncAusDom();
+    var a = E.auswahl();
+    if (!a.blockIds.length) { ui.toast('Setze zuerst die Schreibmarke in einen Text.', 'hinweis'); return false; }
+    return LW.aendern(titel, function () {
+      a.blockIds.forEach(function (id) { var f = LW.block(id); if (f && f.block.typ === 'absatz') fn(f.block, f); });
+    }, { seiten: [a.seitenId] });
+  }
+  LW.aendereBloecke = aendereBloecke;
+
+  /* ---------- W19 Listen ---------- */
+  function listenBefehl(id, titel, art) {
+    LW.befehl(id, {
+      titel: titel, funktion: art === 'punkt' ? 'W19' : null, aktiv: imText,
+      gedrueckt: function () { var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]); return !!(f && f.block.liste && f.block.liste.art === art); },
+      ausfuehren: function () {
+        var a = E.auswahl(), erster = a.blockIds[0] && LW.block(a.blockIds[0]);
+        var aus = !!(erster && erster.block.liste && erster.block.liste.art === art);
+        return aendereBloecke(aus ? 'Liste entfernen' : titel, function (b) {
+          if (aus) b.liste = null;
+          else { var l = b.liste || { ebene: 0 }; l.art = art; b.liste = l; }
+        });
+      }
+    });
+  }
+  listenBefehl('liste.punkt', 'Aufzählung', 'punkt');
+  listenBefehl('liste.nummer', 'Nummerierung', 'nummer');
+  function ebene(id, titel, d) {
+    LW.befehl(id, { titel: titel, kuerzel: d > 0 ? 'Tab' : '⇧Tab', aktiv: function () {
+      var g = imText(); if (g !== true) return g;
+      var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]);
+      return f && f.block.liste ? true : 'Die Schreibmarke steht nicht in einer Liste.';
+    }, ausfuehren: function () {
+      return aendereBloecke(titel, function (b) { if (b.liste) b.liste.ebene = Math.max(0, Math.min(3, (b.liste.ebene || 0) + d)); });
+    } });
+  }
+  ebene('liste.einruecken', 'Liste einrücken', 1);
+  ebene('liste.ausruecken', 'Liste ausrücken', -1);
+  LW.funktionEcht('W19', 'liste.punkt');
+
+  /* ---------- Ausrichtung ---------- */
+  [['links', 'Linksbündig'], ['mitte', 'Zentriert'], ['rechts', 'Rechtsbündig']].forEach(function (x) {
+    LW.befehl('text.aus-' + x[0], { titel: x[1], aktiv: imText,
+      gedrueckt: function () { var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]); return !!f && (f.block.ausrichtung || 'links') === x[0]; },
+      ausfuehren: function () { return aendereBloecke(x[1], function (b) { b.ausrichtung = x[0] === 'links' ? null : x[0]; }); } });
+  });
+
+  /* ---------- W17 Formatvorlagen ---------- */
+  LW.vorlagenListe = function () {
+    var d = LW.zustand.doc; if (!d) return [];
+    return Object.keys(d.vorlagen).map(function (k) { return d.vorlagen[k]; });
+  };
+  LW.befehl('vorlage.setzen', {
+    titel: 'Formatvorlage zuweisen', aktiv: imText,
+    ausfuehren: function (id) {
+      var d = LW.zustand.doc;
+      if (!d.vorlagen[id]) { ui.toast('Diese Formatvorlage gibt es nicht.', 'fehler'); return false; }
+      return aendereBloecke('Formatvorlage «' + d.vorlagen[id].name + '»', function (b) { b.vorlage = id; });
+    }
+  });
+  LW.aktuelleVorlage = function () {
+    var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]);
+    return f && f.block.typ === 'absatz' ? f.block.vorlage : null;
+  };
+  /* ---------- Formatvorlage des aktuellen Absatzes ändern (Menüband: Schriftart, Schriftgrösse, Schriftfarbe, Zeilenabstand) ----------
+     Es gibt keine direkte Formatierung von markiertem Text: Diese Befehle ändern die Formatvorlage, und alle Absätze mit ihr gehen mit.
+     LW.zielVorlage()            Formatvorlage des aktuellen Absatzes; steht die Schreibmarke gerade in keinem Absatz, die zuletzt benutzte
+     LW.vorlageAendern(feld, wert, opt)   feld: schrift | groesse | farbe | zeilenhoehe; opt.vorlage, opt.still (ohne Meldung),
+                                 opt.zusammen (gehört zum vorigen Schritt, z. B. solange man am Drehregler zieht)
+     LW.SCHRIFTEN                die Schriften, die das Werkzeug kennt */
+  LW.SCHRIFTEN = ['Inter', 'Century Gothic'];
+  var zielGemerkt = null, zielDoc = null;
+  function merkeZiel() {
+    var d = LW.zustand.doc;
+    if (!d) { zielGemerkt = null; zielDoc = null; return; }
+    if (zielDoc !== d.id) { zielDoc = d.id; zielGemerkt = null; }
+    var akt = null; try { akt = LW.aktuelleVorlage(); } catch (e) { akt = null; }
+    if (akt && d.vorlagen[akt]) zielGemerkt = akt;
+    if (zielGemerkt && !d.vorlagen[zielGemerkt]) zielGemerkt = null;
+  }
+  LW.zielVorlage = function () {
+    var d = LW.zustand.doc; if (!d) return null;
+    merkeZiel();
+    return zielGemerkt;
+  };
+  function zielAktiv() {
+    if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.';
+    if (LW.zustand.modus !== 'bearbeiten') return 'Nur im Modus «Bearbeiten» möglich.';
+    return LW.zielVorlage() ? true : 'Setze zuerst die Schreibmarke in einen Text.';
+  }
+  LW.vorlageAbsaetze = function (id) { var n = 0; LW.alleBloecke(function (b) { if (b.typ === 'absatz' && b.vorlage === id) n += 1; }); return n; };
+  var FELDER = {
+    schrift: { name: 'Schriftart', pruefe: function (w) { return LW.SCHRIFTEN.indexOf(w) >= 0 ? w : null; }, zeige: function (w) { return w; } },
+    groesse: { name: 'Schriftgrösse', pruefe: function (w) { w = parseFloat(w); return isNaN(w) ? null : Math.max(6, Math.min(96, Math.round(w * 2) / 2)); }, zeige: function (w) { return String(w).replace('.', ',') + ' pt'; } },
+    farbe: { name: 'Schriftfarbe', pruefe: function (w) { return typeof w === 'string' && /^#[0-9a-fA-F]{6}$/.test(w) ? w.toUpperCase() : null; }, zeige: function () { return ''; } },
+    zeilenhoehe: { name: 'Zeilenabstand', pruefe: function (w) { w = parseFloat(w); return isNaN(w) ? null : Math.max(1, Math.min(2.5, Math.round(w * 100) / 100)); }, zeige: function (w) { return String(w).replace('.', ','); } }
+  };
+  var letzteAenderung = null, hinweisToast = null;
+  LW.vorlageAendern = function (feld, wert, opt) {
+    opt = opt || {};
+    var F = FELDER[feld], d = LW.zustand.doc;
+    if (!F || !d) return false;
+    var id = opt.vorlage && d.vorlagen[opt.vorlage] ? opt.vorlage : LW.zielVorlage();
+    if (!id) { ui.toast('Setze zuerst die Schreibmarke in einen Text.', 'hinweis'); return false; }
+    var w = F.pruefe(wert);
+    if (w == null) { ui.toast('Dieser Wert geht für «' + F.name + '» nicht.', 'hinweis'); return false; }
+    var v = d.vorlagen[id];
+    if (v[feld] === w) return true;
+    var titel = F.name + ' der Formatvorlage «' + v.name + '»';
+    /* Mehrere Schritte kurz nacheinander am selben Wert (Drehen, Mausrad, Pfeiltasten) sind EIN Schritt für «Rückgängig». */
+    var st = LW.verlaufStand(), jetzt = Date.now();
+    var anh = !!(letzteAenderung && letzteAenderung.schluessel === feld + '|' + id + '|' + d.id && (opt.zusammen || jetzt - letzteAenderung.zeit < 1500) &&
+      st.rueck === letzteAenderung.rueck && st.vor === 0 && st.letzter === titel);
+    var ok = LW.aendern(titel, function (doc) { doc.vorlagen[id][feld] = w; }, { seiten: [], anhaengen: anh });
+    if (!ok) return false;
+    zielGemerkt = id;
+    letzteAenderung = { schluessel: feld + '|' + id + '|' + d.id, zeit: jetzt, rueck: LW.verlaufStand().rueck };
+    if (!opt.still) {
+      var n = LW.vorlageAbsaetze(id);
+      if (hinweisToast && hinweisToast.parentNode) hinweisToast.remove();
+      var gezeigt = F.zeige(w);
+      hinweisToast = ui.toast(F.name + (gezeigt ? ' ' + gezeigt : '') + ': ändert ' + (n === 1 ? 'den einen Absatz' : 'alle ' + n + ' Absätze') + ' mit der Formatvorlage «' + v.name + '».', 'hinweis');
+    }
+    return true;
+  };
+  [['schrift', 'vorlage.schrift'], ['groesse', 'vorlage.groesse'], ['farbe', 'vorlage.farbe'], ['zeilenhoehe', 'vorlage.zeilenhoehe']].forEach(function (x) {
+    LW.befehl(x[1], { titel: FELDER[x[0]].name + ' der Formatvorlage', versteckt: true, aktiv: zielAktiv,
+      ausfuehren: function (wert) {
+        if (wert == null) { ui.toast('«' + FELDER[x[0]].name + '» stellst du im Menüband unter «Start» ein.', 'hinweis'); return false; }
+        if (typeof wert === 'object') return LW.vorlageAendern(x[0], wert.wert, { zusammen: !!wert.zusammen });
+        return LW.vorlageAendern(x[0], wert);
+      } });
+  });
+  LW.an('auswahl', merkeZiel); LW.an('doc-geladen', function () { zielGemerkt = null; letzteAenderung = null; merkeZiel(); });
+
+  /* ---------- Ausrichtung als ein Knopf mit Auswahl (Menüband) ---------- */
+  LW.befehl('text.ausrichtung', { titel: 'Ausrichtung', versteckt: true, aktiv: imText,
+    ausfuehren: function (art) {
+      if (['links', 'mitte', 'rechts'].indexOf(art) < 0) { ui.toast('Die Ausrichtung wählst du im Menüband unter «Start».', 'hinweis'); return false; }
+      return LW.fuehreAus('text.aus-' + art);
+    } });
+  LW.aktuelleAusrichtung = function () {
+    var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]);
+    return f && f.block.typ === 'absatz' ? (f.block.ausrichtung || 'links') : null;
+  };
+
+  /* ---------- Zwischenablage (Menüband): dieselben Wege wie im Rechtsklick-Menü ---------- */
+  LW.befehl('bearbeiten.ausschneiden', { titel: 'Ausschneiden', kuerzel: '⌘X', versteckt: true, aktiv: mitMarkierung,
+    ausfuehren: function () { return E.domBefehl('Ausschneiden', function () { document.execCommand('cut'); }); } });
+  LW.befehl('bearbeiten.kopieren', { titel: 'Kopieren', kuerzel: '⌘C', versteckt: true,
+    aktiv: function () {
+      if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.';
+      return E.auswahl().text ? true : 'Markiere zuerst Text.';
+    },
+    ausfuehren: function () { var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      if (!ok) ui.toast('Kopieren über den Knopf erlaubt der Browser hier nicht. Drück ⌘C (Windows: Ctrl+C).', 'hinweis');
+      return ok; } });
+  LW.befehl('bearbeiten.einfuegen', { titel: 'Einfügen', kuerzel: '⌘V', versteckt: true, aktiv: imText,
+    ausfuehren: function () {
+      /* Der Browser gibt einer Seite die Zwischenablage nur über das Tastenkürzel. Wo er es doch erlaubt, läuft das Einfügen über denselben Weg wie ⌘V. */
+      var ok = false; try { ok = document.execCommand('paste'); } catch (e) { ok = false; }
+      if (!ok) ui.toast('Einfügen über den Knopf erlaubt der Browser nicht. Drück ⌘V (Windows: Ctrl+V).', 'hinweis');
+      return ok;
+    } });
+
+  function zahlFeld(label, wert, min, max, schritt, beiAenderung) {
+    var i = el('input', { class: 'lw-eingabe', type: 'number', min: min, max: max, step: schritt, value: wert });
+    i.addEventListener('change', function () { var z = parseFloat(i.value); if (isNaN(z)) return; beiAenderung(Math.max(min, Math.min(max, z))); });
+    return el('label', { class: 'lw-feld' }, [el('span', { text: label }), i]);
+  }
+  LW.befehl('vorlagen.verwalten', {
+    titel: 'Formatvorlagen', funktion: 'W17',
+    aktiv: function () { return LW.zustand.doc ? (LW.zustand.modus === 'bearbeiten' ? true : 'Nur im Modus «Bearbeiten» möglich.') : 'Öffne zuerst ein Dokument.'; },
+    ausfuehren: function () {
+      E.syncAusDom();
+      var gemerkt = E.merkeAuswahl();
+      var gewaehlt = LW.aktuelleVorlage() || 'standard';
+      var liste = el('div', { class: 'lw-vorlagen-liste', role: 'listbox', 'aria-label': 'Formatvorlagen' });
+      var form = el('div', { class: 'lw-vorlagen-form' });
+      function setze(feld, wert, titel) {
+        LW.aendern(titel || 'Formatvorlage ändern', function (doc) { doc.vorlagen[gewaehlt][feld] = wert; }, { seiten: [] });
+        zeichneListe();
+      }
+      function zeichneListe() {
+        liste.textContent = '';
+        LW.vorlagenListe().forEach(function (v) {
+          var b = el('button', { type: 'button', class: 'lw-vorlagen-eintrag', role: 'option', 'aria-selected': v.id === gewaehlt ? 'true' : 'false', data: { vorlage: v.id } },
+            [el('span', { text: v.name, style: { fontWeight: v.fett ? '700' : '400', fontStyle: v.kursiv ? 'italic' : 'normal' } }), el('small', { text: v.groesse + ' pt' })]);
+          b.addEventListener('click', function () { gewaehlt = v.id; zeichneListe(); zeichneForm(); });
+          liste.appendChild(b);
+        });
+      }
+      function zeichneForm() {
+        var v = LW.zustand.doc.vorlagen[gewaehlt];
+        form.textContent = '';
+        if (!v) return;
+        var name = el('input', { class: 'lw-eingabe', type: 'text', value: v.name, data: { feld: 'name' } });
+        name.addEventListener('change', function () { if (name.value.trim()) setze('name', name.value.trim(), 'Formatvorlage umbenennen'); });
+        var fett = el('input', { type: 'checkbox', data: { feld: 'fett' } }); fett.checked = !!v.fett;
+        fett.addEventListener('change', function () { setze('fett', fett.checked); });
+        var kursiv = el('input', { type: 'checkbox', data: { feld: 'kursiv' } }); kursiv.checked = !!v.kursiv;
+        kursiv.addEventListener('change', function () { setze('kursiv', kursiv.checked); });
+        var farbe = el('input', { type: 'color', class: 'lw-eingabe', value: /^#[0-9a-fA-F]{6}$/.test(v.farbe) ? v.farbe : '#2C100E', data: { feld: 'farbe' } });
+        farbe.addEventListener('change', function () { setze('farbe', farbe.value); });
+        var ebeneSel = el('select', { class: 'lw-auswahl', data: { feld: 'ebene' } }, [['0', 'Kein Titel'], ['1', 'Überschrift Stufe 1'], ['2', 'Überschrift Stufe 2'], ['3', 'Überschrift Stufe 3']].map(function (o) {
+          var op = el('option', { value: o[0], text: o[1] }); if (String(v.ebene || 0) === o[0]) op.selected = true; return op;
+        }));
+        ebeneSel.addEventListener('change', function () { setze('ebene', parseInt(ebeneSel.value, 10)); });
+        var gr = zahlFeld('Schriftgrösse (pt)', v.groesse, 6, 96, 0.5, function (z) { setze('groesse', z); });
+        gr.querySelector('input').setAttribute('data-feld', 'groesse');
+        form.appendChild(el('div', { class: 'lw-feldgruppe' }, [
+          el('label', { class: 'lw-feld' }, [el('span', { text: 'Name' }), name]),
+          gr,
+          el('label', { class: 'lw-feld lw-feld--zeile' }, [fett, el('span', { text: 'Fett' })]),
+          el('label', { class: 'lw-feld lw-feld--zeile' }, [kursiv, el('span', { text: 'Kursiv' })]),
+          el('label', { class: 'lw-feld' }, [el('span', { text: 'Farbe' }), farbe]),
+          zahlFeld('Zeilenhöhe', v.zeilenhoehe, 1, 2.5, 0.05, function (z) { setze('zeilenhoehe', z); }),
+          zahlFeld('Abstand davor (pt)', v.davor, 0, 72, 1, function (z) { setze('davor', z); }),
+          zahlFeld('Abstand danach (pt)', v.danach, 0, 72, 1, function (z) { setze('danach', z); }),
+          el('label', { class: 'lw-feld' }, [el('span', { text: 'Rolle im Dokument' }), ebeneSel])
+        ]));
+        var zahl = 0; LW.alleBloecke(function (b) { if (b.vorlage === gewaehlt) zahl += 1; });
+        form.appendChild(el('p', { class: 'lw-leise', text: 'Verwendet in ' + zahl + (zahl === 1 ? ' Absatz' : ' Absätzen') + '. Änderungen gelten sofort im ganzen Dokument.' }));
+        var zeile = el('div', { class: 'lw-knopfzeile' });
+        zeile.appendChild(ui.knopf('Auf Auswahl anwenden', 'ghost', function () {
+          if (!E.setzeAuswahl(gemerkt)) { ui.toast('Es ist kein Text ausgewählt.', 'hinweis'); return; }
+          LW.fuehreAus('vorlage.setzen', gewaehlt); gemerkt = E.merkeAuswahl(); zeichneForm();
+        }));
+        if (!v.fest) zeile.appendChild(ui.knopf('Formatvorlage löschen', 'ghost', function () {
+          var weg = gewaehlt;
+          LW.aendern('Formatvorlage löschen', function (doc) {
+            LW.alleBloecke(function (b) { if (b.vorlage === weg) b.vorlage = 'standard'; });
+            delete doc.vorlagen[weg];
+          });
+          gewaehlt = 'standard'; zeichneListe(); zeichneForm();
+        }));
+        form.appendChild(zeile);
+      }
+      zeichneListe(); zeichneForm();
+      var neuKnopf = ui.knopf('Neue Formatvorlage', 'ghost', function () {
+        var basis = LW.zustand.doc.vorlagen[gewaehlt] || LW.zustand.doc.vorlagen.standard, id = LW.neueId('v');
+        LW.aendern('Neue Formatvorlage', function (doc) {
+          var v = JSON.parse(JSON.stringify(basis)); v.id = id; v.name = basis.name + ' (Kopie)'; v.fest = false; doc.vorlagen[id] = v;
+        }, { seiten: [] });
+        gewaehlt = id; zeichneListe(); zeichneForm();
+        var n = form.querySelector('[data-feld="name"]'); if (n) { n.focus(); n.select(); }
+      }, 'plus');
+      ui.dialog({ titel: 'Formatvorlagen', breite: 720, klasse: 'lw-dialog--vorlagen', ohneEnter: true,
+        inhalt: el('div', { class: 'lw-vorlagen' }, [el('div', { class: 'lw-vorlagen-spalte' }, [liste, neuKnopf]), form]),
+        knoepfe: [{ text: 'Fertig', art: 'haupt' }] });
+    }
+  });
+  LW.funktionEcht('W17', 'vorlagen.verwalten');
+
+  /* ---------- W18 Format übertragen ---------- */
+  var pinsel = null;
+  function pinselAus() { if (pinsel) { pinsel = null; document.body.removeAttribute('data-pinsel'); LW.melde('auswahl'); } }
+  LW.pinselAktiv = function () { return !!pinsel; };
+  LW.befehl('format.uebertragen', {
+    titel: 'Format übertragen', funktion: 'W18', aktiv: imText,
+    gedrueckt: function () { return !!pinsel; },
+    ausfuehren: function () {
+      if (pinsel && !pinsel.dauer && Date.now() - pinsel.seit < 600) {   // Doppelklick auf den Knopf: Pinsel bleibt an
+        pinsel.dauer = true;
+        ui.toast('Format übertragen bleibt an: Du kannst mehrere Stellen nacheinander formatieren. Esc oder ein Klick auf den Knopf beendet es.', 'hinweis');
+        LW.melde('auswahl'); return true;
+      }
+      if (pinsel) { pinselAus(); return true; }
+      E.syncAusDom();
+      var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]);
+      if (!f || f.block.typ !== 'absatz') { ui.toast('Setze die Schreibmarke zuerst in den Text, dessen Format du übernehmen willst.', 'hinweis'); return false; }
+      var k = a.range.startContainer; k = k.nodeType === 3 ? k.parentNode : k;
+      var m = k.closest('mark'), fm = k.closest('span[data-fmt]');
+      pinsel = {
+        seit: Date.now(), dauer: false,
+        vorlage: f.block.vorlage, liste: f.block.liste ? JSON.parse(JSON.stringify(f.block.liste)) : null, ausrichtung: f.block.ausrichtung || null, zeilenhoehe: f.block.zeilenhoehe || null,
+        fmt: fm ? fm.getAttribute('style') : null,
+        fett: !!k.closest('b'), kursiv: !!k.closest('i'), unter: !!k.closest('u'), marker: m ? m.getAttribute('data-farbe') : null
+      };
+      document.body.setAttribute('data-pinsel', 'an');
+      ui.toast('Format aufgenommen. Markiere jetzt den Text, der es bekommen soll, oder klicke in ein Wort. Doppelklick auf den Knopf: für mehrere Stellen. Esc bricht ab.', 'hinweis');
+      LW.melde('auswahl');
+      return true;
+    }
+  });
+  LW.pinselAnwenden = function () {
+    if (!pinsel) return false;
+    var p = pinsel, a = E.auswahl();
+    if (!a.rahmenId || !a.blockIds.length) return false;
+    if (!p.dauer) pinselAus();
+    E.syncAusDom();
+    a = E.auswahl();
+    if (!a.text && a.range && a.range.collapsed) {   // nur geklickt: das Wort unter der Schreibmarke nehmen (wie in Word)
+      try {
+        var sl = window.getSelection(), k0 = a.range.startContainer, o0 = a.range.startOffset;
+        if (k0.nodeType === 3) {
+          var tx = k0.nodeValue, von = o0, bis = o0, wort = /[0-9A-Za-zÀ-ɏ]/;
+          while (von > 0 && wort.test(tx.charAt(von - 1))) von -= 1;
+          while (bis < tx.length && wort.test(tx.charAt(bis))) bis += 1;
+          if (bis > von) { var wr = document.createRange(); wr.setStart(k0, von); wr.setEnd(k0, bis); sl.removeAllRanges(); sl.addRange(wr); a = E.auswahl(); }
+        }
+      } catch (err) { /* dann nur das Absatzformat */ }
+    }
+    // 1. Zeichenformat auf die Markierung (direkt im DOM), 2. Absatzformat im selben Schritt
+    if (a.text) {
+      var h = [];
+      if (p.fett) h.push(['b']); if (p.kursiv) h.push(['i']); if (p.unter) h.push(['u']);
+      if (p.marker) h.push(['mark', { 'data-farbe': p.marker }]);
+      if (p.fmt) h.push(['span', { 'data-fmt': '1', style: p.fmt }]);   // direkte Schrift, Grösse, Farbe
+      formatiere(a.range, { entferne: ['MARK', 'B', 'I', 'U', 'span[data-fmt]'], huellen: h });
+    }
+    Array.prototype.forEach.call(a.rahmenEl.children, function (kind) {
+      if (a.blockIds.indexOf(kind.getAttribute('data-block')) < 0 || kind.tagName !== 'P') return;
+      kind.setAttribute('data-vorlage', p.vorlage);
+      if (p.liste) { kind.setAttribute('data-liste', p.liste.art); kind.setAttribute('data-ebene', String(p.liste.ebene || 0)); }
+      else { kind.removeAttribute('data-liste'); kind.removeAttribute('data-ebene'); kind.removeAttribute('data-nr'); }
+      if (p.ausrichtung) kind.setAttribute('data-aus', p.ausrichtung); else kind.removeAttribute('data-aus');
+      if (p.zeilenhoehe) { kind.setAttribute('data-zh', String(p.zeilenhoehe)); kind.style.lineHeight = String(p.zeilenhoehe); } else { kind.removeAttribute('data-zh'); kind.style.lineHeight = ''; if (!kind.getAttribute('style')) kind.removeAttribute('style'); }
+    });
+    E.markiereSchmutzig(a.seitenId);
+    E.syncAusDom('Format übertragen');
+    try { window.getSelection().collapseToEnd(); } catch (err) { /* egal */ }   // sonst deckt die schwebende Leiste die nächste Stelle zu
+    return true;
+  };
+  LW.an('start', function () {
+    var b = document.getElementById('lw-seiten');
+    if (!b) return;
+    b.addEventListener('mouseup', function () { if (pinsel) setTimeout(LW.pinselAnwenden, 0); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pinsel) { pinselAus(); ui.toast('Format übertragen abgebrochen.', 'hinweis'); } });
+  });
+  LW.funktionEcht('W18', 'format.uebertragen');
+})();

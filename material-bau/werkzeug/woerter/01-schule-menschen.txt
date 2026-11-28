@@ -1,0 +1,603 @@
+# Format: deutsche Wörter (Komma) | englische Suchwörter (Leerzeichen). Zeilen mit # sind Kommentare.
+## Alltag
+alltag,tagesablauf,routine | daily routine life schedule day
+morgen,morgens,vormittag | morning sunrise day
+mittag,mittags | noon midday lunch sun
+nachmittag,nachmittags | afternoon sun day
+abend,abends | evening sunset night
+nacht,nachts | night moon dark sleep
+tag,tage | day sun calendar
+woche,wochen | week calendar
+monat,monate | month calendar
+jahr,jahre | year calendar
+heute | today calendar day
+gestern | yesterday past calendar
+morgen früh | tomorrow future calendar
+aufstehen | wake up get up alarm morning
+schlafen,schlaf | sleep bed moon zzz rest
+einschlafen | sleep bed moon
+aufwachen,wecker | wake alarm clock bell
+waschen | wash clean water soap
+duschen,dusche | shower water bath
+baden | bath bathtub water
+zähneputzen,zähne putzen | toothbrush teeth brush dental
+anziehen | dress clothes shirt wear
+ausziehen | undress clothes remove
+frühstück,frühstücken | breakfast food meal egg coffee
+mittagessen | lunch food meal
+abendessen | dinner food meal
+essen | eat food meal fork utensils restaurant
+trinken | drink cup glass water beverage
+kochen | cook pot chef food kitchen
+backen | bake oven cake bread
+einkaufen,einkauf | shopping cart basket store buy
+aufräumen | tidy clean broom organize
+putzen | clean broom brush sparkles
+abwaschen,geschirr spülen | wash dishes sink clean
+wäsche,wäsche waschen | laundry washing machine clothes
+bügeln | iron clothes laundry
+spazieren,spaziergang | walk footprints outdoor park
+ausflug | trip excursion map outdoor
+reise,reisen | travel trip plane suitcase luggage
+urlaub,ferien | vacation holiday beach sun travel
+feierabend | evening relax home end
+wochenende | weekend calendar relax
+pause | pause break coffee rest
+ruhe,ausruhen,erholung | rest relax calm sleep
+warten | wait hourglass clock
+termin,termine | appointment calendar date event
+verabredung | appointment date meeting calendar
+besuch,besuchen | visit guests people door
+gast,gäste | guest people visit
+nachbar,nachbarn | neighbor neighbour house people
+freund,freunde | friend friends people heart handshake
+freundschaft | friendship friends heart handshake
+gemeinschaft | community group people together
+gruppe,gruppen | group users people team
+team | team group users people
+zusammen | together group users people
+allein | alone user single person
+helfen,hilfe | help support lifebuoy hand assist
+unterstützen,unterstützung | support help hand assist
+bitte | please request hand
+danke | thanks thank you heart gratitude
+hallo,begrüssen,begrüssung | hello hi wave greeting hand
+tschüss,verabschieden | goodbye bye wave hand
+willkommen | welcome hello door
+ja | yes check ok confirm
+nein | no cross cancel x
+vielleicht | maybe question help circle
+ok | ok check confirm done
+wichtig | important star alert priority flag
+dringend | urgent alert priority warning
+neu | new star plus sparkles
+alt | old history clock past
+gross | large big size expand maximize
+klein | small little size minimize
+viel | many more plus lots
+wenig | few less minus little
+schnell | fast speed quick zap rabbit
+langsam | slow turtle snail
+leicht | light easy feather
+schwer | heavy hard weight
+einfach | simple easy basic
+schwierig | difficult hard puzzle
+sicher | safe secure shield lock
+gefährlich | dangerous danger warning hazard
+## Schule und Unterricht
+schule,schulen | school building education class
+schulhaus | school building education
+klasse,klassen | class classroom group school
+klassenzimmer,schulzimmer | classroom school desk board
+unterricht | class lesson teaching school
+lektion,lektionen | lesson class school
+stundenplan | timetable schedule calendar school
+schüler,schülerin,schülerinnen | student pupil school user
+lernende,lernender | student learner school user
+lehrer,lehrerin,lehrperson,lehrpersonen | teacher teaching school presentation
+lehrling | apprentice student trainee
+berufsschule | school vocational education
+berufsbildung | vocational education training
+ausbildung | training education graduation
+lehre | apprenticeship training education
+praktikum | internship work training
+praxis | practice work practical
+theorie | theory book education
+tafel | board chalkboard blackboard presentation
+wandtafel,wandtafeln | board chalkboard blackboard
+kreide | chalk board draw
+whiteboard | whiteboard board presentation
+beamer,projektor | projector presentation screen
+folie,folien | slide presentation slides layers
+präsentation,präsentieren,vortrag | presentation slides speak screen
+referat | presentation speech talk
+pult,schulpult | desk school table
+stuhl,stühle | chair seat furniture
+heft,hefte | notebook book paper
+notizbuch | notebook notes book
+ordner | folder binder files
+mäppchen,etui | pencil case bag
+schulranzen,ranzen,schultasche,rucksack | backpack bag school
+schultasche | backpack bag school briefcase
+stift,stifte | pen pencil write edit
+bleistift | pencil write draw edit
+kugelschreiber | pen write edit
+füller | pen write ink
+filzstift | marker pen highlight
+farbstift,farbstifte,buntstift,buntstifte | pencil color crayon draw
+leuchtstift,textmarker | highlighter marker highlight
+radiergummi,radieren | eraser delete remove
+spitzer,anspitzen | pencil sharpener
+lineal | ruler measure straightedge
+geodreieck | ruler triangle measure geometry
+zirkel | compass geometry draw circle
+schere | scissors cut
+kleber,leim,kleben | glue adhesive paste stick
+klebeband | tape adhesive stick
+büroklammer | paperclip clip attach
+heftklammer,klammer | staple clip
+hefter | stapler staple paper
+locher | hole punch paper
+taschenrechner,rechner | calculator math numbers
+rechnen | calculate calculator math numbers
+mathe,mathematik | math calculator numbers formula
+deutsch | language text book letters
+sprache,sprachen | language speech translate globe
+englisch | language english translate globe
+französisch | language french translate globe
+fremdsprache | language translate globe
+geschichte | history book clock scroll
+geografie,geographie | geography globe map earth
+biologie | biology leaf dna microscope
+chemie | chemistry flask lab beaker
+physik | physics atom magnet lab
+turnen,sport | sport gym ball fitness
+musikunterricht | music note class
+zeichnen | draw pencil pen art
+werken | craft tools workshop hammer
+gestalten | design create palette brush
+handarbeit | craft sewing needle thread
+hauswirtschaft | home economics cooking kitchen
+informatik | computer science code laptop
+hausaufgaben,hausaufgabe | homework book pencil assignment
+aufgabe,aufgaben | task assignment checklist list
+auftrag,aufträge,arbeitsauftrag | task assignment clipboard list
+übung,übungen,üben | exercise practice dumbbell repeat
+arbeitsblatt,arbeitsblätter | worksheet file text document
+arbeitsheft | workbook book notebook
+lehrbuch,schulbuch | textbook book education
+buch,bücher | book books library read
+lesen | read book glasses
+schreiben | write pen edit pencil
+vorlesen | read aloud book speaker
+zuhören | listen ear headphones
+sprechen,reden | speak talk message mouth
+fragen,frage | question ask help circle
+antwort,antworten | answer reply message check
+lösung,lösungen | solution answer key check
+prüfung,prüfungen | exam test paper check
+test,tests | test exam quiz check
+lernkontrolle | test exam quiz assessment
+quiz | quiz question puzzle game
+note,noten | grade score star mark
+zeugnis | certificate report grades award
+zertifikat,diplom | certificate diploma award
+abschluss | graduation diploma cap
+abschlussprüfung | exam graduation final
+kompetenz,kompetenzen | skill competence award star
+leistungsziel,leistungsziele | goal target objective
+lernziel,lernziele,ziel,ziele | goal target objective flag
+handlungskompetenz | competence skill action
+bewertung,bewerten | rating evaluate star score
+beurteilen,beurteilung | assess evaluate rating check
+feedback,rückmeldung | feedback comment message review
+rückmeldung geben | feedback message comment
+lob,loben | praise thumbs up star
+korrigieren,korrektur | correct edit pencil check
+fehler | error mistake alert x
+richtig | correct check right tick
+falsch | wrong incorrect cross x
+punkte,punkt | points score dot
+prozent | percent percentage
+ergebnis,ergebnisse | result outcome score chart
+auswertung,auswerten | evaluation analysis chart
+lernen | learn study book brain education
+studieren | study book university education
+merken,merkblatt | remember note bookmark memo
+wiederholen,wiederholung | repeat refresh replay review
+verstehen | understand lightbulb brain idea
+erklären,erklärung | explain info help lightbulb
+beispiel,beispiele | example sample lightbulb
+definition | definition book text dictionary
+begriff,begriffe | term word dictionary tag
+wort,wörter | word text letters dictionary
+wörterbuch | dictionary book translate
+glossar | glossary list book dictionary
+lernkarte,karteikarte,karteikarten | flashcard card cards study
+lernkarten | flashcards cards study
+lernplan | study plan calendar schedule
+lernweg | path route journey road
+lernpfad | path route learning road
+lernort | place location school pin
+unterrichtsplanung,planung | planning plan calendar clipboard
+vorbereitung,vorbereiten | preparation prepare checklist
+thema,themen | topic subject tag layers
+inhalt,inhalte | content list text file
+inhaltsverzeichnis | contents list table index
+kapitel | chapter book bookmark
+abschnitt | section paragraph text
+seite,seiten | page file document
+absatz | paragraph text pilcrow
+titel | title heading text type
+überschrift | heading title text
+zusammenfassung | summary list text file
+mindmap | mind map network diagram brain
+gedankenkarte | mind map diagram network
+konzept | concept lightbulb idea diagram
+idee,ideen | idea lightbulb bulb
+brainstorming | brainstorm lightbulb idea cloud
+projekt,projekte | project folder kanban clipboard
+gruppenarbeit | group work users team
+partnerarbeit | pair work users two people
+einzelarbeit | individual work user person
+diskussion,diskutieren | discussion chat message users
+gespräch | conversation chat message speak
+austausch | exchange swap repeat arrows
+pinnwand | pinboard board pin notes
+klebezettel,haftnotiz | sticky note post-it note
+plakat,poster | poster board image presentation
+lernplakat | poster board presentation
+stundenbild | lesson plan schedule layout
+## Betreuung von Kindern
+kind,kinder | child kid baby user
+kleinkind | toddler child baby
+baby,säugling | baby infant child
+jugendliche,jugendlicher | teen youth user
+fachperson,fachpersonen | professional person user
+fachfrau,fachmann | professional person user
+betreuung,betreuen | care support hand heart
+betreuerin,betreuer | caregiver care user heart
+begleiten,begleitung | accompany support companion handshake
+erziehen,erziehung | educate raise parenting child
+erzieherin,erzieher | educator teacher child
+kita,kindertagesstätte,krippe | daycare nursery child building
+kindergarten | kindergarten school child
+hort,tagesstruktur | daycare after school child
+spielgruppe | playgroup toys children
+tagesfamilie | daycare family home
+mittagstisch | lunch table meal
+kinderzimmer | nursery room bed child
+spielzimmer | playroom toys game
+spielplatz | playground swing slide park
+spielen,spiel,spiele | play game toy gamepad
+spielzeug | toy teddy blocks game
+puppe | doll toy baby
+teddy,teddybär | teddy bear toy
+bausteine,bauklötze | blocks toy building
+puzzle | puzzle piece jigsaw game
+brettspiel | board game dice chess
+würfel | dice game random
+karten,kartenspiel | cards game playing
+ball | ball sport game
+seilspringen | jump rope sport
+verstecken | hide seek eye
+fangen | catch chase run
+schaukel | swing playground
+rutsche | slide playground
+sandkasten | sandbox sand playground
+bilderbuch | picture book story
+geschichte erzählen | story tell book speak
+märchen | fairy tale book castle magic
+lied,lieder,singen | song sing music mic
+reim | rhyme poem music text
+fingerspiel | finger game hand
+basteln | craft scissors glue diy
+malen | paint brush palette art
+kneten | clay play dough craft
+schnuller | pacifier baby
+windel,windeln | diaper baby
+wickeln | change diaper baby
+fläschchen,schoppen | bottle baby milk
+stillen | breastfeeding baby milk
+kinderwagen | stroller pram baby
+trösten | comfort hug heart
+umarmen,umarmung | hug embrace heart
+kuscheln | cuddle hug heart
+streiten,streit | argue conflict fight message
+konflikt,konflikte | conflict argue alert
+regeln,regel | rules rule list gavel
+grenzen,grenze | boundary limit border
+konsequenz | consequence result arrow
+belohnung,belohnen | reward award star gift
+sticker | sticker star label
+ritual,rituale | ritual routine repeat
+eingewöhnung | settling in habituation door
+entwicklung | development growth sprout chart
+wachstum,wachsen | growth grow sprout chart
+beobachten,beobachtung | observe eye watch search
+dokumentieren,dokumentation | document file text record
+portfolio | portfolio folder briefcase
+elterngespräch | parent talk chat users
+eltern | parents family users
+mutter,mama | mother mom woman family
+vater,papa | father dad man family
+geschwister | siblings family children
+grosseltern,oma,opa | grandparents family elderly
+familie | family users home people
+## Menschen mit Beeinträchtigung
+beeinträchtigung | impairment disability accessibility
+behinderung | disability accessibility wheelchair
+menschen mit beeinträchtigung | disability accessibility people
+inklusion | inclusion accessibility users together
+integration | integration inclusion users
+barrierefrei,barrierefreiheit | accessibility accessible wheelchair
+rollstuhl | wheelchair accessibility disability
+rollator | walker mobility elderly
+gehstock,krücke,krücken | cane walking stick crutch
+gehhilfe | walker cane mobility
+blind,blindheit | blind eye off accessibility
+sehbehinderung,sehen | vision eye accessibility
+brille | glasses eyeglasses vision
+blindenschrift,braille | braille accessibility text
+gehörlos,schwerhörig | deaf hearing ear off accessibility
+hörgerät | hearing aid ear
+hören | hear ear listen sound
+gebärdensprache | sign language hands accessibility
+leichte sprache | easy language simple text
+unterstützte kommunikation | communication aac speech talk
+piktogramm,piktogramme | pictogram icon symbol
+symbol,symbole | symbol icon sign
+bildkarte,bildkarten | picture card image cards
+tagesplan | daily plan schedule list calendar
+wochenplan | weekly plan schedule calendar
+ablauf | process flow steps workflow
+schritt,schritte | step steps footprints
+schritt für schritt | step by step list steps
+anleitung | instructions manual guide book
+handlungsplanung | planning steps list
+selbstständigkeit,selbständigkeit | independence autonomy user
+selbstbestimmung | self-determination autonomy choice
+teilhabe | participation inclusion users
+wahlmöglichkeit,wahl | choice option select
+assistenz | assistance support help
+begleitperson | companion carer user
+wohngruppe | group home house users
+wohnheim | residential home building house
+werkstatt | workshop tools work
+arbeitsplatz | workplace desk office work
+tagesstätte | day center building users
+epilepsie | epilepsy brain activity
+autismus | autism brain puzzle
+down-syndrom | down syndrome chromosome
+lernbehinderung | learning disability brain book
+geistige behinderung | intellectual disability brain
+körperbehinderung | physical disability wheelchair
+sinnesbehinderung | sensory disability eye ear
+demenz | dementia brain memory elderly
+alzheimer | alzheimer dementia brain
+psychische erkrankung | mental illness brain health
+depression | depression sad brain mental
+angst,ängste | fear anxiety worry alert
+panik | panic fear alert
+stress | stress pressure alert
+verhalten | behavior behaviour activity
+herausforderndes verhalten | challenging behavior alert
+krise | crisis emergency alert
+notfall | emergency alert siren ambulance
+medikament,medikamente | medication pill drug
+tablette,tabletten,pille | pill tablet medicine
+tropfen | drops liquid dropper
+spritze | syringe injection needle
+dosierung | dosage pill measure
+medikamentenbox | pillbox medicine organizer
+## Pflege und Gesundheit
+pflege,pflegen | care nursing hand heart
+pflegefachperson | nurse care health
+krankenschwester,pfleger | nurse care health
+arzt,ärztin | doctor physician stethoscope
+ärztin | doctor physician stethoscope
+spital,krankenhaus | hospital building health
+klinik | clinic hospital health
+praxis arzt | clinic doctor practice
+spitex | home care nurse house
+pflegeheim | nursing home care building
+altersheim | retirement home elderly building
+senioren,seniorin,senior | senior elderly person
+älterer mensch,alter mensch | elderly senior person
+patient,patienten | patient person bed health
+bewohner,bewohnerin | resident person home
+klient,klientin | client person user
+krank,krankheit | sick illness health thermometer
+gesund,gesundheit | healthy health heart pulse
+fieber | fever temperature thermometer
+thermometer | thermometer temperature fever
+husten | cough sick
+schnupfen | cold sick nose
+erkältung | cold sick flu
+grippe | flu virus sick
+schmerz,schmerzen | pain hurt alert
+kopfschmerzen | headache pain head
+bauchschmerzen | stomach pain
+verletzung,verletzt | injury wound hurt bandage
+wunde | wound injury bandage
+pflaster | plaster bandage band-aid
+verband | bandage dressing
+erste hilfe | first aid kit cross emergency
+notruf | emergency call phone alert
+ambulanz,rettung,krankenwagen | ambulance emergency vehicle
+defibrillator | defibrillator heart emergency
+herz | heart love pulse
+herzschlag,puls | pulse heartbeat activity
+blutdruck | blood pressure gauge heart
+blut | blood drop
+blutzucker,diabetes | blood sugar glucose drop
+messen | measure ruler gauge
+wiegen,gewicht | weight scale balance
+waage | scale weight balance
+grösse messen | height measure ruler
+untersuchung | examination check stethoscope
+impfung,impfen | vaccine injection syringe
+test corona | test virus
+virus | virus bug disease
+bakterien | bacteria germ microbe
+hygiene | hygiene clean soap
+hände waschen,händewaschen | wash hands soap hygiene
+desinfizieren,desinfektion | disinfect sanitizer spray
+seife | soap wash bubbles
+handschuhe | gloves hand protect
+maske | mask protect face
+schutz,schützen | protection shield protect
+sauberkeit | clean tidy sparkles
+toilette,wc | toilet restroom wc
+toilettengang | toilet restroom
+inkontinenz | incontinence toilet
+lagerung | positioning bed turn
+bett | bed sleep furniture
+pflegebett | hospital bed care
+transfer | transfer move arrows
+mobilisation,mobilisieren | mobility movement walk
+sturz,stürzen | fall slip alert
+sturzprävention | fall prevention alert
+prophylaxe | prophylaxis prevent shield
+körperpflege | personal care wash
+mundpflege | oral care mouth teeth
+hautpflege | skin care cream
+eincremen,creme | cream lotion skin
+haare waschen | wash hair shampoo
+kämmen,kamm | comb hair
+haare,haar | hair comb salon
+rasieren | shave razor
+nägel schneiden | nails cut scissors
+ernährung | nutrition food apple diet
+diät | diet food plan
+trinkmenge | fluid intake water glass
+sondenernährung | tube feeding
+schlucken | swallow throat
+essen eingeben | feed spoon eat
+sauerstoff | oxygen air lungs
+atmen,atmung | breathe lungs air wind
+puls messen | pulse measure heart
+pflegeplanung | care planning clipboard checklist
+pflegebericht | care report document file
+rapport | report document file
+übergabe | handover transfer exchange
+therapie | therapy heart health care
+physiotherapie | physiotherapy exercise body
+ergotherapie | occupational therapy hand
+logopädie | speech therapy mouth talk
+psychologie,psychologe | psychology brain mind
+beratung,beraten | counseling advice chat help
+sozialdienst | social service users help
+sozialarbeit | social work users help
+reha,rehabilitation | rehabilitation recovery heart
+apotheke | pharmacy pill cross
+zahnarzt | dentist tooth
+zahn,zähne | tooth teeth dental
+zahnbürste | toothbrush teeth
+zahnpasta | toothpaste teeth tube
+## Körper
+körper | body person human
+kopf | head user person
+gesicht | face smile user
+auge,augen | eye view see
+ohr,ohren | ear hear listen
+nase | nose smell
+mund | mouth lips speak
+lippen | lips mouth kiss
+zunge | tongue mouth
+hals | neck throat
+schulter,schultern | shoulder body
+arm,arme | arm body muscle
+ellbogen | elbow arm
+hand,hände | hand palm
+finger | finger hand pointer
+daumen | thumb hand thumbs up
+fuss,füsse | foot feet footprints
+bein,beine | leg body
+knie | knee leg
+zehen | toes foot
+rücken | back spine body
+bauch | belly stomach body
+brust | chest body heart
+gehirn | brain mind think
+skelett | skeleton bone body
+knochen | bone skeleton
+muskel,muskeln | muscle strength arm
+haut | skin body
+lunge | lungs breathe
+magen | stomach digestion
+darm | intestine digestion
+niere | kidney organ
+leber | liver organ
+gelenk,gelenke | joint body
+wirbelsäule | spine back
+fussabdruck,fussabdrücke | footprint footprints
+fingerabdruck | fingerprint identity
+bart | beard face
+glatze | bald head
+frisur | hairstyle hair
+grösse,körpergrösse | height size ruler
+## Gefühle
+gefühl,gefühle,emotion,emotionen | feeling emotion smile heart
+freude,freuen | joy happy smile
+glücklich | happy smile joy
+fröhlich | cheerful happy smile
+lachen | laugh smile happy
+lächeln | smile happy
+traurig | sad frown unhappy
+weinen | cry tear sad
+wütend,wut,ärger | angry mad rage
+böse | angry mad evil
+angst haben | afraid scared fear
+erschrocken | scared shock surprise
+überrascht,überraschung | surprised surprise shock
+müde | tired sleepy yawn
+erschöpft | exhausted tired battery
+gelangweilt,langeweile | bored meh sleepy
+neugierig | curious search eye
+stolz | proud star award
+eifersüchtig | jealous eye
+einsam,einsamkeit | lonely alone user
+liebe,lieben | love heart
+verliebt | in love heart
+mögen,gern | like heart thumbs
+hass | hate angry
+mut,mutig | courage brave shield
+vertrauen | trust handshake shield
+sorge,sorgen | worry care concern
+ruhig | calm quiet peace
+nervös | nervous anxious
+entspannt,entspannen | relaxed relax calm
+gelassen | calm relaxed
+zufrieden | satisfied content smile
+unzufrieden | dissatisfied frown
+enttäuscht | disappointed sad
+hoffnung,hoffen | hope sparkles star
+wunsch,wünsche | wish star heart
+traum,träume,träumen | dream cloud moon
+stimmung | mood emotion smile
+laune | mood smile
+scham | shame embarrassed
+schuld | guilt blame
+mitgefühl,empathie | empathy compassion heart
+dankbar | grateful thanks heart
+respekt | respect handshake star
+## Familie
+grossmutter,grossvater | grandparent elderly family
+tante,onkel | aunt uncle family
+cousin,cousine | cousin family
+sohn,tochter | child son daughter family
+bruder,schwester | sibling brother sister
+ehepartner,paar | couple partner heart
+hochzeit,heiraten | wedding marriage rings heart
+scheidung | divorce split broken heart
+schwanger,schwangerschaft | pregnant pregnancy baby
+geburt | birth baby born
+geburtstag | birthday cake party
+taufe | baptism water ceremony
+verwandte | relatives family tree
+stammbaum | family tree diagram
+haushalt | household home house
+zuhause,daheim | home house
+wohnung | apartment flat home building
+haustier | pet animal paw

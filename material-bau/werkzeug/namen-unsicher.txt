@@ -1,0 +1,48 @@
+Unsichere Namen (Stand 28.11.2026). Format: Paket, Nummer (Reihenfolge im Paket, ab 0) oder id, gewählter Name, Grund.
+Alles nur nach dem Bild und dem englischen Namen entschieden; bei Zweifel steht der englische Name weiter in w und ist suchbar.
+
+PATTERN MONSTER (Fantasienamen «New Pattern», Bild leer oder kaum lesbar, weil die Pfaddaten defekt sind, siehe namen-pfade-defekt.txt)
+- new-1 «Abgerundete Ecken»: Bild leer. Name aus den Pfaddaten geraten.
+- new-3 «Kleine Bögen»: Bild fast leer.
+- new-10 «Geschwungene Formen»: Bild fast leer.
+- new-11 «Zierornamente»: Bild leer. Name aus den Pfaddaten geraten.
+- new-14 «Viertelkreise und Quadrate»: Bild leer. Name aus den Pfaddaten geraten.
+- eyes-1 … eyes-4 «Augen N»: Nr. 1 und 2 leer; 3 und 4 zeigen Wellen, nicht Augen. Name übersetzt aus dem Englischen.
+- Alle übrigen Pattern-Monster-Namen sind Übersetzungen der englischen Reihe («Waves - 3» wird «Wellen 3»); sie stimmen mit dem Bild, soweit das Bild sichtbar ist. Bei den leeren Mustern (Liste in namen-pfade-defekt.txt) ist das nicht prüfbar.
+- «Memphis-Muster», «Batik-Muster», «Songket-Muster», «Tribal-Muster», «Ethno-Muster»: Stilbezeichnungen, bewusst als Eigenname/Fremdwort belassen.
+
+HERO PATTERNS (Fantasienamen, nach dem Bild benannt; wahrscheinlich richtig, aber Geschmackssache)
+- bevel-circle «Achtecke mit Kreisen», cage «Ovale senkrecht», overcast «Kästchen mit Kreisen», yyy «Y-Formen», jupiter «Kreuze mit Kreisen», connections «Raster mit Diagonalen und Punkten», happy-intersection «Quadratornamente», temple «Eckige Ornamente», steel-beams «Eckige Mäander», random-shapes «Bunte Kleinformen», topography «Höhenlinien» (im Bild nur feine Krakel), lips «Wellenstreifen», melt «Zickzack mit Stufen».
+- aztec «Mäander»: sieht aus wie ein griechischer Mäander, nicht aztekisch.
+
+OPENCLIPART (Bild passt nicht zum englischen Titel oder ist leer)
+- Nr. 579 «Train» zeigt eine weisse Schere auf grünem Grund; benannt «Schere auf grünem Grund». Der Titel der Quelle und das Bild gehören vermutlich nicht zusammen (Zuordnung im Download prüfen).
+- Nr. 599 «Cuci karpet | poles lantai …» (indonesisch, Reinigungsfirma): als «Logo Teppich- und Polsterreinigung» benannt, vermutlich Firmenlogo. Kandidat zum Entfernen.
+- Nr. 328 «Juan gaido red nose»: Bild zeigt eine reale Person (Porträt). Persönlichkeitsrechte prüfen. Name «Mann mit roter Nase».
+- Nr. 559 «No terfs transphobia flag sign», 570 «Stop mansplaining red sign», 556 «Mansplaining ahead red alert sign», 533 «Anti ai symbol», 536 «Banned books …», 545 «Book exploding warning sign», 480 «Uncensored banned book warning»: politische Aussagen, wörtlich übersetzt. Ob sie ins Werkzeug gehören, entscheidest du.
+- Nr. 554 «Kiss on a boat»: Bild leer, Name nur übersetzt.
+- Nr. 420 «Backflask» «Grüne Flasche»: Wortbedeutung unklar, nach Bild benannt.
+- Nr. 85 «Gongc droid» «Roboter mit Bildschirm»; 91 «Inner child onboard» Schild «Inneres Kind an Bord»; 316-319, 322 («Eye of mabus» «Auge des Mabus», «Caodaism left eye» «Linkes Auge im Dreieck»): Eigennamen/Esoterik, wörtlich übertragen.
+- Nr. 98, 110, 119, 120, 121 (Kinderfiguren mit blau-rosa Streifen): Quelltitel nennen «transgender child»; ich habe sie neutral «Kinderfigur blau-rosa» genannt. Das Stichwort «transgender» bleibt in w suchbar.
+- Nr. 168 «Moldy cheese»: zeigt Käse mit Löchern, nicht Schimmel; benannt «Käse mit Löchern» (Korrektur nach der Stichprobe, namen_korrektur_1.py).
+- Nr. 134 «Napfkuchen» (Quelle «Cake»): zeigt einen Gugelhopf.
+- Viele Titel kommen mehrfach vor (24 Namen bei 53 Bildern, z. B. «Glühbirne» 4 mal, «Banane» 3 mal). Das war im Englischen schon so.
+
+BIOICONS (Fachbegriff oder Bedeutung nicht sicher)
+- Nr. 1063 «cyst-eminuta» «Zyste (eminuta)»: Bedeutung unklar (Entamoeba minuta?).
+- Nr. 1001-1010 «nucleotide-a-0 / -a-ul …»: «Form 0» und «Form ul». Was «ul» bedeutet, ist unklar (vielleicht «unlabeled»).
+- Nr. 522 und 523 «karyotype-23 / -24»: «Karyotyp Chromosom 23 / 24». Vermutlich X und Y, nicht belegt.
+- Nr. 1127 «paprika»: Bild zeigt einen roten Chili; benannt «Peperoni rot» (Suchwörter paprika, chili).
+- Nr. 1383 «capsula»: Bild zeigt graue Kugeln; benannt «Kapseln Zellkultur».
+- Nr. 91 «microtube-closed-blue-empty» «Reaktionsgefäss geschlossen, blau, leer»; «microtube» = Eppendorf-Gefäss.
+- Nr. 1138 «calciumsensing-receptor», 1139-1141 «exchange(r)-protein», 448-451 «biocondensate» (als «Biomolekulares Kondensat, …»): sinngemäss übersetzt.
+- Nr. 603 «facs» «FACS Durchflusszytometrie», 459 «Action potentials» «Aktionspotenziale», 1013 und folgende Fachkürzel bleiben als Kürzel.
+- Nr. 226 «血浆.drawio» (chinesisch) «Blutplasma» (血浆 = Blutplasma, gelesen).
+- Nr. 859 «ai-bulb»: Bild zeigt einen Kopf; benannt «KI Kopf».
+- Rundkolben 386-395, Karyotypen, Fibrin, viele Parasiten: Name sicher, Bild teils leer (Pfaddaten defekt).
+- Artnamen (Ancylostoma, Ascaris, Echinococcus, Giardia, Leishmania, Plasmodium, Toxoplasma gondii, Trichinella, Trichuris, Taenia, Entamoeba, Xenopus laevis, Arabidopsis, Physcomitrella patens, Lemna, Chlamydomonas, Drosophila, Anopheles) sind unverändert gelassen, die deutschen Trivialnamen stehen daneben in Klammern.
+- «Spectral Aura», «Spectral Lago», «Cytoflex», «Illumina MiSeq», «Tecan», «PacBio», «Nvidia», «GROMACS», «Galaxy», «PubChem», «nf-core» und die Programmier-Logos sind Eigennamen und bleiben.
+- In den Gefahrenzeichen (Nr. 1158-1200) steht der Text im Bild auf Englisch («TOXIC HAZARD»); das lässt sich nur im SVG ändern, nicht über den Namen.
+
+KENNEY PATTERN PACK
+- Die Namen («Muster 1» …) und die Kategorie «Schwarz-Weiss» waren schon deutsch und blieben. Eine beschreibende Benennung der 83 Kacheln ist nicht gemacht worden.

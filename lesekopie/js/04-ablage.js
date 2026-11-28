@@ -1,0 +1,366 @@
+/* == 04-ablage.js: Dokumente dauerhaft speichern (Konto-Datenbank des Artefakts, sonst Browser). Besitzer: Leitung == */
+(function () {
+  'use strict';
+  var LW = window.LW, A = LW.ablage;
+  var MAX_BYTES = 190000;      // je Eintrag, Grenze der Datenbank ist 256 KiB
+  var MAX_AUTO_FASSUNGEN = 20;
+  A.art = null;                // 'konto' | 'browser' | 'datei'
+  var kv = null;
+  var geladenGen = {};         // docId -> gen, mit der dieses Fenster arbeitet
+
+  function mitFrist(p, ms, was) {
+    return new Promise(function (ok, nein) {
+      var t = setTimeout(function () { nein(new Error(was + ': keine Antwort der Ablage.')); }, ms || 15000);
+      p.then(function (x) { clearTimeout(t); ok(x); }, function (e) { clearTimeout(t); nein(e); });
+    });
+  }
+
+  /* ---------- zwei Unterlagen mit gleicher Schnittstelle ---------- */
+  /* Gelesene Daten immer kopieren: Was die Datenbank liefert, ist schreibgeschützt. */
+  function kontoKv(db, uid) {
+    var sammlung = db.collection('data/users/' + uid);
+    return {
+      get: function (k) { return mitFrist(sammlung.doc(k).get(), 15000, 'Lesen').then(function (s) { return s.exists ? JSON.parse(JSON.stringify(s.data())) : null; }); }, 
+      set: function (k, v) { return mitFrist(sammlung.doc(k).set(v), 20000, 'Schreiben'); },
+      del: function (k) { return mitFrist(sammlung.doc(k).delete(), 15000, 'Löschen'); }
+    };
+  }
+  function browserKv() {
+    var P = 'lw1:';
+    return {
+      get: function (k) { try { var t = localStorage.getItem(P + k); return Promise.resolve(t ? JSON.parse(t) : null); } catch (e) { return Promise.reject(e); } },
+      set: function (k, v) { try { localStorage.setItem(P + k, JSON.stringify(v)); return Promise.resolve(); } catch (e) { return Promise.reject(new Error('Der Browser-Speicher ist voll oder gesperrt.')); } },
+      del: function (k) { try { localStorage.removeItem(P + k); return Promise.resolve(); } catch (e) { return Promise.reject(e); } }
+    };
+  }
+  var kontoStand = Promise.all([LW.faehigkeit('db'), LW.faehigkeit('user')]).then(function (r) {
+    var db = r[0], user = r[1];
+    if (db && user && user.id) {
+      return Promise.resolve(user.id()).then(function (uid) {
+        if (uid) { kv = kontoKv(db, uid); A.art = 'konto'; return 'konto'; }
+        kv = browserKv(); A.art = 'browser'; return 'browser';
+      }, function () { kv = browserKv(); A.art = 'browser'; return 'browser'; });
+    }
+    kv = browserKv(); A.art = 'browser'; return 'browser';
+  });
+  /* Datei-Ablage (Paket «Ablage Datei»): nur in der installierten App mit dem Recht «Dateien und Programme»; sonst bleibt alles wie bisher.
+     Beim ersten Start fragt die App einmal nach dem Recht (David 27.11.2026: «ja»); danach nie wieder von selbst. */
+  A.bereit = kontoStand.then(function (art) {
+    if (!LW.ablageDatei) return art;
+    return LW.faehigkeit('desktop').then(function (D) { return LW.ablageDatei.ersteFrage(D).then(function () { return LW.ablageDatei.bereit(D); }); }).then(function (dkv) {
+      if (!dkv) return art;
+      var davor = art === 'konto' ? LW.ablageDatei.uebernahme(kv, { fortschritt: function (x) { LW.melde('ablage-uebernahme', x); } }) : Promise.resolve(null);
+      return davor.then(function (r) { A.uebernahme = r; kv = dkv; A.art = 'datei'; return 'datei'; },
+        function (e) { A.uebernahmeFehler = e; console.warn('Übernahme in die Datei-Ablage ging nicht, es bleibt bei «' + art + '»:', e && e.message); return art; });
+    }, function () { return art; });
+  });
+
+  /* ---------- Schreiben nacheinander ---------- */
+  var schlange = Promise.resolve();
+  function nacheinander(fn) {
+    var p = schlange.then(function () { return A.bereit; }).then(fn);
+    schlange = p.catch(function () { /* Fehler geht an den Aufrufer */ });
+    return p;
+  }
+
+  /* ---------- Text in Teile ---------- */
+  function bytes(obj) { return new Blob([JSON.stringify(obj)]).size; }
+  function teile(text) {
+    var out = [], pos = 0;
+    while (pos < text.length) {
+      var n = Math.min(150000, text.length - pos), stueck = text.substr(pos, n);
+      while (bytes({ i: 0, text: stueck }) > MAX_BYTES) { n = Math.floor(n * 0.8); stueck = text.substr(pos, n); }
+      out.push(stueck); pos += n;
+    }
+    if (!out.length) out.push('');
+    return out;
+  }
+  /* Grosse Dokumente (Lernpfad, Original 1:1: 30 und mehr Teile) brauchen viele Schreibvorgänge: drei gleichzeitig, und der Fortschritt
+     geht als Ereignis 'ablage-fortschritt' { praefix, fertig, von } hinaus, damit die Anzeige nicht stumm bleibt. */
+  var GLEICHZEITIG = 3;
+  function schreibeTeile(praefix, text) {
+    var ts = teile(text), naechster = 0, fertig = 0;
+    function melde() { if (ts.length > 3) LW.melde('ablage-fortschritt', { praefix: praefix, fertig: fertig, von: ts.length }); }
+    function arbeiter() {
+      if (naechster >= ts.length) return Promise.resolve();
+      var i = naechster++;
+      return kv.set(praefix + '-t' + i, { i: i, text: ts[i] }).then(function () { fertig += 1; melde(); return arbeiter(); });
+    }
+    var los = [];
+    for (var k = 0; k < Math.min(GLEICHZEITIG, ts.length); k++) los.push(arbeiter());
+    melde();
+    return Promise.all(los).then(function () { return ts.length; });
+  }
+  function leseTeile(praefix, n) {
+    var ps = [];
+    for (var i = 0; i < n; i++) ps.push(kv.get(praefix + '-t' + i));
+    return Promise.all(ps).then(function (ts) {
+      if (ts.some(function (t) { return !t; })) throw new Error('Die gespeicherten Daten sind unvollständig.');
+      return ts.map(function (t) { return t.text; }).join('');
+    });
+  }
+  function loescheTeile(praefix, n) {
+    var p = Promise.resolve();
+    for (var i = 0; i < n; i++) (function (i) { p = p.then(function () { return kv.del(praefix + '-t' + i).catch(function () {}); }); })(i);
+    return p;
+  }
+
+  /* ---------- Verzeichnis ---------- */
+  function leseIndex() { return kv.get('index').then(function (x) { return (x && x.dokumente) || {}; }); }
+  function schreibeIndex(d) { return kv.set('index', { dokumente: d }); }
+
+  /* Papierkorb (Paket «Bibliothek plus»): Ein Dokument im Papierkorb bleibt voll erhalten (Inhalt, Fassungen, Bilder); nur sein Eintrag im
+     Verzeichnis trägt 'korb' (Zeit des Löschens). A.liste() zeigt ohne Papierkorb; A.liste({ korb: true }) nur den Papierkorb; { alle: true } beides. */
+  A.liste = function (opt) {
+    opt = opt || {};
+    return A.bereit.then(leseIndex).then(function (d) {
+      return Object.keys(d).map(function (id) { var e = d[id]; e.id = id; return e; })
+        .filter(function (e) { return opt.alle || (opt.korb ? !!e.korb : !e.korb); })
+        .sort(function (a, b) { return a.geaendert < b.geaendert ? 1 : -1; });
+    });
+  };
+  function korbSetzen(id, an) {
+    return nacheinander(function () {
+      return leseIndex().then(function (ix) {
+        if (!ix[id]) throw new Error('Dieses Dokument gibt es in der Ablage nicht mehr.');
+        if (an) ix[id].korb = LW.jetzt(); else delete ix[id].korb;
+        return schreibeIndex(ix);
+      });
+    });
+  }
+  A.inPapierkorb = function (id) { return korbSetzen(id, true); };
+  A.zurueckholen = function (id) { return korbSetzen(id, false); };
+
+  A.laden = function (id) {
+    return A.bereit.then(function () { return kv.get('d-' + id); }).then(function (kopf) {
+      if (!kopf) throw new Error('Dieses Dokument gibt es in der Ablage nicht mehr.');
+      return leseTeile('d-' + id + '-g' + kopf.gen, kopf.teile).then(function (text) {
+        var doc = LW.migriere(JSON.parse(text));
+        geladenGen[id] = kopf.gen;
+        return doc;
+      });
+    });
+  };
+
+  /* speichern: Teile unter neuer Generation, Kopf zuletzt, alte Teile danach weg */
+  A.speichern = function (doc, opt) {
+    opt = opt || {};
+    if (doc.nurLesen) return Promise.reject(new Error('Dieses Dokument stammt aus einer neueren Fassung des Werkzeugs und wird nur gelesen.'));
+    var text = JSON.stringify(doc), id = doc.id;
+    return nacheinander(function () {
+      return kv.get('d-' + id).then(function (alt) {
+        if (alt && !opt.erzwingen && geladenGen[id] !== alt.gen) {
+          var e = new Error('Dieses Dokument wurde in einem anderen Fenster oder auf einem anderen Gerät geändert.');
+          e.konflikt = true; throw e;
+        }
+        var gen = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        return schreibeTeile('d-' + id + '-g' + gen, text).then(function (n) {
+          return kv.set('d-' + id, { v: doc.v, gen: gen, teile: n, titel: doc.titel, art: doc.art, geaendert: doc.geaendert, seiten: doc.seitenZahl || doc.seiten.length })
+            .then(function () { geladenGen[id] = gen; })
+            .then(function () { return alt ? loescheTeile('d-' + id + '-g' + alt.gen, alt.teile) : null; })
+            .then(leseIndex).then(function (ix) {
+              var e = { titel: doc.titel, art: doc.art, geaendert: doc.geaendert, seiten: doc.seitenZahl || doc.seiten.length };
+              if (doc.lernpfad) e.lernpfad = true;
+              if (doc.klasse) e.klasse = doc.klasse;
+              if (doc.lernsituation) e.lernsituation = doc.lernsituation;
+              if (ix[id] && ix[id].korb) e.korb = ix[id].korb;   // ein Dokument im Papierkorb bleibt dort
+              ix[id] = e;
+              return schreibeIndex(ix);
+            });
+        });
+      });
+    });
+  };
+
+  A.loeschen = function (id) {
+    return nacheinander(function () {
+      return kv.get('d-' + id).then(function (kopf) {
+        var p = kopf ? loescheTeile('d-' + id + '-g' + kopf.gen, kopf.teile) : Promise.resolve();
+        return p.then(function () { return kv.get('fl-' + id); }).then(function (fl) {
+          var q = Promise.resolve();
+          ((fl && fl.fassungen) || []).forEach(function (f) { q = q.then(function () { return loescheTeile('f-' + id + '-' + f.fid, f.teile); }); });
+          return q;
+        }).then(function () { return kv.del('fl-' + id).catch(function () {}); })
+          .then(function () { return kv.del('d-' + id); })
+          .then(function () { return medienFreigeben(id).catch(function () { /* Reste stören nicht */ }); })
+          .then(leseIndex).then(function (ix) { delete ix[id]; delete geladenGen[id]; return schreibeIndex(ix); });
+      });
+    });
+  };
+
+  /* ---------- Fassungen (volle Kopien, älteste automatische werden aufgeräumt) ---------- */
+  A.fassungen = function (id) {
+    return A.bereit.then(function () { return kv.get('fl-' + id); }).then(function (fl) {
+      return ((fl && fl.fassungen) || []).slice().sort(function (a, b) { return a.zeit < b.zeit ? 1 : -1; });
+    });
+  };
+  A.fassungSpeichern = function (id, name, auto, docOpt) {
+    var doc = docOpt || (LW.zustand.doc && LW.zustand.doc.id === id ? LW.zustand.doc : null);
+    if (!doc) return Promise.reject(new Error('Fassung: Dokument ist nicht geöffnet.'));
+    var text = JSON.stringify(doc), fid = LW.neueId('f');
+    return nacheinander(function () {
+      return schreibeTeile('f-' + id + '-' + fid, text).then(function (n) {
+        return kv.get('fl-' + id).then(function (fl) {
+          var liste = (fl && fl.fassungen) || [];
+          liste.push({ fid: fid, zeit: LW.jetzt(), name: name || '', auto: !!auto, teile: n, seiten: doc.seitenZahl || doc.seiten.length });
+          var autos = liste.filter(function (f) { return f.auto; }).sort(function (a, b) { return a.zeit < b.zeit ? -1 : 1; });
+          var weg = autos.length > MAX_AUTO_FASSUNGEN ? autos.slice(0, autos.length - MAX_AUTO_FASSUNGEN) : [];
+          var p = Promise.resolve();
+          weg.forEach(function (f) { p = p.then(function () { return loescheTeile('f-' + id + '-' + f.fid, f.teile); }); });
+          liste = liste.filter(function (f) { return weg.indexOf(f) < 0; });
+          return p.then(function () { return kv.set('fl-' + id, { fassungen: liste }); });
+        });
+      }).then(function () { return fid; });
+    });
+  };
+  A.fassungLaden = function (id, fid) {
+    return A.bereit.then(function () { return kv.get('fl-' + id); }).then(function (fl) {
+      var f = ((fl && fl.fassungen) || []).filter(function (x) { return x.fid === fid; })[0];
+      if (!f) throw new Error('Diese Fassung gibt es nicht mehr.');
+      return leseTeile('f-' + id + '-' + fid, f.teile).then(function (text) { return LW.migriere(JSON.parse(text)); });
+    });
+  };
+  A.fassungLoeschen = function (id, fid) {
+    return nacheinander(function () {
+      return kv.get('fl-' + id).then(function (fl) {
+        var liste = (fl && fl.fassungen) || [];
+        var f = liste.filter(function (x) { return x.fid === fid; })[0];
+        if (!f) return;
+        return loescheTeile('f-' + id + '-' + fid, f.teile).then(function () {
+          return kv.set('fl-' + id, { fassungen: liste.filter(function (x) { return x.fid !== fid; }) });
+        });
+      });
+    });
+  };
+
+  /* ---------- Medien (Bilder): getrennt vom Dokument, unveränderlich, je ID ----------
+     Eintrag 'm-<mid>' = { typ, teile, bpx, hpx, name }, Daten als Base64 in Teilen 'm-<mid>-tN'.
+     Verzeichnis 'mi' = { medien: { mid: [docId, …] } }: Ein Medium wird erst gelöscht, wenn kein Dokument es mehr braucht. */
+  function leseMi() { return kv.get('mi').then(function (x) { return (x && x.medien) || {}; }); }
+  /* Grosse Dateien (Etappe 5): Videos liegen nicht in der Datenbank, sondern in der Datei-Ablage des Artefakts (Fähigkeit «assets»,
+     nur MP4 und WebM, bis 20 MiB). Kopf 'm-<mid>' = { typ, teile: 0, ablage: assetId, groesse, name }. Ohne diese Ablage (Browser, Tests,
+     andere Dateiarten wie Audio) bleiben die Daten in Teilen in der Datenbank; dann gilt die kleinere Grenze A.MAX_DATEI_KLEIN. */
+  A.MAX_DATEI_GROSS = 20 * 1024 * 1024; A.MAX_DATEI_KLEIN = 4 * 1024 * 1024;
+  A.GROSS_TYPEN = { 'video/mp4': 1, 'video/webm': 1 };
+  var dateiAblage = null;
+  A.dateien = function () { if (!dateiAblage) dateiAblage = LW.faehigkeit('assets').then(function (ns) { return ns && ns.upload ? ns : null; }, function () { return null; }); return dateiAblage; };
+  A.dateienSetzen = function (ns) { dateiAblage = Promise.resolve(ns || null); };   // für Tests und für die spätere Offline-App
+  /* Grösste erlaubte Datei dieses Typs in Bytes */
+  A.dateiGrenze = function (typ) { return A.dateien().then(function (ns) { return ns && A.GROSS_TYPEN[typ] ? A.MAX_DATEI_GROSS : A.MAX_DATEI_KLEIN; }); };
+  function ablageFehler(e) {
+    var c = e && e.code;
+    return new Error(c === 'too_large' ? 'Die Datei ist zu gross für die Ablage (höchstens 20 MB).' : c === 'unsupported_type' ? 'Diese Dateiart nimmt die Ablage nicht an.' :
+      c === 'quota_or_state' ? 'Die Ablage für Dateien ist voll. Lösche Videos, die du nicht mehr brauchst.' : c === 'rate_limited' ? 'Zu viele Dateien auf einmal. Versuch es in einer Minute noch einmal.' :
+      'Die Datei konnte nicht abgelegt werden' + (e && e.message ? ' (' + e.message + ')' : '') + '.');
+  }
+  function blobAus(m) {
+    if (m.blob) return m.blob;
+    var s = atob(m.b64), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    return new Blob([b], { type: m.typ });
+  }
+  function b64Aus(blob) {
+    return blob.arrayBuffer().then(function (ab) { var b = new Uint8Array(ab), s = ''; for (var i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); });
+  }
+  A.mediumSpeichern = function (docId, m) {
+    var mid = m.id || LW.neueId('m');
+    return nacheinander(function () {
+      /* Die Datei-Ablage wird nur für Videos gefragt: Die Frage kann beim ersten Mal über eine Sekunde dauern, Bilder sollen darauf nicht warten. */
+      return (A.GROSS_TYPEN[m.typ] ? A.dateien() : Promise.resolve(null)).then(function (ns) {
+        var groesse = m.blob ? m.blob.size : Math.floor((m.b64 || '').length * 3 / 4);
+        if (ns && A.GROSS_TYPEN[m.typ]) {
+          return ns.upload(blobAus(m), { type: m.typ }).then(function (r) {
+            return kv.set('m-' + mid, { typ: m.typ, teile: 0, ablage: r.id, groesse: r.sizeBytes || groesse, bpx: m.bpx || 0, hpx: m.hpx || 0, name: m.name || '' });
+          }, function (e) { throw ablageFehler(e); });
+        }
+        if (m.datei && groesse > A.MAX_DATEI_KLEIN) throw new Error('Die Datei ist zu gross (' + (groesse / 1048576).toFixed(1).replace('.', ',') + ' MB). Ohne die Datei-Ablage sind höchstens ' + Math.round(A.MAX_DATEI_KLEIN / 1048576) + ' MB möglich.');
+        return (m.b64 != null ? Promise.resolve(m.b64) : b64Aus(m.blob)).then(function (b64) { m.b64 = b64; return schreibeTeile('m-' + mid, b64); }).then(function (n) {
+          return kv.set('m-' + mid, { typ: m.typ, teile: n, groesse: groesse, bpx: m.bpx || 0, hpx: m.hpx || 0, name: m.name || '' });
+        });
+      }).then(leseMi).then(function (mi) {
+        var l = mi[mid] || []; if (l.indexOf(docId) < 0) l.push(docId); mi[mid] = l;
+        return kv.set('mi', { medien: mi });
+      }).then(function () { return mid; });
+    });
+  };
+  A.mediumLaden = function (mid) {
+    return A.bereit.then(function () { return kv.get('m-' + mid); }).then(function (kopf) {
+      if (!kopf) throw new Error('Ein Bild fehlt in der Ablage.');
+      if (kopf.ablage) return { id: mid, typ: kopf.typ, b64: null, ablage: kopf.ablage, url: '/_blob/' + kopf.ablage, groesse: kopf.groesse || 0, bpx: kopf.bpx, hpx: kopf.hpx, name: kopf.name };
+      return leseTeile('m-' + mid, kopf.teile).then(function (b64) { return { id: mid, typ: kopf.typ, b64: b64, groesse: kopf.groesse || Math.floor(b64.length * 3 / 4), bpx: kopf.bpx, hpx: kopf.hpx, name: kopf.name }; });
+    });
+  };
+  /* Meldet: Dokument docId braucht diese Medien (z. B. nach Kopieren in ein neues Dokument). */
+  A.medienVerknuepfen = function (docId, mids) {
+    if (!mids || !mids.length) return Promise.resolve();
+    return nacheinander(function () {
+      return leseMi().then(function (mi) {
+        mids.forEach(function (mid) { var l = mi[mid] || []; if (l.indexOf(docId) < 0) l.push(docId); mi[mid] = l; });
+        return kv.set('mi', { medien: mi });
+      });
+    });
+  };
+  function medienFreigeben(docId) {
+    return leseMi().then(function (mi) {
+      var p = Promise.resolve(), anders = false;
+      Object.keys(mi).forEach(function (mid) {
+        var i = mi[mid].indexOf(docId);
+        if (i < 0) return;
+        mi[mid].splice(i, 1); anders = true;
+        if (!mi[mid].length) {
+          delete mi[mid];
+          p = p.then(function () { return kv.get('m-' + mid); }).then(function (kopf) {
+            if (!kopf) return;
+            var weg = kopf.ablage ? A.dateien().then(function (ns) { return ns ? ns.delete(kopf.ablage) : null; }).catch(function (e) { console.warn('Datei-Ablage: Löschen ging nicht', e && e.code); }) : Promise.resolve();
+            return weg.then(function () { return loescheTeile('m-' + mid, kopf.teile); }).then(function () { return kv.del('m-' + mid).catch(function () {}); });
+          });
+        }
+      });
+      return p.then(function () { return anders ? kv.set('mi', { medien: mi }) : null; });
+    });
+  }
+
+  /* Gibt die Bilder eines Besitzers frei (Dokument oder z. B. ein Baustein 'bs-<id>'). */
+  A.medienFreigeben = function (besitzerId) { return nacheinander(function () { return medienFreigeben(besitzerId); }); };
+
+  /* ---------- Sammlungen: Inhalt, der zu keinem einzelnen Dokument gehört (z. B. Bausteine) ----------
+     Eintrag 'sm-<name>' = { teile, zeit }, Daten als JSON-Text in Teilen 'sm-<name>-tN'. name: nur Kleinbuchstaben. */
+  function sammlungName(name) { if (!/^[a-z]{1,24}$/.test(String(name))) throw new Error('Ungültiger Name der Sammlung.'); return 'sm-' + name; }
+  A.sammlungLaden = function (name) {
+    var k; try { k = sammlungName(name); } catch (e) { return Promise.reject(e); }
+    return A.bereit.then(function () { return kv.get(k); }).then(function (kopf) {
+      if (!kopf) return null;
+      return leseTeile(k, kopf.teile).then(function (text) { return JSON.parse(text); });
+    });
+  };
+  A.sammlungSpeichern = function (name, daten) {
+    var k; try { k = sammlungName(name); } catch (e) { return Promise.reject(e); }
+    var text = JSON.stringify(daten);
+    return nacheinander(function () {
+      return kv.get(k).then(function (alt) {
+        return schreibeTeile(k, text).then(function (n) {
+          return kv.set(k, { teile: n, zeit: LW.jetzt() }).then(function () {
+            var p = Promise.resolve();   // überzählige alte Teile entfernen
+            for (var i = n; alt && i < alt.teile; i++) (function (i) { p = p.then(function () { return kv.del(k + '-t' + i).catch(function () {}); }); })(i);
+            return p;
+          });
+        });
+      });
+    });
+  };
+
+  /* kleine Einstellungen (Fensterbreiten usw.): nur Browser, darf fehlen */
+  /* Kleine Werte je Person, über alle Dokumente (z. B. eigene Wörter der Rechtschreibung, eigene Autokorrektur; Etappe 6).
+     Über denselben Adapter wie die Dokumente (Konto oder Browser). Schlüssel: Kleinbuchstaben, Ziffern, Bindestrich. Höchstens 150'000 Zeichen als JSON. */
+  A.wert = function (schluessel) {
+    if (!/^[a-z0-9-]{1,40}$/.test(String(schluessel))) return Promise.reject(new Error('Ungültiger Name für eine Einstellung.'));
+    return A.bereit.then(function () { return kv.get('w-' + schluessel); }).then(function (x) { return x && Object.prototype.hasOwnProperty.call(x, 'wert') ? x.wert : null; });
+  };
+  A.wertSetzen = function (schluessel, wert) {
+    if (!/^[a-z0-9-]{1,40}$/.test(String(schluessel))) return Promise.reject(new Error('Ungültiger Name für eine Einstellung.'));
+    var text; try { text = JSON.stringify(wert === undefined ? null : wert); } catch (e) { return Promise.reject(new Error('Diese Einstellung lässt sich nicht speichern.')); }
+    if (text.length > 150000) return Promise.reject(new Error('Diese Einstellung ist zu gross zum Speichern.'));
+    return A.bereit.then(function () { return nacheinander(function () { return wert == null ? kv.del('w-' + schluessel).catch(function () {}) : kv.set('w-' + schluessel, { wert: JSON.parse(text) }); }); }).then(function () { LW.melde('wert', { schluessel: schluessel }); });
+  };
+  A.merke = function (k, v) { try { localStorage.setItem('lw1-ui:' + k, JSON.stringify(v)); } catch (e) { /* egal */ } };
+  A.gemerkt = function (k, vorgabe) { try { var t = localStorage.getItem('lw1-ui:' + k); return t == null ? vorgabe : JSON.parse(t); } catch (e) { return vorgabe; } };
+})();

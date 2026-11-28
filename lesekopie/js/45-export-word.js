@@ -1,0 +1,1048 @@
+/* == 45-export-word.js: «Als Word-Datei speichern» (export.docx). Besitzer: Paket Word speichern ==
+   Schnittstelle: LW.docxExport.erzeuge(doc) -> Promise<Blob>. Die Meldungen des letzten Laufs stehen in LW.docxExport.meldungen
+   (Liste von Sätzen: fehlende Bilder, nicht übernommene Blöcke).
+   Etappe 3 (Dossier): Kopf- und Fusszeile als echte Word-Kopf-/Fusszeile (Seitenzahl als Feld), echte Word-Fussnoten,
+   Textmarken an Überschriften, Abbildungen und Verweiszielen, Querverweise und Sprünge als interne Links,
+   Inhaltsverzeichnis als echtes Word-Feld mit vorbelegten Einträgen, Bildbeschriftung mit SEQ-Feld.
+   erzeuge(doc) exportiert, was man ihm gibt; der Befehl filtert vorher die gewählte Fassung (LW.fassung.fuerExport).
+   Etappe 6 (Überarbeiten): doc.kommentare als echte Word-Kommentare (Bereich im Text, Antworten als Faden, «erledigt»),
+   doc.schutz als Dokumentschutz von Word (ohne Kennwort). Zahlen des letzten Laufs: LW.docxExport.ueberarbeiten. */
+(function () {
+  'use strict';
+  var LW = window.LW;
+  LW.docxExport = LW.docxExport || {};
+  LW.docxExport.meldungen = [];
+
+  /* Schriftart in der Datei: bewusst «Arial». Sie ist auf jedem Rechner mit Word vorhanden;
+     «Inter» (Schrift der Seite) wäre dort nicht installiert und würde ersetzt (gleich wie im PowerPoint-Export). */
+  var SCHRIFT = 'Arial';
+  function schrift(name) { return (!name || /^inter$/i.test(String(name).trim())) ? SCHRIFT : String(name); }
+
+  /* docx 9.16.0, liegt bei der Seite (kein Netz nötig); geladen wird erst beim Export. */
+  var BIB = 'lib/docx.iife.js';
+
+  var MARKER = { gelb: { h: 'yellow' }, gruen: { h: 'green' }, blau: { h: 'cyan' }, rosa: { f: 'F8BBD0' }, orange: { f: 'FFCC80' } };
+  var TAB = { groesse: 10, zeilenhoehe: 1.35, farbe: '2C100E', rand: '8C6542', kopfFlaeche: 'EFE6D8' };
+  var LINK_FARBE = '0563C1';
+
+  /* Tabellenfarben: mit Design (doc.farben) aus den Rollen Text, Linie, Fläche; ohne Design fest wie auf der Seite */
+  function tabFarben(doc) {
+    if (!doc || !doc.farben) return { farbe: TAB.farbe, rand: TAB.rand, kopfFlaeche: TAB.kopfFlaeche };
+    return { farbe: hexOhne(LW.farbe(doc, '@text', '#' + TAB.farbe), TAB.farbe), rand: hexOhne(LW.farbe(doc, '@linie', '#' + TAB.rand), TAB.rand),
+      kopfFlaeche: hexOhne(LW.farbe(doc, '@flaeche', '#' + TAB.kopfFlaeche), TAB.kopfFlaeche) };
+  }
+  function twipMm(mm) { return Math.round((+mm || 0) * 1440 / 25.4); }
+  function hexOhne(f, ersatz) {
+    var s = String(f || '').replace(/^#/, '');
+    if (/^[0-9a-fA-F]{3}$/.test(s)) s = s.charAt(0) + s.charAt(0) + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2);
+    return /^[0-9a-fA-F]{6}$/.test(s) ? s.toUpperCase() : ersatz;
+  }
+  function dateiName(titel, zusatz) { return LW.dateiname((String(titel || '').trim() || 'Ohne Titel') + (zusatz ? ' (' + zusatz + ')' : '') + '.docx'); }
+
+  /* Textmarke für einen Block: gültig für Word (Buchstabe am Anfang, nur Buchstaben, Ziffern, _; höchstens 40 Zeichen) */
+  function marke(blockId) { return ('lw_' + String(blockId || '').replace(/[^A-Za-z0-9_]/g, '_')).slice(0, 40); }
+  function datumHeute() { var d = new Date(); return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear(); }
+
+  /* Formatvorlagen-ID in Word: nur Buchstaben und Ziffern */
+  function styleId(id) { return 'LW' + String(id).replace(/[^a-zA-Z0-9]/g, ''); }
+
+  /* ---------- Inline-HTML in Stücke (in einem toten Dokument zerlegt) ----------
+     Stück: { text, st } | { br } | { fn: fnId } | { xe: begriff }. st.link: äussere Adresse, st.anker: Textmarke (interner Link). */
+  function zerlege(html, ctx) {
+    var t = document.createElement('template');
+    t.innerHTML = LW.saeubern(html || '');
+    var aus = [];
+    function geh(knoten, st) {
+      Array.prototype.forEach.call(knoten.childNodes, function (k) {
+        if (k.nodeType === 3) {
+          var tx = k.nodeValue.replace(/[\r\n]+/g, ' ');
+          if (tx) aus.push({ text: tx, st: st });
+          return;
+        }
+        if (k.nodeType !== 1) return;
+        var tag = k.nodeName.toLowerCase(), n = Object.assign({}, st);
+        if (tag === 'br') { aus.push({ br: true }); return; }
+        if (tag === 'b' || tag === 'strong') n.fett = true;
+        else if (tag === 'i' || tag === 'em') n.kursiv = true;
+        else if (tag === 'u') n.unter = true;
+        else if (tag === 's' || tag === 'strike' || tag === 'del') n.streich = true;
+        else if (tag === 'sup') { n.hoch = true; n.tief = false; }
+        else if (tag === 'sub') { n.tief = true; n.hoch = false; }
+        else if (tag === 'mark') n.marker = MARKER[k.getAttribute('data-farbe')] || MARKER.gelb;
+        else if (tag === 'a') {
+          var href = k.getAttribute('href') || '';
+          if (/^(https?:|mailto:)/i.test(href)) { n.link = href; n.anker = null; }
+          else if (href.charAt(0) === '#' && ctx && ctx.hatZiel(href.slice(1))) { n.anker = marke(href.slice(1)); n.link = null; n.sprung = true; }
+        } else if (tag === 'span') {
+          if (k.hasAttribute('data-lw-fn')) { aus.push({ fn: k.getAttribute('data-lw-fn'), st: st }); return; }
+          var ref = k.getAttribute('data-lw-ref');
+          if (ref && ctx && ctx.hatZiel(ref) && !n.link) n.anker = marke(ref);
+          var tf = hexOhne(k.getAttribute('data-tf'), null);
+          if (tf) n.farbe = tf;
+          if (k.hasAttribute('data-fmt') && k.style) {   // direkte Formatierung (Modul direktformat): Schrift, Grösse, Farbe des Laufs
+            var ff = String(k.style.fontFamily || '').split(',')[0].replace(/^\s*["']|["']\s*$/g, '').trim();
+            if (ff) n.schrift = ff;
+            if (parseFloat(k.style.fontSize) > 0) n.groesse = parseFloat(k.style.fontSize);
+            var fc = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(k.style.color || '');
+            if (fc) n.farbe = [fc[1], fc[2], fc[3]].map(function (z) { return ('0' + (+z).toString(16)).slice(-2); }).join('').toUpperCase();
+          }
+          // Marke eines Kommentars: ändert nichts am Text und am Aussehen, merkt nur den Bereich (mehrere Kommentare dürfen sich überlagern)
+          var kid = k.getAttribute('data-lw-kommentar');
+          if (kid) n.kom = (st.kom || []).concat([kid]);
+          if (k.hasAttribute('data-lw-ix')) {
+            geh(k, n);
+            var begriff = (k.getAttribute('data-lw-ix') || k.textContent || '').replace(/["\\]/g, '').replace(/\s+/g, ' ').trim();
+            if (begriff) aus.push({ xe: begriff });
+            return;
+          }
+        }
+        geh(k, n);
+      });
+    }
+    geh(t.content, {});
+    return aus;
+  }
+
+  /* Stücke -> docx-Kinder (TextRun, ExternalHyperlink, InternalHyperlink, FootnoteReferenceRun, XE-Feld).
+     basis: Zusatzeigenschaften jedes Laufs (z. B. fett in der Kopfzeile). ctx.inNote: im Fussnotentext (keine Fussnoten, keine XE). */
+  function laeufe(D, html, basis, ctx) {
+    var kinder = [], gruppe = null, gruppeZiel = null;
+    function schliesse() { gruppe = null; gruppeZiel = null; }
+    var stuecke = zerlege(html, ctx);
+    // Kommentare: Bereich vom ersten bis zum letzten markierten Stück dieser Stelle (über Formatwechsel hinweg)
+    var kom = ctx && !ctx.inNote ? ctx.kom : null, kAuf = {}, kZu = {};
+    if (kom) {
+      var erst = {}, letzt = {};
+      stuecke.forEach(function (s, i) { ((s.st && s.st.kom) || []).forEach(function (id) { if (erst[id] == null) erst[id] = i; letzt[id] = i; }); });
+      Object.keys(erst).forEach(function (id) {
+        (kAuf[erst[id]] = kAuf[erst[id]] || []).push(id);
+        (kZu[letzt[id]] = kZu[letzt[id]] || []).push(id);
+      });
+    }
+    stuecke.forEach(function (s, i) {
+      if (kAuf[i]) kAuf[i].forEach(function (id) { var a = kom.beginne(D, id); if (a.length) { schliesse(); Array.prototype.push.apply(kinder, a); } });
+      stueck(s);
+      if (kZu[i]) kZu[i].forEach(function (id) { var z = kom.beende(D, id, ctx.kOrt); if (z.length) { schliesse(); Array.prototype.push.apply(kinder, z); } });
+    });
+    function stueck(s) {
+      if (s.br) { kinder.push(new D.TextRun({ break: 1 })); schliesse(); return; }
+      if (s.fn) {
+        schliesse();
+        if (ctx && !ctx.inNote && ctx.fussnote) { var nr = ctx.fussnote(D, s.fn); if (nr) kinder.push(new D.FootnoteReferenceRun(nr)); }
+        return;
+      }
+      if (s.xe) {
+        if (ctx && !ctx.inNote) { schliesse(); kinder.push(new D.SimpleField('XE "' + s.xe + '"')); }
+        return;
+      }
+      var st = s.st, o = Object.assign({}, basis || {}, { text: s.text });
+      if (st.fett) o.bold = true;
+      if (st.kursiv) o.italics = true;
+      if (st.unter) o.underline = {};
+      if (st.streich) o.strike = true;
+      if (st.hoch) o.superScript = true;
+      if (st.tief) o.subScript = true;
+      if (st.farbe) o.color = st.farbe;
+      if (st.schrift) o.font = schrift(st.schrift);
+      if (st.groesse) o.size = Math.round(st.groesse * 2);   // halbe Punkt
+      if (st.marker) { if (st.marker.h) o.highlight = st.marker.h; else o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: st.marker.f }; }
+      var ziel = st.link ? 'l:' + st.link : st.anker ? 'a:' + st.anker : null;
+      if (st.link || st.sprung) { o.color = LINK_FARBE; o.underline = {}; }   // Links und Sprünge sehen aus wie Links; Querverweise wie Text
+      var lauf = new D.TextRun(o);
+      if (ziel) {
+        if (gruppe && gruppeZiel === ziel) gruppe.push(lauf);
+        else {
+          gruppe = [lauf]; gruppeZiel = ziel;
+          kinder.push(st.link ? new D.ExternalHyperlink({ link: st.link, children: gruppe }) : new D.InternalHyperlink({ anchor: st.anker, children: gruppe }));
+        }
+      } else { kinder.push(lauf); schliesse(); }
+    }
+    return kinder;
+  }
+  /* Kinder eines Absatzes in eine Textmarke legen, wenn der Block ein Ziel ist */
+  function mitMarke(D, ctx, blockId, kinder) {
+    if (!ctx.marken[blockId] || ctx.gesetzt[blockId]) return kinder;
+    ctx.gesetzt[blockId] = true;
+    return [new D.Bookmark({ id: marke(blockId), children: kinder })];
+  }
+
+  /* ---------- Etappe 6: Kommentare ----------
+     Modell: doc.kommentare = [{ id, autor, zeit, text, erledigt, antworten: [{ id, autor, zeit, text }], anker }], Marke im Text
+     span[data-lw-kommentar="ID"]. In Word: je Kommentar und je Antwort ein eigener w:comment (Antworten hängen über
+     commentsExtended.xml am Kommentar, dort steht auch «erledigt»). Der Bereich (commentRangeStart/End) reicht vom ersten bis zum
+     letzten markierten Stück, auch über mehrere Absätze oder Zellen desselben Rahmens. Jeder Kommentar steht genau einmal in der Datei. */
+  function kuerzel(name) {
+    var w = String(name || '').trim().split(/\s+/).filter(Boolean);
+    return (w.map(function (x) { return x.charAt(0); }).join('').slice(0, 3) || 'LW').toUpperCase();
+  }
+  function kDatum(zeit) { var d = new Date(zeit); return isNaN(d.getTime()) ? new Date() : d; }
+  function kAbsaetze(D, text, vor) {
+    var zeilen = String(text == null ? '' : text).replace(/\r/g, '').split('\n');
+    var ps = zeilen.map(function (z) { return new D.Paragraph({ children: [new D.TextRun({ text: z })] }); });
+    if (vor) ps.unshift(new D.Paragraph({ children: [new D.TextRun({ text: vor, italics: true })] }));
+    return ps;
+  }
+  function kommentarWerk(doc) {
+    var liste = (Array.isArray(doc.kommentare) ? doc.kommentare : []).filter(function (k) { return k && k.id != null; });
+    var K = { nach: {}, nummern: {}, offen: {}, fertig: {}, letzter: {}, eintraege: [], n: 0,
+      zahl: { kommentare: 0, antworten: 0, erledigt: 0, amText: 0, amObjekt: 0, ohneStelle: 0 } };
+    liste.forEach(function (k) { if (!K.nach[k.id]) K.nach[k.id] = k; });
+    K.da = liste.length > 0;
+    // Vor jedem Rahmen: an welcher Stelle (Absatz oder Zelle) steht die letzte Marke eines Kommentars?
+    K.plane = function (bloecke) {
+      K.letzter = {};
+      function merke(html, ort) {
+        if (!html || html.indexOf('data-lw-kommentar') < 0) return;
+        var re = /data-lw-kommentar="([^"]+)"/g, t;
+        while ((t = re.exec(html))) K.letzter[t[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&')] = ort;
+      }
+      (bloecke || []).forEach(function (b) {
+        if (!b || typeof b !== 'object') return;
+        if (b.typ === 'absatz') merke(b.html, b.id);
+        else if (b.typ === 'tabelle') (b.zeilen || []).forEach(function (z, r) { (z || []).forEach(function (c, ci) { if (c && !c.weg) merke(c.html, b.id + ':' + r + ':' + ci); }); });
+      });
+    };
+    // Nummern in Word vergeben und die Einträge für comments.xml anlegen (einmal je Kommentar)
+    function lege(id, vor) {
+      var k = K.nach[id], nrn = [K.n++], erledigt = !!k.erledigt;
+      K.eintraege.push({ id: nrn[0], author: String(k.autor || 'Unbekannt'), initials: kuerzel(k.autor), date: kDatum(k.zeit),
+        children: kAbsaetze(window.docx, k.text, vor), parentId: null, resolved: erledigt });
+      K.zahl.kommentare += 1; if (erledigt) K.zahl.erledigt += 1;
+      (Array.isArray(k.antworten) ? k.antworten : []).forEach(function (a) {
+        if (!a) return;
+        var nr = K.n++; nrn.push(nr);
+        K.eintraege.push({ id: nr, author: String(a.autor || 'Unbekannt'), initials: kuerzel(a.autor), date: kDatum(a.zeit),
+          children: kAbsaetze(window.docx, a.text), parentId: nrn[0], resolved: erledigt });
+        K.zahl.antworten += 1;
+      });
+      K.nummern[id] = nrn;
+      return nrn;
+    }
+    function anfang(D, nrn) { return nrn.map(function (n) { return new D.CommentRangeStart(n); }); }
+    function schluss(D, nrn) {
+      var a = [];
+      nrn.forEach(function (n) { a.push(new D.CommentRangeEnd(n)); });
+      nrn.forEach(function (n) { a.push(new D.TextRun({ children: [new D.CommentReference(n)] })); });
+      return a;
+    }
+    K.beginne = function (D, id) {
+      if (!K.nach[id] || K.fertig[id] || K.offen[id]) return [];
+      K.offen[id] = lege(id); K.zahl.amText += 1;
+      return anfang(D, K.offen[id]);
+    };
+    K.beende = function (D, id, ort) {
+      if (!K.offen[id] || (K.letzter[id] != null && K.letzter[id] !== ort)) return [];
+      var nrn = K.offen[id]; delete K.offen[id]; K.fertig[id] = true;
+      return schluss(D, nrn);
+    };
+    // Am Ende eines Rahmens: Bereiche, die noch offen sind (ein Block liess sich nicht übertragen), hier schliessen
+    K.schliesseOffene = function (D) {
+      var a = [];
+      Object.keys(K.offen).forEach(function (id) { var nrn = K.offen[id]; delete K.offen[id]; K.fertig[id] = true; Array.prototype.push.apply(a, schluss(D, nrn)); });
+      return a;
+    };
+    // Kommentar an einem Objekt: um dessen Lauf herum; ohne Lauf (kinder leer) als Punkt an dieser Stelle
+    K.um = function (D, id, kinder, vor) {
+      if (!K.nach[id] || K.fertig[id] || K.offen[id]) return kinder || [];
+      var nrn = lege(id, vor); K.fertig[id] = true;
+      return anfang(D, nrn).concat(kinder || [], schluss(D, nrn));
+    };
+    K.amRahmen = function (rahmenId) {
+      return liste.filter(function (k) { return !K.fertig[k.id] && k.anker && k.anker.typ === 'objekt' && k.anker.rahmenId === rahmenId; }).map(function (k) { return k.id; });
+    };
+    K.rest = function () { return liste.filter(function (k) { return K.nach[k.id] === k && !K.fertig[k.id] && !K.offen[k.id]; }); };
+    return K;
+  }
+  function zitatVon(k) {
+    var z = k.anker && typeof k.anker.zitat === 'string' ? k.anker.zitat.replace(/\s+/g, ' ').trim() : '';
+    if (z.length > 200) z = z.slice(0, 199) + '…';
+    return z ? 'Stelle gelöscht. Markiert war: «' + z + '»' : 'Stelle gelöscht.';
+  }
+  /* Läufe eines Objekts mit seinen Kommentaren umgeben */
+  function mitObjektKommentar(D, ctx, r, laeufeListe) {
+    if (!ctx.kom || !r) return laeufeListe;
+    ctx.kom.amRahmen(r.id).forEach(function (id) { laeufeListe = ctx.kom.um(D, id, laeufeListe); ctx.kom.zahl.amObjekt += 1; });
+    return laeufeListe;
+  }
+  function winzig(D, ctx, kinder) { return new D.Paragraph({ style: ctx.ids.standard, spacing: { before: 0, after: 0, line: 20, lineRule: 'exact' }, children: kinder }); }
+
+  /* ---------- Formatvorlagen ---------- */
+  function vorlageEigenschaften(v) {
+    var g = +v.groesse || 11, zh = +v.zeilenhoehe || 1.4;
+    return {
+      run: { font: schrift(v.schrift), size: Math.round(g * 2), bold: !!v.fett, italics: !!v.kursiv, color: hexOhne(v.farbe, '2C100E'), language: { value: 'de-CH' } },
+      paragraph: { spacing: { before: Math.round((+v.davor || 0) * 20), after: Math.round((+v.danach || 0) * 20), line: Math.round(zh * 240), lineRule: 'auto' } }
+    };
+  }
+  var FEST = { titel: ['Title', 'Title'], u1: ['Heading1', 'heading 1'], u2: ['Heading2', 'heading 2'], u3: ['Heading3', 'heading 3'] };
+  function vorlagenIds(doc) {
+    var ids = {};
+    Object.keys(doc.vorlagen || {}).forEach(function (id) {
+      var v = doc.vorlagen[id], f = FEST[id];
+      if (f && (id === 'titel' || (+v.ebene || 0) === +id.charAt(1))) ids[id] = f[0];
+      else ids[id] = styleId(id);
+    });
+    return ids;
+  }
+  function baueStile(doc, ids) {
+    var liste = [];
+    Object.keys(doc.vorlagen || {}).forEach(function (id) {
+      var v = doc.vorlagen[id], e = vorlageEigenschaften(v), f = FEST[id], ebene = +v.ebene || 0;
+      var s = { id: ids[id], name: (f && ids[id] === f[0]) ? f[1] : (v.name || id), basedOn: 'Normal', next: 'Normal', quickFormat: true, run: e.run, paragraph: Object.assign({}, e.paragraph) };
+      if (ebene > 0) s.paragraph.outlineLevel = ebene - 1;
+      if (id !== 'standard' && ids[id] === f && f) s.next = ids.standard || 'Normal';
+      liste.push(s);
+    });
+    return liste;
+  }
+
+  /* ---------- Listen (Nummerierung beginnt bei jeder neuen Liste wieder bei 1, wie LW.listenZeichen am Bildschirm) ---------- */
+  var PUNKTE = ['•', '–', '◦', '▪'];
+  function nummerWert(z) {
+    var m = /^(\d+)/.exec(z || '');
+    if (m) return parseInt(m[1], 10);
+    var s = String(z || '').replace(/[^a-z]/g, ''), n = 0;
+    for (var i = 0; i < s.length; i++) n = n * 26 + (s.charCodeAt(i) - 96);
+    return n || 1;
+  }
+  function listenEbenen(D, art) {
+    var arr = [];
+    for (var e = 0; e < 4; e++) {
+      var l = { level: e, alignment: D.AlignmentType.LEFT, style: { paragraph: { indent: { left: 567 * (e + 1), hanging: 360 } } } };
+      if (art === 'punkt') { l.format = D.LevelFormat.BULLET; l.text = PUNKTE[e]; }
+      else { l.format = e === 1 ? D.LevelFormat.LOWER_LETTER : D.LevelFormat.DECIMAL; l.text = '%' + (e + 1) + (e === 1 ? ')' : '.'); }
+      arr.push(l);
+    }
+    return arr;
+  }
+  /* Je Rahmen: Liste von { ref, level } für jeden Block (oder null). */
+  function listenZuordnung(D, bloecke, numbering) {
+    var eintraege = bloecke.map(function (b) { return { liste: (b && b.typ === 'absatz') ? b.liste : null }; });
+    var res = [], aktRef = null, zaehler = [0, 0, 0, 0];
+    bloecke.forEach(function (b, i) {
+      var l = eintraege[i].liste;
+      if (!l || !l.art) { res.push(null); aktRef = null; zaehler = [0, 0, 0, 0]; return; }
+      var e = Math.max(0, Math.min(3, l.ebene || 0));
+      if (l.art === 'punkt') {
+        if (!numbering.punkt) { numbering.punkt = 'lw-punkt'; numbering.konfig.push({ reference: 'lw-punkt', levels: listenEbenen(D, 'punkt') }); }
+        res.push({ ref: 'lw-punkt', level: e });
+        return;
+      }
+      var soll = nummerWert(LW.listenZeichen(eintraege, i));
+      var istWord = zaehler[e] + 1;
+      if (!aktRef || soll !== istWord) {
+        numbering.n += 1; aktRef = 'lw-nr-' + numbering.n; zaehler = [0, 0, 0, 0];
+        numbering.konfig.push({ reference: aktRef, levels: listenEbenen(D, 'nummer') });
+      }
+      zaehler[e] += 1; for (var k = e + 1; k < 4; k++) zaehler[k] = 0;
+      res.push({ ref: aktRef, level: e });
+    });
+    return res;
+  }
+
+  /* ---------- Blöcke ---------- */
+  function ausrichtung(D, a) {
+    return { mitte: D.AlignmentType.CENTER, rechts: D.AlignmentType.RIGHT, block: D.AlignmentType.JUSTIFIED, links: D.AlignmentType.LEFT }[a];
+  }
+
+  function absatz(D, ctx, block, liste, extra) {
+    ctx.kOrt = block.id;
+    var o = { style: ctx.ids[block.vorlage] || ctx.ids.standard || undefined, children: mitMarke(D, ctx, block.id, laeufe(D, block.html, block.nichtPruefen === true ? { noProof: true } : null, ctx)) };   // «nicht prüfen»: w:noProof an jedem Lauf
+    var al = ausrichtung(D, block.ausrichtung);
+    if (al) o.alignment = al;
+    if (liste) o.numbering = { reference: liste.ref, level: liste.level };
+    if (extra) Object.assign(o, extra);
+    if (+block.zeilenhoehe) o.spacing = Object.assign({}, o.spacing, { line: Math.round(+block.zeilenhoehe * 240), lineRule: 'auto' });   // direkter Zeilenabstand des Absatzes
+    return new D.Paragraph(o);
+  }
+
+  function tabelle(D, ctx, block) {
+    var zeilen = block.zeilen || [];
+    var sp = (block.spalten && block.spalten.length) ? block.spalten : (zeilen[0] || []).map(function () { return 1; });
+    var summe = sp.reduce(function (a, b) { return a + (+b || 0); }, 0) || 1;
+    var gesamt = ctx.textBreite;
+    var cw = sp.map(function (a) { return Math.max(200, Math.round(gesamt * (+a || 0) / summe)); });
+    var kopf = Math.min(block.kopfzeilen || 0, zeilen.length);
+    var TF = tabFarben(ctx.doc), rand = { style: D.BorderStyle.SINGLE, size: 4, color: TF.rand };
+    var rows = zeilen.map(function (zeile, r) {
+      var cells = [], istKopf = r < kopf, minMm = 0;
+      zeile.forEach(function (z, c) {
+        if (!z || z.weg) return;
+        var cs = Math.max(1, z.cs || 1), rs = Math.max(1, z.rs || 1), w = 0;
+        for (var k = c; k < c + cs && k < cw.length; k++) w += cw[k];
+        var basis = { font: SCHRIFT, size: TAB.groesse * 2, color: TF.farbe, language: { value: 'de-CH' } };
+        var zs = LW.tabellen.zellStil(block, r, c);   // Tabellenstil (Paket T)
+        if (istKopf || zs.fett) basis.bold = true;
+        if (block.nichtPruefen === true) basis.noProof = true;
+        ctx.kOrt = block.id + ':' + r + ':' + c;
+        var kz = laeufe(D, z.html, basis, ctx);
+        if (zs.ampel) kz.unshift(new D.TextRun(Object.assign({}, basis, { text: zs.ampel.form + ' ' + zs.ampel.text + ' ', bold: true })));
+        if (!cells.length && r === 0) kz = mitMarke(D, ctx, block.id, kz);
+        var po = { style: ctx.ids.standard, spacing: { before: 0, after: 0, line: Math.round(TAB.zeilenhoehe * 240), lineRule: 'auto' }, children: kz };
+        if (zs.ausrichtung === 'center') po.alignment = D.AlignmentType.CENTER;
+        var p = new D.Paragraph(po);
+        var zr = zs.gestrichelt ? { style: D.BorderStyle.DASHED, size: 4, color: TF.rand } : rand;
+        var o = { children: [p], width: { size: w || 200, type: D.WidthType.DXA }, borders: { top: zr, bottom: zr, left: zr, right: zr },
+          margins: { top: 60, bottom: 60, left: 100, right: 100 } };
+        if (zs.minHoeheMm > minMm) minMm = zs.minHoeheMm;
+        if (cs > 1) o.columnSpan = cs;
+        if (rs > 1) o.rowSpan = rs;
+        if (istKopf) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: TF.kopfFlaeche };
+        else if (zs.fuellung) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: zs.fuellung };
+        cells.push(new D.TableCell(o));
+      });
+      var ro = { children: cells, cantSplit: true };
+      if (minMm) ro.height = { value: Math.round(minMm * 1440 / 25.4), rule: D.HeightRule.ATLEAST };
+      if (istKopf) ro.tableHeader = true;
+      return new D.TableRow(ro);
+    });
+    var gs = cw.reduce(function (a, b) { return a + b; }, 0);
+    return new D.Table({ rows: rows, width: { size: gs, type: D.WidthType.DXA }, columnWidths: cw, layout: D.TableLayoutType.FIXED,
+      borders: { top: rand, bottom: rand, left: rand, right: rand, insideHorizontal: rand, insideVertical: rand } });
+  }
+
+  function bild(D, ctx, block) {
+    var fehlt = function (grund) {
+      ctx.meldungen.push('Ein Bild konnte nicht gespeichert werden (' + grund + '). An seiner Stelle steht ein Platzhaltertext.');
+      var cap = beschriftung(D, ctx, block), kids = [new D.TextRun({ text: '[Bild fehlt' + (block.alt ? ': ' + block.alt : '') + ']', italics: true })];
+      if (!cap) kids = mitMarke(D, ctx, block.id, kids);
+      var ps = [new D.Paragraph({ style: ctx.ids.standard, keepNext: !!cap, children: kids })];
+      if (cap) ps.push(cap);
+      return ps;
+    };
+    if (!block.medienId) return Promise.resolve(fehlt('keine Bilddatei verknüpft'));
+    return Promise.resolve(LW.medien.hole(block.medienId)).then(function (m) {
+      if (!m) return fehlt('die Bilddatei fehlt in der Ablage');
+      var typ = /jpe?g/i.test(m.typ || '') ? 'jpg' : /png/i.test(m.typ || '') ? 'png' : null;
+      if (!typ) return fehlt('Bildtyp ' + (m.typ || 'unbekannt') + ' wird nicht unterstützt');
+      var bMm = Math.min(+block.b || 60, ctx.textBreiteMm), v = +block.v || ((m.hpx && m.bpx) ? m.hpx / m.bpx : 0.75);
+      var wPx = Math.max(1, Math.round(bMm * 96 / 25.4)), hPx = Math.max(1, Math.round(bMm * v * 96 / 25.4));
+      var o = { type: typ, data: m.bytes(), transformation: { width: wPx, height: hPx } };
+      var alt = block.dekorativ ? '' : String(block.alt || '');
+      o.altText = { name: block.dekorativ ? '' : (m.name || 'Bild'), title: alt ? alt : '', description: alt };
+      if (block.dekorativ) o.decorative = true;
+      var cap = beschriftung(D, ctx, block);
+      var p = { style: ctx.ids.standard, children: [new D.ImageRun(o)], keepNext: !!cap };
+      if (!cap) p.children = mitMarke(D, ctx, block.id, p.children);
+      var al = ausrichtung(D, block.ausrichtung);
+      if (al) p.alignment = al;
+      return cap ? [new D.Paragraph(p), cap] : [new D.Paragraph(p)];
+    }, function (e) { return fehlt(e && e.message ? e.message : 'Lesefehler'); });
+  }
+
+  /* Bildbeschriftung: «Abbildung N: Text» direkt unter dem Bild, Formatvorlage «Caption» (Beschriftung), N als SEQ-Feld mit vorbelegter Zahl */
+  function beschriftung(D, ctx, block) {
+    var text = typeof block.beschriftung === 'string' ? block.beschriftung.trim() : '';
+    if (!text) return null;
+    var z = ctx.ix.ziel[block.id], nr = z && z.art === 'abbildung' ? z.nr : 0;
+    var kids = [new D.TextRun({ text: 'Abbildung ' }), new D.SimpleField('SEQ Abbildung \\* ARABIC', String(nr || 1)), new D.TextRun({ text: ': ' + text })];
+    ctx.beschriftungen += 1;
+    return new D.Paragraph({ style: 'Caption', children: mitMarke(D, ctx, block.id, kids) });
+  }
+
+  /* Verzeichnis-Block. Inhaltsverzeichnis: echtes Word-Feld TOC mit vorbelegten Einträgen (Text, Seitenzahl, Link auf die Textmarke),
+     damit es in jedem Programm ohne «Felder aktualisieren» sichtbar ist. Stichwort- und Abbildungsverzeichnis: feste Einträge. */
+  function verzeichnis(D, ctx, block) {
+    var art = block.art === 'stichwort' || block.art === 'abbildungen' ? block.art : 'inhalt';
+    var liste = LW.dossier.verzeichnis(ctx.doc, block), out = [];
+    var titel = String(block.titel == null ? '' : block.titel).trim();
+    if (titel) out.push(new D.Paragraph({ style: 'TOCHeading', keepNext: true, children: mitMarke(D, ctx, block.id, [new D.TextRun({ text: titel })]) }));
+    ctx.verzeichnisse[art] = (ctx.verzeichnisse[art] || 0) + 1;
+    if (art === 'inhalt') {
+      var eb = Math.max(1, Math.min(3, +block.ebenen || 3));
+      if (!liste.length) {
+        out.push(new D.Paragraph({ style: ctx.ids.standard, children: [new D.TextRun({ text: 'Noch keine Überschriften im Dokument.', italics: true })] }));
+        return out;
+      }
+      out.push(new D.TableOfContents('Inhaltsverzeichnis', {
+        hyperlink: true, headingStyleRange: '1-' + eb, useAppliedParagraphOutlineLevel: true,
+        cachedEntries: liste.map(function (e) {
+          var o = { title: e.text, level: Math.max(1, Math.min(3, e.ebene || 1)), page: e.seiten && e.seiten.length ? e.seiten[0] : '' };
+          if (ctx.marken[e.blockId]) o.href = marke(e.blockId);
+          return o;
+        })
+      }));
+      return out;
+    }
+    if (!liste.length) {
+      out.push(new D.Paragraph({ style: ctx.ids.standard, children: [new D.TextRun({ text: art === 'stichwort' ? 'Noch keine Stichworte markiert.' : 'Noch keine beschrifteten Abbildungen.', italics: true })] }));
+      return out;
+    }
+    liste.forEach(function (e) {
+      var kids = [new D.TextRun({ text: e.text }), new D.TextRun({ children: [new D.Tab()] }), new D.TextRun({ text: (e.seiten || []).join(', ') })];
+      if (art === 'abbildungen' && ctx.marken[e.blockId]) kids = [new D.InternalHyperlink({ anchor: marke(e.blockId), children: kids })];
+      out.push(new D.Paragraph({ style: ctx.ids.standard, spacing: { before: 0, after: 60 },
+        tabStops: [{ type: D.TabStopType.RIGHT, position: ctx.textBreite, leader: D.LeaderType.DOT }], children: kids }));
+    });
+    return out;
+  }
+
+  /* Klassisches Textformularfeld von Word: Feld FORMTEXT mit w:ffData/w:textInput. docx 9 hat dafür keine Klasse; die Läufe werden
+     mit ImportedXmlComponent (Teil der Bibliothek) Element für Element gebaut. Vorbelegt mit fünf Halbgeviert-Leerzeichen wie in Word. */
+  function formtext(D, ctx, hilfe) {
+    var X = function (name, attr, kinder) { var e = new D.ImportedXmlComponent(name, attr); (kinder || []).forEach(function (k) { e.push(k); }); return e; };
+    var nr = ctx.felder.formtext;
+    var daten = X('w:ffData', null, [X('w:name', { 'w:val': 'Text' + nr }), X('w:enabled'), X('w:calcOnExit', { 'w:val': '0' }),
+      X('w:statusText', { 'w:type': 'text', 'w:val': String(hilfe).replace(/\s+/g, ' ').slice(0, 138) }), X('w:textInput')]);
+    return [
+      X('w:r', null, [X('w:fldChar', { 'w:fldCharType': 'begin' }, [daten])]),
+      X('w:r', null, [X('w:instrText', { 'xml:space': 'preserve' }, [' FORMTEXT '])]),
+      X('w:r', null, [X('w:fldChar', { 'w:fldCharType': 'separate' })]),
+      X('w:r', null, [X('w:rPr', null, [X('w:noProof')]), X('w:t', { 'xml:space': 'preserve' }, ['\u2002\u2002\u2002\u2002\u2002'])]),
+      X('w:r', null, [X('w:fldChar', { 'w:fldCharType': 'end' })])
+    ];
+  }
+  function feld(D, ctx, block) {
+    var text = String(block.beschriftung || '');
+    var stil = ctx.ids.standard;
+    if (block.art === 'ankreuz') {
+      ctx.felder.ankreuz += 1;
+      return [new D.Paragraph({ style: stil, children: [
+        new D.CheckBox({ alias: text || block.name || 'Ankreuzfeld', checked: false, checkedState: { value: '2612', font: 'MS Gothic' }, uncheckedState: { value: '2610', font: 'MS Gothic' } }),
+        new D.TextRun({ text: ' ' + text })] })];
+    }
+    if (ctx.formular) {
+      // Schutz «nur Ausfüllfelder»: echtes Word-Textformularfeld (FORMTEXT), unter «Ausfüllen von Formularen» beschreibbar
+      ctx.felder.formtext = (ctx.felder.formtext || 0) + 1;
+      var ff = formtext(D, ctx, text || block.name || 'Feld');
+      if (block.art === 'mehrzeilig') {
+        var pm = [];
+        if (text) pm.push(new D.Paragraph({ style: stil, keepNext: true, children: [new D.TextRun({ text: text })] }));
+        pm.push(new D.Paragraph({ style: stil, children: ff }));
+        return pm;
+      }
+      return [new D.Paragraph({ style: stil, children: [new D.TextRun({ text: text ? text + ' ' : '' })].concat(ff) })];
+    }
+    var tabs = [{ type: D.TabStopType.RIGHT, position: ctx.textBreite, leader: D.LeaderType.UNDERSCORE }];
+    var linie = function () { return new D.TextRun({ children: [new D.Tab()] }); };
+    ctx.felder.linie += 1;
+    if (block.art === 'mehrzeilig') {
+      var n = Math.max(2, Math.min(12, +block.zeilen || 3)), ps = [];
+      if (text) ps.push(new D.Paragraph({ style: stil, keepNext: true, children: [new D.TextRun({ text: text })] }));
+      for (var i = 0; i < n; i++) ps.push(new D.Paragraph({ style: stil, tabStops: tabs, spacing: { before: 120, after: 0 }, children: [linie()] }));
+      return ps;
+    }
+    return [new D.Paragraph({ style: stil, tabStops: tabs, children: [new D.TextRun({ text: text ? text + ' ' : '' }), linie()] })];
+  }
+
+  /* ---------- Baustein «Kasten» (typ 'kasten', LW.kasten.teile): eine einspaltige Tabelle mit Rand und Füllung in der Farbe der Gruppe ----------
+     Kopfzeile mit Beschriftung, Text, Einträge je nach «liste» (Zeichen im Text, keine Bilder, keine Textfelder), Lösung abgesetzt nur in der
+     Lehrfassung. Tabellentitel und -beschreibung (tblCaption/tblDescription) für Bildschirmleser; die Beschreibung enthält nie die Lösung.
+     Farben: nur die Variablen der Gruppe aus 00-werte.css (wie 59-kasten.css), nie Mahagoni; ohne Seite (Test) die Werte als Ersatz. */
+  var KASTEN_FARBEN = {
+    akzent:  { rand: '--akzent-rahmen', grund: '--auswahl', r0: 'BA7F62', g0: 'EEE0D9' },
+    hinweis: { rand: '--hinweis', grund: '--hinweis-f', r0: '764A21', g0: 'F0E7E0' },
+    ok:      { rand: '--ok', grund: '--ok-f', r0: '4C3826', g0: 'EEE6DB' },
+    auswahl: { rand: '--auswahl-strich', grund: '--auswahl', r0: 'A3542D', g0: 'EEE0D9' },
+    fokus:   { rand: '--fokus-rahmen', grund: '--grund', r0: 'BD9C6F', g0: 'F8F5F1' }
+  };
+  function kastenFarbe(gruppe) {
+    var k = KASTEN_FARBEN[gruppe] || KASTEN_FARBEN.hinweis;
+    var v = function (n, ers) { return hexOhne(LW.papierWert ? LW.papierWert(n) : '', ers); };   // Farben des Blatts, nicht der Glas-Oberfläche
+    return { rand: v(k.rand, k.r0), grund: v(k.grund, k.g0), text: v('--text', '2C100E') };
+  }
+  function kastenLernend(doc) {
+    return doc.fassungSicht === 'lern' || (LW.zustand && LW.zustand.modus === 'lernende') || !!(LW.fassung && LW.fassung.wahl && LW.fassung.wahl() !== 'lehr');
+  }
+  function kasten(D, ctx, block) {
+    var p = LW.kasten.teile(block, { fassung: kastenLernend(ctx.doc) ? 'lern' : 'lehr' });
+    var F = kastenFarbe(p.farbe), STIL = ctx.ids.standard;
+    var linie = { style: D.BorderStyle.SINGLE, size: 8, color: F.rand }, keine = { style: D.BorderStyle.NONE, size: 0, color: 'auto' };
+    var breite = ctx.textBreite, X = function (n, a) { return new D.ImportedXmlComponent(n, a); };
+    var lang = (p.text.length + p.eintraege.reduce(function (a, e) { return a + e.text.length + e.titel.length; }, 0)) > 2500;   // sehr lange Kästen dürfen umbrechen
+    var rows = [], erste = true;
+    function lauf(html, extra) {
+      var o = Object.assign({ font: SCHRIFT, color: F.text, language: { value: 'de-CH' } }, extra || {});
+      ctx.kOrt = block.id;
+      return laeufe(D, html, o, ctx);
+    }
+    function reintext(t, extra) { return new D.TextRun(Object.assign({ text: t, font: SCHRIFT, color: F.text, language: { value: 'de-CH' } }, extra || {})); }
+    function zeile(absaetze, opt) {
+      opt = opt || {};
+      var rd = opt.oben ? { top: opt.oben } : {};
+      var c = new D.TableCell({ children: absaetze, width: { size: breite, type: D.WidthType.DXA }, shading: { type: D.ShadingType.CLEAR, color: 'auto', fill: F.grund },
+        borders: Object.assign({ top: keine, bottom: keine, left: linie, right: linie }, rd), margins: { top: 50, bottom: 50, left: 140, right: 140 } });
+      rows.push(new D.TableRow({ children: [c], cantSplit: !lang }));
+    }
+    function para(kinder, extra) {
+      if (erste) { kinder = mitMarke(D, ctx, block.id, kinder); erste = false; }
+      return new D.Paragraph(Object.assign({ style: STIL, spacing: { before: 0, after: 20, line: Math.round(TAB.zeilenhoehe * 240), lineRule: 'auto' }, children: kinder }, extra || {}));
+    }
+    // Kopf: Symbol gibt es in Word nicht, die Beschriftung trägt die Art
+    zeile([para([reintext(p.titel, { bold: true })], { keepNext: true })], { oben: linie });
+    if (p.text) {
+      var th = p.text.replace(/<br\s*\/?>/gi, '').replace(/<[^>]*>/g, '').trim();
+      if (th) zeile([para(lauf(p.text), { keepNext: !!p.eintraege.length })]);
+    }
+    var gesamt = p.eintraege.length;
+    p.eintraege.forEach(function (e, i) {
+      var leer = !e.titel && !(e.text.replace(/<[^>]*>/g, '').trim());
+      var art = p.liste, nr = e.nr, ps = [], kopf = [], st = { left: 400, hanging: 400 };
+      if (leer && art !== 'ankreuz' && art !== 'eingabe') return;
+      var mit = function (zeichen) { return reintext(zeichen + '\t', art === 'schritte' ? { bold: true } : {}); };
+      var tabs = [{ type: D.TabStopType.LEFT, position: 400 }];
+      if (art === 'punkte') kopf.push(mit('•'));
+      else if (art === 'nummern') kopf.push(mit(nr + '.'));
+      else if (art === 'schritte') kopf.push(mit(nr + '.'));
+      else if (art === 'ankreuz') kopf.push(mit('☐'));
+      else if (art === 'kette') kopf.push(mit(i === 0 ? '▶' : '→'));
+      else st = { left: 0, hanging: 0 };
+      if (e.titel) kopf.push(reintext(e.titel + (art === 'felder' ? ':' : '') + (e.text.replace(/<[^>]*>/g, '').trim() && (art === 'kacheln' || art === 'agenda' || art === 'skala' || art === 'schritte' || art === 'felder') ? ' ' : ''), { bold: true }));
+      var kk = kopf.concat(e.text ? lauf(e.text) : []);
+      var extra = { tabStops: tabs, indent: st, keepNext: i < gesamt - 1 || !!p.loesung };
+      var pa = [para(kk, extra)];
+      if (art === 'eingabe') pa.push(new D.Paragraph({ style: STIL, tabStops: [{ type: D.TabStopType.RIGHT, position: breite - 280, leader: D.LeaderType.UNDERSCORE }],
+        spacing: { before: 160, after: 0 }, keepNext: i < gesamt - 1 || !!p.loesung, children: [new D.TextRun({ children: [new D.Tab()] })] }));
+      zeile(pa);
+    });
+    if (p.loesung) {
+      var strich = { style: D.BorderStyle.DASHED, size: 6, color: F.rand };
+      var lp = para([reintext('Lösung: ', { bold: true })].concat(lauf(p.loesung)));
+      zeile([lp], { oben: strich });
+    }
+    var tab = new D.Table({ rows: rows, width: { size: breite, type: D.WidthType.DXA }, columnWidths: [breite], layout: D.TableLayoutType.FIXED,
+      borders: { top: linie, bottom: linie, left: linie, right: linie, insideHorizontal: keine, insideVertical: keine } });
+    // Alternativtext der Tabelle für Bildschirmleser (docx 9 kennt ihn nicht: Elemente von Hand an w:tblPr)
+    var pr = tab.root && tab.root.filter(function (k) { return k && k.rootKey === 'w:tblPr'; })[0];
+    if (pr) {
+      var kt = LW.kasten.klartext(block, { loesung: false });
+      pr.root.push(X('w:tblCaption', { 'w:val': p.titel }));
+      pr.root.push(X('w:tblDescription', { 'w:val': kt.replace(/\s+/g, ' ').slice(0, 1000) }));
+    }
+    ctx.kaesten = (ctx.kaesten || 0) + 1;
+    // Abstand zum nächsten Block: Word schiebt Tabellen sonst an den nächsten Absatz
+    return [tab, new D.Paragraph({ style: STIL, spacing: { before: 0, after: 0, line: 120, lineRule: 'exact' }, children: [] })];
+  }
+
+  /* Ein Rahmen -> Liste von docx-Elementen (Promise) */
+  function rahmenInhalt(D, ctx, rahmen) {
+    var bloecke = rahmen.bloecke || [];
+    var zuordnung = listenZuordnung(D, bloecke, ctx.numbering);
+    if (ctx.kom) ctx.kom.plane(bloecke);
+    var ketten = bloecke.map(function (b, i) {
+      return blockInhalt(b, i).then(function (el) {
+        // Ziel ohne eigenen Platz für die Textmarke (selten): kaum sichtbarer Absatz mit Textmarke davor
+        if (b && ctx.marken[b.id] && !ctx.gesetzt[b.id]) {
+          el = [new D.Paragraph({ style: ctx.ids.standard, spacing: { before: 0, after: 0, line: 20, lineRule: 'exact' }, children: mitMarke(D, ctx, b.id, []) })].concat(el);
+        }
+        return el;
+      });
+    });
+    function blockInhalt(b, i) {
+      if (!b || typeof b !== 'object') return Promise.resolve([]);
+      try {
+        if (b.typ === 'absatz') return Promise.resolve([absatz(D, ctx, b, zuordnung[i])]);
+        if (b.typ === 'tabelle') return Promise.resolve([tabelle(D, ctx, b)]);
+        if (b.typ === 'bild') return bild(D, ctx, b);
+        if (b.typ === 'feld') return Promise.resolve(feld(D, ctx, b));
+        if (b.typ === 'verzeichnis') return Promise.resolve(verzeichnis(D, ctx, b));
+        if (b.typ === 'kasten' && LW.kasten) return Promise.resolve(kasten(D, ctx, b));
+      } catch (e) {
+        ctx.meldungen.push('Ein Block vom Typ «' + b.typ + '» liess sich nicht übertragen (' + (e && e.message ? e.message : e) + ').');
+        return Promise.resolve([]);
+      }
+      var name = (LW.blocktypen && LW.blocktypen[b.typ] && LW.blocktypen[b.typ].name) || b.typ || 'unbekannt';
+      ctx.uebersprungen[name] = (ctx.uebersprungen[name] || 0) + 1;
+      return Promise.resolve([]);
+    }
+    // Absätze und Tabellen sind hier schon gebaut (ohne Warten): ein noch offener Kommentarbereich endet am Schluss dieses Rahmens
+    var offen = ctx.kom ? ctx.kom.schliesseOffene(D) : [];
+    return Promise.all(ketten).then(function (teile) {
+      var alle = [].concat.apply([], teile);
+      if (offen.length) alle.push(winzig(D, ctx, offen));
+      return alle;
+    });
+  }
+
+  /* ---------- Etappe 4: freie Objekte und freie Textrahmen ----------
+     Dokument: Objekte (alles ausser Textrahmen) werden verankerte, frei platzierte Bilder (Lage relativ zur Seite, ohne Textumbruch,
+     hinter dem Text, wenn sie in der Stapelfolge vor dem Satzspiegel stehen, sonst davor). Freie Textrahmen werden verankerte Textfelder.
+     Verankert wird am ersten Absatz der Seite, damit das Objekt auf der richtigen Seite steht.
+     Präsentation: jede Folie ist ein eigener Abschnitt im Hochformat; Objekte stehen dort als Bild in Lesereihenfolge im Text. */
+  function emu(mm) { return Math.round((+mm || 0) * 36000); }
+  function px(mm) { return Math.max(1, Math.round((+mm || 0) * 96 / 25.4)); }
+  function drehWinkel(r) { var d = +r.drehung || 0; d = ((d % 360) + 360) % 360; return d ? Math.round(d * 100) / 100 : 0; }
+  function objName(r) { return r.typ === 'bild' ? 'Bild' : (LW.rahmentypen && LW.rahmentypen[r.typ] && LW.rahmentypen[r.typ].name) || 'Objekt'; }
+  function wo(ctx, si) { return ctx.praes ? 'auf Folie ' + (si + 1) : si < 0 ? 'im Folienmaster' : 'auf Seite ' + (si + 1); }
+  /* Link eines Objekts: Webadresse und E-Mail gehen an Bildern; Sprünge auf Seiten oder Absätze kennt Word an Bildern nicht */
+  function objektLink(ctx, r, si) {
+    var l = String(r.link || '').trim();
+    if (!l) return null;
+    if (/^(https?:|mailto:)/i.test(l)) return l;
+    ctx.meldungen.push('Ein Sprung an einem Objekt ' + wo(ctx, si) + ' ist in Word nicht möglich und weggelassen (Links auf Webadressen und E-Mail gehen).');
+    return null;
+  }
+  function floating(D, r, hinten, z) {
+    return { horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.PAGE, offset: emu(r.x) },
+      verticalPosition: { relative: D.VerticalPositionRelativeFrom.PAGE, offset: emu(r.y) },
+      behindDocument: !!hinten, allowOverlap: true, lockAnchor: true, layoutInCell: true, zIndex: z,
+      wrap: { type: D.TextWrappingType.NONE } };
+  }
+  /* Objekt -> ImageRun (verankert, wenn opt.anker), oder null mit Meldung */
+  /* Etappe 5: Video und Ton (typ 'medium') als Vorschaubild (posterId, sonst Bild des Rahmentyps); Zeichnung als Bild des Rahmentyps,
+     ohne ein solches werden die Striche hier selbst gezeichnet. Übergänge und Animationen gibt es in Word nicht; sie entfallen ohne Hinweis. */
+  function bytesAusDataUrl(d) { var b = atob(d.split(',')[1]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function zeichnungPng(r, ppmm) {
+    var c = document.createElement('canvas'); c.width = Math.max(1, Math.round((+r.b || 1) * ppmm)); c.height = Math.max(1, Math.round((+r.h || 1) * ppmm));
+    var g = c.getContext('2d'); g.scale(ppmm, ppmm); g.lineCap = 'round'; g.lineJoin = 'round';
+    (r.striche || []).forEach(function (s) {
+      var p = s && s.punkte || []; if (p.length < 2) return;
+      g.globalAlpha = +s.deck > 0 && +s.deck <= 1 ? +s.deck : 1; g.strokeStyle = /^#[0-9a-fA-F]{6}$/.test(s.farbe || '') ? s.farbe : '#2C100E'; g.lineWidth = +s.breite > 0 ? +s.breite : 0.6;
+      g.beginPath(); g.moveTo(p[0], p[1]);
+      if (p.length < 4) g.lineTo(p[0] + 0.01, p[1]); else for (var i = 2; i + 1 < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+      g.stroke();
+    });
+    var d = c.toDataURL('image/png');
+    return { dataUrl: d, bytes: bytesAusDataUrl(d), bpx: c.width, hpx: c.height, mime: 'image/png' };
+  }
+  function objektAlsBild(r, doc) {
+    var png = function () {
+      return LW.objekte.alsPng(r, doc, { ppmm: 12 }).then(function (p) { if (!p || !p.bytes) throw new Error('leer'); return p; }, function (e) {
+        if (r.typ === 'zeichnung') return zeichnungPng(r, 12);
+        throw e;
+      });
+    };
+    if (r.typ !== 'medium' || !r.posterId) return png();
+    return LW.medien.hole(r.posterId).then(function (m) {
+      if (!m || m.b64 == null) throw new Error('leer');
+      return { bytes: m.bytes(), mime: m.typ, bpx: m.bpx, hpx: m.hpx };
+    }).catch(png);
+  }
+  function objektBild(D, ctx, r, si, opt) {
+    return Promise.resolve().then(function () { return objektAlsBild(r, ctx.doc); }).then(function (p) {
+      var mime = String((p && p.mime) || ''), typ = /jpe?g/i.test(mime) ? 'jpg' : /png/i.test(mime) ? 'png' : null;
+      if (!p || !p.bytes || !typ) throw new Error('kein Bild');
+      var bMm = +r.b || 10, hMm = +r.h || 10;
+      if (opt.breiteMax && bMm > opt.breiteMax) { hMm = hMm * opt.breiteMax / bMm; bMm = opt.breiteMax; }
+      var alt = r.dekorativ ? '' : String(r.alt || '');
+      var o = { type: typ, data: p.bytes, transformation: { width: px(bMm), height: px(hMm) },
+        altText: { name: objName(r), title: alt, description: alt } };
+      var rot = drehWinkel(r); if (rot) o.transformation.rotation = rot;
+      if (r.dekorativ) o.decorative = true;
+      var link = objektLink(ctx, r, si); if (link) o.link = link;
+      if (opt.anker) o.floating = floating(D, r, opt.hinten, opt.z);
+      ctx.objekte.bilder += 1;
+      if (r.typ === 'medium') ctx.objekte.medien += 1;
+      return new D.ImageRun(o);
+    }).catch(function () {
+      ctx.meldungen.push('Ein Objekt («' + objName(r) + '») ' + wo(ctx, si) + ' liess sich nicht in ein Bild umrechnen und fehlt.');
+      return null;
+    });
+  }
+  /* Freier Textrahmen -> verankertes Textfeld (ohne Rand, ohne Füllung, Innenabstand 0). Nicht möglich bei Fussnoten (gibt es in
+     Word-Textfeldern nicht) und Verzeichnissen: dann null, der Text kommt ans Seitenende. */
+  function textfeldGeht(r) {
+    return (r.bloecke || []).every(function (b) {
+      if (!b) return true;
+      if (b.typ === 'verzeichnis') return false;
+      return !LW.dossier.htmlStellen(b).some(function (st) { return st.html.indexOf('data-lw-fn') >= 0; });
+    });
+  }
+  function textfeld(D, ctx, r, si, opt) {
+    return rahmenInhalt(D, ctx, r).then(function (kinder) {
+      if (!kinder.length) kinder = [new D.Paragraph({ style: ctx.ids.standard, children: [] })];
+      if (r.link) ctx.meldungen.push('Der Link an einem Textrahmen ' + wo(ctx, si) + ' ist in Word nicht übernommen (der Text selbst steht im Textfeld).');
+      ctx.objekte.textfelder += 1;
+      return new D.WpsShapeRun({ type: 'wps', children: kinder,
+        transformation: { width: px(r.b), height: px(r.h), rotation: drehWinkel(r) || undefined },
+        floating: floating(D, r, opt.hinten, opt.z),
+        outline: { type: 'noFill' },
+        bodyProperties: { margins: { left: 0, right: 0, top: 0, bottom: 0 }, verticalAnchor: D.VerticalAnchor ? D.VerticalAnchor.TOP : 't', noAutoFit: true },
+        altText: { name: 'Textrahmen', description: String(r.alt || '') } });
+    });
+  }
+  function lesefolge(liste) {
+    return liste.map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) {
+      return ((+a.r.y || 0) - (+b.r.y || 0)) || ((+a.r.x || 0) - (+b.r.x || 0)) || (a.i - b.i);
+    }).map(function (e) { return e.r; });
+  }
+
+  /* Eine Seite -> { inhalt: [Absätze/Tabellen], anker: [Läufe mit verankerten Objekten], ende: [Absätze am Seitenende] } */
+  function seiteInhalt(D, ctx, seite, si) {
+    var alle = (seite.rahmen || []).filter(Boolean);
+    if (ctx.praes) {
+      // Lesereihenfolge: oben nach unten, dann links nach rechts; Objekte als Bild im Text (höchstens so breit wie der Text)
+      return Promise.all(lesefolge(alle).map(function (r) {
+        if (r.typ === 'text') return rahmenInhalt(D, ctx, r).then(function (el) {
+          // Kommentar am ganzen Textrahmen: als Punkt vor dessen erstem Absatz
+          var kk = mitObjektKommentar(D, ctx, r, []);
+          return kk.length ? [winzig(D, ctx, kk)].concat(el) : el;
+        });
+        return objektBild(D, ctx, r, si, { breiteMax: ctx.textBreiteMm }).then(function (run) {
+          var kk = mitObjektKommentar(D, ctx, r, run ? [run] : []);
+          return kk.length ? [new D.Paragraph({ style: ctx.ids.standard, children: kk })] : [];
+        });
+      })).then(function (t) { return { inhalt: [].concat.apply([], t), anker: [], ende: [] }; });
+    }
+    var hi = -1;
+    alle.forEach(function (r, i) { if (hi < 0 && r.typ === 'text' && r.rolle === 'haupt') hi = i; });
+    var fluss = [], anker = [], ende = [];
+    // Masterelemente (falls ein Dokument welche hat): hinter allem, auf jeder Seite ohne «ohne Master»
+    var mel = (!seite.ohneMaster && ctx.doc.master && ctx.doc.master.elemente) || [];
+    mel.forEach(function (r, k) {
+      if (!r) return;
+      anker.push(r.typ === 'text' ? (textfeldGeht(r) ? textfeld(D, ctx, r, -1, { hinten: true, z: 10 + k }) : Promise.resolve(null)) : objektBild(D, ctx, r, -1, { anker: true, hinten: true, z: 10 + k }));
+    });
+    var ohneHaupt = [];
+    alle.forEach(function (r, i) {
+      var hinten = hi >= 0 && i < hi, z = 1000 + i;
+      if (r.typ === 'text' && (i === hi || hi < 0)) { if (i === hi) fluss.push(r); else ohneHaupt.push(r); return; }
+      if (r.typ === 'text') {
+        if (textfeldGeht(r)) anker.push(textfeld(D, ctx, r, si, { hinten: hinten, z: z }).then(umgeben(r)));
+        else { ende.push(r); ctx.objekte.amEnde += 1; }
+        return;
+      }
+      anker.push(objektBild(D, ctx, r, si, { anker: true, hinten: hinten, z: z }).then(umgeben(r)));
+    });
+    // Kommentar an einem Objekt: an dessen Absatz (dem Ankerabsatz der Seite), genau um das Objekt herum
+    function umgeben(r) { return function (run) { var kk = mitObjektKommentar(D, ctx, r, run ? [run] : []); return kk.length ? kk : null; }; }
+    fluss = fluss.concat(lesefolge(ohneHaupt));
+    return Promise.all([
+      Promise.all(fluss.map(function (r) { return rahmenInhalt(D, ctx, r); })),
+      Promise.all(anker),
+      Promise.all(ende.map(function (r) { return rahmenInhalt(D, ctx, r); }))
+    ]).then(function (t) {
+      var ank = [].concat.apply([], t[1].filter(Boolean));
+      // Kommentar an einem Rahmen ohne eigenen Lauf (Satzspiegel, Textrahmen am Seitenende): als Punkt am ersten Absatz der Seite
+      if (ctx.kom) alle.forEach(function (r) { if (r.typ === 'text') ank = ank.concat(mitObjektKommentar(D, ctx, r, [])); });
+      return { inhalt: [].concat.apply([], t[0]), anker: ank, ende: [].concat.apply([], t[2]) };
+    });
+  }
+
+  /* ---------- Erzeugen ---------- */
+  function ladeBibliothek() {
+    if (window.docx && window.docx.Document) return Promise.resolve();
+    return LW.ladeSkript(BIB).then(function () {
+      if (!window.docx || !window.docx.Document) throw new Error('Die Bibliothek ist geladen, aber unbrauchbar.');
+    });
+  }
+
+  /* ---------- Kopf- und Fusszeile ----------
+     Eine Zeile mit drei Teilen über Tabstopps (Mitte, rechts). {seite} und {seiten} als echte Felder PAGE und NUMPAGES,
+     {kapitel} als Feld STYLEREF auf die Überschrift 1 (vorbelegt mit dem Kapitel der ersten Seite mit Kopfzeile), {titel} und {datum} als Text. */
+  function kfAbsatz(D, ctx, doc, z, stil) {
+    var basis = {}, kinder = [];   // Schrift und Grösse kommen aus der Formatvorlage «header»/«footer» (gilt auch für die Feldergebnisse)
+    var ersteSi = z.ersteAnders && doc.seiten.length > 1 ? 1 : 0;
+    function teil(text) {
+      String(text || '').split(/(\{(?:seite|seiten|titel|kapitel|datum)\})/).forEach(function (st) {
+        if (!st) return;
+        if (st === '{seite}') { kinder.push(new D.TextRun(Object.assign({}, basis, { children: [D.PageNumber.CURRENT] }))); ctx.kfFelder.seite++; }
+        else if (st === '{seiten}') { kinder.push(new D.TextRun(Object.assign({}, basis, { children: [D.PageNumber.TOTAL_PAGES] }))); ctx.kfFelder.seiten++; }
+        else if (st === '{titel}') kinder.push(new D.TextRun(Object.assign({}, basis, { text: String(doc.titel || '') })));
+        else if (st === '{datum}') kinder.push(new D.TextRun(Object.assign({}, basis, { text: datumHeute() })));
+        else if (st === '{kapitel}') {
+          var kap = ctx.ix.kapitel[ersteSi] || '';
+          if (ctx.h1Name) { kinder.push(new D.SimpleField('STYLEREF "' + ctx.h1Name + '"', kap)); ctx.kfFelder.kapitel++; }
+          else kinder.push(new D.TextRun(Object.assign({}, basis, { text: kap })));
+        } else kinder.push(new D.TextRun(Object.assign({}, basis, { text: st })));
+      });
+    }
+    var l = String(z.links || ''), m = String(z.mitte || ''), r = String(z.rechts || '');
+    teil(l);
+    if (m.trim() || r.trim()) { kinder.push(new D.TextRun({ children: [new D.Tab()] })); teil(m); }
+    if (r.trim()) { kinder.push(new D.TextRun({ children: [new D.Tab()] })); teil(r); }
+    return new D.Paragraph({ style: stil,
+      tabStops: [{ type: D.TabStopType.CENTER, position: Math.round(ctx.textBreite / 2) }, { type: D.TabStopType.RIGHT, position: ctx.textBreite }],
+      children: kinder });
+  }
+  /* -> { headers, footers, titlePage } für die Abschnittseigenschaften (nur art 'dokument') */
+  function kopfFuss(D, ctx, doc) {
+    var o = {}, erste = false, dd = LW.dossier;
+    var ART = [['kopfzeile', 'headers', D.Header, 'Header'], ['fusszeile', 'footers', D.Footer, 'Footer']];
+    ART.forEach(function (x) {
+      var z = doc[x[0]];
+      if (!z || dd.zeileLeer(z)) return;
+      var w = { default: new x[2]({ children: [kfAbsatz(D, ctx, doc, z, x[3])] }) };
+      if (z.ersteAnders) { erste = true; w.first = new x[2]({ children: [new D.Paragraph({ style: x[3], children: [] })] }); }
+      o[x[1]] = w;
+      ctx.kf[x[0]] = true;
+    });
+    if (erste) {
+      // «Erste Seite anders» gilt in Word für Kopf- und Fusszeile zusammen: die andere Zeile bekommt auf Seite 1 denselben Inhalt
+      ART.forEach(function (x) {
+        var z = doc[x[0]];
+        if (o[x[1]] && !o[x[1]].first) o[x[1]].first = new x[2]({ children: [kfAbsatz(D, ctx, doc, z, x[3])] });
+      });
+      o.titlePage = true;
+    }
+    return o;
+  }
+
+  /* Alle Blöcke, die eine Textmarke brauchen: Überschriften, beschriftete Abbildungen, Ziele von Querverweisen und Sprüngen */
+  function sammleMarken(doc, ix) {
+    var m = {};
+    ix.ueberschriften.forEach(function (u) { m[u.blockId] = true; });
+    ix.abbildungen.forEach(function (a) { m[a.blockId] = true; });
+    LW.dossier.jederBlock(doc, function (b) {
+      LW.dossier.htmlStellen(b).forEach(function (st) {
+        var re = /(?:data-lw-ref="|href="#)([^"]+)"/g, t;
+        while ((t = re.exec(st.html))) if (ix.seiteVon[t[1]]) m[t[1]] = true;
+      });
+    });
+    return m;
+  }
+
+  function bauen(doc) {
+    return ladeBibliothek().then(function () {
+      var D = window.docx;
+      doc = LW.dossier.aufloesen(doc);   // Ziffern und Verweistexte in den spans (Kopie)
+      var ix = LW.dossier.index(doc, true);
+      var praes = doc.art === 'praesentation';
+      var ids = vorlagenIds(doc);
+      var seitenBreite = praes ? 210 : (+doc.format.b || 210), seitenHoehe = praes ? 297 : (+doc.format.h || 297);
+      var r = praes ? { o: 20, r: 20, u: 20, l: 20 } : (doc.raender || { o: 20, r: 20, u: 20, l: 25 });
+      var textMm = Math.max(20, seitenBreite - (+r.l || 0) - (+r.r || 0));
+      var ctx = { ids: ids, meldungen: [], uebersprungen: {}, felder: { ankreuz: 0, linie: 0 }, numbering: { n: 0, konfig: [] }, textBreite: twipMm(textMm), textBreiteMm: textMm,
+        doc: doc, ix: ix, marken: sammleMarken(doc, ix), gesetzt: {}, beschriftungen: 0, verzeichnisse: {}, kf: {}, kfFelder: { seite: 0, seiten: 0, kapitel: 0 },
+        hatZiel: function (id) { return !!ix.seiteVon[id]; } };
+      // Name der Formatvorlage «Überschrift 1» in Word (für STYLEREF in der Kopfzeile)
+      Object.keys(doc.vorlagen || {}).forEach(function (id) {
+        if (!ctx.h1Name && (+doc.vorlagen[id].ebene || 0) === 1) ctx.h1Name = ids[id] === 'Heading1' ? 'Heading 1' : String(doc.vorlagen[id].name || id).replace(/"/g, '');
+      });
+      // Fussnoten: je Ziffer im Text eine echte Word-Fussnote, nummeriert in der Reihenfolge des Dokuments
+      var noten = doc.fussnoten || {}, wordNoten = {}, notenZahl = 0, notenCtx = { inNote: true, hatZiel: ctx.hatZiel };
+      ctx.fussnote = function (D_, fnId) {
+        notenZahl += 1;
+        var html = noten[fnId] ? (noten[fnId].html || '') : '';
+        var k = laeufe(D, html, null, notenCtx);
+        if (!k.length) k = [new D.TextRun({ text: 'Fussnote ohne Text' })];
+        wordNoten[notenZahl] = { children: [new D.Paragraph({ style: 'FootnoteText', children: [new D.TextRun({ text: ' ' })].concat(k) })] };
+        return notenZahl;
+      };
+      var seiten = doc.seiten || [];
+      ctx.praes = praes; ctx.objekte = { bilder: 0, textfelder: 0, amEnde: 0, medien: 0 };
+      // Kommentare (Etappe 6). Eine für Lernende gefilterte Kopie hat keine (der Kern nimmt sie weg; hier zur Sicherheit noch einmal).
+      ctx.formular = !!(doc.schutz && doc.schutz.art === 'felder');   // dann werden Textfelder echte Formularfelder (sonst Linien wie bisher)
+      ctx.kom = doc.fassungSicht === 'lern' ? null : kommentarWerk(doc);
+      if (ctx.kom && !ctx.kom.da) ctx.kom = null;
+      if (praes && doc.master && (doc.master.elemente || []).length) ctx.meldungen.push('Die Elemente des Folienmasters sind in Word nicht übernommen.');
+      var folge = Promise.resolve([]);
+      seiten.forEach(function (s, si) {
+        folge = folge.then(function (acc) { return seiteInhalt(D, ctx, s, si).then(function (el) { acc.push(el); return acc; }); });
+      });
+      return folge.then(function (proSeite) {
+        // Kommentare ohne Stelle im Dokument («Stelle gelöscht»): am Dokumentanfang, mit dem Zitat der früheren Stelle
+        if (ctx.kom) {
+          var lose = [];
+          ctx.kom.rest().forEach(function (k) { lose = lose.concat(ctx.kom.um(D, k.id, [], zitatVon(k))); ctx.kom.zahl.ohneStelle += 1; });
+          if (lose.length) {
+            if (!proSeite.length) proSeite.push({ inhalt: [], anker: [], ende: [] });
+            if (praes) proSeite[0].inhalt.unshift(winzig(D, ctx, lose));
+            else proSeite[0].anker = lose.concat(proSeite[0].anker);
+          }
+        }
+        var schutzArt = doc.schutz && (doc.schutz.art === 'alles' || doc.schutz.art === 'felder') ? doc.schutz.art : null;
+        if (schutzArt) ctx.meldungen.push('Die Word-Datei ist schreibgeschützt, aber ohne Kennwort: In Word lässt sich der Schutz aufheben.');
+        if (seiten.some(function (sx) { return sx && sx.aufnahme && sx.aufnahme.medienId; })) ctx.meldungen.push('Sprachaufnahmen sind in Word nicht enthalten.');
+        var mz = ctx.objekte.medien;
+        if (mz) ctx.meldungen.push('Video/Audio ist in Word nur als Bild enthalten: ' + (mz === 1 ? 'Ein Video oder Ton steht' : mz + ' Videos oder Töne stehen') + ' dort als Vorschaubild.');
+        var querformat = seitenBreite > seitenHoehe;
+        var seitenEig = { size: { width: twipMm(querformat ? seitenHoehe : seitenBreite), height: twipMm(querformat ? seitenBreite : seitenHoehe), orientation: querformat ? D.PageOrientation.LANDSCAPE : D.PageOrientation.PORTRAIT },
+          margin: { top: twipMm(r.o), right: twipMm(r.r), bottom: twipMm(r.u), left: twipMm(r.l) } };
+        var leer = function (umbruch) { return new D.Paragraph({ style: ids.standard, pageBreakBefore: !!umbruch, children: [] }); };
+        var abschnitte = [];
+        if (praes) {
+          // Jede Folie ein Abschnitt (Titel als Überschrift, dann die Inhalte in Lesereihenfolge)
+          proSeite.forEach(function (el) {
+            abschnitte.push({ properties: { type: D.SectionType.NEXT_PAGE, page: seitenEig }, children: el.inhalt.length ? el.inhalt : [leer(false)] });
+          });
+        } else {
+          // Eine Seite des Lernwerkzeugs ist ein fester Behälter: jede Folgeseite beginnt in Word auf einer neuen Seite
+          var kinder = [];
+          proSeite.forEach(function (el, i) {
+            if (i > 0 || el.anker.length) {
+              // Der Umbruch steht an einem eigenen, kaum sichtbaren Absatz vor dem ersten Inhalt der Folgeseite.
+              // An diesem ersten Absatz der Seite hängen die verankerten Objekte (auf Seite 1 nur, wenn es welche gibt).
+              kinder.push(new D.Paragraph({ style: ids.standard, pageBreakBefore: i > 0, spacing: { before: 0, after: 0, line: 20, lineRule: 'exact' }, children: el.anker }));
+            }
+            Array.prototype.push.apply(kinder, el.inhalt);
+            Array.prototype.push.apply(kinder, el.ende);
+          });
+          if (ctx.objekte.amEnde) ctx.meldungen.push('Freie Textrahmen mit Fussnoten oder Verzeichnis stehen in Word am Seitenende (' + ctx.objekte.amEnde + ').');
+          var kfw = kopfFuss(D, ctx, doc), eig = { page: seitenEig };
+          if (kfw.titlePage) eig.titlePage = true;
+          if (ctx.kf.kopfzeile) seitenEig.margin.header = twipMm(LW.dossier.kopfOben(doc));
+          if (ctx.kf.fusszeile) seitenEig.margin.footer = twipMm(Math.max(5, seitenHoehe - LW.dossier.fussOben(doc) - LW.dossier.KF_HOEHE));
+          var ab = { properties: eig, children: kinder.length ? kinder : [leer(false)] };
+          if (kfw.headers) ab.headers = kfw.headers;
+          if (kfw.footers) ab.footers = kfw.footers;
+          abschnitte.push(ab);
+        }
+        var normal = vorlageEigenschaften(doc.vorlagen && doc.vorlagen.standard || {});
+        var hg = LW.hintergrund ? LW.hintergrund(doc) : '#FFFFFF';
+        var d = new D.Document({
+          background: hg && hg !== '#FFFFFF' ? { color: hexOhne(hg, 'FFFFFF') } : undefined,
+          creator: 'Lernwerkzeug', lastModifiedBy: 'Lernwerkzeug', title: String(doc.titel || ''), description: '',
+          styles: {
+            default: { document: { run: { font: SCHRIFT, size: normal.run.size, language: { value: 'de-CH' }, color: normal.run.color }, paragraph: { spacing: normal.paragraph.spacing } } },
+            paragraphStyles: baueStile(doc, ids).concat([
+              { id: 'Header', name: 'header', basedOn: 'Normal', run: { size: 18, color: '5A4A40' }, paragraph: { spacing: { before: 0, after: 0, line: 240, lineRule: 'auto' } } },
+              { id: 'Footer', name: 'footer', basedOn: 'Normal', run: { size: 18, color: '5A4A40' }, paragraph: { spacing: { before: 0, after: 0, line: 240, lineRule: 'auto' } } },
+              { id: 'TOCHeading', name: 'TOC Heading', basedOn: 'Normal', next: 'Normal', quickFormat: true,
+                run: { bold: true, size: 28, color: hexOhne(normal.run.color, '2C100E') }, paragraph: { spacing: { before: 120, after: 160 } } }]),
+            characterStyles: [{ id: 'IndexLink', name: 'Index Link' }]
+          },
+          // Silbentrennung (Schalter je Dokument): Word trennt dann selbst, nach seinen eigenen Regeln
+          hyphenation: doc.silbentrennung === true ? { autoHyphenation: true } : undefined,
+          footnotes: notenZahl ? wordNoten : undefined,
+          // Antworten und «erledigt» stehen in commentsExtended.xml; die Bibliothek schreibt es, sobald ein Eintrag parentId trägt (auch null)
+          comments: ctx.kom && ctx.kom.eintraege.length ? { children: ctx.kom.eintraege } : undefined,
+          // Schreibschutz von Word, ohne Kennwort: «alles» = nur lesen, «felder» = nur Formulare ausfüllen
+          protection: schutzArt ? { type: schutzArt === 'felder' ? D.DocumentProtectionType.FORMS : D.DocumentProtectionType.READ_ONLY } : undefined,
+          numbering: { config: ctx.numbering.konfig.length ? ctx.numbering.konfig : [{ reference: 'lw-leer', levels: listenEbenen(D, 'punkt') }] },
+          sections: abschnitte
+        });
+        return D.Packer.toBlob(d).then(function (blob) {
+          var m = [];
+          ctx.meldungen.forEach(function (t) { m.push(t); });
+          var u = Object.keys(ctx.uebersprungen).map(function (k) { return k + (ctx.uebersprungen[k] > 1 ? ' (' + ctx.uebersprungen[k] + ' mal)' : ''); });
+          if (u.length) m.push('Nicht übernommen: ' + u.join(', ') + '.');
+          LW.docxExport.meldungen = m;
+          LW.docxExport.felder = ctx.felder;
+          LW.docxExport.objekte = ctx.objekte;
+          LW.docxExport.ueberarbeiten = Object.assign({ kommentare: 0, antworten: 0, erledigt: 0, amText: 0, amObjekt: 0, ohneStelle: 0 }, ctx.kom ? ctx.kom.zahl : {},
+            { schutz: schutzArt ? (schutzArt === 'felder' ? 'forms' : 'readOnly') : null });
+          LW.docxExport.dossier = { fussnoten: notenZahl, marken: Object.keys(ctx.gesetzt).length, beschriftungen: ctx.beschriftungen, verzeichnisse: ctx.verzeichnisse,
+            kopfzeile: !!ctx.kf.kopfzeile, fusszeile: !!ctx.kf.fusszeile, felder: ctx.kfFelder };
+          return blob;
+        });
+      });
+    });
+  }
+
+  LW.docxExport.erzeuge = function (doc) {
+    doc = doc || LW.zustand.doc;
+    if (!doc) return Promise.reject(new Error('Es ist kein Dokument offen.'));
+    if (doc.lernpfad && LW.lpExport) doc = LW.lpExport.flach(doc);   // Lernpfad-Bausteine als Werkzeug-Blöcke (59-lp-export.js)
+    return bauen(doc);
+  };
+
+  LW.befehl('export.docx', {
+    titel: 'Als Word-Datei speichern',
+    aktiv: function () { return LW.zustand.doc ? true : 'Öffne zuerst ein Dokument.'; },
+    ausfuehren: function () {
+      LW.editor.syncAusDom();
+      var doc = LW.fassung.fuerExport(JSON.parse(JSON.stringify(LW.zustand.doc)));
+      var zusatz = LW.fassung.zusatzName(LW.zustand.doc);
+      var praes = doc.art === 'praesentation';
+      LW.ui.toast(praes
+        ? 'Word-Datei wird erstellt: Jede Folie wird ein eigener Abschnitt, mit dem Titel als Überschrift und den Inhalten darunter.'
+        : 'Word-Datei wird erstellt …', 'hinweis');
+      return LW.docxExport.erzeuge(doc).then(function (blob) {
+        return LW.herunterladen(dateiName(doc.titel, zusatz), blob).then(function (ok) {
+          var m = LW.docxExport.meldungen || [];
+          if (ok === false) return false;
+          LW.ui.toast('Word-Datei gespeichert: ' + dateiName(doc.titel, zusatz) + (m.length ? ' ' + m.join(' ') : ''), m.length ? 'hinweis' : 'ok');
+          return true;
+        });
+      }).catch(function (e) {
+        var net = e && /Bibliothek konnte nicht geladen werden/.test(e.message || '');
+        LW.ui.toast(net
+          ? 'Die Word-Datei konnte nicht erstellt werden: Die Bibliothek dafür liess sich nicht laden. Prüfe die Internetverbindung und versuche es noch einmal.'
+          : 'Die Word-Datei konnte nicht erstellt werden: ' + (e && e.message ? e.message : e), 'fehler');
+        return false;
+      });
+    }
+  });
+  LW.funktionEcht('W37', 'export.docx');
+})();

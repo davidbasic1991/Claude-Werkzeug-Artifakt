@@ -1,0 +1,80 @@
+1124|Karotte|rüebli gemüse
+1125|Aubergine|gemüse
+1126|Olive
+1127|Peperoni rot|paprika chili gemüse
+1128|Pfirsich 1|obst
+1129|Pfirsich 2|obst
+1130|Kartoffel|gemüse
+1131|Radieschen|gemüse
+1132|Himbeere|obst
+1133|Tomate|gemüse
+1134|Weisse Bohnen|gemüse
+1135|Arabidopsis-Blüte 2|ackerschmalwand
+1136|Maispflanze|mais
+1137|Moos Physcomitrella patens
+1138|Calcium-Sensor-Rezeptor|calciumsensing
+1139|Austauschprotein orange in der Membran
+1140|Austauschprotein blau
+1141|Austauschprotein grün
+1142|Sechseck hellrosa
+1143|Sechseck hellgelb
+1144|Sechseck orange
+1145|Sechseck violett
+1146|Sechseck türkis
+1147|Ionen blau
+1148|Ionen dunkelmagenta
+1149|Ionen grau
+1150|Ionen grün
+1151|Ionen hellblau
+1152|Ionen hellgrün
+1153|Ionen violett
+1154|Ionen rot
+1155|Ionen weiss
+1156|Ionen gelb
+1157|Einfacher Rezeptor 2
+1158|Gefahrenzeichen akut|warnzeichen sicherheit
+1159|Gefahrenzeichen akut mit Text|warnzeichen sicherheit
+1160|Gefahrenzeichen Biogefährdung mit Text|warnzeichen sicherheit
+1161|Gefahrenzeichen chronisch|warnzeichen sicherheit
+1162|Gefahrenzeichen chronisch mit Text|warnzeichen sicherheit
+1163|Gefahrenzeichen ätzend|warnzeichen sicherheit
+1164|Gefahrenzeichen ätzend mit Text|warnzeichen sicherheit
+1165|Gefahrenzeichen kryogene Flüssigkeit mit Text|warnzeichen sicherheit
+1166|Gefahrenzeichen zytotoxischer Abfall mit Text|warnzeichen sicherheit
+1167|Gefahrenzeichen Dinosaurier mit Text|warnzeichen sicherheit
+1168|Gefahrenzeichen umweltgefährlich|warnzeichen sicherheit
+1169|Gefahrenzeichen umweltgefährlich mit Text|warnzeichen sicherheit
+1170|Gefahrenzeichen elektrische Verteilung mit Text|warnzeichen sicherheit
+1171|Gefahrenzeichen explosiv|warnzeichen sicherheit
+1172|Gefahrenzeichen explosiv mit Text|warnzeichen sicherheit
+1173|Gefahrenzeichen entzündbar|warnzeichen sicherheit
+1174|Gefahrenzeichen entzündbar mit Text|warnzeichen sicherheit
+1175|Gefahrenzeichen Gas|warnzeichen sicherheit
+1176|Gefahrenzeichen Gas unter Druck mit Text|warnzeichen sicherheit
+1177|Gefahrenzeichen gesundheitsschädlich|warnzeichen sicherheit
+1178|Gefahrenzeichen heisse Oberfläche mit Text|warnzeichen sicherheit
+1179|Gefahrenzeichen reizend mit Text|warnzeichen sicherheit
+1180|Gefahrenzeichen Laserstrahlung mit Text|warnzeichen sicherheit
+1181|Gefahrenzeichen brandfördernd|warnzeichen sicherheit
+1182|Gefahrenzeichen brandfördernd mit Text|warnzeichen sicherheit
+1183|Gefahrenzeichen organisches Peroxid mit Text|warnzeichen sicherheit
+1184|Gefahrenzeichen Strahlung mit Text|warnzeichen sicherheit
+1185|Gefahrenzeichen giftig|warnzeichen sicherheit
+1186|Gefahrenzeichen giftig mit Text|warnzeichen sicherheit
+1187|Gefahrenzeichen Stolpergefahr mit Text|warnzeichen sicherheit
+1188|Gefahrenzeichen UV-Strahlung mit Text|warnzeichen sicherheit
+1189|NFPA-704-Raute|feuerwehr gefahr
+1190|Biogefährdung eigene Gestaltung|biohazard warnzeichen
+1191|GHS-Piktogramm akute Toxizität|gefahrenzeichen sicherheit
+1192|GHS-Piktogramm ätzend|gefahrenzeichen sicherheit
+1193|GHS-Piktogramm explosiv|gefahrenzeichen sicherheit
+1194|GHS-Piktogramm entzündbar|gefahrenzeichen sicherheit
+1195|GHS-Piktogramm Gas unter Druck|gefahrenzeichen sicherheit
+1196|GHS-Piktogramm umweltgefährlich|gefahrenzeichen sicherheit
+1197|GHS-Piktogramm Gesundheitsgefahr|gefahrenzeichen sicherheit
+1198|GHS-Piktogramm brandfördernd|gefahrenzeichen sicherheit
+1199|GHS-Piktogramm schwere Gesundheitsgefahr|gefahrenzeichen sicherheit
+1200|GHS-Piktogramm unbekannte Gefahr|gefahrenzeichen sicherheit
+1201|Alpaka|tier
+1202|Makake|affe tier
+1203|Maus|tier

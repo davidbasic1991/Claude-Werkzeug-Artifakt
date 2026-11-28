@@ -1,0 +1,4 @@
+Okabe-Ito-Palette (Masataka Okabe, Kei Ito). Quelle: https://jfly.uni-koeln.de/color/ , gelesen am 28.11.2026.
+Es gibt keine ausdrückliche Lizenz. Auf der Seite steht: «Please feel free to use these items for your classes and seminars. (Please don't forget, however, to mention Masataka Okabe and Kei Ito for reference.)»
+Die acht Farbwerte (RGB 0-255, aus der Abbildung der Seite): schwarz 0,0,0; orange 230,159,0; himmelblau 86,180,233; bläulich grün 0,158,115; gelb 240,228,66; blau 0,114,178; zinnober 213,94,0; rötlich purpur 204,121,167.
+Einzelne Farbwerte sind Fakten. Die Palette wird mit der Quellenangabe «Okabe und Ito, jfly.uni-koeln.de/color» eingebaut. Das ist keine Rechtsberatung.

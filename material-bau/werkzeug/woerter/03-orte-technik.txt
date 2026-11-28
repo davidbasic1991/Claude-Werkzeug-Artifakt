@@ -1,0 +1,983 @@
+## Verkehr und Wege
+verkehr | traffic car road
+auto,autos,wagen | car vehicle automobile
+fahrzeug | vehicle car
+lastwagen,lkw | truck lorry freight
+lieferwagen | van delivery truck
+bus,busse | bus public transport
+tram,strassenbahn | tram streetcar train
+zug,züge,bahn | train railway rail
+eisenbahn | railway train rail
+bahnhof | train station railway
+gleis | track rail platform
+u-bahn,metro | subway metro underground
+flugzeug | plane airplane flight
+flughafen | airport plane flight
+fliegen,flug | fly flight plane
+helikopter | helicopter flight
+schiff,schiffe | ship boat sea
+boot,boote | boat sail water
+fähre | ferry boat
+hafen | harbor port anchor
+anker | anchor boat
+motorrad | motorcycle motorbike
+roller | scooter kick
+trottinett | scooter kick
+kickboard | scooter kick
+velo | bicycle bike
+velohelm,helm | helmet bike safety
+fussgänger | pedestrian walking
+zebrastreifen,fussgängerstreifen | crosswalk pedestrian
+ampel | traffic light signal
+verkehrsschild,strassenschild | road sign traffic
+stoppschild | stop sign
+strasse,strassen | road street
+weg,wege | path way route
+pfad | path trail
+route | route path map directions
+kreuzung | intersection crossroad
+kreisel | roundabout
+brücke | bridge river
+tunnel | tunnel road
+autobahn | highway motorway
+parkplatz,parken | parking car
+tanken,tankstelle | fuel gas station pump
+benzin | gasoline fuel
+elektroauto | electric car charging
+laden,ladestation | charging station electric
+reifen | tire wheel
+rad,räder | wheel tire
+motor | engine motor
+unfall | accident crash alert
+stau | traffic jam cars
+ticket,billett | ticket pass
+fahrplan | timetable schedule train
+haltestelle | stop bus station
+perron | platform station
+umsteigen | transfer change
+abfahrt | departure leave
+ankunft | arrival
+verspätung | delay late clock
+reisen koffer | suitcase luggage
+koffer | suitcase luggage
+gepäck | luggage baggage
+pass,reisepass | passport id
+visum | visa passport
+karte stadtplan | map city
+navigation,navigieren | navigation compass map
+kompass | compass direction
+richtung | direction arrow compass
+norden,süden,osten,westen | north south east west compass
+wegweiser | signpost direction
+ziel ankommen | destination flag
+start | start begin play
+unterwegs | on the way route travel
+mitfahren | ride share car
+taxi | taxi cab car
+schulweg | way to school path
+schulbus | school bus
+## Orte und Gebäude
+ort,orte | place location pin
+platz,plätze | place square location
+standort | location pin map
+adresse | address location mail
+stadt,städte | city buildings skyline
+dorf | village town houses
+land | country land flag
+kanton | canton region map
+gemeinde | municipality town hall
+rathaus | town hall government building
+gebäude | building office
+büro | office building desk
+fabrik | factory industry
+bauernhof | farm barn
+scheune | barn farm
+kirche | church religion building
+moschee | mosque religion
+synagoge | synagogue religion
+tempel | temple religion
+kloster | monastery church
+schloss burg | castle fortress
+burg | castle fortress
+turm | tower building
+denkmal | monument statue
+museum | museum building art
+bibliothek | library books building
+theater gebäude | theatre building
+kino gebäude | cinema building
+bank | bank finance building
+post | post office mail
+polizei | police shield security
+feuerwehr | fire department firefighter
+gefängnis | prison jail
+gericht | court law gavel
+universität,uni | university school graduation
+hochschule | university college school
+laden,geschäft | shop store retail
+supermarkt | supermarket store cart
+markt | market stall
+einkaufszentrum | shopping mall store
+kiosk | kiosk store
+apotheke laden | pharmacy store
+friseur | hairdresser barber salon
+coiffeur | hairdresser barber salon
+hotel | hotel bed building
+jugendherberge | hostel bed
+campingplatz | campsite tent
+park | park trees
+friedhof | cemetery grave
+schwimmbad gebäude | pool building
+sportplatz | sports field
+spielwiese | playground field
+treffpunkt | meeting point location
+eingang | entrance door enter
+ausgang | exit door leave
+notausgang | emergency exit
+empfang | reception desk bell
+rezeption | reception desk
+toiletten | restrooms wc
+garderobe | wardrobe cloakroom coat
+aula | hall auditorium
+saal | hall room
+sitzungszimmer | meeting room table
+lehrerzimmer | staff room teachers
+pausenplatz | schoolyard playground
+mensa essen | canteen
+## Berufe
+beruf,berufe | profession job work briefcase
+arbeit,arbeiten | work job briefcase
+job | job work briefcase
+arbeitgeber | employer company building
+arbeitnehmer | employee worker user
+betrieb | company business building
+firma | company business building
+chef,chefin | boss manager user
+kollege,kollegin | colleague coworker users
+lehrer beruf | teacher profession
+arzt beruf | doctor profession
+krankenpfleger | nurse
+fabe,fachfrau betreuung,fachmann betreuung | care worker child heart
+sozialpädagoge | social pedagogue users
+polizist | police officer
+feuerwehrmann | firefighter
+koch,köchin | chef cook hat
+bäcker | baker bread
+metzger | butcher meat
+gärtner | gardener plant
+maler | painter brush
+schreiner | carpenter wood
+maurer | mason brick
+elektriker | electrician zap
+mechaniker | mechanic wrench
+automechaniker | car mechanic
+schlosser | locksmith key
+installateur | plumber pipe
+dachdecker | roofer roof
+landwirt,bauer | farmer farm
+fischer | fisherman fish
+pilot | pilot plane
+kapitän | captain ship
+chauffeur,fahrer | driver car
+lokführer | train driver
+verkäufer,verkäuferin | salesperson shop
+kassiererin,kassierer | cashier register
+kellner,kellnerin,servicefachangestellte | waiter server restaurant
+coiffeuse | hairdresser
+tierärztin | veterinarian
+zahnärztin | dentist
+apotheker | pharmacist
+richter | judge gavel
+anwalt,anwältin | lawyer law scale
+politiker | politician government
+bundesrat | federal council government
+journalist | journalist news
+fotograf | photographer camera
+künstler,künstlerin | artist palette
+musiker,musikerin | musician music
+sänger | singer microphone
+schauspieler | actor theater
+autor,autorin | author writer pen
+programmierer | programmer code
+informatiker | computer scientist code
+ingenieur | engineer gear
+architekt | architect ruler building
+wissenschaftler,forscher | scientist research flask
+astronaut | astronaut space rocket
+detektiv | detective search
+reinigungskraft | cleaner clean
+hauswart | janitor caretaker
+sekretär,sekretärin | secretary desk
+buchhalter | accountant calculator
+bewerbung,bewerben | application apply file
+lebenslauf | resume cv file
+stelle,stellenangebot | job position posting
+lohn,gehalt | salary wage money
+kündigung | resignation dismissal
+vertrag | contract document sign
+arbeitszeit | working hours clock
+ferien arbeit | holiday leave
+schicht | shift clock
+berufswahl | career choice path
+## Werkzeuge
+werkzeug,werkzeuge | tools wrench hammer
+hammer | hammer tool
+nagel,nägel | nail tool
+schraube,schrauben | screw bolt
+schraubenzieher | screwdriver tool
+schraubenschlüssel | wrench spanner
+zange | pliers tool
+säge | saw tool
+bohrer,bohrmaschine | drill tool
+axt,beil | axe tool
+meissel | chisel tool
+feile | file tool
+leiter | ladder climb
+pinsel malen | paintbrush
+farbroller | paint roller
+spachtel | spatula scraper
+massband,meter | tape measure ruler
+wasserwaage | spirit level
+schere werkzeug | scissors
+messer werkzeug | knife blade
+taschenmesser | pocket knife
+schraubstock | vise tool
+schubkarre | wheelbarrow
+schaufel graben | shovel dig
+spaten | spade shovel
+rechen garten | rake
+hacke | hoe garden
+kabel | cable wire plug
+draht | wire
+seil | rope
+kette werkzeug | chain
+magnet | magnet attract
+zahnrad | gear cog settings
+mutter | nut bolt
+schweissen | welding fire
+lupe | magnifier search zoom
+mikroskop | microscope science
+fernrohr,teleskop | telescope space
+batterie,akku | battery power
+taschenlampe | flashlight torch light
+## Büro und Computer
+computer,rechner pc | computer desktop pc
+laptop,notebook computer | laptop computer
+bildschirm,monitor | monitor screen display
+tastatur | keyboard typing
+computermaus | computer mouse
+drucker,drucken | printer print
+scanner,scannen | scanner scan
+tablet | tablet device ipad
+handy,smartphone,telefon | smartphone phone mobile
+festnetz,telefon festnetz | phone landline
+kopfhörer | headphones audio
+lautsprecher | speaker audio sound
+mikrofon | microphone audio record
+webcam | webcam camera video
+usb,usb-stick | usb flash drive
+festplatte | hard drive disk storage
+speicher,speichern | save storage disk
+datei,dateien | file document
+ordner anlegen | folder create
+dokument,dokumente | document file text
+text | text document type
+textfeld | text field input
+tabelle | table grid spreadsheet
+tabellenkalkulation | spreadsheet table excel
+diagramm | chart graph diagram
+grafik | graphic chart image
+kurve | curve line chart
+balkendiagramm | bar chart
+kreisdiagramm,tortendiagramm | pie chart
+liniendiagramm | line chart
+statistik | statistics chart analytics
+daten | data database chart
+datenbank | database storage
+liste,listen | list bullets items
+aufzählung | bullet list items
+nummerierung | numbered list ordered
+checkliste | checklist tasks list
+formular | form fields document
+vorlage,vorlagen | template layout
+layout | layout grid columns
+spalte,spalten | column layout
+zeile,zeilen | row line table
+raster | grid layout
+rahmen | frame border box
+rand,ränder | margin border
+fett | bold text
+kursiv | italic text
+unterstrichen,unterstreichen | underline text
+schrift,schriftart | font typography text
+schriftgrösse | font size text
+ausrichtung | alignment align text
+linksbündig | align left
+rechtsbündig | align right
+zentriert,mittig | align center
+blocksatz | justify text
+einrücken | indent text
+zeilenabstand | line height spacing
+internet | internet globe web
+website,webseite | website web browser globe
+browser | browser web globe
+link,verknüpfung | link chain url
+verlinken | link chain
+adresse web,url | url link address
+suchmaschine | search engine
+download,herunterladen | download arrow save
+upload,hochladen | upload arrow
+cloud,wolke speicher | cloud storage
+synchronisieren | sync refresh arrows
+netzwerk | network connection nodes
+wlan,wifi | wifi wireless signal
+bluetooth | bluetooth wireless
+verbindung,verbinden | connect link plug
+server | server database rack
+passwort | password key lock
+anmelden,login | login sign in user
+abmelden,logout | logout sign out
+benutzer,konto | user account person
+profil | profile user account
+einstellungen | settings gear cog
+programm,app | app application
+software | software application code
+code,programmieren | code programming brackets
+programmiersprache | programming language code
+bug,fehlerbehebung | bug error debug
+update,aktualisieren | update refresh
+installieren | install download
+sicherheit | security shield lock
+virus computer | virus malware
+datenschutz | privacy data protection shield
+cookie | cookie web
+kuenstliche intelligenz,ki | artificial intelligence ai brain sparkles
+roboter | robot bot
+algorithmus | algorithm flow code
+daten sichern,backup | backup save copy
+papierkorb | trash recycle bin
+zwischenablage | clipboard paste
+tastenkombination | shortcut keyboard
+## Kommunikation
+kommunikation | communication chat message
+nachricht,nachrichten | message chat mail
+brief,briefe | letter mail envelope
+umschlag | envelope mail
+e-mail,email,mail | email mail envelope
+post senden | send mail
+senden,schicken | send arrow paper plane
+empfangen | receive inbox
+antworten mail | reply arrow
+weiterleiten | forward arrow
+posteingang | inbox mail
+anhang | attachment paperclip
+anruf,anrufen | call phone
+telefonieren | call phone
+auflegen | hang up phone
+sms | sms message text
+chat | chat message bubble
+sprechblase | speech bubble message
+kommentar,kommentieren | comment message
+videoanruf,videokonferenz | video call camera
+sitzung,besprechung,meeting | meeting group calendar
+konferenz | conference meeting presentation
+interview | interview microphone
+umfrage | survey poll form
+abstimmen,abstimmung | vote poll check
+meinung | opinion thumbs comment
+gefällt mir | like thumbs up heart
+teilen | share arrow link
+veröffentlichen | publish upload globe
+zeitung | newspaper news
+zeitschrift | magazine news
+nachrichten news | news newspaper
+werbung | advertising megaphone
+megafon | megaphone announce
+ankündigung | announcement megaphone
+warnung | warning alert triangle
+hinweis | note info notice
+information,info | info information circle
+achtung | caution warning alert
+frage stellen | ask question
+sprache übersetzen | translate language
+übersetzen | translate language globe
+dolmetschen | interpret translate
+unterschrift,unterschreiben | signature sign pen
+stempel amt | stamp
+visitenkarte | business card contact
+kontakt,kontakte | contact address book
+adressbuch | address book contacts
+einladung senden | send invite
+newsletter | newsletter mail
+soziale medien | social media share
+netzwerk sozial | social network
+## Zeit und Kalender
+zeit | time clock watch
+uhr zeit | clock time
+uhrzeit | time clock
+stunde,stunden | hour clock
+minute,minuten | minute clock timer
+sekunde,sekunden | second timer stopwatch
+timer | timer hourglass
+sanduhr | hourglass time
+kalender | calendar date
+datum | date calendar
+montag,dienstag,mittwoch,donnerstag,freitag,samstag,sonntag | weekday calendar day
+wochentag | weekday calendar
+januar,februar,märz,april,mai,juni,juli,august,september,oktober,november,dezember | month calendar
+vergangenheit | past history clock
+gegenwart | present now
+zukunft | future forward
+früh | early morning
+spät | late evening clock
+bald | soon clock
+jetzt | now clock
+immer | always infinity
+nie | never cross
+manchmal | sometimes
+oft | often repeat
+selten | rarely
+dauer | duration timer
+frist | deadline calendar clock
+deadline | deadline calendar flag
+erinnerung | reminder bell alarm
+alarm | alarm bell
+wecker stellen | alarm clock
+zeitplan | schedule calendar timeline
+zeitleiste | timeline history
+verlauf | history timeline
+geschichte zeit | history clock
+epoche | epoch era timeline
+jahrhundert | century timeline
+ferien termin | holidays calendar
+feiertag | holiday calendar
+## Geld
+geld | money cash coins
+bargeld | cash money banknote
+münze,münzen | coin money
+franken,fr. | franc swiss money
+euro | euro money currency
+dollar | dollar money currency
+rappen | cent coin
+preis kosten | price cost tag
+kosten,kostet | cost price tag
+teuer | expensive price
+billig,günstig | cheap price discount
+rabatt | discount sale percent
+angebot | offer sale tag
+bezahlen,zahlen | pay credit card money
+kreditkarte | credit card payment
+bankkarte | bank card payment
+konto bank | bank account
+sparen,sparschwein | save piggy bank
+sparen geld | saving money
+budget | budget wallet money
+ausgaben | expenses spending
+einnahmen | income earnings
+schulden | debt owe
+kredit | loan credit
+zins,zinsen | interest percent
+steuer,steuern | tax percent receipt
+rechnung | invoice bill receipt
+quittung,beleg | receipt invoice
+kasse | cash register checkout
+einkaufswagen | shopping cart
+warenkorb | basket cart
+kaufen | buy cart purchase
+verkaufen | sell tag sale
+handeln | trade exchange
+tauschen | swap exchange
+wechselgeld | change coins
+portemonnaie geld | wallet money
+tresor | safe vault
+versicherung | insurance shield umbrella
+AHV,rente | pension retirement elderly
+lohnabrechnung | payslip salary
+taschengeld | pocket money
+spende,spenden | donation heart gift
+## Recht und Sicherheit
+recht,gesetz,gesetze | law justice gavel
+gerechtigkeit | justice scale
+waage justiz | scales justice
+richter hammer | gavel judge
+urteil | verdict judgement gavel
+verbot,verboten | prohibited ban forbidden
+erlaubt | allowed check permitted
+pflicht | duty obligation
+rechte | rights shield
+kinderrechte | children rights
+menschenrechte | human rights
+datenschutz recht | privacy law
+urheberrecht | copyright
+lizenz | license copyright
+persönlichkeitsrecht | personality rights
+einwilligung | consent check
+vollmacht | power of attorney
+polizei notruf | police emergency
+schutzengel | guardian angel
+sicherheitsgurt | seatbelt
+feuerlöscher | fire extinguisher
+fluchtweg | escape route exit
+brandschutz | fire protection
+rauchmelder | smoke detector alarm
+alarmanlage | alarm system
+kamera überwachung | surveillance camera cctv
+schloss sicher | secure lock
+sicherheitsschloss | padlock
+gefahr | danger hazard warning
+risiko | risk warning
+schutzbrille | safety glasses goggles
+sicherheitsweste | safety vest
+erste-hilfe-kasten | first aid kit
+notfallplan | emergency plan
+fluchtplan | evacuation plan
+kindesschutz | child protection
+kesb | child protection authority
+vormund | guardian
+## Formen
+form,formen | shape geometry
+kreis | circle round
+quadrat | square shape
+rechteck | rectangle shape
+dreieck | triangle shape
+oval | oval ellipse
+stern form | star shape
+herz form | heart shape
+raute | diamond rhombus
+sechseck | hexagon shape
+fünfeck | pentagon
+achteck | octagon
+kugel | sphere ball
+würfel form | cube box
+zylinder | cylinder
+kegel | cone
+pyramide | pyramid
+linie,linien | line stroke
+gerade | straight line
+kurve linie | curve
+punkt form | dot point
+pfeil form | arrow
+kreuz | cross plus x
+häkchen | check tick
+wolke form | cloud shape
+sprechblase form | speech bubble
+blitz form | bolt
+tropfen form | drop
+mond form | crescent
+bogen | arc curve
+spirale | spiral
+zickzack | zigzag
+welle linie | wave
+symmetrie | symmetry
+muster | pattern repeat
+streifen | stripes pattern
+karo | checker plaid
+punktemuster,tupfen | dots polka pattern
+ecke | corner angle
+winkel | angle geometry
+## Farben
+rot | red color
+blau | blue color
+gelb | yellow color
+grün | green color
+orange farbe | orange color
+violett,lila | purple violet color
+rosa | pink color
+braun | brown color
+schwarz | black color
+weiss | white color
+grau | grey gray color
+gold farbe | gold color
+silber | silver color
+beige | beige tan color
+türkis | turquoise teal cyan color
+hellblau | light blue sky color
+dunkelblau | dark blue navy color
+hellgrün | light green lime color
+dunkelgrün | dark green color
+bunt | colorful rainbow colors
+farbpalette | color palette
+farbwahl,farbe wählen | color picker
+farbverlauf | gradient colors
+hell | light bright
+dunkel | dark night
+transparent,durchsichtig | transparent opacity
+deckkraft | opacity transparency
+kontrast | contrast
+helligkeit | brightness sun
+sättigung | saturation color
+tinte | ink pen
+## Pfeile und Richtungen
+pfeil,pfeile | arrow direction
+nach oben,hoch,oben | up arrow top
+nach unten,runter,unten | down arrow bottom
+nach links,links | left arrow
+nach rechts,rechts | right arrow
+vorwärts,weiter | forward next arrow
+zurück | back return arrow undo
+rückwärts | backward reverse
+drehen | rotate turn refresh
+wenden | flip turn
+umkehren | reverse swap
+spiegeln | mirror flip
+kreisen | loop circle repeat
+wiederholen schleife | repeat loop
+aufsteigen | ascend up
+absteigen | descend down
+ausklappen | expand chevron
+einklappen | collapse chevron
+ausdehnen | expand maximize
+verkleinern | minimize shrink
+vergrössern | enlarge zoom in maximize
+zoom | zoom magnifier
+verschieben | move drag arrows
+ziehen | drag pull
+schieben | push slide
+zeigen | point show pointer
+zeiger | pointer cursor
+cursor | cursor pointer mouse
+abbiegen | turn corner
+geradeaus | straight ahead
+umleiten | redirect detour
+mitte | center middle
+rundherum | around circle
+innen | inside inner
+aussen | outside outer
+über | over above
+unter | under below
+neben | next beside
+vor | before front
+hinter | behind back
+zwischen | between
+## Zahlen und Mathematik
+zahl,zahlen | number numbers digits
+ziffer | digit number
+null | zero number 0
+eins | one number 1
+zwei | two number 2
+drei | three number 3
+vier | four number 4
+fünf | five number 5
+sechs | six number 6
+sieben | seven number 7
+acht | eight number 8
+neun | nine number 9
+zehn | ten number 10
+hundert | hundred number
+tausend | thousand number
+million | million number
+plus,addieren | plus add addition
+minus,subtrahieren | minus subtract subtraction
+mal,multiplizieren | multiply times x
+geteilt,dividieren | divide division
+gleich | equals equal
+ungleich | not equal
+grösser als | greater than
+kleiner als | less than
+bruch,brüche | fraction divide
+hälfte | half fraction
+viertel | quarter fraction
+dezimal | decimal point
+wurzel mathe | square root
+potenz | power exponent
+unendlich | infinity infinite
+summe | sum sigma total
+durchschnitt | average mean
+mittelwert | average mean
+maximum | maximum max up
+minimum | minimum min down
+formel | formula function sigma
+gleichung | equation formula equals
+funktion | function formula
+variable | variable
+pi | pi math
+geometrie | geometry shapes ruler
+fläche | area surface
+umfang | perimeter circumference
+volumen | volume cube
+länge | length ruler
+breite | width ruler
+höhe | height ruler
+tiefe | depth
+kilogramm,kilo | kilogram weight
+gramm | gram weight
+liter | liter volume
+meter,zentimeter,millimeter | meter length ruler
+kilometer | kilometer distance
+masseinheit | unit measure
+zählen | count numbers
+rangliste | ranking leaderboard
+rang,platz eins | rank first
+erster | first podium
+podest | podium winner
+reihenfolge | order sequence list
+sortieren | sort order arrows
+ordnen | arrange order
+gruppieren | group cluster
+vergleichen | compare scale
+anzahl | count number
+prozentzeichen | percent
+wahrscheinlichkeit | probability dice chance
+zufall | random dice shuffle
+mischen | shuffle random
+würfeln | roll dice
+koordinaten | coordinates grid
+achse | axis chart
+## Musik
+musik | music note audio
+note musik | music note
+notenschlüssel | clef music note
+noten lesen | sheet music
+melodie | melody music note
+rhythmus | rhythm beat music
+takt | beat bar music
+trommel | drum music
+schlagzeug | drums music
+gitarre | guitar music
+klavier | piano keyboard music
+geige | violin music
+flöte | flute music
+blockflöte | recorder flute
+trompete | trumpet music
+saxophon | saxophone music
+harfe | harp music
+orgel | organ music
+xylofon | xylophone music
+rassel | rattle shaker
+triangel | triangle music
+chor | choir singing
+band musik | band music
+konzert | concert music
+orchester | orchestra music
+dirigent | conductor music
+lautstärke | volume sound
+leise | quiet silent mute
+laut | loud volume sound
+stumm | mute silent
+ton audio | sound audio
+klang | sound
+kopfhörer musik | headphones
+cd,schallplatte | cd disc vinyl
+abspielen,play | play start
+pause drücken | pause
+stopp,stoppen | stop square
+nächster titel | next track skip
+vorheriger titel | previous track
+wiedergabeliste | playlist list music
+aufnehmen,aufnahme | record circle
+## Kunst
+kunst | art palette brush
+gemälde | painting art
+zeichnung | drawing pencil sketch
+skizze | sketch pencil
+skulptur | sculpture statue
+statue | statue
+fotografie | photography camera
+collage | collage layers
+druck | print press
+siebdruck | screen print
+karikatur | cartoon
+comic | comic cartoon bubble
+cartoon | cartoon comic
+illustration | illustration drawing
+design | design layout palette
+entwurf | draft design sketch
+logo | logo brand
+symbol design | symbol
+ornament | ornament pattern
+rahmen bild | picture frame
+leinwand | canvas
+staffelei | easel canvas
+palette farbe | palette paint
+kreativ,kreativität | creative lightbulb sparkles
+inspiration | inspiration lightbulb
+fantasie | imagination magic wand
+zauber,zauberstab | magic wand sparkles
+magie | magic wand
+## Medien
+medien | media video image
+mediathek | media library
+bildschirmfoto,screenshot | screenshot capture
+aufnahme kamera | recording camera
+film abspielen | movie play
+fernbedienung | remote control
+lautstärke regeln | volume control
+fernsehprogramm | tv guide
+sender | channel broadcast
+sendung | show broadcast
+nachrichten sendung | news broadcast
+presse | press news
+buchdruck | printing press
+lesezeichen | bookmark
+bibliothek medien | library
+e-book | ebook book tablet
+hörbuch | audiobook headphones book
+zeichentrick | animation cartoon
+animation | animation motion
+spiel digital | game controller
+streaming | streaming play
+livestream | live stream broadcast
+bildergalerie,galerie | gallery images
+diashow | slideshow images
+bildbearbeitung | image editing
+filter | filter funnel
+effekt | effect sparkles
+## Bedienoberfläche
+speichern button | save disk floppy
+sichern | save disk
+speichern unter | save as
+öffnen | open folder
+neu erstellen | new create plus
+erstellen | create plus new
+hinzufügen | add plus
+entfernen | remove minus delete
+löschen | delete trash remove
+ausschneiden text | cut scissors
+kopieren | copy duplicate
+einfügen | paste clipboard
+duplizieren | duplicate copy
+rückgängig | undo arrow
+wiederherstellen | redo restore
+bearbeiten | edit pencil
+ändern | change edit
+umbenennen | rename edit text
+suchen | search magnifier find
+finden | find search
+ersetzen | replace swap
+filtern | filter funnel
+sortieren liste | sort
+ansicht | view eye
+anzeigen | show view eye
+verbergen,ausblenden | hide eye off
+einblenden | show eye
+sperren | lock
+entsperren | unlock
+bestätigen | confirm check
+abbrechen | cancel x
+schliessen | close x
+fertig | done check complete
+weiter button | next arrow
+zurück button | back previous
+menü öffnen | menu hamburger
+hauptmenü | main menu
+startseite | home page house
+übersicht | overview dashboard grid
+details | details info
+mehr | more plus ellipsis
+weniger | less minus
+alle | all select
+alles auswählen | select all
+auswählen,markieren | select check cursor
+auswahl | selection select
+deaktivieren | disable off
+aktivieren | enable on
+ein | on power
+aus | off power
+einschalten | power on
+ausschalten | power off
+neu laden,aktualisieren seite | reload refresh
+laden | loading spinner
+lädt | loading
+fortschritt | progress bar
+erfolg | success check award
+erfolgreich | success check
+fehlgeschlagen | failed error x
+drucken symbol | print
+exportieren | export upload arrow
+importieren | import download arrow
+teilen symbol | share
+favorit,favoriten | favorite star heart
+merkliste | bookmark list
+stern vergeben | star rate
+bewerten stern | rate star
+anpinnen | pin
+festhalten | pin hold
+gruppe bilden | group
+ebene,ebenen | layer layers
+vordergrund | bring front
+hintergrund | background back
+ausrichten | align
+verteilen | distribute
+anordnen | arrange
+position | position location
+grösse ändern | resize
+zuschneiden | crop
+drehen bild | rotate image
+spiegeln bild | flip image
+helligkeit ändern | brightness
+rahmenfarbe | border color
+füllung | fill paint bucket
+farbeimer | paint bucket fill
+pipette | eyedropper color picker
+radierer | eraser
+zeichenstift | pen tool
+auswahlwerkzeug | select tool cursor
+hand werkzeug | hand tool pan
+verschieben werkzeug | move tool
+lineal werkzeug | ruler tool
+hilfe anzeigen | help question
+anleitung öffnen | help manual
+tipp,tipps | tip lightbulb
+einstellung | setting gear
+optionen | options sliders
+schieberegler | slider control
+umschalter | toggle switch
+kontrollkästchen | checkbox check
+auswahlfeld | select dropdown
+eingabefeld | input text field
+suchfeld | search field
+tabs,reiter | tabs
+fenster öffnen | window
+vollbild | fullscreen maximize
+bildschirm teilen | share screen
+benachrichtigung | notification bell
+glocke | bell notification
+benachrichtigungen | notifications bell
+sprache wählen | language select globe
+dunkelmodus | dark mode moon
+hellmodus | light mode sun
+barrierefreiheit | accessibility
+schriftgrösse ändern | font size
+vorlesen lassen | text to speech
+spracheingabe | voice input microphone
+lesemodus | reading mode book
+druckansicht | print preview
+seitenzahl | page number
+kopfzeile | header
+fusszeile | footer
+inhaltsverzeichnis anzeigen | table of contents
+anker setzen | anchor
+quelle,quellen | source reference link
+quellenangabe | citation source reference
+literatur | literature book reference
+zitat,zitieren | quote citation
+fussnote | footnote
+anmerkung | annotation note
+markierung | highlight marker
+notiz,notizen | note memo
+stichwort,stichwörter | keyword tag
+schlagwort | tag keyword
+etikett,label | label tag
+tag setzen | tag
+kategorie,kategorien | category folder tag
+ordnung | order tidy
+struktur | structure hierarchy
+hierarchie | hierarchy tree
+baumstruktur | tree structure
+flussdiagramm | flowchart diagram
+ablaufdiagramm | flowchart
+organigramm | org chart hierarchy
+zeitstrahl | timeline
+venn-diagramm | venn diagram circles
+tabelle einfügen | insert table
+diagramm einfügen | insert chart
+bild einfügen | insert image
+symbol einfügen | insert icon
+form einfügen | insert shape
+text einfügen | insert text
+link einfügen | insert link
+ziel erreichen | target reach
+zielscheibe | target bullseye
+pfeil nach oben | arrow up
+pfeil nach unten | arrow down
+pfeil nach links | arrow left
+pfeil nach rechts | arrow right

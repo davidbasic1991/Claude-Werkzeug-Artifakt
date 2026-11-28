@@ -1,0 +1,80 @@
+557|Aufsitzmäher|traktor rasenmäher
+558|Muscle-Car Skizze|auto
+559|Schild «No TERFs»
+560|Papierflieger Rahmen
+561|Papierschiff
+562|Rennwagen mit Streifen von oben|auto
+563|Regenbogen-Boot|schiff
+564|Regenbogen-Schulbus
+565|Roter Kreis Verkehrsschild|verbot
+566|Rotes Segelboot|schiff
+567|Segelschiff|schiff
+568|Plakat «School Bus is cool»
+569|Hubschrauber einfach|helikopter
+570|Schild «Stop Mansplaining»
+571|Grosssegler 2|schiff
+572|Ampel
+573|Fussgängerampel
+574|Ampel grün
+575|Ampel aus
+576|Ampel orange
+577|Ampel rot
+578|Zug|eisenbahn
+579|Schere auf grünem Grund
+580|Dampflok|zug eisenbahn
+581|Tram|strassenbahn
+582|Tram 2|strassenbahn
+583|Tram 3|strassenbahn
+584|Tram 4|strassenbahn
+585|Verbotsschild Kreis mit Strich
+586|Oldtimer-Flugzeug
+587|Oldtimer-Flugzeug
+588|Warndreieck|verkehrsschild
+589|Weisser Rennwagen von oben|auto
+590|Rennwagen mit Wolfsmotiv von oben|auto
+591|Haus 2D
+592|Ratloser Mann am Tisch Comic
+593|Waschbecken|badezimmer
+594|Liegestuhl|strand
+595|Liegestuhl Silhouette|strand
+596|Liegestuhl Silhouette|strand
+597|Bücher|regal
+598|Braunes Bett mit Decke
+599|Logo Teppich- und Polsterreinigung
+600|Bürostuhl blau mit Rollen
+601|Esszimmerstuhl
+602|Tür öffnen Symbol
+603|Türhänger
+604|Türklinke mit Schloss
+605|Leerer Kühlschrank
+606|Möbel-Symbole
+607|Kühlschrank
+608|Kühlschrank
+609|Gartentisch
+610|Glastür
+611|Spitalbett mit Patient|krankenhaus
+612|Haustürschlüssel
+613|Dunstabzugshaube|küche
+614|Küchenmesser|küche
+615|Küchentisch mit Stühlen und Tischdecke|küche
+616|Fenster hinzufügen Symbol
+617|Figur im Modellhaus
+618|Alten Kühlschrank transportieren
+619|Sofa rot
+620|Sofa rot von hinten
+621|Bürostuhl
+622|Pilzhaus orange
+623|Bettgestell aus Holz
+624|Kühlschrank
+625|Kühlschrank schwarz-weiss
+626|Beistelltisch
+627|Einfaches Etagenbett
+628|Kleines Haus
+629|Fensterblick im Raumschiff
+630|Esstisch mit Stühlen
+631|Tukan im Garten
+632|Traditionelles Haus der Minangkabau
+633|Fenster
+634|Fenster mit Gitter
+635|Holzstuhl
+636|Holzstuhl braun

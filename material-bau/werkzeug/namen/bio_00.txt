@@ -1,0 +1,84 @@
+0|Kryoröhrchen|gefrierröhrchen
+1|Lupe|vergrösserungsglas
+2|Dokument
+3|Bild
+4|Smartphone|handy
+5|Terminal|konsole
+6|Nitrilhandschuhe|handschuhe
+7|Eimer mit Wasser|wanne
+8|Thermometer
+9|Fleischstück|ernährung
+10|Pfeil 3D vorwärts
+11|Pfeil 45° nach links
+12|Kreispfeil
+13|Pfeil im Uhrzeigersinn 4
+14|Pfeil im Uhrzeigersinn 5
+15|Eckpfeil links hoch
+16|Eckpfeil links hoch 2
+17|Eckpfeil hoch
+18|Gebogener Pfeil im Uhrzeigersinn 1
+19|Gebogener Pfeil im Uhrzeigersinn 3
+20|Gebogener Pfeil gegen den Uhrzeigersinn 2
+21|Gebogener Pfeil gegen den Uhrzeigersinn 3
+22|Gebogener Pfeil gegen den Uhrzeigersinn kurz
+23|Pfeil nach unten
+24|Pfeil nach unten 2
+25|Pfeil nach unten 3D
+26|Pfeil nach unten gepunktet
+27|Gebogener Pfeil nach links 1
+28|Gebogener Pfeil nach links 2
+29|Pfeil nach rechts
+30|Gebogener Pfeil nach rechts 3
+31|Gebogener Pfeil nach rechts 4
+32|Pfeil nach rechts kurz
+33|Pfeil nach rechts gestreift
+34|Pfeil nach rechts mit drei Enden
+35|Pfeil nach rechts mit drei Anfängen
+36|Pfeil nach rechts mit zwei Enden
+37|Pfeil nach rechts mit zwei Anfängen
+38|Wellenpfeil nach rechts gross
+39|Pfeil nach unten kurz
+40|Pfeil geteilt
+41|Pfeil geteilt nach rechts
+42|Doppelpfeil horizontal
+43|Pfeil nach oben 3D
+44|Pfeil nach oben 3D 2
+45|Pfeil nach oben 3D 3
+46|Pfeil nach oben lang
+47|Wellenpfeil nach rechts lang
+48|Wellenpfeil nach rechts mittel
+49|Wellenpfeil nach rechts kurz
+50|Zickzackpfeil nach oben
+51|3D-Pfeil im Uhrzeigersinn 1
+52|3D-Pfeil im Uhrzeigersinn 2
+53|3D-Pfeil im Uhrzeigersinn 3
+54|3D-Pfeil gegen den Uhrzeigersinn 1
+55|Baguette|brot
+56|Buch
+57|Butter
+58|Getränkedose|dose
+59|Bohnen in der Dose|konserve
+60|Thunfisch in der Dose|konserve
+61|Käse
+62|Poulet|huhn hähnchen
+63|Zigarre|rauchen
+64|Zigaretten|rauchen
+65|Uhr
+66|Tag Sonne und Wolken
+67|Erde
+68|Ei
+69|Wasserhahn
+70|Mehl
+71|Gabel
+72|Glas mit kaltem Getränk
+73|Glas Milch
+74|Glas Orangensaft
+75|Glas Wasser
+76|Brille
+77|Hut
+78|Kräuterglas 1
+79|Kräuterglas 2
+80|Kräuterglas 3
+81|Kräuterglas 4
+82|Kräuterglas 5
+83|Kräuterglas 6

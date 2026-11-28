@@ -1,0 +1,45 @@
+# Baut P/material/web.json. Aufruf: python3 -I beigaben_web.py
+import json, re
+P = '/Users/davidbasic/Desktop/Basic Skills Studio Umzug/Lernwerkzeug-Ueberarbeitung'
+L = []
+def a(id_, name, art, suche, start, lizenz, hinweis, stufe):
+    L.append(dict(id=id_, name=name, art=art, suche=suche, start=start, lizenz=lizenz, hinweis=hinweis, stufe=stufe))
+F, PR = 'frei', 'pruefen'
+a('pexels','Pexels','fotos','https://www.pexels.com/search/{q}/','https://www.pexels.com/','Frei nutzbar ohne Namensnennung; nicht als Fotosammlung weitergeben.','Bei erkennbaren Personen, Marken und Kunstwerken im Bild gelten zusätzliche Rechte.',F)
+a('pixabay','Pixabay','fotos','https://pixabay.com/images/search/{q}/','https://pixabay.com/','Frei nutzbar nach der Pixabay-Inhaltslizenz, Namensnennung nicht nötig; nicht als Sammlung weitergeben.','Bei Personen, Marken und Logos im Bild die Rechte Dritter beachten.',F)
+a('unsplash','Unsplash','fotos','https://unsplash.com/s/photos/{q}','https://unsplash.com/','Frei nutzbar nach der Unsplash-Lizenz, Namensnennung nicht nötig; nicht als Sammlung weitergeben.','Suchwörter funktionieren am besten auf Englisch.',F)
+a('commons','Wikimedia Commons','fotos','https://commons.wikimedia.org/w/index.php?search={q}&title=Special:MediaSearch&type=image','https://commons.wikimedia.org/','Lizenz je Datei verschieden (gemeinfrei, CC BY, CC BY-SA).','Lizenz, Urheber und Namensnennung auf der Dateiseite lesen; bei CC BY-SA gilt dieselbe Lizenz für Bearbeitungen.',PR)
+a('openverse','Openverse','fotos','https://openverse.org/search/?q={q}','https://openverse.org/','Sammelsuche über viele Quellen; Lizenz je Bild verschieden.','Die Lizenz auf der Seite der Ursprungsquelle bestätigen; Filter «Kommerzielle Nutzung» und «Bearbeiten erlaubt» setzen.',PR)
+a('epics','ETH-Bibliothek E-Pics Bildarchiv','fotos','https://ba.e-pics.ethz.ch/','https://ba.e-pics.ethz.ch/','Historische Bilder; Nutzungsrechte je Bild verschieden.','Die Seite hat keine feste Such-Adresse: den Link öffnen und das Suchwort dort eingeben. Rechte und Credit je Bild lesen.',PR)
+a('staatsarchiv-bs','Staatsarchiv Basel-Stadt','fotos','https://dls.staatsarchiv.bs.ch/','https://dls.staatsarchiv.bs.ch/','Historische Basler Bilder; Nutzungsbedingungen je Bestand und Bild.','Die Seite hat keine feste Such-Adresse: den Link öffnen und im Digitalen Lesesaal suchen. Bildrechte und Quellenangabe klären.',PR)
+a('rijksmuseum','Rijksmuseum','fotos','https://www.rijksmuseum.nl/en/search?q={q}','https://www.rijksmuseum.nl/en','Abbildungen gemeinfreier Werke als CC0 frei nutzbar.','Suchwörter auf Englisch oder Niederländisch; bei jedem Objekt die angezeigte Lizenz prüfen.',F)
+a('met','The Met (Open Access)','fotos','https://www.metmuseum.org/art/collection/search?q={q}&showOnly=openAccess','https://www.metmuseum.org/art/collection','Open-Access-Bilder als CC0 frei nutzbar.','Der Filter «Open Access» ist in der Adresse gesetzt; nur Objekte mit dem Zeichen Open Access verwenden.',F)
+a('loc','Library of Congress (Free to Use)','fotos','https://www.loc.gov/search/?q={q}&fa=online-format:image','https://www.loc.gov/free-to-use/','Sammlungen «Free to Use and Reuse»; Rechte je Bild kurz nachlesen.','Auf der Bildseite den Vermerk zu «Rights and Access» lesen.',PR)
+a('europeana','Europeana','fotos','https://www.europeana.eu/de/search?query={q}','https://www.europeana.eu/de','Kulturgut aus ganz Europa; Rechteangabe je Objekt.','Filter «Urheberrecht» auf «Frei nutzbar» stellen und die Rechteangabe des Objekts lesen.',PR)
+a('eduimages','EDUimages (All4Ed)','fotos','https://images.all4ed.org/?s={q}','https://images.all4ed.org/','CC BY-NC 4.0: nur nicht kommerziell, mit Bildnachweis.','Nur für nicht kommerzielle Zwecke; den Bildnachweis von der Bildseite übernehmen. Schulfotos aus den USA, Suche auf Englisch.',PR)
+a('stocksnap','StockSnap','fotos','https://stocksnap.io/search/{q}','https://stocksnap.io/','Frei nutzbar (CC0), Namensnennung nicht nötig.','Bei erkennbaren Personen und Marken die Rechte Dritter beachten.',F)
+a('kaboompics','Kaboompics','fotos','https://kaboompics.com/gallery?search={q}','https://kaboompics.com/','Eigene Lizenz der Seite, Nutzung gratis; Bedingungen vor dem Einsatz lesen.','Lizenztext auf der Seite lesen, besonders zu Weitergabe und Wiederverkauf.',PR)
+a('smithsonian','Smithsonian Open Access','fotos','https://www.si.edu/search/collection-images?edan_q={q}','https://www.si.edu/openaccess','Open-Access-Bilder als CC0 frei nutzbar.','Nur Bilder mit dem Zeichen CC0 verwenden; Suchwörter auf Englisch.',F)
+a('aic','Art Institute of Chicago','fotos','https://www.artic.edu/collection?q={q}','https://www.artic.edu/open-access','Gemeinfreie Werke als CC0 frei nutzbar.','Im Filter «Public Domain» einschalten; bei anderen Werken gilt das Urheberrecht.',F)
+a('nga','National Gallery of Art','fotos','https://www.nga.gov/open-access-images.html','https://www.nga.gov/open-access-images.html','Open-Access-Bilder frei nutzbar (CC0).','Die Seite hat keine feste Such-Adresse: den Link öffnen und dort suchen; nur Bilder mit Vermerk «Open Access» verwenden.',F)
+a('gratisography','Gratisography','fotos','https://gratisography.com/?s={q}','https://gratisography.com/','Eigene Lizenz der Seite, Nutzung gratis; Bedingungen vor dem Einsatz lesen.','Lizenztext auf der Seite lesen, besonders zu Weitergabe und Wiederverkauf.',PR)
+a('servier','Servier Medical Art','grafiken','https://smart.servier.com/?s={q}','https://smart.servier.com/','CC BY 4.0: Namensnennung nötig.','Die Quelle «Servier Medical Art» nennen und auf die Lizenz verweisen.',PR)
+a('bioicons','Bioicons','icons','https://bioicons.com/?query={q}','https://bioicons.com/','Lizenz je Icon verschieden (CC0, CC BY, MIT).','Bei jedem Icon die angegebene Lizenz und den Urheber lesen.',PR)
+a('owid','Our World in Data','diagramme','https://ourworldindata.org/search?q={q}','https://ourworldindata.org/','Diagramme meist CC BY 4.0: Namensnennung nötig.','Quellenangabe unter dem Diagramm übernehmen; Daten Dritter können eigene Lizenzen haben.',PR)
+a('bfs','Bundesamt für Statistik','diagramme','https://statistik.admin.ch/de/search?keys={q}','https://statistik.admin.ch/de','Offene Behördendaten; Quellenangabe nötig.','Die Quelle «Bundesamt für Statistik» angeben; Nutzungsbedingungen der Seite lesen.',PR)
+a('openclipart','Openclipart','illustrationen','https://openclipart.org/search/?query={q}','https://openclipart.org/','Gemeinfrei (CC0), Namensnennung nicht nötig.','Die Qualität schwankt; SVG-Dateien lassen sich im Werkzeug weiter bearbeiten.',F)
+a('freesvg','FreeSVG','illustrationen','https://freesvg.org/?s={q}','https://freesvg.org/','Als gemeinfrei angeboten (CC0).','Die Einstufung auf der Bildseite prüfen; Marken und Logos bleiben geschützt.',F)
+a('svgrepo','SVG Repo','icons','https://www.svgrepo.com/vectors/{q}/','https://www.svgrepo.com/','Lizenz je Datei verschieden (CC0, MIT, CC BY und weitere).','Bei jeder Datei die Lizenz lesen; bei CC BY Urheber nennen.',PR)
+a('swisstopo','swisstopo (map.geo.admin.ch)','karten','https://map.geo.admin.ch/?swisssearch={q}','https://map.geo.admin.ch/','Offene Geodaten des Bundes; Quellenangabe nötig.','Bildschirmfoto mit «Quelle: swisstopo» versehen; die Nutzungsbedingungen von swisstopo lesen.',PR)
+a('osm','OpenStreetMap','karten','https://www.openstreetmap.org/search?query={q}','https://www.openstreetmap.org/','ODbL: Namensnennung «© OpenStreetMap-Mitwirkende» nötig.','Karte mit «© OpenStreetMap-Mitwirkende» versehen; Kartenausschnitt als Bild speichern.',PR)
+a('naturalearth','Natural Earth','karten','https://www.naturalearthdata.com/?s={q}','https://www.naturalearthdata.com/downloads/','Gemeinfrei (Public Domain), Namensnennung nicht nötig.','Weltkarten und Grenzen als Dateien zum Herunterladen; Suchwörter auf Englisch.',F)
+a('incompetech','Incompetech','ton','https://incompetech.com/music/royalty-free/music.html','https://incompetech.com/music/royalty-free/','Musik von Kevin MacLeod, meist CC BY 4.0: Namensnennung nötig.','Die Seite hat keine feste Such-Adresse: den Link öffnen und dort filtern. Titel und Urheber im Quellenverzeichnis nennen.',PR)
+a('freesound','Freesound','ton','https://freesound.org/search/?q={q}','https://freesound.org/','Lizenz je Klang verschieden (CC0, CC BY, CC BY-NC).','Bei jedem Klang die Lizenz lesen; Anmeldung zum Herunterladen nötig.',PR)
+ids = [p['id'] for p in L]; assert len(ids) == len(set(ids))
+for p in L:
+    assert p['art'] in 'fotos grafiken icons illustrationen diagramme karten ton'.split() and p['stufe'] in ('frei', 'pruefen')
+    assert p['suche'].startswith('https://') and p['start'].startswith('https://')
+    assert p['suche'].count('{q}') <= 1
+d = dict(v=1, hinweisKinder='Auch freie Lizenzen ersetzen keine Einwilligung der abgebildeten Personen.', plattformen=L)
+json.dump(d, open(P + '/material/web.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print(len(L), 'ohne {q}:', [p['id'] for p in L if '{q}' not in p['suche']])

@@ -1,0 +1,80 @@
+164|Glycin, Kugelmodell|aminosäure
+165|Glycin, Strukturformel|aminosäure
+166|Glycin, Kugelmodell ohne H|aminosäure
+167|Histidin, Strukturformel|aminosäure
+168|Histidin, Kugelmodell ohne H|aminosäure
+169|Isoleucin, Strukturformel|aminosäure
+170|Isoleucin, Kugelmodell ohne H|aminosäure
+171|Leucin, Kugelmodell ohne H|aminosäure
+172|Leucin, Strukturformel|aminosäure
+173|Lysin, Strukturformel|aminosäure
+174|Lysin, Kugelmodell ohne H|aminosäure
+175|Methionin, Strukturformel|aminosäure
+176|Methionin, Kugelmodell ohne H|aminosäure
+177|Phenylalanin, Strukturformel|aminosäure
+178|Phenylalanin, Kugelmodell ohne H|aminosäure
+179|Prolin, Kugelmodell|aminosäure
+180|Prolin, Strukturformel|aminosäure
+181|Prolin, Kugelmodell ohne H|aminosäure
+182|Pyrrolysin, Strukturformel|aminosäure
+183|Selenocystein, Kugelmodell|aminosäure
+184|Selenocystein, Strukturformel|aminosäure
+185|Selenocystein, Kugelmodell ohne H|aminosäure
+186|Serin, Kugelmodell|aminosäure
+187|Serin, Strukturformel|aminosäure
+188|Serin, Kugelmodell ohne H|aminosäure
+189|Threonin, Kugelmodell|aminosäure
+190|Threonin, Strukturformel|aminosäure
+191|Threonin, Kugelmodell ohne H|aminosäure
+192|Tryptophan, Strukturformel|aminosäure
+193|Tryptophan, Kugelmodell ohne H|aminosäure
+194|Tyrosin, Strukturformel|aminosäure
+195|Tyrosin, Kugelmodell ohne H|aminosäure
+196|Valin, Strukturformel|aminosäure
+197|Valin, Kugelmodell ohne H|aminosäure
+198|Fluoreszierendes Kügelchen blau|bead mikrosphäre
+199|Fluoreszierendes Kügelchen grün|bead mikrosphäre
+200|Fluoreszierendes Kügelchen orange|bead mikrosphäre
+201|Fluoreszierendes Kügelchen rot|bead mikrosphäre
+202|Fluoreszierendes Kügelchen gelb|bead mikrosphäre
+203|Spectral Aura, fünf Mäuse|bildgebung
+204|Spectral Lago|bildgebung
+205|Hydrophiler Tropfen auf hydrophiler Oberfläche
+206|Hydrophiler Tropfen auf hydrophober Oberfläche
+207|Hydrophober Tropfen auf hydrophiler Oberfläche
+208|Hydrophober Tropfen auf hydrophober Oberfläche
+209|Bildgebung im rechten Winkel
+210|Galaxy-Logo
+211|PubChem-Logo
+212|Netzwerk
+213|Doppelte BAM-Datei
+214|Doppelte FASTQ-Datei
+215|Mehrere VCF-Dateien
+216|BAM-Datei
+217|FASTQ-Datei
+218|nf-core-Logo
+219|nf-core-Logo für dunklen Grund
+220|nf-core-Logo für hellen Grund
+221|nf-core-Logo einfarbig weiss
+222|nf-core-Logo quadratisch
+223|VDJ-Rekombination der schweren Antikörperkette|immunglobulin
+224|Blutprobe
+225|Blutprobenröhrchen
+226|Blutplasma
+227|Azidophiler Erythroblast
+228|Azidophiler Erythroblast 2
+229|Antikörper mehrere
+230|Antikörper
+231|Antikörper 1
+232|Antikörper 10
+233|Antikörper 2
+234|Antikörper 3
+235|Antikörper 4
+236|Antikörper 5
+237|Antikörper 6
+238|Antikörper 7
+239|Antikörper 8
+240|Antikörper 9
+241|Antikörper mit Ligand 1
+242|Antikörper mit Ligand 2
+243|Antikörper mit Ligand 3

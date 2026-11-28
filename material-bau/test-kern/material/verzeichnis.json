@@ -1,0 +1,15 @@
+[
+ [ { "id": "testlinie", "name": "Testlinie", "reiter": "icons", "art": "linie", "anzahl": 3, "vb": "0 0 24 24",
+     "wurzel": "fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"",
+     "teile": [ { "datei": "material/testlinie-01.json", "anzahl": 2 }, { "datei": "material/testlinie-02.json", "anzahl": 1 } ],
+     "index": null, "sprache": "en", "lizenz": "ISC", "lizenzDatei": "material/lizenzen/testlinie.txt",
+     "quelle": "https://example.org/testlinie", "urheber": "Test", "fassung": "1.0", "nennung": null, "geprueft": "2026-11-28", "beleg": "Testdaten" } ],
+ [ { "id": "testfotos", "name": "Testfotos", "reiter": "fotos", "art": "bild", "anzahl": 2,
+     "teile": [ { "datei": "material/testfotos-01.json" }, { "datei": "material/testfotos-02.json" } ],
+     "index": "material/testfotos.index.json", "sprache": "de", "lizenz": "CC BY 4.0",
+     "quelle": "javascript:alert(1)", "nennung": "Foto: Test, CC BY 4.0" },
+   { "id": "kaputt", "reiter": "emojis" },
+   { "id": "ohnereiter" },
+   { "id": "testlinie", "name": "doppelt", "reiter": "icons" },
+   { "id": "fremd", "name": "Fremd", "reiter": "icons", "teile": [ "https://evil.example/x.json", "material/../geheim.json" ] } ]
+]

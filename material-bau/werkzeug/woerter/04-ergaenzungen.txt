@@ -1,0 +1,125 @@
+# Ergänzungen: zusätzliche Wörter, die in Icon-Sammlungen (z. B. Lucide) vorkommen, für Einträge ohne Treffer in der Messung.
+ahv,rente | wallet coins piggy-bank
+angst haben | alert shield
+apotheker | pill cross
+bademantel | shirt bath
+badminton | racket sport
+bauchschmerzen | activity alert
+bauernhof,scheune | wheat tractor warehouse
+blockflöte | music pipe
+bruder,schwester | users user
+boxen,kampfsport | dumbbell hand sword
+cartoon,karikatur,skulptur,statue | drawing image art
+coiffeur,coiffeuse,friseur,frisur,haar,haare,kamm,kämmen | scissors brush user
+darm,leber,magen,niere | activity brain heart
+dinosaurier,krokodil,eidechse,frosch,gorilla | bug animal
+dreckig,schmutzig | trash droplet
+einfach | check
+enttäuscht,traurig,unzufrieden,müde,nervös,gelassen,scham,schuld | emotion mood user
+fussgängerstreifen,zebrastreifen | footprints person
+fussnote,fusszeile,kopfzeile | text rows layout
+geschirrspüler,spülmaschine | washing-machine droplet
+gras,rasen,rasenmäher | sprout leaf plant
+hals | user body
+jeans | shirt
+kissen | bed sofa
+knie | body activity
+krankenpfleger | stethoscope user
+kreisel | repeat rotate
+kündigung | file door
+lamm | animal pet
+lecker | utensils food
+lehrer beruf | school user
+manchmal,selten | clock calendar
+mensa essen | utensils
+niesen | wind
+pausenplatz | trees
+perlen | circle
+pfeffer,salz | utensils cooking
+pilz,pilze | sprout plant
+rasieren | scissors
+rassel | music
+rechen garten | sprout
+rollator | accessibility person
+schaukel | trees
+schlucken | activity
+schubkarre | shovel
+seil | link cable
+sicherheitsgurt | shield car
+skateboard | bike
+spachtel | tool
+symmetrie,zickzack,karo | shapes pattern
+taschentuch,taschentücher | paper file
+tauchen,yoga | activity waves
+terrasse | home sun
+toiletten | accessibility
+urheberrecht | scale shield
+visum | id-card plane
+## weitere Stichwörter
+kopfschmerz | head activity
+bauchweh | stomach pain
+zahnweh | tooth pain
+halsweh,halsschmerzen | throat pain
+ohrenschmerzen | ear pain
+rückenschmerzen | back pain
+übelkeit,übel | nausea sick
+erbrechen | vomit sick
+durchfall | diarrhea sick
+verstopfung | constipation
+schwindel,schwindlig | dizzy
+ohnmacht | faint
+bewusstlos | unconscious
+atemnot | breathless
+allergie reaktion | allergic reaction
+insektenstich | insect sting
+zecke | tick insect
+sonnenbrand | sunburn
+erfrierung | frostbite
+verbrennung | burn
+verstauchung | sprain
+knochenbruch,bruch | fracture bone
+gips | cast plaster
+beatmung | ventilation
+reanimation | resuscitation cpr
+stabile seitenlage | recovery position
+notarzt | emergency doctor
+ambulant | outpatient
+stationär | inpatient
+visite | ward round doctor
+rezept arzt | prescription
+krankmeldung | sick note
+arztzeugnis | medical certificate
+pflegestufe | care level
+hilfsmittel | aid assistive
+lifter | lifter hoist
+badelift | bath lift
+toilettenstuhl | commode
+duschstuhl | shower chair
+haltegriff | grab bar handle
+treppenlift | stair lift
+rampe | ramp accessibility
+verständigung | understanding communication
+kommunikationstafel | communication board
+talker | speech device
+ja nein karte | yes no card
+tagesstruktur plan | daily structure
+sozialverhalten | social behavior
+regelverstoss | rule violation
+auszeit | time out
+wut tagebuch | anger diary
+atemübung | breathing exercise
+achtsamkeit | mindfulness meditation
+massage | massage hand
+snoezelen | sensory room light
+basale stimulation | basal stimulation
+reize | stimuli
+sinne | senses
+tasten,fühlen | touch feel hand
+riechen,geruch | smell nose
+schmecken,geschmack | taste tongue
+süss | sweet
+sauer | sour lemon
+salzig | salty
+bitter | bitter
+scharf | spicy hot chili
+chili | chili pepper hot

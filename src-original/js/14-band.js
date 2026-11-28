@@ -1,0 +1,621 @@
+/* == 14-band.js: Menüband im Glas-Design: Reiterzeile, eine flache Werkzeugzeile mit runden Symbolknöpfen und Namensschild,
+   Drehregler für die Schriftgrösse, Knopf «Mehr» für alles, was nicht in die Zeile passt. Alle 60 Funktionen bleiben. Besitzer: Paket Band == */
+(function () {
+  'use strict';
+  var LW = window.LW, el = LW.ui.el, ui = LW.ui;
+
+  /* ---------- Daten der 68 Funktionen ---------- */
+  function lies(id) { var t = document.getElementById(id); try { return t ? JSON.parse(t.textContent) : []; } catch (e) { return []; } }
+  LW.FUNKTIONEN = lies('lw-daten-funktionen');
+  LW.DC_BEFEHLE = lies('lw-daten-dc-befehle');
+  LW.funktion = function (nr) { return LW.FUNKTIONEN.filter(function (f) { return f.id === nr; })[0] || null; };
+  LW.ETAPPEN = { 1: 'Kern', 2: 'Austausch', 3: 'Dossier', 4: 'Gestalten und Einfügen', 5: 'Vorführen', 6: 'Sprache und Überarbeiten' };
+  var etappeVon = {};
+  [[1, 'W7 W11 W15 W17 W18 W19 W20 W21 W38 P6 P27'], [2, 'W29 W31 W35 W36 W37 P26'], [3, 'W22 W23 W24 W25 W26 W27 W28 W30'],
+   [4, 'W32 W33 W34 P1 P2 P3 P4 P5 P7 P8 P12 P13 P15'], [5, 'P14 P17 P18 P19 P20 P21 P22 P23 P24'], [6, 'W1 W2 W3 W4 W5 W6 W8 W9 W10 W12 W13 W14 W16']]
+    .forEach(function (x) { x[1].split(' ').forEach(function (nr) { etappeVon[nr] = x[0]; }); });
+  LW.etappe = function (nr) { var f = LW.funktion(nr); if (f && f.mergedInto) nr = f.mergedInto; return etappeVon[nr] || null; };
+  /* Einstufung aus Etappe 0: was im Artefakt geht (Einschätzung, noch nicht getestet) */
+  var einschr = {
+    W1: 'nur Deutsch (Schweiz)', W2: 'nur Deutsch (Schweiz); einzelne Absätze lassen sich von der Prüfung ausnehmen', W5: 'im PDF nur mit Trennmustern', W9: 'nur Vorlesen, mit der Stimme des Geräts; Diktieren ist auf Wunsch nicht gebaut',
+    W16: 'der Schutz im Werkzeug schützt vor Versehen; echt verschlüsselt ist nur die Projektdatei mit Kennwort; in Word nur schwach', W29: 'Felder im PDF ja, in Word einfacher', W32: 'im Export als Formen', W33: 'in Word als Bild',
+    W34: 'im Export als Bild', W35: 'Prüfung echt, barrierefreies PDF schwierig', W36: 'nicht jede Formatierung', W37: 'nicht jede Formatierung', P26: 'nicht jede Formatierung',
+    W38: 'direktes Drucken ist im Artefakt gesperrt, Weg über das PDF', P2: 'Import unvollständig', P3: 'Import unvollständig', P4: 'Import unvollständig',
+    P14: 'bis 20 MB je Datei', P18: 'das zweite Fenster öffnest du selbst', P20: 'in PowerPoint noch nicht am Gerät geprüft', P21: 'in PowerPoint sind nur Eingänge, Verschwinden und Ausblenden echt, der Rest wird Einblenden', P23: 'im Artefakt neben dem Chat ist das Mikrofon gesperrt, im eigenen Browser-Tab und in der App geht es'
+  };
+  var zusatz = { W3: 1, W6: 1, W10: 1 };
+  /* Auf Wunsch des Besitzers nicht gebaut (Entscheid vom 26.11.2026). Der Knopf bleibt und sagt das ehrlich. */
+  LW.weggelassen = { W13: 'Änderungen nachverfolgen ist auf Wunsch nicht gebaut. Zum Nachsehen, was sich geändert hat, gibt es «Vergleichen».' };
+  LW.einstufung = function (nr) {
+    if (zusatz[nr]) return 'Nur mit Zusatzdienst möglich («Frage an Claude»; der Text geht dabei an Claude).';
+    if (einschr[nr]) return 'Mit Einschränkung möglich: ' + einschr[nr] + '.';
+    return 'Im Artefakt echt möglich.';
+  };
+  LW.nummern = function (nr) { // «W20 / P11»
+    var zus = LW.FUNKTIONEN.filter(function (f) { return f.mergedInto === nr; }).map(function (f) { return f.id; });
+    return [nr].concat(zus).join(' / ');
+  };
+  var STAND = { j: 'ja', t: 'teilweise', n: 'nicht gefunden', u: 'unklar' };
+  LW.standChip = function (wert) { return el('span', { class: 'lw-chip lw-chip--' + (STAND[wert] ? wert : 'u'), text: STAND[wert] || 'unklar' }); };
+
+  /* ---------- Auskunft für «noch gespielt» ---------- */
+  LW.auskunft = function (nr) {
+    var f = LW.funktion(nr); if (!f) return;
+    var echt = !!LW.echt[nr], et = LW.etappe(nr);
+    var zeilen = [nr].concat(LW.FUNKTIONEN.filter(function (x) { return x.mergedInto === nr; }).map(function (x) { return x.id; })).map(function (id) {
+      var x = LW.funktion(id);
+      return el('tr', {}, [el('td', { class: 'lw-spalte-id', text: id }), el('td', { text: x.name }),
+        el('td', {}, LW.standChip(x.designcraft)), el('td', {}, LW.standChip(x.wordcraft)), el('td', {}, LW.standChip(x.deckcraft))]);
+    });
+    var inhalt = el('div', {}, [
+      el('p', {}, [el('span', { class: 'lw-marke-stand lw-marke-stand--' + (echt ? 'echt' : 'gespielt'), text: echt ? 'echt' : 'noch gespielt' }),
+        ' ', echt ? 'Diese Funktion arbeitet mit deinem Inhalt.' : (LW.weggelassen[nr] || 'Diese Funktion ist hier noch nicht gebaut. Der Knopf tut darum nichts ausser dieser Auskunft.')]),
+      el('p', { text: LW.weggelassen[nr] && !echt ? 'Nicht geplant.' : 'Geplant in Etappe ' + et + ' («' + LW.ETAPPEN[et] + '»). ' + LW.einstufung(nr) }),
+      el('h3', { text: 'Vergleich der drei Programme' }),
+      el('table', { class: 'lw-tabelle-ui' }, [
+        el('thead', {}, el('tr', {}, ['Nr.', 'Funktion', 'DesignCraft', 'WordCraft', 'DeckCraft'].map(function (t) { return el('th', { text: t }); }))),
+        el('tbody', {}, zeilen)]),
+      el('p', { class: 'lw-text-leise', text: 'Stand der Programme: aus Befehlsliste und Code-Lesen, nicht getestet.' })
+    ]);
+    ui.dialog({ titel: LW.nummern(nr) + ' · ' + f.name, breite: 640, inhalt: inhalt,
+      knoepfe: [{ text: 'Alle Funktionen ansehen', art: 'ghost', aktion: function () { LW.zeigeAnsicht('funktionen'); } }, { text: 'Schliessen', art: 'haupt' }] });
+  };
+  LW.funktionAusfuehren = function (nr) {
+    if (LW.echt[nr]) return LW.fuehreAus(LW.echt[nr]);
+    LW.auskunft(nr); return false;
+  };
+
+  /* ---------- Aufbau des Bands ----------
+     Ein Teil ist: F(Funktion) · B(Befehl) · '|' (Trennstrich, schliesst die Gruppe) · G(Gruppe) · ein Sonderfeld
+     ({ vorlagenFeld }, { schriftFeld }, { dreh }). LW.BAND[n].teile bleibt eine flache Liste (das Befehlsfeld liest sie).
+     Felder eines Teils: kurz (Name), name (längerer Name für Vorlesehilfen), sym (Symbol), tipp (Namensschild, sonst der Name), menu (Einträge) oder oeffne(anker)
+     (eigenes Menü), text (Knopf zeigt Symbol und Wort), rang (was bei schmalem Fenster zuerst in «Mehr» wandert: hohe Zahl zuerst). */
+  function F(nr, kurz, sym, menu, mehr) { return zu({ f: nr, kurz: kurz, sym: sym, menu: menu }, mehr); }
+  function B(befehl, kurz, sym, mehr) { return zu({ b: befehl, kurz: kurz, sym: sym }, mehr); }
+  function G(name, klasse, innen) { return { gruppe: name, klasse: klasse, innen: !!innen }; }
+  function zu(t, mehr) { if (mehr) Object.keys(mehr).forEach(function (k) { t[k] = mehr[k]; }); return t; }
+  function zielName() { var id = LW.zielVorlage ? LW.zielVorlage() : null, d = LW.zustand.doc; return id && d && d.vorlagen[id] ? d.vorlagen[id].name : null; }
+  /* Wert der Formatvorlage des aktuellen Absatzes. Steht die Schreibmarke noch nirgends, zeigt das Band die Werte von «Standard» (ändern geht erst im Text). */
+  function zielWert(feld) {
+    var d = LW.zustand.doc; if (!d) return null;
+    var dw = LW.direkt ? LW.direkt.wert(feld) : null; if (dw != null) return dw;   // direkt formatierter Text: sein Wert, sonst der der Formatvorlage
+    var id = LW.zielVorlage ? LW.zielVorlage() : null, v = (id && d.vorlagen[id]) || d.vorlagen.standard;
+    return v ? v[feld] : null;
+  }
+  function komma(z) { return String(z).replace('.', ','); }
+  /* Direktes Formatieren (Modul direktformat): Mit markiertem Text gilt der Knopf für den Text, mit blosser Schreibmarke für die Formatvorlage (wie bisher). */
+  function befehlFuer(feld) { return LW.direkt ? LW.direkt.befehl(feld) : 'vorlage.' + feld; }
+  function zielText(feld) { return LW.direkt ? LW.direkt.ziel(feld) : null; }
+  /* Menü, das die Formatvorlage ändert: sagt oben, wen es trifft, und zeigt den heutigen Wert als gewählt. */
+  /* Tastatur: Wer einen Knopf oder Regler im Band mit der Tastatur bedient, bleibt dort. Der Editor holt den Fokus nach einer
+     Änderung in den Text zurück; sonst landete die nächste Taste (Pfeil, Enter) im Dokument. Mit der Maus ändert sich nichts. */
+  function mitFokus(fn) {
+    var vor = document.activeElement, band = document.getElementById('lw-band');
+    var merk = vor && band && band.contains(vor) && vor.matches(':focus-visible') ? vor : null;
+    var erg = fn();
+    if (merk) {
+      var zurueck = function () {
+        var a = document.activeElement;
+        if (a === merk || !document.body.contains(merk) || merk.hidden) return;
+        if (!a || a === document.body || (a.classList && a.classList.contains('lw-rahmen'))) merk.focus({ preventScroll: true });
+      };
+      zurueck(); requestAnimationFrame(zurueck); setTimeout(zurueck, 120);
+    }
+    return erg;
+  }
+  /* Solange das Menü eines Knopfs offen ist, trägt der Knopf aria-expanded="true" (dann schweigt auch sein Namensschild). */
+  function menuAn(anker, x, y, eintraege) {
+    eintraege = eintraege.map(function (e) {
+      if (!e || e === 'trenner' || !e.aktion) return e;
+      var k = {}; Object.keys(e).forEach(function (n) { k[n] = e[n]; });
+      k.aktion = function () { return mitFokus(e.aktion); };
+      return k;
+    });
+    var m = ui.menu(x, y, eintraege);
+    if (!m || !m.parentNode) return m;
+    var lage = m.parentNode;
+    anker.setAttribute('aria-expanded', 'true'); anker.lwMenu = m;
+    var mo = new MutationObserver(function () {
+      if (lage.contains(m)) return;
+      mo.disconnect();
+      if (anker.lwMenu === m) { anker.lwMenu = null; anker.setAttribute('aria-expanded', 'false'); }
+    });
+    mo.observe(lage, { childList: true });
+    return m;
+  }
+  function wahlMenu(anker, eintraege, kopf) {
+    var r = anker.getBoundingClientRect();
+    var m = menuAn(anker, r.left, r.bottom + 6, eintraege);
+    if (!m) return null;
+    m.classList.add('lw-band-menu');
+    var knoepfe = m.querySelectorAll('.lw-menu-eintrag'), i = 0;
+    eintraege.forEach(function (e) {
+      if (!e || e === 'trenner') return;
+      var b = knoepfe[i]; i += 1; if (!b) return;
+      if (e.gewaehlt != null) { b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', e.gewaehlt ? 'true' : 'false'); }
+      if (e.farbe) b.insertBefore(el('i', { class: 'lw-band-farbfeld', 'aria-hidden': 'true', style: { backgroundColor: e.farbe } }), b.firstChild);
+    });
+    if (kopf) m.insertBefore(el('div', { class: 'lw-band-menu-kopf', text: kopf }), m.firstChild);
+    return m;
+  }
+  function trifftAlle(feld) { var dz = zielText(feld || 'farbe'); if (dz) return 'Gilt für den ' + (dz === 'dieser Absatz' ? 'Absatz' : 'markierten Text'); var n = zielName(); return n ? 'Ändert alle Absätze mit der Formatvorlage «' + n + '»' : null; }
+  var ZEILEN = [1, 1.15, 1.25, 1.4, 1.5, 2];
+  function menuZeilen(anker) {
+    var akt = +zielWert('zeilenhoehe') || 0, werte = ZEILEN.slice();
+    if (akt && werte.indexOf(akt) < 0) { werte.push(akt); werte.sort(function (a, b) { return a - b; }); }
+    var direkt = !!zielText('zeilenhoehe'), n = zielName();
+    var eintraege = werte.map(function (w) {
+      return { text: komma(w === Math.round(w) ? w.toFixed(1) : w), gewaehlt: w === akt, aktion: function () { LW.fuehreAus(direkt ? 'text.zeilenabstand' : 'vorlage.zeilenhoehe', w); } };
+    });
+    if (direkt) {   // Absatz direkt; wer die ganze Formatvorlage meint, wählt sie hier
+      if (LW.direkt.wert('zeilenhoehe')) eintraege.push('trenner', { text: 'Zurück auf die Formatvorlage', aktion: function () { LW.fuehreAus('text.zeilenabstand', 'auto'); } });
+      if (n) eintraege.push('trenner', { text: 'Für alle Absätze mit «' + n + '» …', aktion: function () {
+        wahlMenu(anker, werte.map(function (w) { return { text: komma(w === Math.round(w) ? w.toFixed(1) : w), aktion: function () { LW.fuehreAus('vorlage.zeilenhoehe', w); } }; }), 'Ändert alle Absätze mit der Formatvorlage «' + n + '»'); } });
+    }
+    wahlMenu(anker, eintraege, direkt ? 'Gilt für den Absatz' : trifftAlle('zeilenhoehe'));
+  }
+  var farbWahl = null;
+  function menuFarbe(anker) {
+    var d = LW.zustand.doc, akt = String(zielWert('farbe') || '').toUpperCase(), nachFarbe = {}, folge = [];
+    /* Angeboten werden nur Farben, die das Werkzeug kennt: die Farben des Designs (Rollen). Dazu wie im Dialog «Formatvorlagen» die freie Wahl. */
+    (LW.FARBROLLEN || []).forEach(function (x) {
+      var hex = LW.farbe(d, '@' + x[0], null); if (!hex) return;
+      if (!nachFarbe[hex]) { nachFarbe[hex] = []; folge.push(hex); }
+      nachFarbe[hex].push(x[1]);
+    });
+    var eintraege = folge.map(function (hex) {
+      return { text: nachFarbe[hex].join(' / '), farbe: hex, gewaehlt: hex === akt, aktion: function () { LW.fuehreAus(befehlFuer('farbe'), hex); } };
+    });
+    if (akt && folge.indexOf(akt) < 0) eintraege.unshift({ text: 'Jetzige Farbe', farbe: akt, gewaehlt: true, aktion: function () {} });
+    eintraege.push('trenner');
+    eintraege.push({ text: 'Andere Farbe …', aktion: function () {
+      if (!farbWahl) {
+        farbWahl = el('input', { type: 'color', class: 'lw-nur-leser', tabindex: '-1', 'aria-label': 'Andere Schriftfarbe wählen' });
+        farbWahl.addEventListener('change', function () { LW.fuehreAus(befehlFuer('farbe'), farbWahl.value); });
+        document.getElementById('lw-band').appendChild(farbWahl);
+      }
+      farbWahl.value = /^#[0-9A-F]{6}$/.test(akt) ? akt : '#2C100E';
+      try { if (farbWahl.showPicker) farbWahl.showPicker(); else farbWahl.click(); } catch (e) { farbWahl.click(); }
+    } });
+    if (zielText('farbe') && LW.direkt.wert('farbe')) eintraege.push({ text: 'Automatisch (Farbe der Formatvorlage)', aktion: function () { LW.fuehreAus('text.farbe', 'auto'); } });
+    wahlMenu(anker, eintraege, trifftAlle('farbe'));
+  }
+  function menuAusrichtung(anker) {
+    var akt = LW.aktuelleAusrichtung ? LW.aktuelleAusrichtung() : null;
+    wahlMenu(anker, [['links', 'Linksbündig'], ['mitte', 'Zentriert'], ['rechts', 'Rechtsbündig']].map(function (x) {
+      return { text: x[1], gewaehlt: x[0] === akt, aktion: function () { LW.fuehreAus('text.ausrichtung', x[0]); } };
+    }));
+  }
+  var REITER = [
+    { id: 'start', name: 'Start', teile: [
+      G('Zwischenablage'),
+      B('bearbeiten.einfuegen', 'Einfügen', 'klemmbrett', { name: 'Einfügen aus der Zwischenablage' }), B('bearbeiten.ausschneiden', 'Ausschneiden', 'schere', { rang: 32 }), B('bearbeiten.kopieren', 'Kopieren', 'kopie', { rang: 31 }),
+      F('W18', 'Format übertragen', 'pinsel', null, { rang: 50 }),
+      '|', G('Schrift', 'schrift'),
+      { schriftFeld: true }, { dreh: true },
+      G('Zeichenformat', 'format', true),
+      B('text.fett', 'Fett', 'fett'), B('text.kursiv', 'Kursiv', 'kursiv'), B('text.unterstrichen', 'Unterstrichen', 'unterstrichen', { rang: 20 }),
+      B('vorlage.farbe', 'Schriftfarbe', null, { farbe: true, oeffne: menuFarbe, vorlage: true }),
+      F('W21', 'Textmarker', 'marker', function () {
+        return LW.MARKERFARBEN.map(function (fb) { return { text: LW.MARKERNAMEN[fb], aktion: function () { LW.fuehreAus('text.marker', fb); } }; })
+          .concat(['trenner', { text: 'Marker entfernen', aktion: function () { LW.fuehreAus('text.marker', 'keine'); } }]); }, { tipp: 'Hervorheben (Textmarker)' }),
+      B('text.format-weg', 'Formatierung löschen', 'format-weg', { tipp: 'Direkte Formatierung entfernen (Schrift, Grösse, Farbe, Zeilenabstand)', rang: 40 }),
+      '|', G('Absatz'),
+      B('liste.punkt', 'Aufzählung', 'liste-punkt'), B('liste.nummer', 'Nummerierung', 'liste-nummer'),
+      F('W19', 'Listen', 'einzug', function () { return [
+        { text: 'Aufzählung', aktion: function () { LW.fuehreAus('liste.punkt'); } }, { text: 'Nummerierung', aktion: function () { LW.fuehreAus('liste.nummer'); } }, 'trenner',
+        { text: 'Einrücken', kuerzel: 'Tab', aktion: function () { LW.fuehreAus('liste.einruecken'); } }, { text: 'Ausrücken', kuerzel: '⇧Tab', aktion: function () { LW.fuehreAus('liste.ausruecken'); } }]; },
+        { tipp: 'Listen: einrücken und ausrücken', rang: 90 }),
+      B('text.ausrichtung', 'Ausrichtung', 'aus-links', { oeffne: menuAusrichtung, ausrichtung: true, rang: 60 }),
+      B('vorlage.zeilenhoehe', 'Zeilenabstand', 'zeilenabstand', { oeffne: menuZeilen, vorlage: true, rang: 70 }),
+      B('tabelle.werkzeug', 'Tabelle', 'tabelle', { rang: 80 }),
+      B('ansicht.absatzmarken', 'Absatzmarken', 'absatzmarke', { tipp: 'Absatzmarken ein- oder ausblenden (⌘8)', rang: 85 }),
+      '|', G('Formatvorlagen'),
+      { vorlagenFeld: true }, F('W17', 'Formatvorlagen', 'vorlagen', null, { text: true }),
+      '|', F('W11', 'Suchen und Ersetzen', 'suche') ] },
+    { id: 'einfuegen', name: 'Einfügen', teile: [
+      F('W20', 'Tabelle', 'tabelle'), B('tabelle.stil', 'Tabellenstil', 'tabelle-stil'), '|',
+      F('P12', 'Bilder', 'bild'), F('P7', 'Formen', 'formen'), F('W32', 'SmartArt', 'organigramm'), F('W33', 'Diagramme', 'diagramm-balken'), F('W34', 'Formeln', 'formel'),
+      F('P13', 'Symbole', 'stern'), '|',
+      F('W30', 'Bausteine', 'bausteine'), B('kasten.einfuegen', 'Baustein (Kasten)', 'kasten'), B('sonderzeichen.zeigen', 'Sonderzeichen', 'omega'),
+      B('autotext.einfuegen', 'Textbaustein einfügen', 'textbaustein'), B('autotext.zeigen', 'Textbausteine verwalten', 'ordner'), B('vault.suche', 'Im Vault suchen', 'suche'), '|',
+      F('P14', 'Video und Audio', 'video'), F('P15', 'Links', 'verbindung'), F('W27', 'Bildbeschriftung', 'beschriftung') ] },
+    { id: 'gestaltung', name: 'Gestaltung', teile: [
+      F('P1', 'Folienformat', 'folie'), F('P2', 'Folienmaster', 'master'), F('P3', 'Folienlayouts', 'raster'), F('P4', 'Designs', 'palette'), F('P5', 'Foliennummern', 'folie-nummer'), F('P8', 'Ausrichten', 'ausrichten'), '|',
+      B('seite.quer', 'Quer / Hoch', 'seite-quer'), B('seitenvorlage.zeigen', 'Aus Vorlage', 'seite-plus'), F('W22', 'Kopf- und Fusszeile', 'kopffuss'), F('W5', 'Silbentrennung', 'trennung'), '|',
+      F('P20', 'Übergänge', 'uebergang'), F('P21', 'Animationen', 'animation') ] },
+    { id: 'verweise', name: 'Verweise', teile: [ F('W23', 'Inhaltsverzeichnis', 'gliederung'), F('W24', 'Navigation', 'kompass'), F('W25', 'Fussnoten', 'fussnote'), F('W26', 'Verweise und Links', 'lesezeichen') ] },
+    { id: 'felder', name: 'Felder', teile: [ F('W29', 'Ausfüllfelder', 'feld'), F('W31', 'Seriendruck', 'brief'), F('W28', 'Lehr- und Lernendenfassung', 'abschluss') ] },
+    { id: 'pruefen', name: 'Prüfen', teile: [
+      F('W7', 'Wörter zählen', 'zaehler'), F('W1', 'Rechtschreibung', 'abc-haken'), B('sprache.wellen', 'Wellenlinien', 'welle'), F('W2', 'Prüfsprache', 'globus'), F('W3', 'Grammatik', 'stift-linie'), F('W4', 'Autokorrektur', 'haken-doppelt'), F('W6', 'Thesaurus', 'buch-offen'), '|',
+      B('stilsuche.zeigen', 'Stilsuche', 'auge'), B('pruefregeln.zeigen', 'Prüfregeln', 'klemmbrett-haken'), B('pruefregeln.zeit', 'Zeitbilanz', 'sanduhr'), B('pruefregeln.lernziele', 'Lernziele prüfen', 'ziel'), F('W8', 'Lesbarkeit', 'buch'), '|',
+      F('W9', 'Vorlesen', 'lautsprecher'), F('W10', 'Übersetzen', 'pfeil-austausch'), '|', F('W12', 'Kommentare', 'sprechblase'), F('W13', 'Änderungen', 'verlauf'), F('W14', 'Vergleichen', 'vergleich'), '|',
+      F('W16', 'Schutz', 'schloss'), F('W35', 'Barrierefreiheit', 'zugang') ] },
+    { id: 'ansicht', name: 'Ansicht', teile: [
+      F('P6', 'Seiten sortieren', 'sortieren'), B('lineal.zeigen', 'Lineal', 'lineal'), B('pdfwerkstatt.zeigen', 'PDF-Werkstatt', 'pdf'), '|', F('P17', 'Präsentation', 'abspielen'), F('P18', 'Referentenansicht', 'referent'), F('P19', 'Notizen (Folie oder Seite)', 'notizbuch'), '|', F('P22', 'Zeichnen', 'stift'), F('P23', 'Aufzeichnen', 'mikrofon') ] },
+    { id: 'export', name: 'Export', teile: [
+      F('W15', 'Sichern und Fassungen', 'sichern'), B('dokument.klassenkopie', 'Kopie für neue Klasse', 'person-plus'), B('dokument.lernsituation', 'Lernsituation setzen', 'flagge'), B('dokument.papierkorb', 'In den Papierkorb', 'papierkorb'), '|',
+      F('W38', 'PDF und Broschüre', 'pdf', function () {
+        /* Überall gleich (Band, Ansicht «Prüfen und exportieren», Befehlsfeld): Wer eine benannte Ausgabe wählt, bekommt sie sofort. */
+        function e(text, id) { var a = LW.befehlAktiv(id); return { text: text, aktion: function () { LW.fuehreAus(id); }, gesperrt: a === true ? null : (typeof a === 'string' ? a : 'Geht gerade nicht.') }; }
+        var m = [e('PDF speichern', 'export.pdf'), e('Broschüre speichern', 'export.broschuere')];
+        if (LW.befehle['export.pdf-formular']) m.push(e('Ausfüllbares PDF für Lernende speichern', 'export.pdf-formular'));
+        m.push('trenner');
+        m.push(LW.befehle['app.drucken'] && LW.befehlAktiv('app.drucken') === true ? e('Drucken', 'app.drucken')
+          : { text: 'Drucken', aktion: function () {}, gesperrt: 'Direktes Drucken geht im Browser nicht. Speichere das PDF und drucke es von dort.' });
+        return m; }), F('P27', 'PowerPoint speichern', 'folie-runter'), F('W37', 'Word speichern', 'seite-runter'),
+      F('W36', 'Word übernehmen', 'seite-hoch'), F('P26', 'PowerPoint übernehmen', 'folie-hoch'), '|', F('P24', 'Handzettel', 'drucker') ] }
+  ];
+  LW.BAND = REITER;
+  var aktiv = 'start', knoepfe = [], mehrKnopf = null, imMehr = [];
+
+  /* Der Stand «echt / noch gespielt» steht nicht mehr sichtbar im Band (nur noch in der Ansicht «Funktionen»).
+     Er bleibt als verstecktes Merkmal am Knopf, für niemanden sicht- oder hörbar. */
+  function marke(nr) {
+    var echt = !!LW.echt[nr];
+    return el('span', { class: 'lw-marke-stand lw-marke-stand--' + (echt ? 'echt' : 'gespielt'), hidden: true, text: echt ? 'echt' : 'noch gespielt', data: { stand: echt ? 'echt' : 'gespielt' } });
+  }
+  function befehlVon(t) { return t.f ? LW.echt[t.f] : t.b; }
+  function grundVon(t) {   // null = geht; sonst der Grund als Text
+    var id = befehlVon(t);
+    if (!id || !LW.befehle[id]) return null;
+    var a = LW.befehlAktiv(id);
+    return a === true ? null : (typeof a === 'string' && a ? a : 'Das geht gerade nicht.');
+  }
+  function oeffneMenu(t, anker) {
+    if (t.oeffne) { t.oeffne(anker); return; }
+    var r = anker.getBoundingClientRect(); menuAn(anker, r.left, r.bottom + 6, t.menu());
+  }
+  /* Dieselbe echte Aktion, ob der Knopf in der Zeile steht oder im Menü «Mehr» (dann ist der Anker der Knopf «Mehr»). */
+  function ausloesen(t, anker) {
+    if (t.f) {
+      if (!LW.echt[t.f]) { LW.auskunft(t.f); return; }
+      if (t.menu) { oeffneMenu(t, anker); return; }
+      mitFokus(function () { return LW.fuehreAus(LW.echt[t.f]); }); return;
+    }
+    if (t.oeffne || t.menu) {
+      var g = grundVon(t);
+      if (g) { ui.toast(g, 'hinweis'); return; }
+      oeffneMenu(t, anker); return;
+    }
+    mitFokus(function () { return LW.fuehreAus(t.b); }); plane();
+  }
+  function bandKnopf(t) {
+    var bild = t.farbe ? el('span', { class: 'lw-band-farbe', 'aria-hidden': 'true' }, [el('b', { text: 'A' }), el('i')]) : ui.sym(t.sym || (t.f ? 'funktionen' : 'marke'));
+    var b = el('button', { type: 'button', class: 'lw-band-knopf' + (t.text ? ' lw-band-knopf--text' : ''), 'aria-label': t.name || t.kurz },
+      [bild, el('span', { class: t.text ? 'lw-band-wort' : 'lw-nur-leser', text: t.kurz })]);
+    if (t.f) { b.setAttribute('data-funktion', t.f); b.appendChild(marke(t.f)); }
+    else b.setAttribute('data-befehl', t.b);
+    if (t.menu || t.oeffne) { b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
+    b.addEventListener('mousedown', function (e) { e.preventDefault(); }); // Auswahl im Text behalten
+    b.addEventListener('click', function () { ausloesen(t, b); });
+    return b;
+  }
+  function tippVon(t, grund) {
+    var def = LW.befehle[befehlVon(t)], name = t.tipp || t.kurz;
+    var dz = t.b === 'vorlage.farbe' ? zielText('farbe') : t.b === 'vorlage.zeilenhoehe' ? zielText('zeilenhoehe') : null;
+    if (dz) name += ' · ' + dz;
+    else if (t.vorlage && zielName()) name += ' · Formatvorlage «' + zielName() + '»';
+    else if (def && def.kuerzel && !t.menu && !t.oeffne) name += ' (' + def.kuerzel + ')';
+    return grund ? name + ' · ' + grund : name;
+  }
+  function vorlagenFeld() {
+    var s = el('select', { class: 'lw-band-feld', 'aria-label': 'Formatvorlage des Absatzes', id: 'lw-band-vorlage' });
+    s.addEventListener('change', function () { if (s.value) mitFokus(function () { return LW.fuehreAus('vorlage.setzen', s.value); }); });
+    return el('span', { class: 'lw-band-huelle lw-band-huelle--vorlage', 'data-tipp': 'Formatvorlage des Absatzes' }, s);
+  }
+  function fuelleVorlagenFeld() {
+    var s = document.getElementById('lw-band-vorlage'); if (!s) return;
+    var akt = LW.aktuelleVorlage ? LW.aktuelleVorlage() : null, liste = LW.vorlagenListe ? LW.vorlagenListe() : [];
+    var sig = liste.map(function (v) { return v.id + ':' + v.name; }).join('|');
+    if (s.getAttribute('data-sig') !== sig) {
+      s.textContent = '';
+      s.appendChild(el('option', { value: '', text: 'Formatvorlage' }));
+      liste.forEach(function (v) { s.appendChild(el('option', { value: v.id, text: v.name })); });
+      s.setAttribute('data-sig', sig);
+    }
+    s.value = akt || '';
+  }
+
+  /* ---------- Schriftart der Formatvorlage ---------- */
+  function schriftFeld() {
+    var s = el('select', { class: 'lw-band-feld', 'aria-label': 'Schriftart der Formatvorlage', id: 'lw-band-schrift' });
+    s.addEventListener('change', function () { if (mitFokus(function () { return LW.fuehreAus(befehlFuer('schrift'), s.value); }) === false) fuelleSchriftFeld(); });
+    return el('span', { class: 'lw-band-huelle lw-band-huelle--schrift', 'data-tipp': 'Schriftart' }, s);
+  }
+  var SCHRIFT_TEXT = { 'Inter': 'Inter (Standard)', 'Century Gothic': 'Century Gothic (in Word)' };
+  function fuelleSchriftFeld() {
+    var s = document.getElementById('lw-band-schrift'); if (!s) return;
+    var akt = zielWert('schrift') || 'Inter', liste = ((zielText('schrift') && LW.SCHRIFTEN_DIREKT) || LW.SCHRIFTEN || ['Inter']).slice();   // markierter Text: alle Schriften des Exports; Formatvorlage: wie bisher
+    if (liste.indexOf(akt) < 0) liste.push(akt);   // z. B. aus einer übernommenen Datei: zeigen, was gilt
+    var sig = liste.join('|');
+    if (s.getAttribute('data-sig') !== sig) {
+      s.textContent = '';
+      liste.forEach(function (n) { s.appendChild(el('option', { value: n, text: SCHRIFT_TEXT[n] || n })); });
+      s.setAttribute('data-sig', sig);
+    }
+    s.value = akt;
+    var n = zielName(), dz = zielText('schrift');
+    s.parentNode.setAttribute('data-tipp', dz ? 'Schriftart · ' + dz : n ? 'Schriftart · Formatvorlage «' + n + '»' : 'Schriftart der Formatvorlage');
+    s.setAttribute('aria-label', dz ? 'Schriftart des markierten Textes' : n ? 'Schriftart der Formatvorlage «' + n + '»' : 'Schriftart der Formatvorlage');
+    if ((dz || n) && LW.befehlAktiv(befehlFuer('schrift')) === true) s.removeAttribute('aria-disabled'); else s.setAttribute('aria-disabled', 'true');
+  }
+
+  /* ---------- Drehregler Schriftgrösse (Beschreibung 7.3; Rechnung wie in der Vorlage) ----------
+     Bogen 270 Grad von -135 bis +135 Grad (0 Grad = oben), Kreis mit Radius 31 im 76er-Kasten. */
+  var DREH = { MIN: 6, MAX: 72, START: -135, BOGEN: 270 }, drehEl = null, drehGezeigt = null;
+  function punktAuf(w) { var r = (w - 90) * Math.PI / 180; return [38 + 31 * Math.cos(r), 38 + 31 * Math.sin(r)]; }
+  function drehZeige(v) {
+    if (!drehEl) return;
+    drehGezeigt = v;
+    var imBogen = Math.min(DREH.MAX, Math.max(DREH.MIN, v));
+    var w = DREH.START + DREH.BOGEN * (imBogen - DREH.MIN) / (DREH.MAX - DREH.MIN);
+    var p0 = punktAuf(DREH.START), p = punktAuf(w);
+    var bogen = drehEl.querySelector('.lw-dreh-bogen');
+    /* Am kleinsten Wert hat der Bogen keine Länge: Dann bleibt nur der Griffpunkt. */
+    bogen.setAttribute('d', 'M' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + 'A31 31 0 ' + (w - DREH.START > 180 ? 1 : 0) + ' 1 ' + p[0].toFixed(2) + ' ' + p[1].toFixed(2));
+    ['.lw-dreh-knauf', '.lw-dreh-punkt'].forEach(function (k) { var c = drehEl.querySelector(k); c.setAttribute('cx', p[0].toFixed(2)); c.setAttribute('cy', p[1].toFixed(2)); });
+    drehEl.querySelector('b').textContent = komma(v);
+    drehEl.setAttribute('aria-valuenow', String(imBogen));
+    var n = zielName(), dz = zielText('groesse');
+    drehEl.setAttribute('aria-valuetext', komma(v) + ' Punkt' + (dz ? ', ' + dz : n ? ', Formatvorlage «' + n + '»' : ''));
+  }
+  function drehSetze(v, zusammen) {
+    v = Math.round(Math.min(DREH.MAX, Math.max(DREH.MIN, v)));
+    if (v === zielWert('groesse')) { drehZeige(v); return; }
+    if (mitFokus(function () { return LW.fuehreAus(befehlFuer('groesse'), { wert: v, zusammen: !!zusammen }); }) === false) { drehZeige(+zielWert('groesse') || 11); return; }
+    drehZeige(v);
+  }
+  function drehSchritt(d) {
+    var jetzt = +zielWert('groesse') || drehGezeigt || 11;
+    drehSetze(d > 0 ? Math.floor(jetzt) + 1 : Math.ceil(jetzt) - 1);   // von 10,5 geht es auf 11 oder 10
+  }
+  function drehregler() {
+    var NS = 'http://www.w3.org/2000/svg';
+    function s(tag, attrs) { var e = document.createElementNS(NS, tag); Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); return e; }
+    var svg = s('svg', { viewBox: '0 0 76 76', 'aria-hidden': 'true' });
+    svg.appendChild(s('circle', { class: 'lw-dreh-bahn', cx: 38, cy: 38, r: 31 }));
+    svg.appendChild(s('path', { class: 'lw-dreh-bogen' }));
+    svg.appendChild(s('circle', { class: 'lw-dreh-knauf', r: 7 }));
+    svg.appendChild(s('circle', { class: 'lw-dreh-punkt', r: 3.5 }));
+    drehEl = el('div', { class: 'lw-dreh', id: 'lw-band-dreh', role: 'slider', tabindex: '0', 'aria-label': 'Schriftgrösse der Formatvorlage',
+      'aria-valuemin': String(DREH.MIN), 'aria-valuemax': String(DREH.MAX), 'aria-valuenow': '11', 'data-tipp': 'Schriftgrösse' }, [svg, el('b', { text: '11' })]);
+    function ausMaus(e) {
+      var r = drehEl.getBoundingClientRect();
+      var w = Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180 / Math.PI;
+      if (Math.abs(w) > 158) return;            // Lücke unten: nicht von 72 auf 6 springen
+      w = Math.min(135, Math.max(-135, w));
+      drehSetze(DREH.MIN + (w - DREH.START) / DREH.BOGEN * (DREH.MAX - DREH.MIN), gezogen);   // ein Zug mit der Maus ist EIN Schritt für «Rückgängig»
+      gezogen = true;
+    }
+    var zieht = false, gezogen = false;
+    drehEl.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      e.preventDefault();                        // Auswahl im Text behalten
+      try { drehEl.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+      zieht = true; gezogen = false; drehEl.focus({ preventScroll: true }); ausMaus(e);
+    });
+    drehEl.addEventListener('pointermove', function (e) { if (zieht) ausMaus(e); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { drehEl.addEventListener(n, function () { zieht = false; }); });
+    drehEl.addEventListener('wheel', function (e) { e.preventDefault(); if (e.deltaY) drehSchritt(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+    drehEl.addEventListener('keydown', function (e) {
+      var d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+      if (d) { e.preventDefault(); drehSchritt(d); return; }
+      if (e.key === 'Home') { e.preventDefault(); drehSetze(DREH.MIN); }
+      if (e.key === 'End') { e.preventDefault(); drehSetze(DREH.MAX); }
+      if (e.key === 'PageUp') { e.preventDefault(); drehSetze((+zielWert('groesse') || 11) + 4); }
+      if (e.key === 'PageDown') { e.preventDefault(); drehSetze((+zielWert('groesse') || 11) - 4); }
+    });
+    function rund(zeichen, name, d) {
+      var b = el('button', { type: 'button', class: 'lw-band-rund lw-band-rund--klein lw-w', 'aria-label': name, 'data-tipp': name, text: zeichen });
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      b.addEventListener('click', function () { drehSchritt(d); });
+      return b;
+    }
+    return el('div', { class: 'lw-band-regler', role: 'group', 'aria-label': 'Schriftgrösse der Formatvorlage' }, [rund('−', 'Schrift kleiner', -1), drehEl, rund('+', 'Schrift grösser', 1)]);
+  }
+  function fuelleDreh() {
+    if (!drehEl || !document.body.contains(drehEl)) return;
+    var n = zielName(), dz = zielText('groesse'), g = +zielWert('groesse') || 11, geht = (!!n || !!dz) && LW.befehlAktiv(befehlFuer('groesse')) === true;
+    drehZeige(g);
+    drehEl.setAttribute('data-tipp', dz ? 'Schriftgrösse · ' + dz : n ? 'Schriftgrösse · Formatvorlage «' + n + '»' : 'Schriftgrösse der Formatvorlage');
+    drehEl.setAttribute('aria-label', dz ? 'Schriftgrösse des markierten Textes' : n ? 'Schriftgrösse der Formatvorlage «' + n + '»' : 'Schriftgrösse der Formatvorlage');
+    var regler = drehEl.parentNode;
+    Array.prototype.forEach.call(regler.children, function (k) { if (geht) k.removeAttribute('aria-disabled'); else k.setAttribute('aria-disabled', 'true'); });
+  }
+
+  /* ---------- Zeile zeichnen ---------- */
+  function zeichneInhalt(neuerReiter) {
+    var ziel = document.getElementById('lw-band-inhalt'); if (!ziel) return;
+    ziel.textContent = ''; knoepfe = []; drehEl = null; mehrKnopf = null; imMehr = [];
+    var r = REITER.filter(function (x) { return x.id === aktiv; })[0];
+    var gruppe = null, innen = null, platz = 0;
+    function lege(e) { (innen || gruppe || ziel).appendChild(e); }
+    r.teile.forEach(function (t) {
+      if (t === '|') { gruppe = null; innen = null; ziel.appendChild(el('i', { class: 'lw-strich', 'aria-hidden': 'true' })); return; }
+      if (t.gruppe) {
+        var g = el('div', { class: 'lw-band-gruppe' + (t.klasse ? ' lw-band-gruppe--' + t.klasse : ''), role: 'group', 'aria-label': t.gruppe });
+        if (t.innen && gruppe) { gruppe.appendChild(g); innen = g; } else { ziel.appendChild(g); gruppe = g; innen = null; }
+        return;
+      }
+      if (t.vorlagenFeld) { lege(vorlagenFeld()); return; }
+      if (t.schriftFeld) { lege(schriftFeld()); return; }
+      if (t.dreh) { lege(drehregler()); return; }
+      if (t.b && !LW.befehle[t.b]) return; // Modul fehlt (getrennter Bau): kein leerer Knopf
+      var b = bandKnopf(t); platz += 1;
+      knoepfe.push([b, t, t.rang != null ? t.rang : (r.id === 'start' ? null : platz)]); lege(b);
+    });
+    mehrKnopf = el('button', { type: 'button', class: 'lw-band-rund lw-band-mehr lw-w', 'aria-label': 'Mehr Werkzeuge', 'data-tipp': 'Mehr', 'aria-haspopup': 'menu', 'aria-expanded': 'false', hidden: true }, ui.sym('mehr'));
+    mehrKnopf.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    mehrKnopf.addEventListener('click', function () {
+      var rr = mehrKnopf.getBoundingClientRect();
+      menuAn(mehrKnopf, rr.right - 256, rr.bottom + 6, imMehr.map(function (x) {
+        var t = x[1], g = (t.f && (t.menu || !LW.echt[t.f])) ? null : grundVon(t);
+        return { text: t.kurz + (t.menu || t.oeffne ? ' …' : ''), gesperrt: g, aktion: function () { ausloesen(t, mehrKnopf); } };
+      }));
+    });
+    ziel.appendChild(mehrKnopf);
+    ziel.setAttribute('aria-label', r.name);
+    ziel.setAttribute('data-reiter', r.id);
+    if (neuerReiter && !LW.glas.ruhig()) { ziel.classList.remove('lw-herein'); void ziel.offsetWidth; ziel.classList.add('lw-herein'); }
+    aktualisiere();
+    ordne();
+  }
+
+  /* ---------- Was nicht in die Zeile passt, wandert in «Mehr» ----------
+     Gemessen wird mit der Klasse lw-band--mess (alles linksbündig und in natürlicher Breite). Nichts fällt weg:
+     Jeder versteckte Knopf steht mit derselben Aktion im Menü des Knopfs «Mehr» am Zeilenende. */
+  function ordne() {
+    var ziel = document.getElementById('lw-band-inhalt');
+    if (!ziel || !mehrKnopf || !ziel.clientWidth) return;
+    var striche = ziel.querySelectorAll('.lw-strich'), gruppen = ziel.querySelectorAll('.lw-band-gruppe');
+    knoepfe.forEach(function (x) { x[0].hidden = false; });
+    Array.prototype.forEach.call(striche, function (s) { s.hidden = false; });
+    Array.prototype.forEach.call(gruppen, function (g) { g.hidden = false; });
+    mehrKnopf.hidden = true; imMehr = [];
+    ziel.classList.add('lw-band--mess');
+    function passt() {
+      var kinder = ziel.children, letztes = null, i;
+      for (i = kinder.length - 1; i >= 0; i--) if (!kinder[i].hidden) { letztes = kinder[i]; break; }
+      if (!letztes) return true;
+      var rz = ziel.getBoundingClientRect(), pad = parseFloat(getComputedStyle(ziel).paddingRight) || 0;
+      return letztes.getBoundingClientRect().right <= rz.right - pad + .5;
+    }
+    function raeume() {   // leere Gruppen und überzählige Trennstriche ausblenden
+      Array.prototype.forEach.call(gruppen, function (g) { g.hidden = !g.querySelector('.lw-band-knopf:not([hidden]), select, .lw-dreh'); });
+      var kinder = Array.prototype.filter.call(ziel.children, function (k) { return k !== mehrKnopf; }), davor = false, offen = null;
+      kinder.forEach(function (k) {
+        if (k.classList.contains('lw-strich')) { k.hidden = true; if (davor) offen = k; return; }
+        if (k.hidden) return;
+        if (offen) { offen.hidden = false; offen = null; }
+        davor = true;
+      });
+    }
+    raeume();
+    if (!passt()) {
+      mehrKnopf.hidden = false;
+      var folge = knoepfe.filter(function (x) { return x[2] != null; }).sort(function (a, b) { return b[2] - a[2]; });
+      for (var i = 0; i < folge.length && !passt(); i++) { folge[i][0].hidden = true; imMehr.push(folge[i]); raeume(); }
+      imMehr.sort(function (a, b) { return knoepfe.indexOf(a) - knoepfe.indexOf(b); });
+    }
+    ziel.classList.remove('lw-band--mess');
+    richteTipps();
+  }
+  /* Namensschilder am Fensterrand: nicht abschneiden, sondern am Knopf links- oder rechtsbündig ausrichten. */
+  var tippMass = null;
+  function richteTipps() {
+    var band = document.getElementById('lw-band'); if (!band || !band.offsetWidth) return;
+    if (!tippMass) { try { tippMass = document.createElement('canvas').getContext('2d'); } catch (e) { tippMass = null; } }
+    if (!tippMass) return;
+    tippMass.font = '500 11.5px ' + (getComputedStyle(band).fontFamily || 'sans-serif');
+    Array.prototype.forEach.call(band.querySelectorAll('[data-tipp]'), function (b) {
+      if (b.hidden || !b.offsetWidth) return;
+      var r = b.getBoundingClientRect(), halb = (tippMass.measureText(b.getAttribute('data-tipp')).width + 24) / 2, mitte = r.left + r.width / 2;
+      b.classList.toggle('lw-band-tipp--ab-links', mitte - halb < 6);
+      b.classList.toggle('lw-band-tipp--ab-rechts', mitte - halb >= 6 && mitte + halb > window.innerWidth - 6);
+    });
+  }
+  var ordneGeplant = false;
+  function planeOrdnen() { if (ordneGeplant) return; ordneGeplant = true; requestAnimationFrame(function () { ordneGeplant = false; ordne(); }); }
+
+  /* Die Reiter werden einmal angelegt und danach nur umgeschaltet: So gleitet die Markierung, und die Schrift wird erst dunkel, wenn sie ankommt. */
+  function zeichneReiter() {
+    var ziel = document.getElementById('lw-band-reiter'); if (!ziel) return;
+    var da = ziel.querySelectorAll('[role="tab"]');
+    if (da.length === REITER.length) {
+      Array.prototype.forEach.call(da, function (b) {
+        var an = b.getAttribute('data-reiter') === aktiv;
+        if (b.getAttribute('aria-selected') !== (an ? 'true' : 'false')) b.setAttribute('aria-selected', an ? 'true' : 'false');
+        b.setAttribute('tabindex', an ? '0' : '-1');
+      });
+      return;
+    }
+    Array.prototype.slice.call(da).forEach(function (b) { b.remove(); });
+    REITER.forEach(function (r) {
+      var b = el('button', { type: 'button', role: 'tab', 'aria-selected': r.id === aktiv ? 'true' : 'false', 'aria-controls': 'lw-band-inhalt', data: { reiter: r.id }, text: r.name, tabindex: r.id === aktiv ? '0' : '-1' });
+      b.addEventListener('click', function () { LW.bandReiter(r.id); setzeKlappe(false); });
+      b.addEventListener('keydown', function (e) {
+        var i = REITER.indexOf(r);
+        if (e.key === 'ArrowRight') { LW.bandReiter(REITER[(i + 1) % REITER.length].id, true); }
+        if (e.key === 'ArrowLeft') { LW.bandReiter(REITER[(i - 1 + REITER.length) % REITER.length].id, true); }
+        if (e.key === 'Home') { e.preventDefault(); LW.bandReiter(REITER[0].id, true); }
+        if (e.key === 'End') { e.preventDefault(); LW.bandReiter(REITER[REITER.length - 1].id, true); }
+      });
+      ziel.appendChild(b);
+    });
+  }
+  LW.bandReiter = function (id, fokus) {
+    if (!REITER.some(function (r) { return r.id === id; })) return;
+    var neu = aktiv !== id;
+    aktiv = id; zeichneReiter(); zeichneInhalt(neu);
+    if (fokus) { var b = document.querySelector('#lw-band-reiter [data-reiter="' + id + '"]'); if (b) b.focus(); }
+  };
+
+  /* ---------- Werkzeugzeile ein- und ausklappen ---------- */
+  function setzeKlappe(zu) {
+    var band = document.getElementById('lw-band'), k = document.getElementById('lw-band-klappe');
+    if (!band || !k) return;
+    if (band.classList.contains('lw-band--zu') === !!zu) return;
+    band.classList.toggle('lw-band--zu', !!zu);
+    k.setAttribute('aria-expanded', zu ? 'false' : 'true');
+    k.setAttribute('data-tipp', zu ? 'Werkzeugzeile ausklappen' : 'Werkzeugzeile einklappen');
+    k.setAttribute('aria-label', zu ? 'Werkzeugzeile ausklappen' : 'Werkzeugzeile einklappen');
+    if (!zu) planeOrdnen();
+    /* Ohne Bewegung («Bewegung reduzieren») kommt kein Übergangsende: Die Randzonen der Seitenbereiche trotzdem nachführen. */
+    requestAnimationFrame(function () { if (LW.glas.zonenLage) LW.glas.zonenLage(); });
+  }
+  LW.bandKlappe = function (zu) { var band = document.getElementById('lw-band'); if (zu == null) zu = band && !band.classList.contains('lw-band--zu'); setzeKlappe(zu); };
+
+  function setzeTipp(b, text) { if (text) b.setAttribute('data-tipp', text); else b.removeAttribute('data-tipp'); }
+  function aktualisiere() {
+    knoepfe.forEach(function (x) {
+      var b = x[0], t = x[1], id = befehlVon(t);
+      if (t.f) {
+        var m = b.querySelector('.lw-marke-stand'), echt = !!LW.echt[t.f];
+        if (m && (m.getAttribute('data-stand') === 'echt') !== echt) m.replaceWith(marke(t.f));
+      }
+      var grund = (!id || !LW.befehle[id]) ? null : grundVon(t);
+      if (grund) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+      setzeTipp(b, t.text && !grund ? null : tippVon(t, grund));
+      var def = id && LW.befehle[id];
+      if (def && def.gedrueckt) b.setAttribute('aria-pressed', def.gedrueckt() ? 'true' : 'false');
+      if (t.farbe) {
+        var f = zielWert('farbe'), strich = b.querySelector('.lw-band-farbe i');
+        if (strich) strich.style.backgroundColor = /^#[0-9a-fA-F]{3,8}$/.test(f || '') ? f : '#2C100E';
+      }
+      if (t.ausrichtung) {
+        var aus = (LW.aktuelleAusrichtung && LW.aktuelleAusrichtung()) || 'links', u = b.querySelector('use');
+        if (u && u.getAttribute('href') !== '#s-aus-' + aus) u.setAttribute('href', '#s-aus-' + aus);
+      }
+    });
+    fuelleVorlagenFeld(); fuelleSchriftFeld(); fuelleDreh();
+    var v = LW.verlaufStand(), ru = document.querySelector('[data-verlauf="rueck"]'), wi = document.querySelector('[data-verlauf="vor"]');
+    if (ru) { if (v.rueck) ru.removeAttribute('aria-disabled'); else ru.setAttribute('aria-disabled', 'true'); ru.setAttribute('data-tipp', 'Rückgängig' + (v.letzter ? ': ' + v.letzter : '') + ' (⌘Z)'); }
+    if (wi) { if (v.vor) wi.removeAttribute('aria-disabled'); else wi.setAttribute('aria-disabled', 'true'); }
+    richteTipps();
+  }
+  var timer = null;
+  function plane() { clearTimeout(timer); timer = setTimeout(aktualisiere, 60); }
+
+  LW.befehl('bearbeiten.rueckgaengig', { titel: 'Rückgängig', kuerzel: '⌘Z', ausfuehren: function () { return LW.rueckgaengig(); } });
+  LW.befehl('bearbeiten.wiederholen', { titel: 'Wiederholen', kuerzel: '⇧⌘Z', ausfuehren: function () { return LW.wiederholen(); } });
+
+  LW.an('start', function () {
+    var v = document.getElementById('lw-band-verlauf');
+    if (v) {
+      [['rueckgaengig', 'Rückgängig', 'rueck', '⌘Z', function () { LW.rueckgaengig(); }], ['wiederholen', 'Wiederholen', 'vor', '⇧⌘Z', function () { LW.wiederholen(); }]].forEach(function (x) {
+        var b = el('button', { type: 'button', class: 'lw-band-rund lw-w', 'aria-label': x[1], 'data-tipp': x[1] + ' (' + x[3] + ')', 'data-verlauf': x[2], on: { click: x[4] } }, ui.sym(x[0]));
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        v.appendChild(b);
+      });
+    }
+    var k = document.getElementById('lw-band-klappe');
+    if (k) k.addEventListener('click', function () { LW.bandKlappe(); });
+    zeichneReiter(); zeichneInhalt();
+    var ziel = document.getElementById('lw-band-inhalt');
+    if (ziel && window.ResizeObserver) new ResizeObserver(planeOrdnen).observe(ziel);
+    addEventListener('resize', planeOrdnen);
+  });
+  ['auswahl', 'doc-geaendert', 'doc-geladen', 'funktion-echt', 'modus', 'befehl-neu', 'hilfe', 'schutz'].forEach(function (e) { LW.an(e, plane); });
+  ['ansicht', 'modus'].forEach(function (e) { LW.an(e, planeOrdnen); });
+})();

@@ -1,0 +1,84 @@
+389|Blatt|pflanze
+390|Zauberpilz
+391|Wolkenmutter und Wolkenbaby
+392|Pilz rot|fliegenpilz
+393|Pilze
+394|Raubvogel Silhouette|vogel
+395|Lächelnde Blume
+396|Bienenkönigin|insekt
+397|Roter Vogel|tier
+398|Fluss|landschaft
+399|Weihnachtsbaum verschneit|tanne
+400|Suchbaum
+401|Schmetterling einfach|insekt
+402|Schneeflocke|winter
+403|Schneeflocke|winter
+404|Schneeflocke 10|winter
+405|Schneeflocke 2|winter
+406|Schneeflocke 4|winter
+407|Schneeflocke 5|winter
+408|Schneeflocke 6|winter
+409|Schneeflocke 8 golden|winter
+410|Schneeflocke 9|winter
+411|Schneeflocke Generator|winter
+412|Sonne hinter Wolken|wetter
+413|Sonne in voller Pracht|wetter
+414|Sonne schaut Sonne an|wetter
+415|Superfisch|tier
+416|Hydrant und Hund|tier
+417|Regenbogenfahne|flagge
+418|Baumstumpf
+419|Architekt mit Zirkel und Lineal|beruf
+420|Grüne Flasche
+421|Rucksack|schultasche
+422|Rucksack braun|schultasche
+423|Grosser Schulbus
+424|Wandtafel|schule
+425|Blaues Buch geschlossen
+426|Offenes Buch mit cremefarbenen Seiten
+427|Buch und Stift
+428|Taschenrechner
+429|Taschenrechner schwarz
+430|Taschenrechner grün
+431|Wandtafel kariert|schule
+432|Wappen Charterhouse School
+433|Chemiker am Mikroskop|labor
+434|Mädchen in der Schule Comic
+435|Hund liest ein Buch
+436|Radiergummi
+437|Radiergummi blau
+438|Radiergummi 2
+439|Radiergummi 3
+440|Radiergummi 4
+441|Radiergummi-Symbol
+442|Radiergummi-Symbol
+443|Lineal mit Skala|messen
+444|Globus|erde
+445|Grafikrechner
+446|Hand mit Bleistift
+447|Laptop|computer notebook
+448|Mann fliegt auf Bleistift
+449|Mikroskop|labor
+450|Mikroskop-Symbol|labor
+451|Hand mit Stift
+452|Notizbuch
+453|Notizbuch und Bleistift
+454|Laptop mit rotem Bildschirm|computer notebook
+455|Notizblatt-Symbol
+456|Offenes Buch schwarz-weiss
+457|Offenes Buch Symbol
+458|Offenes Heft
+459|Bleistift
+460|Bleistift 2D
+461|Bleistift und Radiergummi
+462|Bleistift und Radiergummi auf offenem Buch
+463|Bleistift-Sammlung
+464|Bleistift-Sammlung
+465|Bleistiftfilter 2
+466|Bleistift schreibt
+467|Violettes Notizbuch
+468|Lesen Symbol
+469|Rotes Buch halb offen
+470|Warnschild Schulbus-Haltestelle
+471|Schulwandtafel
+472|Schularbeiten

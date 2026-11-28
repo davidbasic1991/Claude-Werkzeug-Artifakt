@@ -1,0 +1,417 @@
+/* == 07-dossier.js: Grundlagen für das Dossier (Etappe 3). Besitzer: Leitung.
+   Rechnet alles aus, was sich aus dem Dokument ergibt (Überschriften, Fussnoten, Abbildungen, Stichworte, Verweistexte,
+   Kopf- und Fusszeile), filtert die Lehr- und Lernendenfassung und schmückt eine gezeichnete Seite damit.
+   Hier steht KEINE Oberfläche: Dialoge und Befehle liegen in den Modulen 51 bis 57. Vertrag: docs/AUFBAU.md Abschnitt 14. == */
+(function () {
+  'use strict';
+  var LW = window.LW, D = LW.dossier = {}, F = LW.fassung = {};
+
+  /* ---------- Durchlaufen ---------- */
+  D.jederBlock = function (doc, fn) {   // fn(block, { seite, si, rahmen })
+    (doc.seiten || []).forEach(function (s, si) {
+      (s.rahmen || []).forEach(function (r) {
+        (r.bloecke || []).forEach(function (b) { fn(b, { seite: s, si: si, rahmen: r }); });
+      });
+    });
+  };
+  /* Alle Stellen mit Inline-HTML eines Blocks: [{ html, setze(neu) }] (Absatz: 1, Tabelle: je Zelle, sonst keine) */
+  D.htmlStellen = function (b) {
+    if (!b) return [];
+    if (b.typ === 'absatz' || !b.typ) return [{ html: b.html || '', setze: function (h) { b.html = h; } }];
+    if (b.typ === 'tabelle') {
+      var out = [];
+      (b.zeilen || []).forEach(function (z) { (z || []).forEach(function (c) { if (c && !c.weg) out.push({ html: c.html || '', setze: function (h) { c.html = h; } }); }); });
+      return out;
+    }
+    if (b.typ === 'kasten') {   /* Baustein «Kasten»: Text, Einträge und Lösung (Beschriftungen sind reiner Text) */
+      var ks = [];
+      if (typeof b.text === 'string' && b.text) ks.push({ html: b.text, setze: function (h) { b.text = h; } });
+      (Array.isArray(b.eintraege) ? b.eintraege : []).forEach(function (e) { if (e && typeof e.text === 'string' && e.text) ks.push({ html: e.text, setze: function (h) { e.text = h; } }); });
+      if (typeof b.loesung === 'string' && b.loesung) ks.push({ html: b.loesung, setze: function (h) { b.loesung = h; } });
+      return ks;
+    }
+    if (b.typ === 'lp' && LW.lpExport) return LW.lpExport.htmlStellen(b);   /* Lernpfad-Baustein (Paket E) */
+    return [];
+  };
+  function tpl(html) { var t = document.createElement('template'); t.innerHTML = LW.saeubern(html); return t.content; }
+  function hatMarke(html) { return html && html.indexOf('data-lw-') >= 0; }
+  /* Reiner Text ohne Fussnotenziffern */
+  D.textOhne = function (html) {
+    if (!hatMarke(html)) return LW.textAus(html || '').replace(/\s+/g, ' ').trim();
+    var f = tpl(html);
+    Array.prototype.forEach.call(f.querySelectorAll('span[data-lw-fn]'), function (s) { s.remove(); });
+    return (f.textContent || '').replace(/\s+/g, ' ').trim();
+  };
+
+  /* ---------- Verzeichnis des Dokuments (alles in einem Durchgang) ---------- */
+  var merk = { doc: null, index: null };
+  D.vergiss = function () { merk.doc = null; merk.index = null; };
+  /* index = { seiteVon: {blockId: n}, ueberschriften: [], fussnoten: [], abbildungen: [], stichworte: [], ziel: {blockId: {...}}, kapitel: [text je Seite] }
+     frisch = true: nicht aus dem Zwischenspeicher (nötig, wenn das Dokument im selben Schritt geändert wurde). */
+  D.index = function (doc, frisch) {
+    if (!doc) return null;
+    if (!frisch && merk.doc === doc && merk.index) return merk.index;
+    /* Abschnitte: seite.abschnitt === true beginnt einen neuen Abschnitt (setzt der Seriendruck je Kopie). Je Abschnitt zählen Seiten,
+       Fussnoten und Abbildungen neu, und Verzeichnisse zeigen nur den eigenen Abschnitt. Ohne Marke ist das ganze Dokument ein Abschnitt.
+       ix.nr[si] = Seitenzahl im Abschnitt, ix.anzahl[si] = Seiten des Abschnitts, ix.ab[si] = Nummer des Abschnitts, ix.abVon[blockId]. */
+    var ix = { seiteVon: {}, ueberschriften: [], fussnoten: [], abbildungen: [], stichworte: [], ziel: {}, kapitel: [], nr: [], anzahl: [], ab: [], abVon: {} };
+    var noten = doc.fussnoten || {}, stich = {}, kap = '', ab = 0, start = 0, fnNr = 0, abbNr = 0;
+    (doc.seiten || []).forEach(function (s, si) {
+      if (si > 0 && s.abschnitt === true) { ab++; start = si; fnNr = 0; abbNr = 0; kap = ''; }
+      var snr = si - start + 1;
+      ix.nr.push(snr); ix.ab.push(ab);
+      (s.rahmen || []).forEach(function (r) {
+        (r.bloecke || []).forEach(function (b) {
+          ix.seiteVon[b.id] = snr; ix.abVon[b.id] = ab;
+          if (b.typ === 'absatz' || !b.typ) {
+            var v = (doc.vorlagen || {})[b.vorlage], eb = v ? (+v.ebene || 0) : 0;
+            if (eb > 0) {
+              var t = D.textOhne(b.html);
+              if (t) {
+                var u = { blockId: b.id, seitenId: s.id, seite: snr, si: si, ab: ab, ebene: eb, text: t, art: 'ueberschrift' };
+                ix.ueberschriften.push(u); ix.ziel[b.id] = u;
+                if (eb === 1) kap = t;
+              }
+            }
+          } else if (b.typ === 'bild' && typeof b.beschriftung === 'string' && b.beschriftung.trim()) {
+            var a = { blockId: b.id, seitenId: s.id, seite: snr, si: si, ab: ab, nr: ++abbNr, text: b.beschriftung.trim(), art: 'abbildung' };
+            ix.abbildungen.push(a); ix.ziel[b.id] = a;
+          }
+          D.htmlStellen(b).forEach(function (st) {
+            if (!hatMarke(st.html)) return;
+            var f = tpl(st.html);
+            Array.prototype.forEach.call(f.querySelectorAll('span[data-lw-fn], span[data-lw-ix]'), function (sp) {
+              if (sp.hasAttribute('data-lw-fn')) {
+                var id = sp.getAttribute('data-lw-fn');
+                ix.fussnoten.push({ id: id, nr: ++fnNr, seitenId: s.id, seite: snr, si: si, ab: ab, blockId: b.id, html: noten[id] ? (noten[id].html || '') : '' });
+              } else {
+                var begriff = (sp.getAttribute('data-lw-ix') || sp.textContent || '').replace(/\s+/g, ' ').trim();
+                if (!begriff) return;
+                var sk = ab + '|' + begriff, e = stich[sk] || (stich[sk] = { begriff: begriff, ab: ab, seiten: [], ziele: [] });
+                if (e.seiten.indexOf(snr) < 0) e.seiten.push(snr);
+                e.ziele.push({ seite: snr, si: si, blockId: b.id });
+              }
+            });
+          });
+        });
+      });
+      ix.kapitel.push(kap);
+    });
+    for (var q = ix.ab.length - 1, ende = ix.ab.length; q >= 0; q--) { ix.anzahl[q] = ende - (q - ix.nr[q] + 1); if (ix.nr[q] === 1) ende = q; }
+    ix.stichworte = Object.keys(stich).map(function (k) { return stich[k]; }).sort(function (a, b) { return a.ab - b.ab || a.begriff.localeCompare(b.begriff, 'de-CH', { sensitivity: 'base' }); });
+    merk.doc = doc; merk.index = ix;
+    return ix;
+  };
+  D.ueberschriften = function (doc) { return D.index(doc).ueberschriften; };
+  D.fussnoten = function (doc) { return D.index(doc).fussnoten; };
+  D.abbildungen = function (doc) { return D.index(doc).abbildungen; };
+  D.stichworte = function (doc) { return D.index(doc).stichworte; };
+  /* Mögliche Ziele für Verweise und Sprünge: Überschriften und beschriftete Abbildungen, in der Reihenfolge des Dokuments */
+  D.ziele = function (doc) {
+    var ix = D.index(doc);
+    return ix.ueberschriften.concat(ix.abbildungen).sort(function (a, b) { return a.ab - b.ab || a.seite - b.seite; });
+  };
+  D.FORMEN = ['seite', 'text', 'beides'];
+  /* Text eines Querverweises. form: 'seite' → «Seite 3», 'text' → Überschrift oder «Abbildung 2», 'beides' → «Titel (Seite 3)». Ziel weg → null */
+  D.verweisText = function (doc, zielId, form) {
+    var ix = D.index(doc), z = ix.ziel[zielId], seite = ix.seiteVon[zielId];
+    if (!seite) return null;
+    var name = z ? (z.art === 'abbildung' ? 'Abbildung ' + z.nr : z.text) : '';
+    if (form === 'text' && name) return name;
+    if (form === 'beides' && name) return name + ' (Seite ' + seite + ')';
+    return 'Seite ' + seite;
+  };
+  D.FEHLT = 'Verweis fehlt';
+
+  /* ---------- Kopf- und Fusszeile ----------
+     doc.kopfzeile / doc.fusszeile = { links: '', mitte: '', rechts: '', ersteAnders: false } (nur art 'dokument').
+     Platzhalter im Text: {seite} {seiten} {titel} {kapitel} {datum}. ersteAnders: auf Seite 1 steht nichts. */
+  D.PLATZHALTER = [['{seite}', 'Seitenzahl'], ['{seiten}', 'Anzahl Seiten'], ['{titel}', 'Titel des Dokuments'], ['{kapitel}', 'Aktuelle Überschrift 1'], ['{datum}', 'Datum von heute']];
+  function datumHeute() { var d = new Date(); return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear(); }
+  D.zeileLeer = function (z) { return !z || !(String(z.links || '').trim() || String(z.mitte || '').trim() || String(z.rechts || '').trim()); };
+  function ersetze(doc, t, si, ix) {
+    return String(t || '').replace(/\{seite\}/g, String(ix.nr[si] || si + 1)).replace(/\{seiten\}/g, String(ix.anzahl[si] || doc.seiten.length))
+      .replace(/\{titel\}/g, doc.titel || '').replace(/\{kapitel\}/g, ix.kapitel[si] || '').replace(/\{datum\}/g, datumHeute());
+  }
+  function zeileAuf(doc, z, si, ix) {
+    if (D.zeileLeer(z) || (z.ersteAnders && (ix.nr[si] || si + 1) === 1)) return null;
+    function auf(t) { return ersetze(doc, t, si, ix); }
+    return { links: auf(z.links), mitte: auf(z.mitte), rechts: auf(z.rechts) };
+  }
+  /* Runde 3 (doc.stil.kopfFuss.seitenzahl): Teile eines Felds mit der Seitenzahl als eigener Span (Kasten). [{ text, nr: true|false }] oder null */
+  D.kopfFussTeile = function (doc, roh, si) {
+    if (!roh || String(roh).indexOf('{seite}') < 0) return null;
+    var ix = D.index(doc), out = [];
+    String(roh).split('{seite}').forEach(function (t, i) {
+      if (i > 0) out.push({ text: String(ix.nr[si] || si + 1), nr: true });
+      if (t) out.push({ text: ersetze(doc, t, si, ix), nr: false });
+    });
+    return out;
+  };
+  D.kopfFuss = function (doc, si) {
+    if (!doc || doc.art !== 'dokument') return { kopf: null, fuss: null };
+    var ix = D.index(doc);
+    return { kopf: zeileAuf(doc, doc.kopfzeile, si, ix), fuss: zeileAuf(doc, doc.fusszeile, si, ix) };
+  };
+
+  /* ---------- Verzeichnis-Block ----------
+     { id, typ: 'verzeichnis', art: 'inhalt' | 'stichwort' | 'abbildungen', titel: '', ebenen: 1..3 }
+     D.verzeichnis(doc, block) -> [{ text, ebene, seiten: [n], blockId }] */
+  D.VERZEICHNISSE = { inhalt: 'Inhaltsverzeichnis', stichwort: 'Stichwortverzeichnis', abbildungen: 'Abbildungsverzeichnis' };
+  D.verzeichnis = function (doc, block) {
+    var ix = D.index(doc), art = block && block.art, abN = (block && ix.abVon[block.id]) || 0;
+    function hier(x) { return (x.ab || 0) === abN; }
+    if (art === 'stichwort') return ix.stichworte.filter(hier).map(function (s) { return { text: s.begriff, ebene: 1, seiten: s.seiten.slice(), blockId: s.ziele[0].blockId }; });
+    if (art === 'abbildungen') return ix.abbildungen.filter(hier).map(function (a) { return { text: 'Abbildung ' + a.nr + ': ' + a.text, ebene: 1, seiten: [a.seite], blockId: a.blockId }; });
+    var max = Math.max(1, Math.min(3, +(block && block.ebenen) || 3));
+    return ix.ueberschriften.filter(function (u) { return u.ebene <= max && hier(u); }).map(function (u) { return { text: u.text, ebene: u.ebene, seiten: [u.seite], blockId: u.blockId }; });
+  };
+  D.neuesVerzeichnis = function (art, titel, ebenen) {
+    art = D.VERZEICHNISSE[art] ? art : 'inhalt';
+    return { id: LW.neueId('b'), typ: 'verzeichnis', art: art, titel: titel == null ? D.VERZEICHNISSE[art] : String(titel), ebenen: Math.max(1, Math.min(3, +ebenen || 3)) };
+  };
+  function fuelleVerzeichnis(huelle, block, doc) {
+    huelle.textContent = '';
+    huelle.setAttribute('data-art', block.art || 'inhalt');
+    if (block.titel) { var t = document.createElement('div'); t.className = 'lw-vz-titel'; t.textContent = block.titel; huelle.appendChild(t); }
+    var liste = D.verzeichnis(doc, block);
+    if (!liste.length) {
+      var leer = document.createElement('div'); leer.className = 'lw-vz-leer';
+      leer.textContent = block.art === 'stichwort' ? 'Noch keine Stichworte markiert.' : block.art === 'abbildungen' ? 'Noch keine beschrifteten Abbildungen.' : 'Noch keine Überschriften im Dokument.';
+      huelle.appendChild(leer); return;
+    }
+    liste.forEach(function (e) {
+      var z = document.createElement('div'); z.className = 'lw-vz-eintrag'; z.setAttribute('data-ebene', String(e.ebene)); z.setAttribute('data-ziel', e.blockId);
+      var a = document.createElement('span'); a.className = 'lw-vz-text'; a.textContent = e.text;
+      var p = document.createElement('span'); p.className = 'lw-vz-punkte'; p.setAttribute('aria-hidden', 'true');
+      var n = document.createElement('span'); n.className = 'lw-vz-seite'; n.textContent = e.seiten.join(', ');
+      z.appendChild(a); z.appendChild(p); z.appendChild(n); huelle.appendChild(z);
+    });
+  }
+  LW.blocktyp('verzeichnis', {
+    name: 'Verzeichnis',
+    zeichne: function (block, k) { var h = document.createElement('div'); h.className = 'lw-verzeichnis'; fuelleVerzeichnis(h, block, (k && k.doc) || LW.zustand.doc); return h; },
+    text: function (block) { return block.titel || ''; }
+  });
+
+  /* ---------- Abgeleitete Texte in eine Kopie schreiben (für Exporte, die vom Modell ausgehen: Word, PowerPoint) ----------
+     Ziffer in span[data-lw-fn], Text in span[data-lw-ref]. Das Original bleibt unverändert. */
+  D.aufloesen = function (doc) {
+    var k = JSON.parse(JSON.stringify(doc)), ix = D.index(k, true), fi = 0;
+    D.jederBlock(k, function (b) {
+      D.htmlStellen(b).forEach(function (st) {
+        if (!hatMarke(st.html)) return;
+        var huelle = document.createElement('div'); huelle.appendChild(tpl(st.html));
+        Array.prototype.forEach.call(huelle.querySelectorAll('span[data-lw-fn], span[data-lw-ref]'), function (sp) {
+          if (sp.hasAttribute('data-lw-fn')) { var f = ix.fussnoten[fi++]; sp.textContent = f ? String(f.nr) : ''; }
+          else sp.textContent = D.verweisText(k, sp.getAttribute('data-lw-ref'), sp.getAttribute('data-lw-form')) || D.FEHLT;
+        });
+        st.setze(huelle.innerHTML);
+      });
+    });
+    D.vergiss();
+    return k;
+  };
+
+  /* ---------- Neue Kennungen für kopierte Blöcke ----------
+     bloecke: schon kopierte (JSON-Kopie) Blöcke, werden verändert. Verweise und Sprünge auf Blöcke der Kopie zeigen danach auf die Kopie.
+     Fussnoten bekommen eine eigene Kennung und einen eigenen Text in zielDoc.fussnoten (quellNoten: Texte der Herkunft, Vorgabe zielDoc.fussnoten).
+     Nur innerhalb von LW.aendern oder an einem Dokument aufrufen, das noch nicht offen ist. */
+  D.neueIds = function (bloecke, zielDoc, quellNoten) {
+    var karte = {}, noten = quellNoten || (zielDoc && zielDoc.fussnoten) || {};
+    bloecke.forEach(function (b) { var neu = LW.neueId('b'); karte[b.id] = neu; b.id = neu; });
+    bloecke.forEach(function (b) {
+      D.htmlStellen(b).forEach(function (st) {
+        if (!hatMarke(st.html) && st.html.indexOf('href="#') < 0) return;
+        var huelle = document.createElement('div'); huelle.appendChild(tpl(st.html));
+        Array.prototype.forEach.call(huelle.querySelectorAll('span[data-lw-fn]'), function (sp) {
+          var alt = sp.getAttribute('data-lw-fn'), neu = LW.neueId('f');
+          sp.setAttribute('data-lw-fn', neu);
+          if (zielDoc) { if (!zielDoc.fussnoten) zielDoc.fussnoten = {}; zielDoc.fussnoten[neu] = { html: noten[alt] ? (noten[alt].html || '') : '' }; }
+        });
+        Array.prototype.forEach.call(huelle.querySelectorAll('span[data-lw-ref]'), function (sp) { var z = sp.getAttribute('data-lw-ref'); if (karte[z]) sp.setAttribute('data-lw-ref', karte[z]); });
+        Array.prototype.forEach.call(huelle.querySelectorAll('a[href^="#"]'), function (a) { var z = a.getAttribute('href').slice(1); if (karte[z]) a.setAttribute('href', '#' + karte[z]); });
+        st.setze(huelle.innerHTML);
+      });
+    });
+    return karte;
+  };
+  /* Fussnotentexte ohne Ziffer im Text entfernen. Nur innerhalb von LW.aendern aufrufen. */
+  D.raeumeFussnoten = function (doc) {
+    if (!doc.fussnoten) return 0;
+    var da = {}, weg = 0;
+    D.index(doc, true).fussnoten.forEach(function (f) { da[f.id] = 1; });
+    Object.keys(doc.fussnoten).forEach(function (id) { if (!da[id]) { delete doc.fussnoten[id]; weg++; } });
+    D.vergiss();
+    return weg;
+  };
+
+  /* ---------- Lehr- und Lernendenfassung ----------
+     Merkmal «fassung»: 'lehr' (nur Lehrperson) | 'lern' (nur Lernende) | fehlt (beide). An Seite, Block und im Text als span[data-lw-fassung].
+     filtere(doc, 'lehr' | 'lern') -> Kopie, in der das Fremde fehlt. Im Text wird «nur Lehrperson» in der Lernendenfassung zu einer Linie
+     gleicher Länge (span[data-lw-luecke]); «nur Lernende» fällt in der Lehrfassung weg. Kennungen bleiben gleich. */
+  F.NAMEN = { lehr: 'Nur Lehrperson', lern: 'Nur Lernende' };
+  F.hat = function (doc) {
+    var ja = false;
+    (doc.seiten || []).forEach(function (s) { if (s.fassung || (typeof s.notizen === 'string' && s.notizen.trim())) ja = true; (s.rahmen || []).forEach(function (r) { if (r.fassung) ja = true; }); });
+    ((doc.master && doc.master.elemente) || []).forEach(function (r) { if (r && r.fassung) ja = true; });
+    if (!ja) D.jederBlock(doc, function (b) { if (b.fassung) ja = true; else D.htmlStellen(b).forEach(function (st) { if (st.html.indexOf('data-lw-fassung') >= 0) ja = true; }); });
+    return ja;
+  };
+  F.filtere = function (doc, welche) {
+    var k = JSON.parse(JSON.stringify(doc));
+    if (welche !== 'lehr' && welche !== 'lern') return k;
+    var weg = welche === 'lern' ? 'lehr' : 'lern';
+    var seiten = k.seiten.filter(function (s) { return s.fassung !== weg; });
+    if (!seiten.length) { var leerS = LW.neueSeite(k, null); seiten = [leerS]; }
+    k.seiten = seiten;
+    if (k.master && Array.isArray(k.master.elemente)) k.master.elemente = k.master.elemente.filter(function (r) { return r && r.fassung !== weg; });   // Masterelemente (Etappe 4)
+    k.seiten.forEach(function (s) {
+      s.rahmen = (s.rahmen || []).filter(function (r) { return r.fassung !== weg; });   // ganze Rahmen und Objekte (Etappe 4)
+      (s.rahmen || []).forEach(function (r) {
+        if (!Array.isArray(r.bloecke)) return;
+        r.bloecke = r.bloecke.filter(function (b) { return b.fassung !== weg; });
+        r.bloecke.forEach(function (b) {
+          D.htmlStellen(b).forEach(function (st) {
+            if (st.html.indexOf('data-lw-fassung') < 0) return;
+            var huelle = document.createElement('div'); huelle.appendChild(tpl(st.html));
+            Array.prototype.forEach.call(huelle.querySelectorAll('span[data-lw-fassung="' + weg + '"]'), function (sp) {
+              if (weg === 'lern') { sp.remove(); return; }
+              var n = Math.max(8, Math.round((sp.textContent || '').length * 1.3));
+              var l = document.createElement('span'); l.setAttribute('data-lw-luecke', String(n));
+              l.textContent = new Array(n + 1).join('_');
+              sp.replaceWith(l);
+            });
+            st.setze(huelle.innerHTML);
+          });
+        });
+        if (!r.bloecke.length && r.rolle !== 'frei') r.bloecke.push(LW.neuerBlock(LW.rahmenVorlage ? LW.rahmenVorlage(r) : 'standard'));
+      });
+      s.rahmen = (s.rahmen || []).filter(function (r) { return !(r.rolle === 'frei' && (!r.typ || r.typ === 'text') && Array.isArray(r.bloecke) && !r.bloecke.length); });
+    });
+    if (welche === 'lern') k.seiten.forEach(function (s) { delete s.notizen; });
+    if (welche === 'lern' && Array.isArray(k.kommentare)) {   // Kommentare sind nur für die Lehrperson (Etappe 6): Liste weg, Marken im Text auflösen
+      delete k.kommentare;
+      D.jederBlock(k, function (b) { D.htmlStellen(b).forEach(function (st) {
+        if (st.html.indexOf('data-lw-kommentar') < 0) return;
+        var h = document.createElement('div'); h.appendChild(tpl(st.html));
+        Array.prototype.forEach.call(h.querySelectorAll('span[data-lw-kommentar]'), function (sp) { while (sp.firstChild) sp.parentNode.insertBefore(sp.firstChild, sp); sp.remove(); });
+        st.setze(h.innerHTML);
+      }); });
+    }   // Sprechernotizen sind nur für die Lehrperson (Etappe 5)
+    k.fassungSicht = welche;
+    return k;
+  };
+  /* Für alle Exporte: das Dokument in der gewählten Fassung. LW.zustand.exportFassung = 'alle' | 'lehr' | 'lern' (Vorgabe 'alle'). */
+  /* Im Modus «Lernende» gilt immer die Fassung «Lernende», was auch gewählt ist: Aus dieser Sicht geht nichts Vertrauliches in eine Datei. */
+  F.wahl = function () { if (LW.zustand.modus === 'lernende') return 'lern'; var w = LW.zustand.exportFassung; return w === 'lehr' || w === 'lern' ? w : 'alle'; };
+  F.fuerExport = function (doc) {
+    var w = F.wahl();
+    if (w !== 'alle' && F.hat(doc)) return F.filtere(doc, w);
+    /* Fassung oder Modus «Lernende»: Sprechernotizen (Etappe 5) und Kommentare (Etappe 6) gehen nie in eine Datei, auch ohne Fassungsmarken im Dokument. */
+    var hatPrivates = (doc.seiten || []).some(function (s) { return s.notizen; }) || (Array.isArray(doc.kommentare) && doc.kommentare.length);
+    if (w === 'lern' && hatPrivates) { var k = F.filtere(doc, 'lern'); delete k.fassungSicht; return k; }
+    return doc;
+  };
+  F.zusatzName = function (doc) { var w = F.wahl(); return w === 'alle' || (!F.hat(doc) && LW.zustand.modus !== 'lernende') ? '' : (w === 'lehr' ? 'Lehrperson' : 'Lernende'); };
+
+  /* ---------- Eine gezeichnete Seite schmücken ----------
+     Kopf- und Fusszeile, Fussnotenbereich (verkleinert den Satzspiegel), Ziffern, Verweistexte, Verzeichnisse, Abbildungsnummern.
+     Darf beliebig oft laufen; ändert nur, was nicht stimmt (die Schreibmarke bleibt, wo sie ist). */
+  function messOrt() {
+    var m = document.getElementById('lw-mess');
+    if (!m) { m = document.createElement('div'); m.id = 'lw-mess'; m.setAttribute('aria-hidden', 'true'); m.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none'; document.body.appendChild(m); }
+    return m;
+  }
+  function setzeText(e, t) { if (e.textContent !== t) e.textContent = t; }
+  function zeileEl(klasse, z, doc, obenMm, roh, si) {
+    var e = document.createElement('div');
+    e.className = 'lw-zusatz ' + klasse; e.setAttribute('contenteditable', 'false');
+    e.style.left = doc.raender.l + 'mm'; e.style.width = (doc.format.b - doc.raender.l - doc.raender.r) + 'mm'; e.style.top = obenMm + 'mm';
+    var kfStil = LW.stil && LW.stil(doc, 'kopfFuss'), kasten = !!(kfStil && kfStil.seitenzahl && typeof kfStil.seitenzahl === 'object');
+    ['links', 'mitte', 'rechts'].forEach(function (k) {
+      var s = document.createElement('span'); s.className = 'lw-kf-' + k;
+      var teile = kasten && roh ? D.kopfFussTeile(doc, roh[k], si) : null;
+      if (teile) teile.forEach(function (t) {   // Seitenzahl im Kasten (Runde 3); der Text bleibt derselbe
+        if (!t.nr) { s.appendChild(document.createTextNode(t.text)); return; }
+        var n = document.createElement('span'); n.className = 'lw-kf-nr'; n.textContent = t.text; s.appendChild(n);
+      });
+      else s.textContent = z[k];
+      e.appendChild(s);
+    });
+    return e;
+  }
+  D.KF_HOEHE = 5;   // mm, eine Zeile 9 pt
+  D.kopfOben = function (doc) { return Math.max(3, doc.raender.o - D.KF_HOEHE - 4); };
+  D.fussOben = function (doc) { return Math.min(doc.format.h - D.KF_HOEHE - 3, doc.format.h - doc.raender.u + 4); };
+  D.schmuecke = function (sEl, seite, opt) {
+    opt = opt || {};
+    var doc = opt.doc || LW.zustand.doc; if (!doc || !sEl) return;
+    var ix = D.index(doc), si = doc.seiten.indexOf(seite);
+    if (si < 0) for (var q = 0; q < doc.seiten.length; q++) if (doc.seiten[q].id === seite.id) { si = q; seite = doc.seiten[q]; break; }
+    if (si < 0) return;
+    Array.prototype.forEach.call(sEl.querySelectorAll(':scope > .lw-zusatz'), function (z) { z.remove(); });
+    // Kopf- und Fusszeile
+    var kf = D.kopfFuss(doc, si);
+    if (kf.kopf) sEl.appendChild(zeileEl('lw-kopfzeile', kf.kopf, doc, D.kopfOben(doc), doc.kopfzeile, si));
+    if (kf.fuss) sEl.appendChild(zeileEl('lw-fusszeile', kf.fuss, doc, D.fussOben(doc), doc.fusszeile, si));
+    // Ziffern der Fussnoten
+    var noten = ix.fussnoten.filter(function (f) { return f.seitenId === seite.id; });
+    var spans = sEl.querySelectorAll('.lw-rahmen span[data-lw-fn]');
+    if (spans.length === noten.length) Array.prototype.forEach.call(spans, function (sp, i) {
+      setzeText(sp, String(noten[i].nr));
+      if (sp.getAttribute('contenteditable') !== 'false') sp.setAttribute('contenteditable', 'false');
+    });
+    // Verweise
+    Array.prototype.forEach.call(sEl.querySelectorAll('.lw-rahmen span[data-lw-ref]'), function (sp) {
+      var t = D.verweisText(doc, sp.getAttribute('data-lw-ref'), sp.getAttribute('data-lw-form'));
+      setzeText(sp, t || D.FEHLT);
+      if (t) sp.removeAttribute('data-fehlt'); else sp.setAttribute('data-fehlt', 'true');
+      if (sp.getAttribute('contenteditable') !== 'false') sp.setAttribute('contenteditable', 'false');
+    });
+    // Verzeichnisse und Abbildungsnummern
+    var feste = {};
+    (seite.rahmen || []).forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (b.typ === 'verzeichnis' || b.typ === 'bild') feste[b.id] = b; }); });
+    Array.prototype.forEach.call(sEl.querySelectorAll('.lw-fest[data-typ="verzeichnis"]'), function (v) {
+      var b = feste[v.getAttribute('data-block')]; if (!b) return;
+      var probe = document.createElement('div'); fuelleVerzeichnis(probe, b, doc);
+      if (probe.innerHTML !== v.innerHTML) { v.innerHTML = probe.innerHTML; v.setAttribute('data-art', b.art || 'inhalt'); }
+    });
+    Array.prototype.forEach.call(sEl.querySelectorAll('figure.lw-bild[data-block] .lw-abb-nr'), function (n) {
+      var z = ix.ziel[n.closest('figure').getAttribute('data-block')];
+      setzeText(n, z && z.art === 'abbildung' ? 'Abbildung ' + z.nr + ':' : 'Abbildung:');
+    });
+    // Fussnotenbereich: unten im Satzspiegel, der Text darüber bekommt entsprechend weniger Platz
+    var haupt = null;
+    (seite.rahmen || []).forEach(function (r) { if (r.rolle === 'haupt' && !haupt) haupt = r; });
+    var hEl = haupt ? sEl.querySelector('.lw-rahmen[data-rahmen="' + haupt.id + '"]') : null;
+    if (hEl) {
+      var soll = haupt.h + 'mm';
+      if (!noten.length) { if (hEl.style.height !== soll) hEl.style.height = soll; }
+      else {
+        var fb = document.createElement('div');
+        fb.className = 'lw-zusatz lw-fussnoten'; fb.setAttribute('contenteditable', 'false');
+        fb.style.left = haupt.x + 'mm'; fb.style.width = haupt.b + 'mm'; fb.style.bottom = (doc.format.h - haupt.y - haupt.h) + 'mm';
+        noten.forEach(function (f) {
+          var p = document.createElement('div'); p.className = 'lw-fn-eintrag'; p.setAttribute('data-fn', f.id);
+          var z = document.createElement('sup'); z.className = 'lw-fn-nr'; z.textContent = String(f.nr);
+          var t = document.createElement('span'); t.className = 'lw-fn-text'; t.innerHTML = LW.saeubern(f.html) || '';
+          if (!t.textContent.trim()) { t.textContent = 'Fussnote ohne Text'; t.setAttribute('data-leer', 'true'); }
+          p.appendChild(z); p.appendChild(document.createTextNode(' ')); p.appendChild(t); fb.appendChild(p);
+        });
+        sEl.appendChild(fb);
+        var los = !sEl.isConnected, ort = null;
+        if (los) { ort = messOrt(); ort.appendChild(sEl); }
+        var hoeheMm = sEl.offsetHeight ? fb.offsetHeight / sEl.offsetHeight * doc.format.h : 0;
+        if (los) ort.removeChild(sEl);
+        var rest = Math.max(10, haupt.h - hoeheMm - 2);
+        var neuH = rest.toFixed(2) + 'mm';
+        if (hEl.style.height !== neuH) hEl.style.height = neuH;
+        sEl.setAttribute('data-fn-hoehe', hoeheMm.toFixed(1));
+      }
+    }
+  };
+
+  LW.an('doc-geaendert', D.vergiss);
+  LW.an('doc-geladen', D.vergiss);
+})();

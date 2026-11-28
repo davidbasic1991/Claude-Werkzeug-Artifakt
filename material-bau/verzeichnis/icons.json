@@ -1,0 +1,447 @@
+[
+ {
+  "id": "lucide",
+  "name": "Lucide",
+  "reiter": "icons",
+  "art": "linie",
+  "anzahl": 2124,
+  "vb": "0 0 24 24",
+  "wurzel": "fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"",
+  "teile": [
+   {
+    "datei": "material/lucide.json",
+    "anzahl": 2124
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "ISC",
+  "lizenzDatei": "material/lizenzen/lucide.txt",
+  "quelle": "https://lucide.dev",
+  "urheber": "Lucide Contributors (Teile von Cole Bemis, Feather, MIT)",
+  "fassung": "1.82.0",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket lucide-static@1.82.0 (ISC; Feather-Teile MIT, im selben Text); Kategorien und Alias-Namen aus icons/*.json im GitHub-Tarball lucide-icons/lucide Tag 1.82.0"
+ },
+ {
+  "id": "healthicons-outline",
+  "name": "Health Icons (Linie)",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 776,
+  "vb": "0 0 48 48",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/healthicons-outline-01.json",
+    "anzahl": 776
+   }
+  ],
+  "index": "material/healthicons-outline.index.json",
+  "sprache": "en",
+  "lizenz": "CC0 1.0 (Icons); MIT nur für den Code der Website",
+  "lizenzDatei": "material/lizenzen/healthicons.txt",
+  "quelle": "https://healthicons.org",
+  "urheber": "Health Icons Project (Resolve to Save Lives), Icons gemeinfrei",
+  "fassung": "3.1.0",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket healthicons@3.1.0: «The icons … are in the public domain under CC0 1.0 Universal»"
+ },
+ {
+  "id": "healthicons-filled",
+  "name": "Health Icons (gefüllt)",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 776,
+  "vb": "0 0 48 48",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/healthicons-filled.json",
+    "anzahl": 776
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "CC0 1.0 (Icons); MIT nur für den Code der Website",
+  "lizenzDatei": "material/lizenzen/healthicons.txt",
+  "quelle": "https://healthicons.org",
+  "urheber": "Health Icons Project (Resolve to Save Lives), Icons gemeinfrei",
+  "fassung": "3.1.0",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket healthicons@3.1.0: «The icons … are in the public domain under CC0 1.0 Universal»"
+ },
+ {
+  "id": "tabler-outline",
+  "name": "Tabler Icons (Linie)",
+  "reiter": "icons",
+  "art": "linie",
+  "anzahl": 5509,
+  "vb": "0 0 24 24",
+  "wurzel": "fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"",
+  "teile": [
+   {
+    "datei": "material/tabler-outline-01.json",
+    "anzahl": 5197
+   },
+   {
+    "datei": "material/tabler-outline-02.json",
+    "anzahl": 312
+   }
+  ],
+  "index": "material/tabler-outline.index.json",
+  "sprache": "en",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/tabler.txt",
+  "quelle": "https://tabler.io/icons",
+  "urheber": "Paweł Kuna",
+  "fassung": "3.53.0",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket @tabler/icons@3.53.0 (MIT, Copyright 2020-2026 Paweł Kuna). Markenlogos (brand-*) stehen in der Kategorie «Marken»; Markenrecht der Inhaber bleibt unberührt."
+ },
+ {
+  "id": "tabler-filled",
+  "name": "Tabler Icons (gefüllt)",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 1054,
+  "vb": "0 0 24 24",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/tabler-filled.json",
+    "anzahl": 1054
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/tabler.txt",
+  "quelle": "https://tabler.io/icons",
+  "urheber": "Paweł Kuna",
+  "fassung": "3.53.0",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket @tabler/icons@3.53.0 (MIT, Copyright 2020-2026 Paweł Kuna). Markenlogos (brand-*) stehen in der Kategorie «Marken»; Markenrecht der Inhaber bleibt unberührt."
+ },
+ {
+  "id": "phosphor-regular",
+  "name": "Phosphor (Regular)",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 1512,
+  "vb": "0 0 256 256",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/phosphor-regular.json",
+    "anzahl": 1512
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/phosphor.txt",
+  "quelle": "https://phosphoricons.com",
+  "urheber": "Phosphor Icons",
+  "fassung": "2.1.1",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket @phosphor-icons/core@2.1.1 (MIT, Copyright 2023 Phosphor Icons). Markenlogos stehen in der Kategorie «Marken»."
+ },
+ {
+  "id": "phosphor-fill",
+  "name": "Phosphor (Fill)",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 1512,
+  "vb": "0 0 256 256",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/phosphor-fill.json",
+    "anzahl": 1512
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/phosphor.txt",
+  "quelle": "https://phosphoricons.com",
+  "urheber": "Phosphor Icons",
+  "fassung": "2.1.1",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket @phosphor-icons/core@2.1.1 (MIT, Copyright 2023 Phosphor Icons). Markenlogos stehen in der Kategorie «Marken»."
+ },
+ {
+  "id": "phosphor-bold",
+  "name": "Phosphor (Bold)",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 1512,
+  "vb": "0 0 256 256",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/phosphor-bold.json",
+    "anzahl": 1512
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/phosphor.txt",
+  "quelle": "https://phosphoricons.com",
+  "urheber": "Phosphor Icons",
+  "fassung": "2.1.1",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket @phosphor-icons/core@2.1.1 (MIT, Copyright 2023 Phosphor Icons). Markenlogos stehen in der Kategorie «Marken»."
+ },
+ {
+  "id": "phosphor-light",
+  "name": "Phosphor (Light)",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 1512,
+  "vb": "0 0 256 256",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/phosphor-light.json",
+    "anzahl": 1512
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/phosphor.txt",
+  "quelle": "https://phosphoricons.com",
+  "urheber": "Phosphor Icons",
+  "fassung": "2.1.1",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket @phosphor-icons/core@2.1.1 (MIT, Copyright 2023 Phosphor Icons). Markenlogos stehen in der Kategorie «Marken»."
+ },
+ {
+  "id": "phosphor-thin",
+  "name": "Phosphor (Thin)",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 1512,
+  "vb": "0 0 256 256",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/phosphor-thin.json",
+    "anzahl": 1512
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/phosphor.txt",
+  "quelle": "https://phosphoricons.com",
+  "urheber": "Phosphor Icons",
+  "fassung": "2.1.1",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket @phosphor-icons/core@2.1.1 (MIT, Copyright 2023 Phosphor Icons). Markenlogos stehen in der Kategorie «Marken»."
+ },
+ {
+  "id": "phosphor-duotone",
+  "name": "Phosphor (Duotone)",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 1512,
+  "vb": "0 0 256 256",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/phosphor-duotone.json",
+    "anzahl": 1512
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/phosphor.txt",
+  "quelle": "https://phosphoricons.com",
+  "urheber": "Phosphor Icons",
+  "fassung": "2.1.1",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket @phosphor-icons/core@2.1.1 (MIT, Copyright 2023 Phosphor Icons). Markenlogos stehen in der Kategorie «Marken»."
+ },
+ {
+  "id": "bootstrap-icons",
+  "name": "Bootstrap Icons",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 2078,
+  "vb": "0 0 16 16",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/bootstrap-icons.json",
+    "anzahl": 2078
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/bootstrap.txt",
+  "quelle": "https://icons.getbootstrap.com",
+  "urheber": "The Bootstrap Authors",
+  "fassung": "1.13.2",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket bootstrap-icons@1.13.2 (MIT, Copyright 2019-2024 The Bootstrap Authors). Kategorien «Linie»/«Gefüllt» aus dem Namensende -fill; Markenlogos von Hand aus der Namensliste in «Marken» gelegt (Paket enthält keine Kategorien)."
+ },
+ {
+  "id": "heroicons-outline",
+  "name": "Heroicons (Linie)",
+  "reiter": "icons",
+  "art": "linie",
+  "anzahl": 324,
+  "vb": "0 0 24 24",
+  "wurzel": "fill=\"none\" stroke-width=\"1.5\" stroke=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/heroicons-outline.json",
+    "anzahl": 324
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/heroicons.txt",
+  "quelle": "https://heroicons.com",
+  "urheber": "Tailwind Labs, Inc.",
+  "fassung": "2.2.0",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket heroicons@2.2.0 (MIT, Copyright Tailwind Labs, Inc.); Paket enthält keine Kategorien und keine Suchwörter, nur Namen"
+ },
+ {
+  "id": "heroicons-solid",
+  "name": "Heroicons (gefüllt)",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 324,
+  "vb": "0 0 24 24",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/heroicons-solid.json",
+    "anzahl": 324
+   }
+  ],
+  "index": null,
+  "sprache": "en",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/heroicons.txt",
+  "quelle": "https://heroicons.com",
+  "urheber": "Tailwind Labs, Inc.",
+  "fassung": "2.2.0",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket heroicons@2.2.0 (MIT, Copyright Tailwind Labs, Inc.); Paket enthält keine Kategorien und keine Suchwörter, nur Namen"
+ },
+ {
+  "id": "material-outlined",
+  "name": "Material Symbols (Outlined)",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 7890,
+  "vb": "0 -960 960 960",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/material-outlined-01.json",
+    "anzahl": 3945
+   },
+   {
+    "datei": "material/material-outlined-02.json",
+    "anzahl": 3692
+   },
+   {
+    "datei": "material/material-outlined-03.json",
+    "anzahl": 253
+   }
+  ],
+  "index": "material/material-outlined.index.json",
+  "sprache": "en",
+  "lizenz": "Apache-2.0",
+  "lizenzDatei": "material/lizenzen/material-symbols.txt",
+  "quelle": "https://fonts.google.com/icons",
+  "urheber": "Google (Material Symbols), Paket von marella",
+  "fassung": "0.49.0",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket @material-symbols/svg-400@0.49.0 (Apache License 2.0; package.json: \"license\": \"Apache-2.0\"); Gewicht 400; Kategorien «Linie»/«Gefüllt» aus dem Namensende -fill (Paket enthält keine Kategorien)"
+ },
+ {
+  "id": "material-sharp",
+  "name": "Material Symbols (Sharp)",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 7890,
+  "vb": "0 -960 960 960",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/material-sharp-01.json",
+    "anzahl": 3945
+   },
+   {
+    "datei": "material/material-sharp-02.json",
+    "anzahl": 3945
+   }
+  ],
+  "index": "material/material-sharp.index.json",
+  "sprache": "en",
+  "lizenz": "Apache-2.0",
+  "lizenzDatei": "material/lizenzen/material-symbols.txt",
+  "quelle": "https://fonts.google.com/icons",
+  "urheber": "Google (Material Symbols), Paket von marella",
+  "fassung": "0.49.0",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im npm-Paket @material-symbols/svg-400@0.49.0 (Apache License 2.0; package.json: \"license\": \"Apache-2.0\"); Gewicht 400; Kategorien «Linie»/«Gefüllt» aus dem Namensende -fill (Paket enthält keine Kategorien)"
+ },
+ {
+  "id": "fontawesome",
+  "name": "Font Awesome Free",
+  "reiter": "icons",
+  "art": "flaeche",
+  "anzahl": 2163,
+  "vb": "0 0 512 512",
+  "wurzel": "fill=\"currentColor\"",
+  "teile": [
+   {
+    "datei": "material/fontawesome-01.json",
+    "anzahl": 741
+   },
+   {
+    "datei": "material/fontawesome-02.json",
+    "anzahl": 1422
+   }
+  ],
+  "index": "material/fontawesome.index.json",
+  "sprache": "en",
+  "lizenz": "CC BY 4.0 (Icons)",
+  "lizenzDatei": "material/lizenzen/fontawesome.txt",
+  "quelle": "https://fontawesome.com",
+  "urheber": "Fonticons, Inc. (Font Awesome)",
+  "fassung": "7.3.1",
+  "nennung": "Icon: Font Awesome Free, CC BY 4.0",
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE.txt im npm-Paket @fortawesome/fontawesome-free@7.3.1: «Creative Commons Attribution 4.0 International License and applies to all icons packaged as SVG»; Namensnennung Pflicht; Marken: «All brand icons are trademarks of their respective owners»"
+ }
+]

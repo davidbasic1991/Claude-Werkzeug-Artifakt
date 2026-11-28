@@ -1,0 +1,676 @@
+## Essen und Trinken
+essen und trinken | food drink meal restaurant
+mahlzeit,mahlzeiten | meal food dinner
+hunger | hungry food hunger
+durst | thirsty drink water
+satt | full satisfied food
+lecker | tasty delicious yum
+brot,brötchen | bread bakery wheat
+semmeli,weggli | bread roll bakery
+zopf | braid bread bakery
+butter | butter dairy
+käse | cheese dairy
+milch | milk dairy bottle glass
+joghurt | yogurt dairy
+quark | quark dairy cheese
+ei,eier | egg breakfast
+fleisch | meat steak beef
+wurst,würstchen | sausage hotdog meat
+schinken | ham meat
+huhn,poulet,hähnchen | chicken poultry meat drumstick
+fisch | fish seafood
+garnele | shrimp seafood
+reis | rice grain bowl
+nudeln,pasta,spaghetti | pasta noodles spaghetti
+kartoffel,kartoffeln | potato vegetable
+pommes,pommes frites | fries potato fast food
+pizza | pizza slice food
+burger,hamburger | burger hamburger fast food
+sandwich | sandwich bread food
+suppe | soup bowl hot food
+salat | salad vegetable leaf bowl
+gemüse | vegetable carrot produce
+obst,früchte,frucht | fruit apple produce
+apfel,äpfel | apple fruit
+birne | pear fruit
+banane | banana fruit
+orange,orangen | orange citrus fruit
+zitrone | lemon citrus fruit
+erdbeere,erdbeeren | strawberry fruit berry
+kirsche,kirschen | cherry fruit
+trauben,traube | grapes fruit wine
+melone | melon fruit
+ananas | pineapple fruit
+pfirsich | peach fruit
+tomate,tomaten | tomato vegetable
+gurke | cucumber vegetable
+karotte,rüebli,möhre | carrot vegetable
+zwiebel | onion vegetable
+knoblauch | garlic vegetable
+paprika | pepper vegetable
+pilz,pilze | mushroom fungus
+mais | corn maize vegetable
+bohnen | beans legume
+erbsen | peas legume
+brokkoli | broccoli vegetable
+salz | salt shaker seasoning
+pfeffer | pepper spice seasoning
+zucker | sugar sweet cube
+honig | honey bee sweet
+marmelade,konfitüre | jam jar sweet
+schokolade | chocolate sweet bar
+süssigkeiten,bonbon,bonbons | candy sweets lollipop
+kuchen,torte | cake dessert slice
+keks,kekse,guetzli | cookie biscuit sweet
+glace,eis,eiscreme | ice cream dessert cone
+dessert,nachtisch | dessert sweet cake
+snack,znüni,zvieri | snack food apple
+chips | chips snack crisps
+popcorn | popcorn snack movie
+nüsse,nuss | nuts nut snack
+müsli | cereal muesli breakfast bowl
+getränk,getränke | drink beverage cup glass
+wasser | water drop glass
+mineralwasser | mineral water bottle
+saft | juice drink glass
+tee | tea cup hot drink
+kaffee | coffee cup hot drink
+kakao | cocoa hot chocolate cup
+limonade,süssgetränk | soda drink lemonade
+bier | beer pint drink
+wein | wine glass drink grape
+glas | glass drink cup
+tasse | cup mug drink
+becher | cup mug beaker
+flasche | bottle drink water
+trinkflasche | water bottle drink
+teller | plate dish dinner
+schüssel | bowl dish
+besteck | cutlery utensils fork knife
+gabel | fork cutlery utensils
+messer | knife cutlery blade
+löffel | spoon cutlery utensils
+essstäbchen | chopsticks utensils
+serviette | napkin paper
+tischset | placemat table
+tisch decken | set table utensils
+tisch,tische | table furniture
+restaurant | restaurant utensils dining
+kantine,mensa | canteen cafeteria dining
+café | cafe coffee shop
+bäckerei | bakery bread
+metzgerei | butcher meat shop
+rezept,rezepte | recipe book cooking
+zutat,zutaten | ingredient food list
+kochbuch | cookbook recipe book
+menü,menu | menu list restaurant
+speisekarte | menu restaurant list
+vegetarisch | vegetarian leaf vegan
+vegan | vegan leaf plant
+allergie,allergien | allergy alert warning
+unverträglichkeit | intolerance allergy alert
+gluten,glutenfrei | gluten wheat free
+laktose | lactose milk
+gesunde ernährung | healthy eating apple
+vorrat | stock supply pantry
+kühlschrank | fridge refrigerator cold
+gefrierschrank,tiefkühler | freezer ice cold
+grillen,grill | grill barbecue bbq
+picknick | picnic basket outdoor
+## Wohnen und Haushalt
+haus,häuser | house home building
+einfamilienhaus | house home building
+hochhaus | skyscraper tall building
+zimmer | room door home
+raum,räume | room space door
+küche | kitchen cooking chef
+wohnzimmer | living room sofa
+schlafzimmer | bedroom bed
+badezimmer,bad | bathroom bath tub
+keller | basement cellar stairs
+dachboden,estrich | attic roof house
+garage | garage car house
+garten,gärten | garden plant flower
+balkon | balcony terrace house
+terrasse | terrace patio
+treppe,treppen | stairs steps
+lift,aufzug | elevator lift
+tür,türen | door entrance
+fenster | window glass
+schlüssel | key lock
+schloss | lock padlock secure
+klingel | doorbell bell
+dach | roof house
+wand,wände | wall brick
+boden | floor ground
+decke | ceiling blanket
+möbel | furniture sofa chair
+sofa,couch | sofa couch furniture
+sessel | armchair furniture
+regal | shelf bookshelf furniture
+schrank | cupboard wardrobe cabinet
+kommode | dresser drawers furniture
+schublade | drawer cabinet
+spiegel | mirror reflection
+teppich | carpet rug
+vorhang,vorhänge | curtain window
+kissen | pillow cushion
+decke zudecken | blanket bed
+matratze | mattress bed
+lampe | lamp light bulb
+licht | light lamp bulb sun
+kerze | candle flame light
+steckdose | socket plug outlet power
+schalter | switch toggle power
+heizung | heating radiator heat
+heizen | heat radiator fire
+ofen | oven stove heat
+herd | stove cooker kitchen
+mikrowelle | microwave oven
+backofen | oven bake
+kühlschrank öffnen | fridge door
+spülmaschine,geschirrspüler | dishwasher dishes
+waschmaschine | washing machine laundry
+trockner | dryer laundry
+staubsauger | vacuum cleaner clean
+besen | broom sweep clean
+eimer | bucket pail water
+lappen,putzlappen | cloth rag clean
+schwamm | sponge clean
+mülleimer,abfall,müll | trash bin garbage waste
+abfall trennen,recycling | recycling waste bin
+kompost | compost recycle leaf
+topf,töpfe | pot cooking
+pfanne | pan frying cooking
+pfannenwender | spatula cooking
+schneidebrett | cutting board kitchen
+reibe | grater kitchen
+kochlöffel | wooden spoon cooking
+dose | can tin
+glas einmachen | jar glass
+wasserhahn | tap faucet water
+lavabo,waschbecken | sink basin water
+badewanne | bathtub bath
+tuch,handtuch | towel cloth
+bademantel | bathrobe
+duschvorhang | shower curtain
+miete,mieten | rent house key
+vermieter | landlord house key
+umzug,umziehen | moving boxes truck
+karton,kartons,schachtel | box cardboard package
+kiste | crate box
+reparieren,reparatur | repair wrench tools
+hausarbeit | housework chores clean
+haushaltsplan | household plan chores
+ämtli | chore task list
+## Hygiene
+körperhygiene | personal hygiene wash
+duschgel | shower gel soap
+shampoo | shampoo hair bottle
+deo,deodorant | deodorant spray
+parfüm | perfume bottle fragrance
+taschentuch,taschentücher | tissue handkerchief
+toilettenpapier | toilet paper roll
+windeln wechseln | diaper change
+binde,hygieneartikel | hygiene product
+nase putzen | blow nose tissue
+niesen | sneeze nose
+händedesinfektion | hand sanitizer
+sauber | clean sparkles fresh
+schmutzig,dreckig | dirty stain mess
+bakterien abtöten | germs kill
+## Kleidung
+kleidung,kleider,kleid | clothes dress shirt
+hemd | shirt clothes
+t-shirt | t-shirt shirt clothes
+bluse | blouse shirt clothes
+pullover,pulli | sweater jumper clothes
+jacke | jacket coat clothes
+mantel | coat jacket winter
+hose,hosen | pants trousers clothes
+jeans | jeans pants denim
+rock | skirt clothes
+shorts | shorts clothes summer
+unterwäsche | underwear clothes
+socke,socken | socks clothes foot
+strumpfhose | tights clothes
+schuh,schuhe | shoe footwear sneaker
+turnschuhe | sneakers shoe sport
+stiefel | boot shoe winter
+hausschuhe,finken | slippers shoe house
+sandalen | sandals shoe summer
+mütze | hat cap beanie winter
+hut | hat cap
+kappe | cap hat baseball
+schal | scarf winter
+handschuh | glove winter hand
+krawatte | tie necktie suit
+anzug | suit clothes business
+uniform | uniform clothes
+schürze | apron kitchen clothes
+pyjama,schlafanzug | pyjamas sleep clothes
+badehose,badeanzug | swimsuit swimming clothes
+regenjacke | raincoat rain jacket
+regenschirm | umbrella rain
+gürtel | belt clothes
+tasche,taschen | bag handbag purse
+handtasche | handbag purse bag
+portemonnaie,geldbeutel | wallet purse money
+schmuck | jewelry ring necklace
+ring | ring jewelry
+kette | necklace chain jewelry
+uhr,armbanduhr | watch clock wrist
+sonnenbrille | sunglasses sun
+knopf,knöpfe | button sewing
+reissverschluss | zipper zip clothes
+nähen | sewing needle thread
+nadel | needle sewing pin
+faden | thread sewing
+stoff | fabric cloth textile
+wolle,stricken | wool knitting yarn
+mode | fashion clothes style
+grösse kleidung | size clothes tag
+kleiderbügel | hanger clothes
+kleiderschrank | wardrobe closet clothes
+wetter kleidung | weather clothes
+## Spielen und Basteln
+freizeit | leisure free time hobby
+hobby,hobbys | hobby leisure star
+videospiel,gamen | video game controller
+konsole | console game controller
+spielfigur | game piece pawn
+schach | chess game board
+domino | domino game dots
+mensch ärgere dich nicht | board game
+memory | memory game cards
+rätsel | riddle puzzle question
+kreuzworträtsel | crossword puzzle grid
+sudoku | sudoku puzzle grid
+lotto | lottery numbers
+glücksspiel | gambling dice casino
+gewinnen,sieg | win trophy award
+verlieren | lose cross
+preis,pokal | trophy prize award
+medaille | medal award
+punkte sammeln | collect points star
+spielstand | score points board
+mitspieler | player users
+kartenspiel jass | cards playing
+luftballon,ballon | balloon party
+drachen | kite wind
+seifenblasen | bubbles soap
+tanzen,tanz | dance music party
+verkleiden,kostüm | costume dress up mask
+theater | theater drama masks
+puppentheater | puppet theater
+zirkus | circus tent
+kino,film | cinema film movie clapperboard
+fernsehen,fernseher | television tv screen
+radio | radio music audio
+hörspiel | audio play headphones
+podcast | podcast microphone audio
+video | video play film camera
+foto,fotos,fotografieren | photo camera image
+fotoapparat,kamera | camera photo lens
+bild,bilder | image picture photo
+album | album photos book
+sammeln,sammlung | collection collect stack
+basteln mit papier | paper craft origami
+papier | paper sheet document
+karton basteln | cardboard craft
+farbe,farben | color paint palette
+pinsel | brush paint
+wasserfarben | watercolor paint brush
+acryl | acrylic paint
+fingerfarben | finger paint hand
+stempel | stamp rubber
+schablone | stencil template
+glitzer | glitter sparkles
+perlen | beads jewelry
+band,schnur | ribbon string rope
+wolle basteln | yarn wool craft
+holz | wood timber log
+holzarbeit,schnitzen | woodwork carve
+ton,töpfern | clay pottery
+modellieren | model clay sculpt
+falten,origami | fold origami paper
+ausschneiden | cut scissors
+aufkleben | stick glue paste
+malbuch,ausmalen | coloring book
+werkzeugkiste | toolbox tools
+## Sport und Bewegung
+bewegung,bewegen | movement move exercise activity
+sport,sporten | sport exercise ball
+training,trainieren | training workout dumbbell
+fitness | fitness gym dumbbell
+turnhalle | gym hall sport building
+turnen gerät | gymnastics gym
+laufen,rennen | run running sprint
+joggen | jogging running
+gehen | walk footprints
+wandern | hiking hike mountain
+klettern | climbing mountain climb
+springen | jump hop
+hüpfen | hop jump
+werfen | throw ball
+fangen ball | catch ball
+kicken,fussball | football soccer ball
+basketball | basketball ball hoop
+volleyball | volleyball ball net
+handball | handball ball
+tennis | tennis racket ball
+tischtennis | table tennis ping pong
+badminton | badminton shuttlecock racket
+golf | golf club flag
+hockey,eishockey | hockey stick puck
+schwimmen | swimming pool water
+schwimmbad,hallenbad | swimming pool water
+tauchen | diving scuba
+velo,fahrrad,radfahren | bicycle bike cycling
+rollschuh,rollschuhe | roller skate
+skateboard | skateboard skate
+schlittschuh | ice skate
+ski,skifahren | ski skiing snow
+snowboard | snowboard snow
+schlitteln,schlitten | sled sledge snow
+yoga | yoga meditation pose
+dehnen,stretching | stretch yoga exercise
+gymnastik | gymnastics exercise
+krafttraining | strength training dumbbell weight
+hantel | dumbbell weight
+ausdauer | endurance stamina run
+aufwärmen | warm up exercise
+kampfsport | martial arts boxing
+boxen | boxing glove punch
+reiten,pferd reiten | horse riding
+segeln | sailing boat
+rudern | rowing boat
+kanu | canoe paddle boat
+surfen | surfing wave
+angeln,fischen | fishing rod fish
+trampolin | trampoline jump
+spielfeld | field pitch court
+stadion | stadium arena sport
+turnier | tournament trophy
+wettkampf | competition race trophy
+mannschaft | team squad users
+schiedsrichter | referee whistle
+pfeife | whistle referee
+stoppuhr | stopwatch timer
+medaille gold | gold medal
+schritte zählen | step counter pedometer
+herzfrequenz | heart rate pulse
+## Natur
+natur | nature leaf tree
+umwelt | environment earth leaf
+erde | earth planet globe
+welt | world globe earth
+planet | planet earth space
+sonne | sun sunny day
+mond | moon night crescent
+stern,sterne | star night space
+himmel | sky cloud blue
+wolke,wolken | cloud sky weather
+berg,berge | mountain peak hill
+hügel | hill mountain
+tal | valley mountain
+wald,wälder | forest trees woods
+baum,bäume | tree plant forest
+fluss,flüsse | river water stream
+bach | stream creek water
+see,seen | lake water
+meer | sea ocean water wave
+ozean | ocean sea water
+strand | beach sand sun
+insel | island palm sea
+wüste | desert sand cactus
+wiese | meadow grass field
+feld,felder | field farm crop
+acker | field farm crop
+bauernhof | farm barn agriculture
+stein,steine | stone rock
+fels | rock cliff mountain
+sand | sand beach
+erde boden | soil ground dirt
+wasserfall | waterfall water
+höhle | cave dark mountain
+vulkan | volcano lava mountain
+feuer | fire flame
+flamme | flame fire
+wasser natur | water drop
+tropfen wasser | drop water
+welle,wellen | wave water sea
+eis natur | ice cold
+schnee | snow snowflake winter
+schneeflocke | snowflake snow winter
+gletscher | glacier ice mountain
+luft | air wind
+wind | wind air breeze
+sturm | storm wind thunder
+gewitter | thunderstorm lightning storm
+blitz | lightning bolt zap
+donner | thunder storm
+regen | rain cloud drops
+regenbogen | rainbow colors sky
+nebel | fog mist cloud
+hagel | hail ice storm
+tau | dew drop
+sonnenaufgang | sunrise sun morning
+sonnenuntergang | sunset sun evening
+horizont | horizon sky line
+landschaft | landscape mountain scenery
+umweltschutz | environment protection earth
+klima | climate earth temperature
+klimawandel | climate change earth warming
+nachhaltigkeit,nachhaltig | sustainability leaf recycle
+energie | energy power zap
+solar,solarenergie | solar sun panel energy
+windkraft | wind turbine energy
+strom | electricity power zap
+wasserkraft | hydro power water
+verschmutzung | pollution smoke factory
+## Tiere
+tier,tiere | animal paw pet
+hund,hunde | dog pet animal
+katze,katzen | cat pet animal
+maus,mäuse | mouse rodent animal
+hamster | hamster rodent pet
+kaninchen,hase | rabbit bunny animal
+meerschweinchen | guinea pig rodent
+vogel,vögel | bird animal fly
+papagei | parrot bird
+taube | dove pigeon bird
+ente | duck bird
+gans | goose bird
+huhn hühner | chicken hen bird
+hahn | rooster bird
+adler | eagle bird
+eule | owl bird night
+pinguin | penguin bird
+schwan | swan bird
+fisch,fische | fish aquarium water
+goldfisch | goldfish fish
+hai | shark fish
+wal | whale sea
+delfin | dolphin sea
+krake,tintenfisch | octopus squid sea
+krabbe | crab sea
+muschel | shell sea
+seestern | starfish sea
+schildkröte | turtle tortoise
+frosch | frog amphibian
+schlange | snake reptile
+eidechse | lizard reptile
+krokodil | crocodile reptile
+dinosaurier | dinosaur dino
+pferd,pferde | horse animal
+pony | pony horse
+esel | donkey animal
+kuh,kühe | cow cattle farm
+stier | bull cattle
+schwein | pig farm animal
+schaf | sheep wool farm
+ziege | goat farm
+lamm | lamb sheep
+fuchs | fox animal
+wolf | wolf animal
+bär | bear animal
+eisbär | polar bear
+panda | panda bear
+hirsch,reh | deer animal
+elch | moose animal
+igel | hedgehog animal
+eichhörnchen | squirrel animal
+dachs | badger animal
+löwe | lion animal
+tiger | tiger animal
+elefant | elephant animal
+giraffe | giraffe animal
+zebra | zebra animal
+affe | monkey animal
+gorilla | gorilla ape
+känguru | kangaroo animal
+koala | koala animal
+kamel | camel animal desert
+nashorn | rhino animal
+nilpferd | hippo animal
+fledermaus | bat animal
+biene,bienen | bee insect honey
+schmetterling | butterfly insect
+käfer,marienkäfer | beetle ladybug bug
+ameise | ant insect
+spinne | spider web
+fliege | fly insect
+mücke | mosquito insect
+wespe | wasp insect
+raupe | caterpillar insect
+wurm | worm
+schnecke | snail
+insekt,insekten | insect bug
+spinnennetz | spider web
+nest | nest bird
+ei legen | egg nest
+tierarzt | veterinarian vet animal
+tierheim | animal shelter pet
+fell | fur animal
+feder | feather bird
+pfote | paw animal
+knochen hund | bone dog
+leine | leash dog
+käfig | cage pet
+aquarium | aquarium fish tank
+zoo | zoo animals
+## Pflanzen
+pflanze,pflanzen | plant leaf sprout
+blume,blumen | flower plant bloom
+rose | rose flower
+tulpe | tulip flower
+sonnenblume | sunflower flower
+gänseblümchen | daisy flower
+löwenzahn | dandelion flower
+kaktus | cactus desert plant
+blatt,blätter | leaf plant
+zweig,ast | branch twig tree
+wurzel | root plant
+stamm | trunk tree
+samen,saat | seed plant sprout
+keimen,spross | sprout seedling growth
+säen,pflanzen setzen | sow plant seed
+giessen | watering can water plant
+giesskanne | watering can garden
+gras | grass lawn
+rasen,rasenmäher | lawn mower grass
+unkraut | weed plant
+busch,strauch | bush shrub
+hecke | hedge bush
+tanne,nadelbaum | pine fir tree conifer
+eiche | oak tree
+palme | palm tree tropical
+bambus | bamboo plant
+klee,kleeblatt | clover leaf luck
+farn | fern leaf
+moos | moss plant
+beere,beeren | berry fruit
+blüte,blüten | blossom flower
+knospe | bud flower
+topfpflanze,zimmerpflanze | houseplant pot plant
+blumentopf | flower pot plant
+beet | garden bed plant
+gärtnern,gartenarbeit | gardening garden plant
+schaufel | shovel dig
+rechen | rake garden
+gartenschere | pruning shears garden
+gewächshaus | greenhouse plant
+ernte,ernten | harvest crop wheat
+weizen,getreide | wheat grain crop
+kräuter | herbs plant
+## Wetter
+wetter | weather sun cloud
+sonnig | sunny sun
+bewölkt | cloudy cloud
+regnerisch | rainy rain
+windig | windy wind
+schneien | snowing snow
+kalt | cold snowflake temperature
+warm | warm sun temperature
+heiss | hot sun temperature fire
+kühl | cool cold
+temperatur | temperature thermometer
+grad | degree temperature
+wetterbericht,wettervorhersage | weather forecast cloud sun
+luftfeuchtigkeit | humidity drop
+frost | frost ice cold
+glatteis | ice slippery
+hitze | heat sun hot
+trocken | dry sun
+nass | wet water drops
+feucht | humid damp drop
+## Jahreszeiten
+jahreszeit,jahreszeiten | season calendar leaf
+frühling | spring flower sprout
+sommer | summer sun beach
+herbst | autumn fall leaf
+winter | winter snow snowflake
+laub | leaves foliage
+ernte herbst | harvest autumn
+schneemann | snowman winter
+sonnencreme | sunscreen sun
+## Feste
+fest,feste,feier,feiern | party celebration festival
+party | party celebration confetti
+geschenk,geschenke | gift present box
+verpackung | package wrap gift
+kerzen | candles light
+konfetti | confetti party
+feuerwerk | fireworks celebration
+weihnachten | christmas tree santa
+weihnachtsbaum | christmas tree
+nikolaus,samichlaus | santa claus christmas
+advent | advent candle christmas
+ostern | easter egg bunny
+osterei,ostereier | easter egg
+osterhase | easter bunny
+halloween | halloween pumpkin ghost
+kürbis | pumpkin halloween
+geist | ghost halloween
+fasnacht,fasching,karneval | carnival mask party
+maske fasnacht | carnival mask
+silvester,neujahr | new year fireworks
+valentinstag | valentine heart love
+muttertag | mothers day flower
+nationalfeiertag,1. august | national day flag fireworks
+fahne,flagge | flag banner
+schweiz | switzerland cross flag
+schweizerkreuz | swiss cross
+einladung | invitation mail party
+einladen | invite mail party
+gratulieren,gratulation | congratulations party
+herzlichen glückwunsch | congratulations party
+kuchen backen | baking cake
+torte geburtstag | birthday cake candles
+girlande | garland bunting decoration
+dekoration,dekorieren | decoration sparkles
+musik fest | music party
+lagerfeuer | campfire fire
+zelt,zelten,camping | tent camping outdoor
+ausflug schule | school trip bus

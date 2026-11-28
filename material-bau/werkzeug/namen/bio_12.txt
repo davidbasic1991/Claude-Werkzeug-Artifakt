@@ -1,0 +1,80 @@
+964|Falcon-Röhrchen mit Sorbitol-Überschichtung|zentrifugenröhrchen
+965|Keimlinge Pilz|germlings
+966|Keimlinge Pilz orange|germlings
+967|Keimlinge Pilz rot|germlings
+968|Keimlinge Pilz gelb|germlings
+969|Myzel|pilzgeflecht
+970|Myzel orange|pilzgeflecht
+971|Myzel rot|pilzgeflecht
+972|Myzel gelb|pilzgeflecht
+973|PacBio-Sequenzierer
+974|Elektrophoresegel
+975|Spalthefe
+976|Winkel Molekülmodell
+977|Bindung Molekülmodell
+978|Coulomb Molekülmodell
+979|Diederwinkel
+980|Van-der-Waals-Kräfte
+981|GROMACS-Logo
+982|Datenbank
+983|Datenbank farbig
+984|Coulomb-Wechselwirkung
+985|Proteinrückgrat schematisch
+986|SMILES-Notation
+987|Nanofluid
+988|Nanopartikel
+989|Spitzes Nanopartikel
+990|Silber-Nanopartikel
+991|Ratte mit optogenetischem Implantat
+992|Plasmid 3
+993|Plasmid 4
+994|5-Carboxylcytosin|base
+995|5-Formylcytosin|base
+996|5-Hydroxymethylcytosin|base
+997|5-Methylcytosin|base
+998|Adenin|base
+999|Cytosin|base
+1000|Guanin|base
+1001|Nukleotid A, Form 0|dna rna
+1002|Nukleotid A, Form ul|dna rna
+1003|Nukleotid C, Form 0|dna rna
+1004|Nukleotid C, Form ul|dna rna
+1005|Nukleotid G, Form 0|dna rna
+1006|Nukleotid G, Form ul|dna rna
+1007|Nukleotid T, Form 0|dna rna
+1008|Nukleotid T, Form ul|dna rna
+1009|Nukleotid U, Form 0|dna rna
+1010|Nukleotid U, Form ul|dna rna
+1011|Thymin|base
+1012|Uracil|base
+1013|tRNA-Sekundärstruktur
+1014|Chromatin mit Histonen
+1015|Einzelsträngige DNA ssDNA
+1016|ADP Adenosindiphosphat
+1017|AMP Adenosinmonophosphat
+1018|ATP Adenosintriphosphat
+1019|cAMP zyklisches AMP
+1020|cGMP zyklisches GMP
+1021|GDP Guanosindiphosphat
+1022|GMP Guanosinmonophosphat
+1023|GTP Guanosintriphosphat
+1024|Anorganisches Phosphat
+1025|Plasmid 2
+1026|Restriktionsenzym
+1027|CRISPR-Cas9-Vektor
+1028|Cas9-Expressionsvektor
+1029|Transposase Tn5 (ATAC, Chromatin)
+1030|Lentivirus-Bibliothek
+1031|Adenosin, Bandmodell
+1032|Cytosin, Bandmodell
+1033|Nukleinsäure-Rückgrat 3
+1034|Nukleinsäure-Rückgrat 1
+1035|Nukleinsäure-Rückgrat 2
+1036|Freisetzungsfaktor|release factor
+1037|Ribosom bei der Translation
+1038|tRNA
+1039|Thymidin, Bandmodell
+1040|Uracil, Bandmodell
+1041|A-DNA
+1042|B-DNA
+1043|C-DNA

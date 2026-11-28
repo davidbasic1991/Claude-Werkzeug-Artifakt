@@ -1,0 +1,84 @@
+473|Schere
+474|Schere grün
+475|Schere blau
+476|Wissenschaftler im Labor mit Mikroskop
+477|Schere geteilt
+478|Lehrer an der Wandtafel|lehrerin
+479|Reisender mit Rucksack
+480|Warnzeichen «Verbotenes Buch»
+481|Weisses offenes Buch
+482|Globus gelb|erde
+483|Drumcomputer 808|musik
+484|Gitarre abstrakt|musik
+485|Tennisspieler Silhouette|sport
+486|Basketball|sport
+487|Basketballkorb|sport
+488|Basketball|sport
+489|Basketball im Korb|sport
+490|Basketballspieler|sport
+491|Basketballturnier|sport
+492|Velohelm|fahrradhelm
+493|Junge am Klavier Comic|musik
+494|Kamera|video
+495|Tennisspieler Comic|sport
+496|Trommel|djembe musik
+497|Trommel schwarz|musik
+498|Fussballspieler Nigeria|sport
+499|Fussballspieler Saudi-Arabien|sport
+500|Fussballspieler Senegal|sport
+501|Fussballspieler Südkorea|sport
+502|Fussballspieler Schweiz|sport
+503|Fussballspieler mit Krone|sport
+504|Fussball Silhouette|sport
+505|Glamrock-Gitarrist|musik
+506|Gitarrenhals|musik
+507|Plektrum|gitarre musik
+508|IP-Kamera|überwachung
+509|Mann mit E-Gitarre|musik
+510|Tennisspieler 1918|sport
+511|Kamera auf Stativ
+512|Alte Filmkamera
+513|Pinsel mit Farbe 12|malen
+514|Pinsel mit Farbe 13|malen
+515|Pinsel mit Farbe 14|malen
+516|Pinsel mit Farbe 15|malen
+517|Pinsel mit Farbe 16|malen
+518|Pinsel mit Farbe 17|malen
+519|Flügel|klavier musik
+520|Überwachungskamera
+521|Schwimmen|sport
+522|Tischtennis|pingpong sport
+523|Taiko-Trommel|musik
+524|Tennisball|sport
+525|Tennisschläger|sport
+526|Tennisschuh|sport
+527|100 000
+528|Flugzeug
+529|Flugzeug gelb
+530|Flugzeug einfach
+531|Steuerhorn Flugzeug
+532|Antikes Segelschiff Silhouette|schiff
+533|Symbol «Keine KI»|verbot
+534|Hochrad|velo fahrrad
+535|Kampfhubschrauber Apache
+536|Schild «Verbotene Bücher»
+537|Velogabel|fahrrad
+538|Velorahmen|fahrrad
+539|Velolenker|fahrrad
+540|Velonabe|fahrrad
+541|Velopedal|fahrrad
+542|Velosattel|fahrrad
+543|Velorad|fahrrad
+544|Grosser Schulbus schwarz-weiss
+545|Warnschild «Buch explodiert»
+546|Bushaltestelle
+547|Kanalboot|schiff
+548|Auto Comic
+549|Leichenwagen schief
+550|Entgleisende Spielzeuglok|eisenbahn
+551|Traktor auf dem Feld|landwirtschaft
+552|Japanische Ampel
+553|Kei-Car Kleinwagen|auto
+554|Kuss auf dem Boot
+555|Angeschlossenes Velo|fahrrad
+556|Warnschild «Mansplaining voraus»

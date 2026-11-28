@@ -1,0 +1,1 @@
+{"v":1,"plattformen":[{"id":"a","name":"Plattform A","art":"fotos","suche":"https://a.example/suche?q={q}","start":"https://a.example/","lizenz":"Frei.","hinweis":"Kurz.","stufe":"frei"},{"id":"b","name":"Böse","art":"fotos","suche":"javascript:alert(1)","stufe":"frei"}]}

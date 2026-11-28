@@ -1,0 +1,80 @@
+724|Positive Meniskuslinse|optik
+725|Refluxkrankheit, geschlossener Schliessmuskel|magen sodbrennen
+726|Netzhautzelle 2|auge
+727|Netzhautzelle 3|auge
+728|Netzhautzelle 4|auge
+729|Netzhaut-Zapfen|auge
+730|Sessiler Polyp|breitbasig
+731|Haut, Verbrennung ersten Grades
+732|Haut normal
+733|Kleine Steine|konkremente
+734|Dünndarm
+735|Dünndarm 2
+736|Glatte Muskelfaser
+737|Glatter Muskel entspannt
+738|Milz 1
+739|Milz 2
+740|Spray|nasenspray
+741|Magen
+742|Magen beschriftet
+743|Unterzungendrüse|speicheldrüse
+744|Unterkieferdrüse|speicheldrüse
+745|Oberflächliches Venensystem 1|venen
+746|Oberflächliches Venensystem 2|venen
+747|Oberflächliches Venensystem 3|venen
+748|Oberflächliches Venensystem 4|venen
+749|Zäpfchen|suppositorium
+750|Spritze
+751|Sirup-Löffel|dosierlöffel
+752|Systole|herz
+753|Tränenkanal|auge
+754|Kindergebiss|zähne milchzähne
+755|Triglycerid|fett lipid
+756|Obere Atemwege
+757|Vene|blutgefäss
+758|Vene 2|blutgefäss
+759|Vene 3|blutgefäss
+760|Vene im Querschnitt|blutgefäss
+761|Venenerkrankung, Ödem
+762|Venenerkrankung, Besenreiser|teleangiektasie
+763|Venenerkrankung, Krampfadern|varizen
+764|Stimmbänder beim Sprechen|kehlkopf
+765|Stimmbänder in Ruhe|kehlkopf
+766|Weisse Fettzelle|adipozyt
+767|Durchflusszytometer, Zellsortierer|facs
+768|Mikroskop Comic
+769|Rundkolben Comic
+770|Spritze Comic einfach
+771|Blutentnahmeröhrchen
+772|Fläschchen 120 ml|vial
+773|Chromatografie|hplc gerät
+774|Erlenmeyerkolben gefüllt
+775|Brutschrank|inkubator
+776|Flüssigstickstofftank LN2
+777|qPCR-Gerät|pcr thermocycler
+778|Tecan-Plattenlesegerät|plate reader
+779|Vortexer|vortex schüttler
+780|Bombenkalorimeter
+781|T75-Zellkulturflasche
+782|Bioreaktor
+783|Mikroträger|microcarrier
+784|Mikrofluidik-Chip
+785|Ableitpipette|patch pipette
+786|Spinnerflasche
+787|Klemme 2D geschlossen
+788|Klemme 2D offen
+789|Klemme 2D seitlich
+790|Dewar-Gefäss gross
+791|Tropfpipette
+792|Tropfflaschen
+793|Tropfpipette aus Glas
+794|Tropfpipette aus Kunststoff
+795|Glasstab
+796|Laborzange
+797|Laborhebebühne|scherenhebebühne
+798|Spatel seitlich
+799|Spatel von oben
+800|Löffelspatel seitlich
+801|Löffelspatel von oben
+802|CASA Spermienanalyse|computergestützt
+803|Weckglas mit Nährmedium

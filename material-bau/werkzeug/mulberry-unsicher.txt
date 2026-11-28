@@ -1,0 +1,33 @@
+Mulberry-Namen, bei denen die deutsche Fassung nicht sicher ist (englisch => gewaehlt). Bild gesehen, Bedeutung bleibt unklar oder die Wahl ist unsicher.
+wire break => Drahtbruch
+doidy cup => Doidy-Becher
+activity centre => Aktivitätsspielzeug
+sensory tube => Sensorikröhre
+step by step => Step-by-Step (Taster)
+air person 1a => Person mit Overall und Atemschutz 1a
+air person 1b => Person mit Overall und Atemschutz 1b
+air person 2a => Person mit Overall und Atemschutz 2a
+air person 2b => Person mit Overall und Atemschutz 2b
+cook school 1a => Schulkoch 1a
+cook school 1b => Schulkoch 1b
+desiring lady => sehnsüchtige Frau
+desiring man => sehnsüchtiger Mann
+
+Zweiter Teil: Bild nicht angesehen, Bedeutung nur aus dem Namen erschlossen; die deutsche Wahl kann daneben liegen.
+hair bunches => Zöpfchen
+sneering lady => höhnische Frau
+sneering man => höhnischer Mann
+serene lady => gelassene Frau
+serene man => gelassener Mann
+flag Rass al Khaimah Sharjah => Ras al-Chaima und Schardscha, VAE (Flagge)
+flag Ajman Dubia - UAE => Adschman, VAE (Flagge)
+country blank => leere Landkarte
+drink consistency firm spoon => Getränk, Konsistenz löffelfest
+drink consistency honey cup => Getränk, Konsistenz honigartig
+drink consistency juice straw => Getränk, Konsistenz saftartig
+dysphagia cup => Becher bei Schluckstörung
+need toilet => muss auf die Toilette
+joystick PennyGiles => Joystick Penny & Giles
+bowler 1 => Bowlingspieler 1
+star stacker => Stapelsterne
+koosh ball => Koosh-Ball

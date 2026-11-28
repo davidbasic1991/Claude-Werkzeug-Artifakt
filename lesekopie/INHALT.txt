@@ -1,0 +1,170 @@
+CSS-Module (Zeilen):
+  css/00-werte.css	127
+  css/05-glas.css	199
+  css/10-rahmen.css	80
+  css/11-kopf.css	83
+  css/13b-fuehrungslinien.css	21
+  css/20-teile.css	212
+  css/31-band.css	104
+  css/32-seitenleiste.css	68
+  css/33-flaeche.css	48
+  css/34-panel.css	68
+  css/35-htmldossier.css	9
+  css/40-seite.css	81
+  css/43-pdfwerkstatt.css	48
+  css/49-beamer.css	9
+  css/50-ansichten.css	85
+  css/52-export.css	54
+  css/58-werkzeugleiste.css	31
+  css/59-kasten.css	47
+  css/59-lernpfad.css	9
+  css/59-lp-einfuegen.css	18
+  css/59-lp-zeichner.css	72
+  css/59-sonderbausteine.css	27
+  css/60-absatzmarken.css	77
+  css/60-kern.css	174
+  css/69-seitenvorlagen.css	16
+  css/70-notizen-plus.css	52
+  css/71-bibliothek-plus.css	24
+  css/72-suchen.css	35
+  css/74-schreibhilfen.css	31
+  css/76-felder-serie.css	27
+  css/78-barrierefrei.css	18
+  css/79-wellen.css	15
+  css/80-pruefregeln.css	22
+  css/81-kopffuss-fussnoten.css	24
+  css/82-hilfe.css	40
+  css/83-diagramme-formeln.css	37
+  css/83-verzeichnis-navigation.css	43
+  css/84-kommentare.css	67
+  css/85-verweise.css	6
+  css/86-vergleich.css	39
+  css/87-fassung-bausteine.css	25
+  css/88-schutz.css	37
+  css/89-vorlesen.css	29
+  css/90-bilder.css	43
+  css/91-formen.css	29
+  css/92-symbole.css	51
+  css/93-folien.css	34
+  css/94-master.css	75
+  css/95-notizen.css	46
+  css/96-bewegung.css	69
+  css/97-medien.css	26
+  css/98-zeichnen.css	31
+  css/99-aufnahme.css	70
+
+geruest.html	165 Zeilen (HTML-Gerüst im <body>)
+kopf-rest.html (head ohne Haupt-CSS, inkl. <style id=lw-vorlagen> usw.)
+
+JS-Module (Zeilen, Zeichen):
+  js/00-kern.js	512	27712
+  js/00b-zitat-einfuegen.js	900	37994
+  js/01-lib-eingebettet.js	95	5181
+  js/02-ui.js	275	16158
+  js/03-ablage-datei.js	230	14159
+  js/03-glas.js	321	21005
+  js/04-ablage.js	367	22347
+  js/05-symbole.js	89	12669
+  js/06-modell.js	271	16452
+  js/07-dossier.js	397	26415
+  js/08-medien.js	188	10894
+  js/09-feld.js	42	2750
+  js/10-editor.js	806	46068
+  js/10b-zitat-anbindung.js	50	2458
+  js/11-seiten.js	502	31034
+  js/12-text.js	441	27401
+  js/13-objekte.js	648	42999
+  js/13b-fuehrungslinien.js	371	15084
+  js/14-band.js	622	45056
+  js/15-schau.js	457	29890
+  js/16-rahmen.js	421	29778
+  js/17-panel.js	332	25358
+  js/18-befehlsfeld.js	103	6615
+  js/19-zoomleiste.js	80	4674
+  js/20-app.js	454	30946
+  js/30-tabellen.js	653	34841
+  js/31-vault-suche.js	717	43740
+  js/32-suchen.js	326	16252
+  js/33-zaehlen.js	117	6204
+  js/34-fassungen.js	428	28007
+  js/35-htmldossier.js	196	13721
+  js/36-felder.js	240	14286
+  js/37-serie.js	447	29174
+  js/38-barrierefrei.js	379	26523
+  js/40-export-pdf.js	1188	79558
+  js/41-bibliothek-plus.js	363	27311
+  js/42-export-pptx.js	1348	93458
+  js/43-pdfwerkstatt-kern.js	388	23250
+  js/43-pdfwerkstatt-renderer.js	230	13550
+  js/43-pdfwerkstatt.js	384	30904
+  js/44-import-word.js	687	43975
+  js/45-export-word.js	1049	66491
+  js/46-import-pptx.js	408	24967
+  js/47-direktformat.js	160	10618
+  js/48-import-html.js	720	46655
+  js/48-lp-import-arten.js	746	44661
+  js/48-lp-import.js	1669	102237
+  js/49-beamer.js	306	21326
+  js/50-funktionen.js	158	8370
+  js/51-kopffuss.js	175	9928
+  js/52-fussnoten.js	220	13109
+  js/53-verzeichnis.js	205	11451
+  js/54-navigation.js	255	14678
+  js/55-verweise.js	632	39546
+  js/56-fassung.js	366	19625
+  js/57-bausteine.js	353	21880
+  js/58-vorrat.js	33	7921
+  js/58-werkzeugleiste.js	497	31456
+  js/59-kasten-daten.js	59	7502
+  js/59-kasten.js	429	26856
+  js/59-lernpfad.js	467	26385
+  js/59-lp-einfuegen.js	599	46628
+  js/59-lp-export.js	500	27711
+  js/59-lp-pdf.js	229	15956
+  js/59-lp-suchen.js	81	4940
+  js/59-lp-zeichner.js	1278	67526
+  js/59-sonderbausteine.js	85	5587
+  js/60-absatzmarken.js	702	26883
+  js/60-bilder.js	596	41941
+  js/61-spruenge.js	322	23946
+  js/62-formen.js	394	27119
+  js/63-ausrichten.js	139	9509
+  js/64-symbole.js	389	24269
+  js/65-schaubild.js	631	45595
+  js/66-folien.js	279	19971
+  js/67-master.js	251	17732
+  js/68-designs.js	245	17174
+  js/69-seitenvorlagen-daten.js	72	7035
+  js/69-seitenvorlagen.js	162	11020
+  js/70-notizen.js	160	9890
+  js/71-referent.js	329	21453
+  js/72-uebergaenge.js	282	17867
+  js/73-animationen.js	443	29967
+  js/74-medien.js	397	26844
+  js/75-zeichnen.js	353	21600
+  js/76-handzettel.js	408	26057
+  js/77-aufnahme.js	512	35794
+  js/78-schwebe.js	440	27836
+  js/79-lineal.js	116	7635
+  js/80-pruefregeln-daten.js	659	13395
+  js/80-pruefregeln-lp.js	970	63836
+  js/80-pruefregeln.js	761	56785
+  js/81-stilsuche.js	295	18557
+  js/82-autotext.js	199	13577
+  js/83-grafik.js	165	9203
+  js/84-diagramme.js	397	28049
+  js/85-formeln.js	236	16207
+  js/86-sprache-lib.js	519	15641
+  js/87-sprache-daten.js	27930	739992
+  js/88-sprache.js	256	13918
+  js/89-sprache-rechtschreibung.js	460	26421
+  js/90-hilfe-adapter.js	195	11369
+  js/91-hilfe-auftraege.js	161	9054
+  js/92-hilfe.js	446	27914
+  js/93-vergleich.js	893	48713
+  js/94-sonderzeichen.js	116	9110
+  js/95-vorlesen.js	573	31196
+  js/96-kommentare.js	804	51333
+  js/97-schutz.js	465	24653
+  js/98-wellen.js	316	16690
+  js/99-start.js	8	441

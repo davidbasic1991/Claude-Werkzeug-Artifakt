@@ -1,0 +1,31 @@
+/* == 58-werkzeugleiste.css == */
+/* 58-werkzeugleiste: senkrechte Werkzeugleiste links in der Dokumentfläche (Paket W). Glas wie die äusseren Leisten, aktive Art in Orangebraun. */
+#lw-werkzeugleiste{position:absolute;left:10px;top:12px;z-index:7;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;width:40px;border-radius:var(--r-karte);user-select:none;-webkit-user-select:none}
+.lw-ed-mitte>#lw-arbeitsflaeche{margin-left:56px}
+.lw-ed-mitte>#lw-zoomleiste{left:calc(50% + 28px)}
+#lw-werkzeugleiste .lw-wl-knopf{display:grid;place-items:center;width:32px;height:32px;min-width:0;min-height:0;padding:0;border-radius:10px;color:var(--text);background:transparent;cursor:pointer}
+#lw-werkzeugleiste .lw-wl-knopf .lw-sym{width:18px;height:18px}
+#lw-werkzeugleiste .lw-wl-knopf:hover{background-color:rgba(var(--sand),.12)}
+#lw-werkzeugleiste .lw-wl-knopf[aria-pressed="true"]{background-color:var(--m3);color:var(--sand-farbe);box-shadow:var(--ring),0 3px 8px rgba(0,0,0,.35)}
+#lw-werkzeugleiste .lw-wl-knopf[aria-disabled="true"]{opacity:.45;cursor:default}
+#lw-werkzeugleiste .lw-wl-knopf:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+#lw-werkzeugleiste .lw-wl-strich{display:block;width:22px;height:1px;margin:3px 0;background:var(--trennstrich-quer)}
+/* Zeiger je Art */
+body[data-lw-werkzeug="text"] #lw-seiten .lw-rahmen,body[data-lw-werkzeug="text"] #lw-seiten [data-lp-edit]{cursor:text}
+body[data-lw-werkzeug="hand"] #lw-arbeitsflaeche,body[data-lw-werkzeug="hand"] #lw-arbeitsflaeche *{cursor:grab!important;user-select:none}
+body[data-lw-zieht="hand"] #lw-arbeitsflaeche,body[data-lw-zieht="hand"] #lw-arbeitsflaeche *{cursor:grabbing!important}
+body[data-lw-werkzeug="lupe"] #lw-arbeitsflaeche,body[data-lw-werkzeug="lupe"] #lw-arbeitsflaeche *{cursor:zoom-in!important;user-select:none}
+body[data-lw-werkzeug="lupe"][data-lw-alt="an"] #lw-arbeitsflaeche,body[data-lw-werkzeug="lupe"][data-lw-alt="an"] #lw-arbeitsflaeche *{cursor:zoom-out!important}
+body[data-lw-werkzeug="abstand"] #lw-seiten .lw-rahmen{cursor:row-resize}
+body[data-lw-zieht="abstand"],body[data-lw-zieht="abstand"] *{cursor:row-resize!important;user-select:none}
+/* Griff zwischen zwei Blöcken */
+.lw-wl-griff{position:fixed;z-index:45;height:18px;display:flex;align-items:center;justify-content:center;cursor:row-resize;touch-action:none}
+.lw-wl-griff[hidden]{display:none}
+.lw-wl-griff:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-wl-griff .lw-wl-linie{position:absolute;left:0;right:0;top:50%;height:0;border-top:1.5px dashed var(--m3)}
+.lw-wl-griff .lw-wl-pille{position:relative;display:flex;align-items:center;gap:3px;height:18px;padding:0 7px 0 4px;border-radius:var(--r-pille);background:var(--m3);color:var(--sand-farbe);font:600 11px/1 var(--schrift,inherit);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.lw-wl-griff .lw-wl-pille .lw-sym{width:11px;height:11px}
+@media print{#lw-werkzeugleiste,.lw-wl-griff{display:none!important}}
+
+/* Studio-Symbole im 24er Raster: Strich so dick wie die übrigen Symbole des Werkzeugs (1,5 im 16er Raster) */
+#lw-werkzeugleiste .lw-wl-sym24{stroke-width:2.1}

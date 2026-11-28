@@ -1,0 +1,154 @@
+[
+ {
+  "id": "mulberry",
+  "name": "Mulberry Symbols",
+  "reiter": "piktogramme",
+  "art": "farbe",
+  "anzahl": 3436,
+  "vb": "0 0 850.394 850.394",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/mulberry-01.json",
+    "anzahl": 426
+   },
+   {
+    "datei": "material/mulberry-02.json",
+    "anzahl": 582
+   },
+   {
+    "datei": "material/mulberry-03.json",
+    "anzahl": 648
+   },
+   {
+    "datei": "material/mulberry-04.json",
+    "anzahl": 342
+   },
+   {
+    "datei": "material/mulberry-05.json",
+    "anzahl": 303
+   },
+   {
+    "datei": "material/mulberry-06.json",
+    "anzahl": 388
+   },
+   {
+    "datei": "material/mulberry-07.json",
+    "anzahl": 198
+   },
+   {
+    "datei": "material/mulberry-08.json",
+    "anzahl": 549
+   }
+  ],
+  "index": "material/mulberry.index.json",
+  "sprache": "de",
+  "lizenz": "CC BY-SA 4.0",
+  "lizenzDatei": "material/lizenzen/mulberry.txt",
+  "quelle": "https://mulberrysymbols.org",
+  "urheber": "Steve Lee",
+  "fassung": "Mulberry Symbols 3.6.1 (package.json im Repo mulberrysymbols/mulberry-symbols, Zweig master, geladen 28.11.2026)",
+  "nennung": "Symbol: Mulberry Symbols von Steve Lee, CC BY-SA 4.0, mulberrysymbols.org",
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE.txt im Repo (Zeile 6: creativecommons.org/licenses/by-sa/4.0/) und Abschnitt «Licence» auf mulberrysymbols.org: «published under the Creative Commons BY-SA 4.0 licence»"
+ },
+ {
+  "id": "openmoji",
+  "name": "OpenMoji",
+  "reiter": "emojis",
+  "art": "farbe",
+  "anzahl": 4495,
+  "vb": "0 0 72 72",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/openmoji-01.json",
+    "anzahl": 1101
+   },
+   {
+    "datei": "material/openmoji-02.json",
+    "anzahl": 965
+   },
+   {
+    "datei": "material/openmoji-03.json",
+    "anzahl": 849
+   },
+   {
+    "datei": "material/openmoji-04.json",
+    "anzahl": 1469
+   },
+   {
+    "datei": "material/openmoji-05.json",
+    "anzahl": 111
+   }
+  ],
+  "index": "material/openmoji.index.json",
+  "sprache": "de",
+  "lizenz": "CC BY-SA 4.0",
+  "lizenzDatei": "material/lizenzen/openmoji.txt",
+  "quelle": "https://openmoji.org",
+  "urheber": "HfG Schwäbisch Gmünd und OpenMoji-Mitwirkende",
+  "fassung": "openmoji 17.0.0 (npm), Texte aus emojibase-data 18.0.0 (npm)",
+  "nennung": "Emoji: OpenMoji (openmoji.org), CC BY-SA 4.0",
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE.txt und package.json («license»: «CC-BY-SA-4.0») im npm-Paket openmoji@17.0.0"
+ },
+ {
+  "id": "fluent",
+  "name": "Fluent Emoji (Flat)",
+  "reiter": "emojis",
+  "art": "farbe",
+  "anzahl": 1595,
+  "vb": "0 0 32 32",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/fluent-01.json",
+    "anzahl": 1102
+   },
+   {
+    "datei": "material/fluent-02.json",
+    "anzahl": 493
+   }
+  ],
+  "index": "material/fluent.index.json",
+  "sprache": "de",
+  "lizenz": "MIT",
+  "lizenzDatei": "material/lizenzen/fluent.txt",
+  "quelle": "https://github.com/microsoft/fluentui-emoji",
+  "urheber": "Microsoft Corporation",
+  "fassung": "fluentui-emoji, Zweig main, Stil Flat (geladen 28.11.2026), Texte aus emojibase-data 18.0.0",
+  "nennung": null,
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE im Repo microsoft/fluentui-emoji («MIT License, Copyright (c) Microsoft Corporation»)"
+ },
+ {
+  "id": "twemoji",
+  "name": "Twemoji",
+  "reiter": "emojis",
+  "art": "farbe",
+  "anzahl": 1954,
+  "vb": "0 0 36 36",
+  "wurzel": "",
+  "teile": [
+   {
+    "datei": "material/twemoji-01.json",
+    "anzahl": 1679
+   },
+   {
+    "datei": "material/twemoji-02.json",
+    "anzahl": 275
+   }
+  ],
+  "index": "material/twemoji.index.json",
+  "sprache": "de",
+  "lizenz": "CC BY 4.0",
+  "lizenzDatei": "material/lizenzen/twemoji.txt",
+  "quelle": "https://github.com/jdecked/twemoji",
+  "urheber": "Twitter, Inc. und Mitwirkende (jdecked/twemoji)",
+  "fassung": "jdecked/twemoji, Zweig main (geladen 28.11.2026), Texte aus emojibase-data 18.0.0",
+  "nennung": "Emoji: Twemoji (Twitter, Inc. und Mitwirkende), CC BY 4.0",
+  "geprueft": "2026-11-28",
+  "beleg": "LICENSE-GRAPHICS im Repo jdecked/twemoji («Attribution 4.0 International») und Abschnitt «Attribution Requirements» in README.md; Code steht unter MIT (LICENSE)"
+ }
+]

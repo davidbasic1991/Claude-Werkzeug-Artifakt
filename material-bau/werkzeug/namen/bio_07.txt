@@ -1,0 +1,80 @@
+564|Fibroblast 3|bindegewebe
+565|Fibroblast 4|bindegewebe
+566|Fibroblast 5|bindegewebe
+567|Fibrozyt 1|bindegewebe
+568|Fibrozyt 2|bindegewebe
+569|Fibrozyt 3|bindegewebe
+570|Fibrozyt 4|bindegewebe
+571|Fibrozyt 5|bindegewebe
+572|Gap Junction 1|nexus zellverbindung
+573|Gap Junction 2|nexus zellverbindung
+574|Gap Junction 3|nexus zellverbindung
+575|Becherzelle 1
+576|Desmosom 1|zellverbindung
+577|Desmosom 2|zellverbindung
+578|Tight Junction 1|zonula occludens zellverbindung
+579|Tight Junction 2|zonula occludens zellverbindung
+580|Tight Junction 3|zonula occludens zellverbindung
+581|Basalganglien|gehirn
+582|Krebszelle 1|tumorzelle
+583|Krebszelle 2|tumorzelle
+584|Krebszelle 3|tumorzelle
+585|Krebszelle 4|tumorzelle
+586|Krebszelle 5|tumorzelle
+587|Melanom asymmetrisch|hautkrebs
+588|Melanom mit unregelmässigem Rand 1|hautkrebs
+589|Melanom mit unregelmässigem Rand 2|hautkrebs
+590|Melanom mit grossem Durchmesser|hautkrebs
+591|Normales Muttermal|leberfleck
+592|Melanom mit mehreren Farben|hautkrebs
+593|Normale Zelle 1
+594|Normale Zelle 2
+595|Normale Zelle 3
+596|Normale Zelle 4
+597|Normale Zelle 5
+598|Tumor|krebs
+599|Apoptose|zelltod
+600|Apoptose 2|zelltod
+601|Elektrophorese 1|gel
+602|Enzym-Antikörper
+603|FACS Durchflusszytometrie|zellsortierung
+604|Pyramidenzelle|neuron nervenzelle
+605|Metaboliten|stoffwechsel
+606|Gesunde Leber
+607|Medikamente|drogen arzneimittel
+608|Patient|patientin mensch
+609|Kapsel blau|pille medikament
+610|Kapsel grün|pille medikament
+611|Kapsel violett|pille medikament
+612|Kapsel rot|pille medikament
+613|Kapsel gelb|pille medikament
+614|Darmbakterien|mikrobiom
+615|Spritze mit Blut
+616|Netzhaut-Stäbchen|auge retina
+617|Fettzelle 1|adipozyt
+618|Fettzelle 2|adipozyt
+619|Fettzelle 3|adipozyt
+620|Fettzelle 4|adipozyt
+621|Fettzelle 5|adipozyt
+622|Fettzelle 6|adipozyt
+623|Fettzelle 7|adipozyt
+624|Erwachsene Herzmuskelzellen 1|kardiomyozyten
+625|Erwachsene Herzmuskelzellen 2|kardiomyozyten
+626|Erwachsene Herzmuskelzellen 3|kardiomyozyten
+627|Erwachsene Herzmuskelzellen 4|kardiomyozyten
+628|Erwachsene Herzmuskelzellen 5|kardiomyozyten
+629|Aorta|hauptschlagader
+630|Zerstäuber
+631|Grosse Steine|konkremente
+632|Blutfluss
+633|Blutfluss 1
+634|Blutfluss 2
+635|Blutfluss 3
+636|Medikamentenflasche
+637|Gehirn 1
+638|Kapillare|blutgefäss
+639|Epidermiszelle 1|haut
+640|Epidermiszelle 2|haut
+641|Kontaktlinse
+642|Hustensirup
+643|Tiefes Venensystem|venen

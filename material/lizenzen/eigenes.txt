@@ -1,0 +1,23 @@
+Eigenes Material (David Basic): Herkunftsangaben aus den Dateien des Ordners BFS/lernende-app/inhalte
+
+Stand der Angaben im Werkzeug: 2026-11-28
+
+1. Fotos (Paket eigene-fotos), gelesen in inhalte/bilder/bilder.json (Feld «stand»):
+   Stand 04.11.2026: 26 Titelbilder (2.14 und 2.12 neu flach, Canva), 104 von 104 Themen-/Kachelbildern (29 Canva, 75 Gemini); Nutzungsrechte Canva und Gemini offen
+
+2. Illustrationen (Paket eigene-illustrationen), gelesen in inhalte/grafiken/grafiken.json (Feld «herkunft»):
+   Canva KI (generate-image)
+   Canva KI (generate-image, flacher Stil)
+   Jede Illustration trägt dort eine eigene Medien-Id (Canva).
+   Aus inhalte/grafiken/EINBAU.md, Abschnitt «Offene Mängel»:
+   «Nutzungsrechte der Canva-KI-Bilder: Die Canva-Hilfe sagt, Sie besitzen das Erzeugte, wenn Sie die Nutzungsbedingungen einhalten. Exklusivrechte gibt es nicht, die Rechtslage für KI-Inhalte unterscheidet sich je nach Land. Für eine öffentliche Plattform nicht abschliessend geklärt, bleibt offen.»
+
+3. Icons und Logo (Pakete eigene-icons, eigene-logo), gelesen in inhalte/grafiken/grafiken.json (Feld «herkunft»):
+   selbst gezeichnet (SVG, currentColor)
+   Zehn Icons (auge, foto, logo, mikrofon, quiz, schliessen, spiel, stand, tabelle, weg) haben in grafiken.json keinen Eintrag; für sie gibt es keine Herkunftsangabe ausser dem Ordner.
+
+4. Lernweg 2.05 (Vorschau, Pilot) und Entwürfe/Verworfenes:
+   Für diese Bilder gibt es keine Herkunftsangabe in bilder.json oder grafiken.json. Die Bilder im Ordner bilder/muster und die Standbilder der Videos sind nicht einzeln belegt.
+   Die Seiten «formular-1» bis «formular-3» zeigen ein Meldeformular; die Kopfzeile nennt die Kindes- und Erwachsenenschutzbehörde Basel-Stadt. Wer die Rechte an diesem Formular hält, ist in den Dateien nicht belegt.
+
+Hinweis: Dieses Material ist Davids eigenes Material. Die Nutzungsrechte an den KI-erzeugten Bildern (Canva, Gemini) sind laut den Angaben oben offen; vor einer Weitergabe ausserhalb der eigenen Lehre prüfen.

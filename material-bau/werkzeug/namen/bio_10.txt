@@ -1,0 +1,80 @@
+804|Erlenmeyerkolben 1000 ml
+805|Bechergläser
+806|Fernbach-Kolben|kolben
+807|Messzylinder niedrige Form 250 ml
+808|Messzylinder hohe Form 250 ml
+809|Rührwerk|agitator
+810|Wasserbad leer
+811|Wasserbad mit Kolben
+812|Küvette
+813|Küvette gefüllt
+814|Küvette gefüllt rot
+815|Küvette hellrosa
+816|Küvette rosa
+817|Küvette dunkelrosa
+818|Küvette sehr dunkelrosa
+819|Küvette mittelrosa
+820|Küvette klein
+821|Objektträger von oben
+822|Objektträger flach
+823|Brutschrank|inkubator
+824|Magnet
+825|Magnetrührer
+826|Mikroskop
+827|Laborwaage|waage
+828|Spektralfotometer|spektralphotometer
+829|Illumina MiSeq|sequenzierer
+830|Zentrifuge niedertourig
+831|Medizinische Ampulle
+832|Autoklav|sterilisator
+833|Sterilbank|reinraumwerkbank laminar flow
+834|Tisch-Elektronenmikroskop
+835|Tiefkühlschrank|gefrierschrank
+836|Genomsequenzierer 5
+837|Genomsequenzierer 6
+838|Genomsequenzierer 7
+839|Genomsequenzierer 2
+840|Mörser 2
+841|pH-Messgerät|ph meter
+842|Schüttler
+843|Thermocycler PCR
+844|Thermocycler PCR 2
+845|Mikrofluidik
+846|Reaktionsgefäss 1,5 ml|eppendorf tube
+847|6-Well-Platte 2|multiwell
+848|Blaue Flasche
+849|Flasche
+850|Chemikalienflasche violett
+851|Falcon-Röhrchen 15 ml leer|zentrifugenröhrchen
+852|Hellgrüne Flasche
+853|Blutröhrchen
+854|Gelbe Flasche
+855|Falcon-Röhrchen 15 ml|zentrifugenröhrchen
+856|Keras-Logo|maschinelles lernen
+857|Colab-Logo|google
+858|Julia-Logo|programmiersprache
+859|KI Kopf|ai bulb idee
+860|KI Kognition|ai
+861|Python-Logo|programmiersprache
+862|Rust-Logo|programmiersprache
+863|KI|künstliche intelligenz ai
+864|Algorithmus
+865|Autoencoder
+866|Automatisierung
+867|Klassifikation
+868|Data-Mining|datenanalyse
+869|Genetischer Algorithmus
+870|Modellschichten
+871|Neuronales Netz 1|neural network
+872|Pipeline
+873|ReLU-Funktion|aktivierungsfunktion
+874|Sigmoid-Funktion|aktivierungsfunktion
+875|Intelligenz
+876|Aufmerksamkeitsmechanismus|attention
+877|Faltungsnetz|convolutional cnn
+878|Hidden-Markov-Modell
+879|Rekurrentes neuronales Netz|rnn
+880|R-Logo|programmiersprache
+881|Stammbaum des Lebens, Prokaryoten|bakterien archaeen
+882|Schwimmende Bakterien
+883|Phage|bakteriophage virus
