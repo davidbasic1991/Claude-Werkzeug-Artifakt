@@ -129,6 +129,7 @@
     var weiter = offen.geaendert && !nichtFragen ? D.speichern() : Promise.resolve(true);
     return weiter.then(function (ok) {
       if (ok === false) return false;   // Speichern ging nicht: offen lassen, nichts verlieren
+      if (offen && offen.geaendert) LW.melde('htmldossier-stand', false);   // ohne Speichern geschlossen: Statuszeile nicht auf «Nicht gespeichert» stehen lassen
       if (offen && offen.huelle.parentNode) offen.huelle.parentNode.removeChild(offen.huelle);
       offen = null; document.documentElement.classList.remove('lw-hd-offen');
       LW.zeigeAnsicht('bibliothek');
@@ -137,6 +138,7 @@
   };
   D.wegnehmen = function () {   // sofort und ohne Ansichtswechsel (ungespeicherte Änderungen gehen verloren: nur aufrufen, wenn nichts offen ist oder es gewollt ist)
     if (!offen) return;
+    if (offen.geaendert) LW.melde('htmldossier-stand', false);
     if (offen.huelle.parentNode) offen.huelle.parentNode.removeChild(offen.huelle);
     offen = null; document.documentElement.classList.remove('lw-hd-offen');
   };
