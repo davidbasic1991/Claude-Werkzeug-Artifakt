@@ -35,6 +35,12 @@
     var doc = LW.zustand.doc;
     if (!doc) { ui.toast('Öffne zuerst ein Dokument.', 'hinweis'); return false; }
     E.syncAusDom();
+    /* Eine eingetragene Migrationsstufe hat das Dokument umgebaut: LW.alsV2 nimmt nur Ketten zurück, nicht diesen Umbau. Dann keine Datei
+       «Modell 2», sondern auf die Sicherung verweisen (Wortlaut ENTWURF). */
+    if (alsV2 === true && (Array.isArray(doc.migration) ? doc.migration : []).some(function (m) { return m && +m.nach >= 3; })) {
+      ui.toast('Dieses Dokument wurde auf ein neues Format umgestellt. Für ältere Fassungen gibt es die Sicherung: Fassungen › «Als Datei für ältere Fassung».', 'hinweis');
+      return false;
+    }
     /* X-06e: «als Modell 2» nur, wenn das Dokument etwas hat, das Modell 3 braucht; sonst ist die gewöhnliche Datei schon Modell 2 */
     var v2 = alsV2 === true && dateiVersion(doc) >= 3 && LW.alsV2;
     var quelle = v2 ? LW.alsV2(doc) : doc;
