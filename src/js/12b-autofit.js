@@ -234,7 +234,7 @@
       return { text: TITEL[m], gewaehlt: jetzt === m, gesperrt: g === true ? false : g, aktion: function () { LW.fuehreAus('rahmen.autofit-' + m); } };
     });
   };
-  A.imBand = function () { var f = aktuellerRahmen(); return !!(f && (f.rahmen.typ === 'text' || f.rahmen.typ === 'form')); };
+  A.imBand = function () { var f = aktuellerRahmen(); return !!(f && f.rahmen.typ === 'text'); };
   A.zustand = function (rahmenId) {
     var f = LW.objekte && LW.objekte.finde ? LW.objekte.finde(rahmenId) : null;
     return f ? { modus: A.modus(f.rahmen), faktor: A.faktor(rahmenId), grund: A.grund(f) } : null;

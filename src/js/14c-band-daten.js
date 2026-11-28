@@ -755,31 +755,12 @@
     }
   ];
 
-  /* Kontextreiter werden spaeter von 14e-band-kontext.js gesetzt; beim Setzen kommt die Gruppe «Textanpassung» (Menue, 12b-autofit.js) in den Reiter Objekt. */
-  var kontextReiter = [];
-  function autofitGruppe() {
-    return G('k-obj-autofit', [
-      T({ b: 'rahmen.autofit-text', gr: 'g', kurz: 'Textanpassung', sym: 'k-rahmen', pfeil: true, tipp: 'Textanpassung: nicht anpassen, Text bei Überlauf verkleinern, Form an Text anpassen',
-        oeffne: function (anker) { var A = LW.autofit; if (A && A.menuEintraege && LW.bandHilfen && LW.bandHilfen.wahlMenu) LW.bandHilfen.wahlMenu(anker, A.menuEintraege()); },
-        wenn: function () { return !!(LW.autofit && LW.autofit.imBand && LW.autofit.imBand()); }, taste: 'TA' })
-    ], { name: 'Textanpassung', sym: 'k-rahmen', prio: 4 });
-  }
-
   LW.BAND_O = {
     dokument: DOKUMENT,
     praesentation: PRAESENTATION,
+    kontext: [],
     verborgen: ALT.filter(function (r) { return !!r.verborgen; })
   };
-  Object.defineProperty(LW.BAND_O, 'kontext', { enumerable: true, configurable: true,
-    get: function () { return kontextReiter; },
-    set: function (liste) {
-      kontextReiter = liste || [];
-      kontextReiter.forEach(function (r) {
-        if (r.id !== 'k-objekt' || r.gruppen.some(function (g) { return g.id === 'k-obj-autofit'; })) return;
-        var i = 0; r.gruppen.forEach(function (g, n) { if (g.id === 'k-obj-umbruch') i = n + 1; });
-        r.gruppen.splice(i, 0, autofitGruppe());
-      });
-    } });
   /* NO-01: LW.BAND zeigt direkt auf die neue Struktur (18-befehlsfeld.js liest sie). */
   LW.BAND = LW.BAND_O;
 

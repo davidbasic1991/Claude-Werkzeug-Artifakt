@@ -119,6 +119,12 @@
           T({ b: 'umfluss.zeigen', gr: 'g', kurz: 'Textumbruch', sym: 'k-textumbruch', pfeil: true, oeffne: menuUmbruch, tipp: 'Textumbruch: Quadrat, passend, oben und unten, kein Umfluss, Abstand', taste: 'TU' })
         ], { name: 'Textumbruch', sym: 'k-textumbruch', prio: 3 }),
 
+        G('k-obj-autofit', [
+          T({ b: 'rahmen.autofit-text', gr: 'g', kurz: 'Textanpassung', sym: 'k-rahmen', pfeil: true, tipp: 'Textanpassung: nicht anpassen, Text bei Überlauf verkleinern, Form an Text anpassen',
+            oeffne: function (anker) { var A = LW.autofit; if (A && A.menuEintraege && H.wahlMenu) H.wahlMenu(anker, A.menuEintraege()); },
+            wenn: function () { return !!(LW.autofit && LW.autofit.imBand && LW.autofit.imBand()); }, taste: 'TA' })
+        ], { name: 'Textanpassung', sym: 'k-rahmen', prio: 4 }),
+
         G('k-obj-gruppe', [
           {
             stapel: [
