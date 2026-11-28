@@ -1,0 +1,40 @@
+{
+ "dokument": "gold-alles.lernwerk.json",
+ "gemessenImBrowser": {
+  "seitenZuVoll": [],
+  "konsolenfehler": []
+ },
+ "vorlagen": [
+  "titelseite",
+  "landkarte",
+  "inhaltsverzeichnis",
+  "kapitel",
+  "auftakt",
+  "praxissituation",
+  "wegweiser",
+  "auftrag",
+  "wissen",
+  "zusammenfassung",
+  "ergebnissicherung",
+  "lerncheck",
+  "loesung",
+  "nachschlagen",
+  "glossar",
+  "literatur"
+ ],
+ "kommentare": [
+  "k_g00049",
+  "k_g0004b"
+ ],
+ "fehlt": [
+  "Foliennummer (gibt es nur bei Präsentationen: doc.foliennummer, 13-objekte.js:935; siehe Testpräsentation)",
+  "Block «lp» (nur in Lernpfad-Dokumenten; siehe Lernpfad-Probe)"
+ ],
+ "kommentarBloecke": [
+  "b_g00040",
+  "b_g00041"
+ ],
+ "schutz": {
+  "art": "felder"
+ }
+}

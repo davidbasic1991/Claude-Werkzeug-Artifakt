@@ -1,0 +1,363 @@
+{
+ "kennzahlenVersion": 1,
+ "titel": "Gold Präsentation",
+ "art": "praesentation",
+ "modellVersion": 2,
+ "format": {
+  "b": 338.67,
+  "h": 190.5
+ },
+ "seiten": 8,
+ "rahmen": 15,
+ "rahmenJeTyp": {
+  "bild": 1,
+  "form": 3,
+  "text": 11
+ },
+ "bloecke": 19,
+ "bloeckeJeTyp": {
+  "absatz": 19
+ },
+ "absatzLaengen": [
+  {
+   "id": "b_g0000a",
+   "laenge": 84
+  },
+  {
+   "id": "b_g0000d",
+   "laenge": 19
+  },
+  {
+   "id": "b_g0000f",
+   "laenge": 58
+  },
+  {
+   "id": "b_g0000g",
+   "laenge": 74
+  },
+  {
+   "id": "b_g0000h",
+   "laenge": 59
+  },
+  {
+   "id": "b_g0000k",
+   "laenge": 25
+  },
+  {
+   "id": "b_g0000m",
+   "laenge": 65
+  },
+  {
+   "id": "b_g0000n",
+   "laenge": 71
+  },
+  {
+   "id": "b_g0000o",
+   "laenge": 78
+  },
+  {
+   "id": "b_g0000r",
+   "laenge": 18
+  },
+  {
+   "id": "b_g0000u",
+   "laenge": 21
+  },
+  {
+   "id": "b_g0000w",
+   "laenge": 59
+  },
+  {
+   "id": "b_g0000z",
+   "laenge": 58
+  },
+  {
+   "id": "b_g00010",
+   "laenge": 53
+  },
+  {
+   "id": "b_g0000y",
+   "laenge": 59
+  },
+  {
+   "id": "b_g00011",
+   "laenge": 58
+  },
+  {
+   "id": "b_g00012",
+   "laenge": 53
+  },
+  {
+   "id": "b_g00015",
+   "laenge": 24
+  },
+  {
+   "id": "b_g00019",
+   "laenge": 23
+  }
+ ],
+ "absatzLaengeSumme": 959,
+ "tabellen": [],
+ "ids": {
+  "seiten": [
+   "s_g00008",
+   "s_g0000b",
+   "s_g0000i",
+   "s_g0000p",
+   "s_g0000s",
+   "s_g00013",
+   "s_g00016",
+   "s_g00017"
+  ],
+  "rahmen": [
+   "r_g00009",
+   "r_g0000c",
+   "r_g0000e",
+   "r_g0000j",
+   "r_g0000l",
+   "r_g0000q",
+   "r_g0000t",
+   "r_g0000v",
+   "r_g0000x",
+   "r_g00014",
+   "r_g00018",
+   "r_g0001a",
+   "r_g0001b",
+   "r_g0001c",
+   "r_g0001d"
+  ],
+  "bloecke": [
+   "b_g0000a",
+   "b_g0000d",
+   "b_g0000f",
+   "b_g0000g",
+   "b_g0000h",
+   "b_g0000k",
+   "b_g0000m",
+   "b_g0000n",
+   "b_g0000o",
+   "b_g0000r",
+   "b_g0000u",
+   "b_g0000w",
+   "b_g0000z",
+   "b_g00010",
+   "b_g0000y",
+   "b_g00011",
+   "b_g00012",
+   "b_g00015",
+   "b_g00019"
+  ]
+ },
+ "medienIds": [
+  "m_g00007"
+ ],
+ "medienInDatei": [
+  "m_g00007"
+ ],
+ "kommentare": [
+  {
+   "id": "k_g0001m",
+   "ankerTyp": "objekt",
+   "seite": "s_g0000i",
+   "rahmen": "r_g0000j",
+   "block": null,
+   "antworten": 1,
+   "erledigt": false,
+   "markeImText": false
+  }
+ ],
+ "kommentarMarkenImText": [],
+ "fussnoten": {
+  "ziffernFolge": [],
+  "eintraege": [],
+  "ohneZiffer": []
+ },
+ "animationsziele": [
+  {
+   "seite": 3,
+   "ziel": "r_g0000j",
+   "absatz": null,
+   "effekt": "einblenden",
+   "start": "klick",
+   "zielDa": true,
+   "absatzDa": true
+  },
+  {
+   "seite": 3,
+   "ziel": "r_g0000l",
+   "absatz": "b_g0000m",
+   "effekt": "einfliegen",
+   "start": "klick",
+   "zielDa": true,
+   "absatzDa": true
+  },
+  {
+   "seite": 3,
+   "ziel": "r_g0000l",
+   "absatz": "b_g0000n",
+   "effekt": "zoomen",
+   "start": "nach",
+   "zielDa": true,
+   "absatzDa": true
+  },
+  {
+   "seite": 3,
+   "ziel": "r_g0000l",
+   "absatz": "b_g0000o",
+   "effekt": "pulsieren",
+   "start": "mit",
+   "zielDa": true,
+   "absatzDa": true
+  },
+  {
+   "seite": 3,
+   "ziel": "r_g0000j",
+   "absatz": null,
+   "effekt": "ausblenden",
+   "start": "klick",
+   "zielDa": true,
+   "absatzDa": true
+  }
+ ],
+ "weitere": {
+  "gruppen": {
+   "g_gold1": [
+    "r_g0001a",
+    "r_g0001b"
+   ]
+  },
+  "uebergaenge": [
+   {
+    "seite": 2,
+    "art": "ueberblenden",
+    "auto": null
+   },
+   {
+    "seite": 3,
+    "art": "schieben",
+    "auto": null
+   },
+   {
+    "seite": 4,
+    "art": "wischen",
+    "auto": 5
+   },
+   {
+    "seite": 5,
+    "art": "aufdecken",
+    "auto": null
+   },
+   {
+    "seite": 6,
+    "art": "teilen",
+    "auto": null
+   },
+   {
+    "seite": 7,
+    "art": "zoomen",
+    "auto": null
+   },
+   {
+    "seite": 8,
+    "art": "schwarzblende",
+    "auto": null
+   }
+  ],
+  "master": {
+   "elemente": [
+    "r_g0001e",
+    "r_g0001g"
+   ],
+   "hintergrund": "#F2F2F2"
+  },
+  "felder": [],
+  "verzeichnisse": [],
+  "seitenMitNotizen": 7,
+  "foliennummer": {
+   "an": true,
+   "ersteAuslassen": true,
+   "ort": "ur",
+   "form": "n/N"
+  },
+  "kopfzeile": null,
+  "fusszeile": null,
+  "serie": null,
+  "schutz": null,
+  "seitenMitFassung": 0,
+  "dokumentFelder": [
+   "art",
+   "erstellt",
+   "foliennummer",
+   "format",
+   "geaendert",
+   "id",
+   "kommentare",
+   "master",
+   "raender",
+   "seiten",
+   "sprache",
+   "titel",
+   "v",
+   "vorlagen"
+  ]
+ },
+ "seitenListe": [
+  {
+   "nr": 1,
+   "id": "s_g00008",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 1
+  },
+  {
+   "nr": 2,
+   "id": "s_g0000b",
+   "layout": "titel",
+   "rahmen": 2,
+   "bloecke": 4
+  },
+  {
+   "nr": 3,
+   "id": "s_g0000i",
+   "layout": "titel-inhalt",
+   "rahmen": 2,
+   "bloecke": 4
+  },
+  {
+   "nr": 4,
+   "id": "s_g0000p",
+   "layout": "nur-titel",
+   "rahmen": 1,
+   "bloecke": 1
+  },
+  {
+   "nr": 5,
+   "id": "s_g0000s",
+   "layout": "zwei-inhalte",
+   "rahmen": 3,
+   "bloecke": 7
+  },
+  {
+   "nr": 6,
+   "id": "s_g00013",
+   "layout": "abschnitt",
+   "rahmen": 1,
+   "bloecke": 1
+  },
+  {
+   "nr": 7,
+   "id": "s_g00016",
+   "layout": "leer",
+   "rahmen": 0,
+   "bloecke": 0
+  },
+  {
+   "nr": 8,
+   "id": "s_g00017",
+   "layout": "nur-titel",
+   "rahmen": 5,
+   "bloecke": 1
+  }
+ ],
+ "lernpfad": null
+}

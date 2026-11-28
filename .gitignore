@@ -15,3 +15,5 @@ lw-dump.json
 .DS_Store
 __pycache__/
 *.pyc
+# Seitenbilder der goldenen Dokumente (werkzeuge/gold/seitenbilder.js, nur lokal)
+/werkzeuge/gold/bilder/

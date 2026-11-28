@@ -1,0 +1,17 @@
+{
+ "dokument": "gold-60-seiten.lernwerk.json",
+ "gemessenImBrowser": {
+  "seitenZuVoll": [
+   5,
+   40,
+   58
+  ],
+  "konsolenfehler": []
+ },
+ "fussnoten": 6,
+ "zuVollErwartet": [
+  5,
+  40,
+  58
+ ]
+}
