@@ -929,3 +929,14 @@ Stand: **im Browser geprüft** an einer Probe-Zusammenführung ma-export + ma-ob
 - **Hinweis für die Zusammenführung:** In der Probe ma-export + ma-objekte zählt pruefen.sh 369 statt 367. Die 2 zusätzlichen Stellen stehen in 59-lp-einfuegen.js (19 → 21). Sie gehören zu ma-objekte, mitgeteilt an M1.
 - Wörter ENTWURF: «Als Doppelseiten speichern (PDF)», Dialogtext, Meldungen in PDF, Word und PowerPoint, Dateiname-Zusatz « (Doppelseiten)».
 - **Frage an David:** Soll der Bundsteg im PDF als Lücke zwischen den Seiten stehen (jetzt, wie in der Ansicht) oder sollen die Seiten im PDF direkt aneinanderstossen, wie bei gedruckten Doppelseiten?
+
+## Mitarbeiter 2, Runde 7, M2-F Nachtrag: gespiegelte Ränder im Word-Export (`ma-export`) — **bereit**
+- 45: Mit `doc.bogen.gespiegelt` (M1, ma-objekte 416f69e) schreibt der Export `<w:mirrorMargins/>` in word/settings.xml. Die Bibliothek docx kennt das Feld nicht, darum wird es nach dem Packen eingesetzt (`spiegelSettings`, Reihenfolge nach CT_Settings).
+- pgMar bleibt wie `D.seitenRaender`: left = innen, right = aussen. Beginnt ein Abschnitt auf einer linken Seite (zum Beispiel «erste links»), werden left und right in diesem Abschnitt vertauscht, wie bei den Kopfzeilen. Word nimmt ungerade Seiten als rechte (vermutet nach der Word-Regel, in Word selbst nicht gesehen).
+- Meldung ergänzt: «Die Ränder sind gespiegelt (innen und aussen).»
+- Geprüft im Browser an einer Probe-Zusammenführung ma-export + ma-objekte (ohne Commit). Echte Klicks: Doppelseiten an, erste links bzw. rechts, «gespiegelt», Word-Export.
+- Gemessen bei Rändern l 30 / r 15 mm:
+  - erste rechts: pgMar left 1701, right 850.
+  - erste links: left 850, right 1701.
+  - In beiden Fällen steht `w:mirrorMargins` nach displayBackgroundShape. Keine Konsolenfehler.
+- Neu: test-word-gespiegelt (6). alle-tests: grün ausser «rundgang-liste» (erwartet).
