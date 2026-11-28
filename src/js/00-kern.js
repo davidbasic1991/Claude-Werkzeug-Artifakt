@@ -468,14 +468,17 @@
     meldeVerlauf();
     return true;
   };
-  function schritt(von, nach, richtung) {
+  /* A1 (Vorschau): von/nach erst NACH syncAusDom bestimmen. syncAusDom kann LW.aendern aufrufen, das verlauf.vor durch ein neues
+     Feld ersetzt; mit vorher übergebenen Listen landete der Schritt im alten Feld und «Wiederholen» ging verloren. */
+  function schritt(richtung) {
     var doc = LW.zustand.doc;
     if (!doc) return false;
+    if (LW.editor.syncAusDom) LW.editor.syncAusDom();
+    var von = richtung ? verlauf.vor : verlauf.rueck, nach = richtung ? verlauf.rueck : verlauf.vor;
     /* Schutz «nur Ausfüllfelder»: Ein ausgefülltes Feld lässt sich auch im Modus «Lernende» zurücknehmen und wiederholen (nur Schritte «Feld ausfüllen»). */
     var nurFeld = LW.zustand.modus !== 'bearbeiten' && !doc.nurLesen && !!doc.schutz && doc.schutz.art === 'felder';
     if (nurFeld) { var f0 = von[von.length - 1]; nurFeld = !f0 || (!f0.kopf && f0.titel === 'Feld ausfüllen'); }
     if ((LW.zustand.modus !== 'bearbeiten' && !nurFeld) || doc.nurLesen) { LW.ui.toast('Nur im Modus «Bearbeiten» möglich.', 'hinweis'); return null; }
-    if (LW.editor.syncAusDom) LW.editor.syncAusDom();
     /* Geschützt: Ein Schritt, der den Schutz ändert, lässt sich weder zurücknehmen noch wiederholen (sonst käme man am Kennwort vorbei). */
     var oben = von[von.length - 1];
     if (doc.schutz && oben && oben.kopf && JSON.stringify(JSON.parse(oben.kopf[0]).schutz || null) !== JSON.stringify(JSON.parse(oben.kopf[1]).schutz || null)) {
@@ -500,13 +503,13 @@
   var verlaufStumm = false;
   function meldeVerlauf() { if (!verlaufStumm) LW.melde('verlauf', LW.verlaufStand()); }
   LW.rueckgaengig = function () {
-    var t = schritt(verlauf.rueck, verlauf.vor, 0);
+    var t = schritt(0);
     if (t === false) LW.ui.toast('Nichts mehr rückgängig zu machen.', 'hinweis');
     else if (t) meldeVerlauf();
     return t;
   };
   LW.wiederholen = function () {
-    var t = schritt(verlauf.vor, verlauf.rueck, 1);
+    var t = schritt(1);
     if (t === false) LW.ui.toast('Nichts zu wiederholen.', 'hinweis');
     else if (t) meldeVerlauf();
     return t;
@@ -534,7 +537,7 @@
     verlaufStumm = true;
     try {
       while (verlauf.rueck.length !== n) {
-        var t = verlauf.rueck.length > n ? schritt(verlauf.rueck, verlauf.vor, 0) : schritt(verlauf.vor, verlauf.rueck, 1);
+        var t = verlauf.rueck.length > n ? schritt(0) : schritt(1);
         if (!t) break;
         bewegt = true;
       }
