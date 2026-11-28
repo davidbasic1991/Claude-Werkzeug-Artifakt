@@ -1,0 +1,251 @@
+diff --git a/src/js/00-kern.js b/src/js/00-kern.js
+index d62f899..9be8235 100644
+--- a/src/js/00-kern.js
++++ b/src/js/00-kern.js
+@@ -267,16 +267,32 @@
+     for (var i = 0; i < d.seiten.length; i++) if (d.seiten[i].id === id) return i;
+     return -1;
+   };
+-  LW.block = function (id) {
+-    var d = LW.zustand.doc; if (!d) return null;
++  /* V3 (Analyse A): Merkzettel id -> Fundort. Früher lief jeder Aufruf über alle Seiten und Rahmen; bei Flussrahmen rechnet jeder Zugriff
++     auf rahmen.bloecke den Anteil neu (06b-story.js), dadurch wuchs ein Aufruf quadratisch mit der Seitenzahl (gemessen 21 ms bei 150 Seiten).
++     Jeder Treffer aus dem Merkzettel wird geprüft (gleiches Dokument, Seite noch an ihrer Stelle, Rahmen auf der Seite, Block an seinem Platz);
++     stimmt etwas nicht, wird einmal alles neu gelesen. Kein Abmelden nötig, auch nicht innerhalb von LW.aendern. */
++  var blockOrt = { doc: null, karte: null };
++  function blockOrtGilt(d, o, id) {
++    if (!o || d.seiten[o.si] !== o.seite || o.seite.rahmen[o.ri] !== o.rahmen) return false;
++    var b = LW.rahmenBloecke(o.rahmen, d)[o.index];
++    return !!b && b.id === id;
++  }
++  function blockOrteLesen(d) {
++    var karte = {};
+     for (var i = 0; i < d.seiten.length; i++) {
+       var s = d.seiten[i];
+       for (var j = 0; j < s.rahmen.length; j++) {
+-        var r = s.rahmen[j];
+-        for (var k = 0; k < r.bloecke.length; k++) if (r.bloecke[k].id === id) return { block: r.bloecke[k], rahmen: r, seite: s, index: k };
++        var r = s.rahmen[j], bl = LW.rahmenBloecke(r, d);
++        for (var k = 0; k < bl.length; k++) if (!karte[bl[k].id]) karte[bl[k].id] = { seite: s, rahmen: r, index: k, si: i, ri: j };
+       }
+     }
+-    return null;
++    blockOrt.doc = d; blockOrt.karte = karte;
++  }
++  LW.block = function (id) {
++    var d = LW.zustand.doc; if (!d) return null;
++    var o = blockOrt.doc === d && blockOrt.karte ? blockOrt.karte[id] : null;
++    if (!blockOrtGilt(d, o, id)) { blockOrteLesen(d); o = blockOrt.karte[id]; if (!blockOrtGilt(d, o, id)) return null; }
++    return { block: LW.rahmenBloecke(o.rahmen, d)[o.index], rahmen: o.rahmen, seite: o.seite, index: o.index };
+   };
+   LW.alleBloecke = function (fn) {
+     var d = LW.zustand.doc; if (!d) return;
+@@ -468,14 +484,17 @@
+     meldeVerlauf();
+     return true;
+   };
+-  function schritt(von, nach, richtung) {
++  /* V1 (Analyse A): von/nach erst NACH syncAusDom bestimmen. syncAusDom kann LW.aendern aufrufen, das verlauf.vor durch ein neues
++     Feld ersetzt; mit vorher übergebenen Listen landete der Schritt im alten Feld und «Wiederholen» ging verloren. */
++  function schritt(richtung) {
+     var doc = LW.zustand.doc;
+     if (!doc) return false;
++    if (LW.editor.syncAusDom) LW.editor.syncAusDom();
++    var von = richtung ? verlauf.vor : verlauf.rueck, nach = richtung ? verlauf.rueck : verlauf.vor;
+     /* Schutz «nur Ausfüllfelder»: Ein ausgefülltes Feld lässt sich auch im Modus «Lernende» zurücknehmen und wiederholen (nur Schritte «Feld ausfüllen»). */
+     var nurFeld = LW.zustand.modus !== 'bearbeiten' && !doc.nurLesen && !!doc.schutz && doc.schutz.art === 'felder';
+     if (nurFeld) { var f0 = von[von.length - 1]; nurFeld = !f0 || (!f0.kopf && f0.titel === 'Feld ausfüllen'); }
+     if ((LW.zustand.modus !== 'bearbeiten' && !nurFeld) || doc.nurLesen) { LW.ui.toast('Nur im Modus «Bearbeiten» möglich.', 'hinweis'); return null; }
+-    if (LW.editor.syncAusDom) LW.editor.syncAusDom();
+     /* Geschützt: Ein Schritt, der den Schutz ändert, lässt sich weder zurücknehmen noch wiederholen (sonst käme man am Kennwort vorbei). */
+     var oben = von[von.length - 1];
+     if (doc.schutz && oben && oben.kopf && JSON.stringify(JSON.parse(oben.kopf[0]).schutz || null) !== JSON.stringify(JSON.parse(oben.kopf[1]).schutz || null)) {
+@@ -500,13 +519,13 @@
+   var verlaufStumm = false;
+   function meldeVerlauf() { if (!verlaufStumm) LW.melde('verlauf', LW.verlaufStand()); }
+   LW.rueckgaengig = function () {
+-    var t = schritt(verlauf.rueck, verlauf.vor, 0);
++    var t = schritt(0);
+     if (t === false) LW.ui.toast('Nichts mehr rückgängig zu machen.', 'hinweis');
+     else if (t) meldeVerlauf();
+     return t;
+   };
+   LW.wiederholen = function () {
+-    var t = schritt(verlauf.vor, verlauf.rueck, 1);
++    var t = schritt(1);
+     if (t === false) LW.ui.toast('Nichts zu wiederholen.', 'hinweis');
+     else if (t) meldeVerlauf();
+     return t;
+@@ -534,7 +553,7 @@
+     verlaufStumm = true;
+     try {
+       while (verlauf.rueck.length !== n) {
+-        var t = verlauf.rueck.length > n ? schritt(verlauf.rueck, verlauf.vor, 0) : schritt(verlauf.vor, verlauf.rueck, 1);
++        var t = verlauf.rueck.length > n ? schritt(0) : schritt(1);
+         if (!t) break;
+         bewegt = true;
+       }
+diff --git a/src/js/40-export-pdf.js b/src/js/40-export-pdf.js
+index f5375f4..ef5172e 100644
+--- a/src/js/40-export-pdf.js
++++ b/src/js/40-export-pdf.js
+@@ -1799,6 +1799,25 @@
+     }
+     return blaetter;
+   };
++  /* V4 (Analyse A): Was beim Einbetten der Seiten (Broschüre, Doppelseiten) verloren geht. Eingebettete Seiten tragen keine Links,
++     keine Lesezeichen und keine Formularfelder. -> Liste der Wörter (leer, wenn nichts verloren geht). L = window.PDFLib */
++  PDF.verlustBeimEinbetten = function (quelle, L) {
++    var w = [], link = L.PDFName.of('Link'), art = L.PDFName.of('Subtype');
++    var links = quelle.getPages().some(function (pg) {
++      var a = pg.node.Annots && pg.node.Annots();
++      if (!a || !a.size || !a.size()) return false;
++      return a.asArray().some(function (ref) { var d = quelle.context.lookup(ref); return !!d && d.get && d.get(art) === link; });
++    });
++    if (links) w.push('Links');
++    if (quelle.catalog.get(L.PDFName.of('Outlines'))) w.push('Lesezeichen');
++    if (quelle.catalog.get(L.PDFName.of('AcroForm'))) w.push('Formularfelder');
++    return w;
++  };
++  PDF.verlustSatz = function (w, wo) {
++    if (!w.length) return null;
++    var liste = w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' und ' + w[w.length - 1];
++    return liste + ' sind im PDF ' + wo + ' nicht enthalten. Wer sie braucht, speichert mit «Als PDF speichern» (einzelne Seiten).';
++  };
+   PDF.broschuere = function (doc, opt) {
+     doc = doc || LW.zustand.doc;
+     if (!doc) return Promise.reject(fehlerDe('Es ist kein Dokument offen.'));
+@@ -1810,6 +1829,8 @@
+       return Promise.all([L.PDFDocument.load(bytes), L.PDFDocument.create()]);
+     }).then(function (zwei) {
+       var quelle = zwei[0], heft = zwei[1], seiten = quelle.getPages();
++      var verlust = PDF.verlustSatz(PDF.verlustBeimEinbetten(quelle, L), 'als Broschüre');
++      if (verlust) hinweise = (hinweise || []).concat([verlust]);
+       seiten.forEach(sicherInhalt);
+       return heft.embedPages(seiten).then(function (eingebettet) {
+         PDF.heftReihenfolge(seiten.length).forEach(function (blatt) {
+@@ -1851,7 +1872,7 @@
+     }).then(function (zwei) {
+       var quelle = zwei[0], ziel = zwei[1], seiten = quelle.getPages();
+       if (seiten.length !== (doc.seiten || []).length) throw fehlerDe('Die Seiten des PDF passen nicht zu den Seiten des Dokuments.');
+-      var verloren = seiten.some(function (pg) { var a = pg.node.Annots && pg.node.Annots(); return a && a.size && a.size() > 0; }) || !!quelle.catalog.get(L.PDFName.of('Outlines'));
++      var verloren = PDF.verlustSatz(PDF.verlustBeimEinbetten(quelle, L), 'mit Doppelseiten');
+       seiten.forEach(sicherInhalt);
+       return ziel.embedPages(seiten).then(function (eingebettet) {
+         var breiten = seiten.map(function (pg) { return pg.getWidth(); });
+@@ -1864,7 +1885,7 @@
+           });
+           sicherInhalt(page);
+         });
+-        if (verloren) hinweise.push('Links und Lesezeichen sind im PDF mit Doppelseiten nicht enthalten. Wer sie braucht, speichert mit «Als PDF speichern» (einzelne Seiten).');
++        if (verloren) hinweise.push(verloren);
+         metadaten(ziel, (doc.titel || 'Ohne Titel') + ' (Doppelseiten)', doc);
+         return ziel.save();
+       });
+diff --git a/material-bau/werkzeug/test-verlauf-block.js b/material-bau/werkzeug/test-verlauf-block.js
+new file mode 100644
+index 0000000..ce56187
+--- /dev/null
++++ b/material-bau/werkzeug/test-verlauf-block.js
+@@ -0,0 +1,59 @@
++/* test-verlauf-block.js (Analyse A, Vorschläge V1 und V3): Wiederholen nach Rückgängig mit noch nicht übernommenem Tippen; LW.block mit Merkzettel.
++   Aufruf: node material-bau/werkzeug/test-verlauf-block.js   Lädt 00-kern.js, 06-modell.js, 06b-story.js ohne Browser (Attrappen wie test-story.js). */
++'use strict';
++var fs = require('fs'), vm = require('vm'), path = require('path');
++var P = path.resolve(__dirname, '..', '..');
++var fehler = 0, ok = 0;
++function pruefe(name, bed) { if (bed) ok++; else { fehler++; console.log('FEHLER: ' + name); } }
++var kontext = { console: { log: console.log, warn: function () {}, error: function () {} }, Date: Date, Math: Math, JSON: JSON, Object: Object, Array: Array,
++  document: { createElement: function () { return { content: { textContent: '' } }; }, head: { appendChild: function () {} } }, navigator: {}, setTimeout: setTimeout };
++kontext.window = kontext; vm.createContext(kontext);
++['00-kern.js', '06-modell.js', '06b-story.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
++var LW = kontext.LW; LW.ui.toast = function () {}; LW.textAus = function (h) { return String(h || '').replace(/<[^>]*>/g, ''); };
++function abs(id, t) { return { id: id, typ: 'absatz', vorlage: 'standard', html: t }; }
++
++/* ---- V1: Rückgängig, während noch Tippen auf die Übernahme wartet ---- */
++var doc = { v: 2, id: 'd1', titel: 'T', art: 'dokument', format: { b: 210, h: 297 }, raender: { o: 20, r: 20, u: 20, l: 25 }, vorlagen: {},
++  seiten: [{ id: 's1', notizen: '', rahmen: [{ id: 'r1', typ: 'text', x: 0, y: 0, b: 50, h: 50, bloecke: [abs('b1', 'Eins')] }] }] };
++LW.zustand.doc = doc; LW.zustand.modus = 'bearbeiten';
++var wartet = null;   // Attrappe des Editors: getippter Text, der erst bei syncAusDom ins Modell kommt
++LW.editor.syncAusDom = function () { if (!wartet) return false; var t = wartet; wartet = null; return LW.aendern('Tippen', function (d) { d.seiten[0].rahmen[0].bloecke[0].html = t; }, { ausSync: true, tippen: true }); };
++LW.aendern('Fett', function (d) { d.seiten[0].rahmen[0].bloecke[0].html = '<b>Eins</b>'; });
++wartet = '<b>Eins</b> zwei';                       // getippt, noch nicht übernommen (400 ms nicht abgelaufen)
++LW.rueckgaengig();                                 // nimmt das Tippen zurück
++pruefe('V1 Rückgängig nimmt das wartende Tippen zurück', doc.seiten[0].rahmen[0].bloecke[0].html === '<b>Eins</b>');
++var w = LW.wiederholen();
++pruefe('V1 Wiederholen bringt das Tippen zurück (vorher: «Nichts zu wiederholen»)', w !== false && doc.seiten[0].rahmen[0].bloecke[0].html === '<b>Eins</b> zwei');
++LW.rueckgaengig(); LW.rueckgaengig();
++pruefe('V1 zweimal Rückgängig bis vor «Fett»', doc.seiten[0].rahmen[0].bloecke[0].html === 'Eins');
++pruefe('V1 zwei Schritte zum Wiederholen', LW.verlaufListe().schritte.length === 2 && LW.verlaufListe().stand === 0);
++LW.editor.syncAusDom = null;
++
++/* ---- V3: LW.block ---- */
++function gross(n) {
++  var bl = [], seiten = [], rahmen = [];
++  for (var i = 0; i < n; i++) { rahmen.push('rf' + i); seiten.push({ id: 'sf' + i, notizen: '', rahmen: [{ id: 'rf' + i, typ: 'text', story: 'st_h', x: 0, y: 0, b: 160, h: 250 }, { id: 'rx' + i, typ: 'text', x: 0, y: 0, b: 10, h: 10, bloecke: [abs('x' + i, 'frei ' + i)] }] }); }
++  for (var k = 0; k < n * 8; k++) bl.push(abs('h' + k, 'Absatz ' + k));
++  return { v: 3, id: 'd2', titel: 'G', art: 'dokument', fluss: 'an', format: { b: 210, h: 297 }, raender: { o: 20, r: 20, u: 20, l: 25 }, vorlagen: {}, stories: { st_h: { id: 'st_h', art: 'haupt', rahmen: rahmen, bloecke: bl } }, seiten: seiten };
++}
++var g = gross(150); LW.story.ansichtAnbringen(g); LW.zustand.doc = g;
++if (LW.fluss) { /* ohne Browser: alles im ersten Rahmen */ }
++var f = LW.block('h5');
++pruefe('V3 findet Block der Hauptstory', f && f.block.id === 'h5' && f.rahmen.id === 'rf0' && f.index === 5);
++f = LW.block('x77');
++pruefe('V3 findet Block eines freien Rahmens', f && f.seite.id === 'sf77' && f.index === 0);
++pruefe('V3 unbekannte Id -> null', LW.block('gibtsnicht') === null);
++var t0 = Date.now(); for (var i = 0; i < 1000; i++) LW.block('x' + (i % 150)); var ms = Date.now() - t0;
++pruefe('V3 1000 Aufrufe bei 150 Seiten unter 200 ms (gemessen ' + ms + ' ms)', ms < 200);
++/* Änderung innerhalb von LW.aendern: Seite vorn einfügen, Block verschieben, Rahmen löschen */
++LW.aendern('Seite davor', function (d) { d.seiten.unshift({ id: 'sneu', notizen: '', rahmen: [{ id: 'rn', typ: 'text', x: 0, y: 0, b: 10, h: 10, bloecke: [abs('n1', 'neu')] }] }); });
++f = LW.block('x77'); pruefe('V3 nach Seite davor: neue Lage', f && f.seite.id === 'sf77' && g.seiten.indexOf(f.seite) === 78);
++f = LW.block('n1'); pruefe('V3 neuer Block gefunden', f && f.seite.id === 'sneu');
++LW.aendern('Rahmen weg', function (d) { d.seiten[78].rahmen.splice(1, 1); });
++pruefe('V3 gelöschter Rahmen -> null', LW.block('x77') === null);
++LW.rueckgaengig();
++f = LW.block('x77'); pruefe('V3 nach Rückgängig wieder da (neues Objekt aus JSON)', f && f.rahmen === g.seiten[78].rahmen[1]);
++LW.zustand.doc = doc; f = LW.block('b1'); pruefe('V3 anderes Dokument', f && f.seite.id === 's1');
++
++console.log(ok + ' Prüfungen bestanden' + (fehler ? ', ' + fehler + ' FEHLER' : ''));
++process.exit(fehler ? 1 : 0);
+diff --git a/material-bau/werkzeug/test-pdf-verlust.js b/material-bau/werkzeug/test-pdf-verlust.js
+new file mode 100644
+index 0000000..fd2e6f3
+--- /dev/null
++++ b/material-bau/werkzeug/test-pdf-verlust.js
+@@ -0,0 +1,36 @@
++/* test-pdf-verlust.js (Analyse A, Vorschlag V4): Was beim Einbetten der Seiten (Broschüre, Doppelseiten) verloren geht, wird erkannt und gemeldet.
++   Aufruf: node material-bau/werkzeug/test-pdf-verlust.js   Braucht neu/lib/pdf-lib.min.js (entsteht mit sh pruefen.sh). */
++'use strict';
++var fs = require('fs'), vm = require('vm'), path = require('path');
++var P = path.resolve(__dirname, '..', '..');
++var fehler = 0, ok = 0;
++function pruefe(name, bed) { if (bed) ok++; else { fehler++; console.log('FEHLER: ' + name); } }
++var L = require(path.join(P, 'neu', 'lib', 'pdf-lib.min.js'));
++var LW = { ui: { el: function () { return {}; } }, editor: {}, befehl: function () {}, funktionEcht: function () {}, dateiname: function (n) { return n; }, zustand: {} };
++var ctx = { console: console, LW: LW, Promise: Promise, Map: Map, Uint8Array: Uint8Array, ArrayBuffer: ArrayBuffer, DataView: DataView, TextEncoder: TextEncoder, TextDecoder: TextDecoder,
++  setTimeout: setTimeout, clearTimeout: clearTimeout, Date: Date, Math: Math, JSON: JSON, Object: Object, Array: Array, String: String, Number: Number, RegExp: RegExp, Error: Error, PDFLib: L };
++ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
++vm.runInContext(fs.readFileSync(path.join(P, 'src/js/40-export-pdf.js'), 'utf8'), ctx, { filename: '40-export-pdf.js' });
++var PDF = LW.pdf;
++
++function probe(mitLink, mitLesezeichen, mitFeld) {
++  return L.PDFDocument.create().then(function (pdf) {
++    var page = pdf.addPage([595, 842]), c = pdf.context;
++    if (mitLink) page.node.set(L.PDFName.of('Annots'), c.obj([c.register(c.obj({ Type: 'Annot', Subtype: 'Link', Rect: [0, 0, 10, 10], A: { S: 'URI', URI: L.PDFString.of('https://example.org') } }))]));
++    if (mitLesezeichen) pdf.catalog.set(L.PDFName.of('Outlines'), c.register(c.obj({ Type: 'Outlines', Count: 0 })));
++    if (mitFeld) pdf.getForm().createTextField('name').addToPage(page, { x: 50, y: 50, width: 100, height: 20 });
++    return pdf.save();
++  }).then(function (b) { return L.PDFDocument.load(b); });
++}
++Promise.all([probe(false, false, false), probe(true, true, true), probe(false, false, true), probe(true, false, false)]).then(function (q) {
++  var j = function (x) { return JSON.stringify(Array.from(x)); };
++  pruefe('leeres PDF: nichts verloren', j(PDF.verlustBeimEinbetten(q[0], L)) === '[]');
++  pruefe('alles: Links, Lesezeichen, Formularfelder', j(PDF.verlustBeimEinbetten(q[1], L)) === '["Links","Lesezeichen","Formularfelder"]');
++  pruefe('nur Feld: Widget zählt nicht als Link', j(PDF.verlustBeimEinbetten(q[2], L)) === '["Formularfelder"]');
++  pruefe('nur Link', j(PDF.verlustBeimEinbetten(q[3], L)) === '["Links"]');
++  pruefe('Satz leer -> null', PDF.verlustSatz([], 'als Broschüre') === null);
++  pruefe('Satz eins', PDF.verlustSatz(['Links'], 'als Broschüre') === 'Links sind im PDF als Broschüre nicht enthalten. Wer sie braucht, speichert mit «Als PDF speichern» (einzelne Seiten).');
++  pruefe('Satz drei', /^Links, Lesezeichen und Formularfelder sind im PDF mit Doppelseiten nicht enthalten\./.test(PDF.verlustSatz(['Links', 'Lesezeichen', 'Formularfelder'], 'mit Doppelseiten')));
++  console.log(ok + ' Prüfungen bestanden' + (fehler ? ', ' + fehler + ' FEHLER' : ''));
++  process.exit(fehler ? 1 : 0);
++}, function (e) { console.log('FEHLER: ' + e.message); process.exit(1); });

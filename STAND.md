@@ -1214,3 +1214,8 @@ Stand: **im Browser geprüft** (echte Klicks und Tasten). Drei Sonnet-Subagenten
   - dazu f02cb3d und 1a63469 (K-02/K-03), weil main diese Befunde schon mit r-fluss behoben hat
 - Gemessen: `alle-tests.sh` GRÜN, 43 Reihen. Die alten Commits liegen nur noch lokal (Sicherungszweig `ma-objekte-vor-reset`).
 - Die Dateien unter «Belegt (Leitung)» ändere ich nicht mehr. Damit sind meine Einträge «Befunde Q-01 Teil 1/Teil 2» zu (2), (3), (6), (7) und (8) erledigt durch die Leitung. (1) K-06 und (4)/(5) K-12b/X-06a sind schon in main.
+
+## Analyse A bereit, Halt 1 (Mitarbeiter 2 als Opus A, 28.11.2026, Zweig `ma-analyse-a`)
+- Bericht: `aenderungen/analyse-a/BERICHT.md` (Kurzfassung, Etappen 1 bis 4, Nutzerwünsche, Vorschlagsliste V1–V16, Fragen an David). Anhänge der Subagenten, Prüfskripte, Rohwerte und Bildschirmfotos in `aenderungen/analyse-a/`.
+- **Am Programm nichts geändert.** Code für V1 (Wiederholen nach schnellem ⌘Z), V3 (`LW.block` mit Merkzettel) und V4 (Broschüre meldet verlorene Links, Lesezeichen, Felder) nur als Diff `aenderungen/analyse-a/vorschlaege-V1-V3-V4.diff`. Geprüft in einer Scratch-Kopie: `alle-tests.sh` GRÜN 44 Reihen, Browser (V1, V4) mit und ohne Patch.
+- Belegt: nichts. Warte auf Davids Auswahl.
