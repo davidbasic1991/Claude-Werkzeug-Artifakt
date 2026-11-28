@@ -4,7 +4,7 @@ Zuerst lesen: `AUFTRAG.md` (Davids Wünsche im Wortlaut, Stand je Punkt), `MATER
 
 ## Belegt (wer arbeitet gerade an welchen Dateien)
 - Mitarbeiter (claude.ai/code, ab 28.11.), Bauplan Hybrid-Editor:
-  - Zweig `ma-lernpfad` (M-04, M-06, M-07, NM-01): 59-lernpfad.js, 59-lp-zeichner.js, 59-lp-einfuegen.js, 47-direktformat.js, 12-text.js (nur M-06), neu werkzeuge/lp-vorlagen-pruefen.js.
+  - Zweig `ma-lernpfad` (M-04, M-06, M-07, NM-01): gebaut, im Browser geprüft (Chromium ohne Fenster), wartet auf Abnahme der Leitung. Dateien bleiben belegt bis zur Zusammenführung: 59-lernpfad.js, 59-lp-zeichner.js, 59-lp-einfuegen.js, 47-direktformat.js, 12-text.js, werkzeuge/lp-vorlagen-pruefen.js.
   - Zweig `ma-erhalt` (goldene Testdokumente, Invarianten, 60-Seiten-Erzeuger, NK-04, X-06a): neu src/js/06d-migrationen.js, REIHENFOLGE.json (eine Zeile), 04-ablage.js, 34-fassungen.js, neu werkzeuge/gold/*. **06-modell.js: nur eine Zeile (Aufruf der Migrationstabelle in LW.migriere), wird vor dem Ändern hier gemeldet. Leitung (K-01 in 06b-story.js): bitte beachten.**
 - Erledigt (Sitzung «Hybrid-Vorschläge», 28.11.): Auswahlrechteck und Kontextreiter Objekt, Bild, Tabelle, gegengeprüft, von David getestet, in main (2bfa611), nicht gepusht. Frei: 13-objekte.js, 14-band.js, 31-band.css, 60-bilder.js.
 
@@ -367,3 +367,25 @@ Hinweis zur Sonde: Stub für LW.herunterladen muss ein Promise zurückgeben, son
 - M2–M4 behoben (16-rahmen.js), im Browser geprüft: M2 beim gescheiterten Wechsel nur eine Meldung (vorher B4 + «bleibt offen»); M3 nach gelungenem Speichern («Erneut versuchen», «Meinen Stand behalten») Meldung «Gespeichert. Du kannst jetzt weiter.» mit dem Knopf des Wechsels («Öffnen»/«Anlegen»); M4 Ausnahme nur bei «Anderen Stand laden» (LW.oeffne(id, { andererStand: true })), Änderungen während des Ladens desselben Dokuments bleiben im Werkzeug und in der Ablage. «Meinen Stand behalten» und «Anderen Stand laden» selbst nicht vorgeführt (Konflikt nicht nachgestellt). M5–M8 offen.
 - M1 behoben: vor «Öffnen» und «Neu» wird ein geändertes HTML-Dossier gespeichert (35-htmldossier.js D.sichern, 16-rahmen.js allesGespeichert). Im Browser geprüft: Speichern gelingt → Dossier mit Änderung gespeichert, dann Wechsel; Speichern scheitert → Dossier bleibt offen mit Text, kein neues Dokument, eine Meldung; Öffnen eines anderen Dokuments ebenso; Wechsel ohne Dossier unverändert.
 - Offen: ausgefüllte Auswahlknöpfe (Radio) werden im Werkzeug wie Textfelder geschrieben und kommen nicht ins PDF. Nichts davon ist im Artifact (Live weiter 1795851925-2e58).
+
+## Mitarbeiter, 28.11.: Spur Lernpfad (Zweig `ma-lernpfad`), Bauplan M-04, M-06, M-07, NM-01
+Stand: **im Browser geprüft (Chromium ohne Fenster, Playwright, 1440×900)**. Die Leitung nimmt im Browser auf dem Mac ab.
+Geprüft an **selbst angelegten Lernpfad-Dossiers** (`LW.lernpfad.ausStudio`, ohne Design-CSS). LS 1.05 liegt nicht im Repository: das Aussehen der Seiten ist darum nicht beurteilt.
+Prüfabläufe (Playwright) im Scratchpad der Sitzung; das Vorlagen-Prüfskript liegt im Repository: `node werkzeuge/lp-vorlagen-pruefen.js [URL]`.
+
+- **M-04 Textmarker** (2c90511). Vorher gemessen: `<mark>` nur im DOM, kein Verlaufseintrag, nach Neuzeichnen weg. Nachher gemessen: `marken.marker` im Modell, Verlauf «Textmarker», bleibt nach Neuzeichnen und Neuladen, ⌘Z/⌘⇧Z, Grün, Entfernen, Fett+Marker, Ansicht Lernende zeigt Gelb.
+- **M-06 Formatbefehle** (03d68b3, Stufen 1–3 in einem Commit). Vorher gemessen: Grösse/Schrift/Farbe = leerer Verlaufseintrag ohne Wirkung; Formatvorlage, Liste, Ausrichtung, Zeilenabstand = still nichts. Nachher gemessen:
+  - wirken (Modell, Neuzeichnen, Neuladen, ⌘Z): Schriftgrösse, Schriftart, Schriftfarbe (`marken.groesse/schrift/farbe`), Ausrichtung (`format.ausrichtung`, auch über 2 Absätze), Aufzählung/Nummerierung (`format.liste`, zweiter Klick schaltet aus), «Formatierung entfernen» und «Farbe automatisch» (neu: `data-fmt-weg`).
+  - gesperrt mit Grund (Knopf grau, Meldung, kein Verlaufseintrag): Formatvorlage, Zeilenabstand, Liste ein-/ausrücken, Formatvorlagen-Werte ohne Markierung.
+  - Ursache der Meldung «Setze zuerst die Schreibmarke …» bei Schriftfarbe gefunden: Farbknopf im Band prüft `vorlage.farbe`; im Lernpfad gibt es keine Formatvorlage. Behoben in 12-text.js (zielAktiv). Mit echten Klicks geprüft: Knopf frei, Menü wirkt.
+  - Normales Dokument unverändert (Grösse, Zentriert, Aufzählung, Formatvorlage, Zeilenabstand, Marker je ein Verlaufseintrag, gemessen).
+- **M-07 Vorlagen + NM-01** (fee897b). Vorher gemessen mit NM-01: 7 Vorlagen defekt (Landkarte, Kapitel, Wegweiser, Wissen, Zusammenfassung, Nachschlagen, Literatur), im leeren Dossier zusätzlich Kernfrage bei «Wissen». Nachher: 16/16 Vorlagen in beiden Dossiers 0 Defekte, auch nach Neuladen; ⌘Z entfernt jede neue Seite; Dialog bietet 16 Vorlagen (Titel ist dabei). Zusätzlicher, vorher verdeckter Defekt: «Nachschlagen» ohne Überzeile (`ueber`), behoben.
+
+**Für David zur Freigabe (Entwürfe):** Feldname `marken.marker`; Sperrtext «Im Lernpfad-Dossier hat jede Seite ihre eigene Gestaltung. Formatvorlagen, Zeilenabstand und Listenebenen des Werkzeugs gelten dort nicht.»; Vorgabe-Symbole `dossier/pencil` (Überzeile, Merksatz, Legende) und `dossier/target` (Kernfrage); Legenden-Kopf der Landkarte (Ton `w`, «Wissen»); Überzeile von «Nachschlagen» leer.
+
+**Befunde ausserhalb meiner Dateien (nicht geändert):**
+- Word-/PowerPoint-Export eines Lernpfads verliert Marker, Schriftgrösse/-art/-farbe: `laufHtml` in 59-lp-export.js kennt nur fett/kursiv/unterstrichen (gemessen: `flach()` liefert «Ein Wort …» ohne `<mark>`). Gehört zu X-04b (59-lp-export.js) oder eigenem Schritt: David entscheidet.
+- Band: Feld «Formatvorlage des Absatzes» wird nie grau (14-band.js, gilt auch für normale Dokumente); im Lernpfad kommt bei Wahl die Sperrmeldung. Knopfzustand (gedrückt) von Ausrichtung/Liste zeigt im Lernpfad nichts Richtiges (Lücke laut Bauplan).
+- Zeilenabstand: der Lernpfad-Zeichner kennt `format.zeilenabstand` schon; er liesse sich wie die Ausrichtung freischalten statt sperren. Bauplan sagt «gesperrt»: David entscheidet.
+
+**Ungeprüft:** echtes Dossier LS 1.05 und dessen Aussehen (Listenzeichen, Symbole, Seitenbilder der 16 Vorlagen); Eingabe in leere Felder (ohne Design-CSS 0 px breit, nicht klickbar: Titelseite, leere Kopfzeile, Lead); Lernpfad-PDF; Safari; Mac-App.
