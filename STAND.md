@@ -913,3 +913,19 @@ Stand: **im Browser geprüft** (echte Tasten, 30 bis 50 Zeilen getippt, dann jed
   - test-anker 49, test-fluss 66, `alle-tests.sh` GRÜN, 35 Reihen.
 - **Hinweis für David:** 50 getippte Zeilen ergeben jetzt 100 Verlaufsschritte («Tippen» und «Absatz» je Zeile). Der Verlauf fasst höchstens 200 Schritte (M2-D).
 - **Nachtrag zum Eintrag Nummerierung (`ma-objekte`, 97441a8):** Die Ebenengrenze liest jetzt über `LW.nummerierung(doc, def)`, also die bereinigte Definition wie im Export (Hinweis M2). Erneut gemessen mit ma-export zusammen: Tab bis Ebene 5 bei 6 Ebenen, kein Schritt «Neu beginnen». `alle-tests.sh` GRÜN, 36 Reihen. Beim Zusammenführen ma-objekte + ma-export gibt es nur einen Konflikt in `werkzeuge/q01/bloecke-grundwert.txt` (neu schreiben mit `BLOECKE_GRUNDWERT_SCHREIBEN=1`, wenn die Summe nicht gestiegen ist).
+
+## Mitarbeiter 1, M1-5 Nachtrag: gespiegelte Ränder (innen/aussen) (`ma-objekte`, 416f69e) — **bereit**
+Stand: **im Browser geprüft** im Wegwerf-Stand ma-objekte + ma-export (243b561, dort behält `normBogen` das Feld `gespiegelt`), mit Befehlsfeld Strg+K, Dialog-Klick und Strg+Z als Taste. Von mir selbst gebaut.
+- **Bauweise:** Mit `doc.bogen.gespiegelt` ist `raender.l` innen und `raender.r` aussen, auf linken Seiten vertauscht (wie InDesign «gegenüberliegende Seiten»). Neu in 11b: `LW.bogenRaender(doc, si, r)` und `LW.bogenGespiegelt(doc)`.
+  - `LW.raenderJeSeite` (07b) spiegelt, damit setzen die vorhandenen Wege (`LW.raenderAnwenden`, `raenderFuerSeite`, «Seitenränder nachgeführt») die Hauptrahmen im Modell. Der Umfluss stimmt also. `LW.raenderUnstimmig` ist neu exportiert.
+  - Kopf-/Fusszeilen in der Anzeige (07-dossier) und Satzspiegel-Einrasten (13-objekte) spiegeln ebenfalls.
+  - `D.seitenRaender` bleibt ungespiegelt, damit Word mit eigenem `mirrorMargins` nicht doppelt spiegelt (Hinweis an M2).
+  - Umschalten setzt die Rahmen im selben Schritt «Doppelseiten». Wechselt eine Seite durch Einfügen, Löschen oder Verschieben die Lage, folgt ihr Hauptrahmen; der Schritt hängt sich an den letzten an, nach Rückgängig unterbleibt er.
+  - Dialog: Schalter «Ränder spiegeln (links = innen, rechts = aussen)» (ENTWURF). Er erscheint nur, wenn `normBogen` das Feld kennt. Ohne M2-F bleibt alles wie bisher.
+- **Gemessen** (Ränder l 30 / r 15, 4 Seiten Fluss):
+  - Ohne Bogen haben alle Seiten Hauptrahmen und Kopfzeile bei 30 mm.
+  - Gespiegelt: rechte Seiten 30, linke 15, im Bild und im Modell gleich.
+  - Neue Seite am Ende: alles stimmig.
+  - Seite 2 gelöscht (5 → 4): alle Seiten wieder stimmig. Das Löschen habe ich über den Befehl `seite.loeschen` ausgelöst; das Seitenmenü fand mein Skript nicht.
+  - Strg+Z: stimmig. Nach Neuladen: stimmig, `doc.bogen.gespiegelt: true`. 0 Fehler.
+- `test-bogen.js`: 49 Prüfungen (12 neu: Ränder je Seite, x je Seite, Breite, `D.seitenRaender` ungespiegelt, Nachführen nach Einfügen, Setzen mit Rückgängig). Ohne M2-F setzt der Test die Fassung von `normBogen` aus ma-export ein. `alle-tests.sh` GRÜN, 36 Reihen.
