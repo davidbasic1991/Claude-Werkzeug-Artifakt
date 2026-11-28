@@ -668,6 +668,9 @@
   var objNamen = [];        // je Objekt { name, alt, deko }; im Objektnamen steht die Marke LWOBJ_n, beim Nachziehen ersetzt
   var FOLIEN = null;        // die Seiten des Exports (für Sprungziele)
 
+  /* Spiegeln (K-11a, Felder spiegelH/spiegelV): PptxGenJS schreibt flipH/flipV in <a:xfrm>. OOXML spiegelt zuerst und dreht dann um die Mitte,
+     die Drehung bleibt darum unverändert (wie im Editor: erst spiegeln, dann drehen). Nur Bild und Form. */
+  function spiegelSetzen(o, r) { if (r.spiegelH) o.flipH = true; if (r.spiegelV) o.flipV = true; return o; }
   function drehWinkel(r) { var d = +r.drehung || 0; d = ((d % 360) + 360) % 360; return d ? Math.round(d * 100) / 100 : 0; }
   /* Marke für Name, Alternativtext und «dekorativ» eines Objekts (PptxGenJS schreibt bei Formen keinen Alternativtext) */
   function objMarke(name, alt, deko, behalte) {
@@ -737,6 +740,7 @@
     var x = mmZuIn(r.x), y = mmZuIn(r.y), w = mmZuIn(r.b), h = mmZuIn(r.h), rot = drehWinkel(r);
     var o = { x: x, y: y, w: w, h: h, objectName: objMarke(FORMNAMEN[form], r.alt, false) };
     if (rot) o.rotate = rot;
+    spiegelSetzen(o, r);
     o.line = lw > 0 ? { color: hexOhne(strich, '2C100E'), width: lw } : { type: 'none' };
     if (fuell) o.fill = { color: hexOhne(fuell, 'FFFFFF') };
     if (lin) {   // von links Mitte nach rechts Mitte; die Drehung um die Mitte bleibt gleich
@@ -767,6 +771,7 @@
     if (m && m.dataUrl) {
       var o = { data: m.dataUrl, x: x, y: y, w: w, h: h, altText: marke, objectName: marke };
       if (rot) o.rotate = rot;
+      spiegelSetzen(o, r);
       if (link) o.hyperlink = link;
       folie.addImage(o);
       return;
@@ -1582,6 +1587,7 @@
   LW.pptx.intern = { tabStil: tabStil, zeichenCode: zeichenCode, marke: marke, markenNachziehen: function (t, farbe, spr) { var a = LISTE_FARBE, b = SPR; LISTE_FARBE = farbe || null; SPR = spr || 'de-CH'; try { return markenNachziehen(t); } finally { LISTE_FARBE = a; SPR = b; } }, layoutStil: layoutStil, dekoVon: dekoVon,
     einzugNachziehen: function (t, einzuege) { var a = EINZUEGE; EINZUEGE = einzuege || []; try { return markenNachziehen(t); } finally { EINZUEGE = a; } } };
 
+  LW.pptx.intern.spiegelSetzen = spiegelSetzen;   // für test-export-spiegeln.js
   LW.pptx.meldungen = [];
   LW.pptx.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
