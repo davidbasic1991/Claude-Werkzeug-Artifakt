@@ -46,11 +46,11 @@
   F.ungueltig = function (id, rid, n) {
     var st = storyVon(id);
     if (st && rid && typeof n === 'number') standVon(id, st).anzahl[rid] = n;
-    F.plane([id]);
+    F.plane([id], rid ? [rid] : null);
   };
   F.uebersatz = function (id) { return F.stand[id] ? F.stand[id].uebersatz || 0 : 0; };
   /* Verteilung direkt setzen (Messergebnis; auch für Tests) */
-  F.setze = function (id, anzahl, uebersatz) { F.stand[id] = { anzahl: anzahl, uebersatz: uebersatz || 0 }; };
+  F.setze = function (id, anzahl, uebersatz, start) { F.stand[id] = { anzahl: anzahl, uebersatz: uebersatz || 0, start: start || null }; };
   F.vergiss = function () { F.stand = {}; };
 
   /* ---------- Umbruchregeln (K-04a) ----------
@@ -125,42 +125,88 @@
     plus.style.left = (+r.x + +r.b) + 'mm'; plus.style.top = (+r.y + +r.h) + 'mm';
     plus.title = text; plus.setAttribute('aria-label', text);
   }
-  /* Misst die ganze Kette neu und zeichnet die Seiten neu, deren Rahmen jetzt andere Blöcke zeigen. false = jetzt nicht messbar. */
-  F.verteile = function (id) {
+  /* Misst die Kette neu und zeichnet die Seiten neu, deren Rahmen jetzt andere Blöcke zeigen. false = jetzt nicht messbar.
+     K-03c: opt.ab = Index des ersten Rahmens, der neu gemessen werden muss (davor bleibt die Verteilung; der Rahmen davor wird mitgemessen,
+     weil er nach einem Löschen wieder Platz haben kann). Beginnt ein späterer Rahmen mit demselben Block wie beim letzten Lauf und ist ab dort
+     nichts geändert, endet der Lauf: der Rest bleibt, wie er war. Lange Läufe gehen in Zeitscheiben (opt.frist ms), ohne Frist am Stück.
+     Rückweg: LW.fluss.immerVoll = true (immer alles messen, am Stück). */
+  F.immerVoll = false;
+  var laeufe = {};   // angefangene Läufe in Zeitscheiben, je Story
+  F.verteile = function (id, opt) {
+    opt = opt || {};
     var doc = LW.zustand.doc, E = LW.editor, st = doc && doc.stories && doc.stories[id];
-    if (!st || !E || !E.zeichneBlock || E.gezeigtesDoc() !== doc) return false;   // gefilterte Sicht (Lernende): nicht messen
+    if (!st || !E || !E.zeichneBlock || E.gezeigtesDoc() !== doc) { delete laeufe[id]; return false; }   // gefilterte Sicht (Lernende): nicht messen
     var liste = LW.story.rahmenListe(doc, id);
-    if (!liste.length) { delete F.stand[id]; return false; }
-    var vorher = liste.map(function (x) { return LW.story.anteil(doc, x.rahmen).map(function (b) { return b.id; }).join(','); });
+    if (!liste.length) { delete F.stand[id]; delete laeufe[id]; return false; }
+    var alt = F.stand[id], voll = F.immerVoll || opt.voll || !alt || !alt.start, n = st.bloecke.length;
+    var L = laeufe[id];
+    if (!L || L.doc !== doc || L.n !== n || L.liste !== liste.map(function (x) { return x.rahmen.id; }).join(',')) {
+      var ab = voll ? 0 : Math.max(0, Math.min(liste.length - 1, (opt.ab == null ? 0 : opt.ab) - 1));
+      var pos0 = 0, anz0 = {}, start0 = {};
+      for (var q = 0; q < ab; q++) { var rq = liste[q].rahmen.id, aq = Math.max(0, (alt.anzahl[rq] || 0)); anz0[rq] = aq; start0[rq] = pos0 < n ? st.bloecke[pos0].id : null; pos0 += aq; }
+      if (pos0 > n) { ab = 0; pos0 = 0; anz0 = {}; start0 = {}; voll = true; }
+      L = laeufe[id] = { doc: doc, n: n, liste: liste.map(function (x) { return x.rahmen.id; }).join(','), i: ab, ab: ab, pos: pos0, anzahl: anz0, start: start0, sichtbar: 0,
+        voll: voll, schmutzAb: opt.schmutzAb == null ? ab : opt.schmutzAb,
+        vorher: liste.map(function (x) { return LW.story.anteil(doc, x.rahmen).map(function (b) { return b.id; }).join(','); }) };
+    }
     var eintraege = st.bloecke.map(function (b) { return { liste: b.typ === 'absatz' ? b.liste : null }; });
-    var kontext = { doc: doc, bearbeitbar: false }, n = st.bloecke.length, pos = 0, anzahl = {}, sichtbar = 0, gemessen = [];
+    var kontext = { doc: doc, bearbeitbar: false }, gemessen = [], t0 = Date.now(), fertig = false, uebersatz = null;
     try {
-      for (var i = 0; i < liste.length; i++) {
-        var x = liste[i], sEl = E.seiteEl(x.seite.id), rEl = rahmenEl(sEl, x.rahmen.id);
-        if (!rEl || !sEl.offsetHeight) return false;   // Seite nicht gezeichnet oder Ansicht verborgen: alten Stand behalten
+      for (; L.i < liste.length; L.i++) {
+        var i = L.i, x = liste[i], rid = x.rahmen.id;
+        // Abbruch: gleicher Anfang wie beim letzten Lauf und ab hier nichts geändert
+        if (!L.voll && i > L.ab && i > L.schmutzAb && L.pos < n && alt.start && alt.start[rid] === st.bloecke[L.pos].id) {
+          var summe = L.pos;
+          for (var j = i; j < liste.length - 1; j++) { var rj = liste[j].rahmen.id; L.anzahl[rj] = Math.max(0, alt.anzahl[rj] || 0); L.start[rj] = alt.start[rj]; summe += L.anzahl[rj]; }
+          var rl = liste[liste.length - 1].rahmen.id;
+          if (summe > n) { L.voll = true; L.pos = 0; L.anzahl = {}; L.start = {}; L.i = -1; continue; }   // passt nicht zusammen: doch alles messen (L.i++ setzt auf 0)
+          L.anzahl[rl] = n - summe; L.start[rl] = alt.start[rl];
+          uebersatz = Math.min(alt.uebersatz || 0, L.anzahl[rl]); L.sichtbar = L.anzahl[rl] - uebersatz;
+          fertig = true; break;
+        }
+        var sEl = E.seiteEl(x.seite.id), rEl = rahmenEl(sEl, rid);
+        if (!rEl || !sEl.offsetHeight) { delete laeufe[id]; return false; }   // Seite nicht gezeichnet oder Ansicht verborgen: alten Stand behalten
         if (sEl.classList.contains('lw-fern') && gemessen.indexOf(sEl) < 0) { sEl.classList.add('lw-misst'); gemessen.push(sEl); }
-        var k = pos < n ? F.grenze(doc, st.bloecke, pos, messe(rEl, st.bloecke, pos, eintraege, kontext)) : 0;
-        if (i === liste.length - 1) { anzahl[x.rahmen.id] = n - pos; sichtbar = k; }
-        else { anzahl[x.rahmen.id] = k; pos += k; }
+        L.start[rid] = L.pos < n ? st.bloecke[L.pos].id : null;
+        var k = L.pos < n ? F.grenze(doc, st.bloecke, L.pos, messe(rEl, st.bloecke, L.pos, eintraege, kontext)) : 0;
+        if (i === liste.length - 1) { L.anzahl[rid] = n - L.pos; L.sichtbar = k; }
+        else { L.anzahl[rid] = k; L.pos += k; }
+        if (opt.frist && i < liste.length - 1 && Date.now() - t0 > opt.frist) {   // Zeitscheibe voll: später weiter
+          L.i++; weiterLaufen(id); return true;
+        }
       }
-    } finally { gemessen.forEach(function (s) { s.classList.remove('lw-misst'); }); }
-    F.setze(id, anzahl, n - pos - sichtbar);
+      fertig = true;
+    } finally { gemessen.forEach(function (s2) { s2.classList.remove('lw-misst'); }); }
+    delete laeufe[id];
+    var rl2 = liste[liste.length - 1].rahmen.id;
+    if (uebersatz === null) uebersatz = Math.max(0, (L.anzahl[rl2] || 0) - L.sichtbar);
+    F.setze(id, L.anzahl, uebersatz, L.start);
+    F.letzterLauf = { story: id, ab: L.ab, gemessen: L.i - L.ab, rahmen: liste.length };   // für Prüfungen
     var neuZeichnen = [];
     liste.forEach(function (x, j) {
       var jetzt = LW.story.anteil(doc, x.rahmen).map(function (b) { return b.id; }).join(',');
-      if (jetzt !== vorher[j] && neuZeichnen.indexOf(x.seite.id) < 0) neuZeichnen.push(x.seite.id);
+      if (jetzt !== L.vorher[j] && neuZeichnen.indexOf(x.seite.id) < 0) neuZeichnen.push(x.seite.id);
     });
     if (neuZeichnen.length) {
       var m = E.merkeAuswahl();
       neuZeichnen.forEach(E.zeichneSeiteNeu);
       E.setzeAuswahl(m);
     }
-    markiere(id, st, liste, sichtbar);
+    markiere(id, st, liste, L.sichtbar);
     nummeriere(st, liste);
     if (st.art === 'haupt' && doc.fluss === 'an') nachfuehren(doc, st, liste);
     LW.melde('fluss-fertig', { story: id, uebersatz: F.uebersatz(id), seitenIds: neuZeichnen });
     return true;
   };
+  var scheibe = typeof requestIdleCallback === 'function' ? function (fn) { requestIdleCallback(fn, { timeout: 200 }); } : function (fn) { setTimeout(fn, 16); };
+  function weiterLaufen(id) {
+    scheibe(function () {
+      if (!laeufe[id]) return;
+      try { F.verteile(id, { frist: FRIST }); } catch (e) { delete laeufe[id]; console.error('LW Fluss', e); }
+      if (!laeufe[id] && LW.zustand.doc) meldeHinweise(LW.zustand.doc);
+    });
+  }
+  var FRIST = 30;   // ms je Zeitscheibe
   /* Listen zählen über die ganze Kette weiter (der Editor nummeriert jeden Rahmen für sich, 10-editor.js nummeriereDom) */
   function nummeriere(st, liste) {
     var eintraege = st.bloecke.map(function (b) { return { liste: b.typ === 'absatz' ? b.liste : null }; }), stelle = {};
@@ -320,36 +366,64 @@
   });
 
   /* ---------- Wann neu verteilt wird ---------- */
+  /* offen[id] = true (alles messen) oder { rahmen: [ids] } (ab dem frühesten dieser Rahmen) */
   var offen = {}, alle = false, timer = null;
-  F.plane = function (ids) {
-    if (Array.isArray(ids)) ids.forEach(function (id) { offen[id] = true; }); else alle = true;
+  F.plane = function (ids, rahmenIds) {
+    if (Array.isArray(ids)) ids.forEach(function (id) {
+      if (rahmenIds && rahmenIds.length && offen[id] !== true) { var o = offen[id] || (offen[id] = { rahmen: [] }); o.rahmen = o.rahmen.concat(rahmenIds); }
+      else offen[id] = true;
+      if (laeufe[id]) { var L = laeufe[id]; delete laeufe[id]; if (offen[id] !== true) offen[id].rahmen.push(L.liste.split(',')[L.ab] || ''); }   // angefangener Lauf: neu ab dem früheren Punkt
+    }); else alle = true;
     if (timer) clearTimeout(timer);
-    timer = setTimeout(F.jetzt, 0);
+    timer = setTimeout(function () { F.jetzt({ frist: FRIST }); }, 0);
   };
   /* Führt alle geplanten Verteilungen sofort aus (auch für Prüfungen in der Konsole) */
-  F.jetzt = function () {
+  F.jetzt = function (o) {
     if (timer) { clearTimeout(timer); timer = null; }
-    var doc = LW.zustand && LW.zustand.doc, ids = alle ? null : Object.keys(offen);
+    var doc = LW.zustand && LW.zustand.doc, auf = offen, ids = alle ? null : Object.keys(offen);
     offen = {}; alle = false;
     if (!doc || typeof document === 'undefined' || !LW.editor || !LW.editor.zeichneBlock) return;
     if (LW.editor.syncAusDom) LW.editor.syncAusDom();   // noch nicht übernommenes Tippen zuerst ins Modell, sonst ginge es beim Neuzeichnen verloren
     (ids || Object.keys(doc.stories || {})).forEach(function (id) {
-      try { F.verteile(id); } catch (e) { console.error('LW Fluss', e); }
+      var opt = { frist: o && o.frist };
+      var w = ids && auf[id];
+      if (w && w !== true) {   // ab dem frühesten geänderten Rahmen
+        var st = doc.stories[id], idx = w.rahmen.map(function (r) { return st ? st.rahmen.indexOf(r) : -1; }).filter(function (k) { return k >= 0; });
+        if (idx.length) { opt.ab = Math.min.apply(null, idx); opt.schmutzAb = Math.max.apply(null, idx); } else opt.voll = true;
+      } else opt.voll = true;
+      delete laeufe[id];
+      try { F.verteile(id, opt); } catch (e) { delete laeufe[id]; console.error('LW Fluss', e); }
     });
     meldeHinweise(doc);
   };
+  /* Rahmen der Stories auf diesen Seiten: { storyId: [rahmenIds] } */
+  function rahmenAuf(seitenIds) {
+    var doc = LW.zustand.doc, m = {};
+    if (!doc || !doc.stories) return m;
+    (doc.seiten || []).forEach(function (s) {
+      if (seitenIds.indexOf(s.id) < 0) return;
+      (s.rahmen || []).forEach(function (r) { if (LW.story.ist(doc, r)) (m[r.story] || (m[r.story] = [])).push(r.id); });
+    });
+    return m;
+  }
+  function planeAuf(seitenIds) { var m = rahmenAuf(seitenIds), ks = Object.keys(m); ks.forEach(function (id) { F.plane([id], m[id]); }); return ks.length; }
   function storiesAuf(seitenIds) {
     var doc = LW.zustand.doc;
     if (!doc || !doc.stories) return [];
     return Object.keys(LW.story.aufSeiten(doc, seitenIds));
   }
-  LW.an('text-gelesen', function (d) { neuZaehler = 0; grenzeGemeldet = false; var l = storiesAuf((d && d.seitenIds) || []); if (l.length) F.plane(l); });
+  LW.an('text-gelesen', function (d) { neuZaehler = 0; grenzeGemeldet = false; planeAuf((d && d.seitenIds) || []); });
   LW.an('doc-geaendert', function (d) {
     var doc = LW.zustand.doc;
     if (!doc || (!doc.stories && !Object.keys(F.stand).length)) return;   // Regelfall ohne Ketten: nichts tun
     if (!d || d.kopf || !Array.isArray(d.seitenIds)) { F.plane(null); return; }
-    var l = storiesAuf(d.seitenIds);
-    if (l.length) F.plane(l); else if (!doc.stories) meldeHinweise(doc);
+    if (Array.isArray(d.storiesGeaendert)) {   // K-03c: genau ab der Änderung. Geänderte Seiten (Rahmen, Grösse) zählen mit ihren Rahmen;
+      planeAuf(d.seitenGeaendert || []);       // eine geänderte Story ohne genaue Meldung des Setters (F.ungueltig) wird ganz gemessen
+      d.storiesGeaendert.forEach(function (id) { if (!(offen[id] && offen[id] !== true)) F.plane([id]); });
+      if (!doc.stories) meldeHinweise(doc);
+      return;
+    }
+    if (!planeAuf(d.seitenIds) && !doc.stories) meldeHinweise(doc);
   });
   LW.an('doc-geladen', function () { F.vergiss(); neuZaehler = 0; grenzeGemeldet = false; F.plane(null); });
   LW.an('modus', function () { F.plane(null); });
