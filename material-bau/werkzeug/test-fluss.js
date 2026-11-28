@@ -14,7 +14,7 @@ var kontext = { console: { log: console.log, warn: function () {}, error: functi
   setTimeout: function () { return 0; }, clearTimeout: function () {} };
 kontext.window = kontext;
 vm.createContext(kontext);
-['00-kern.js', '06-modell.js', '06b-story.js', '10d-fluss.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
+['00-kern.js', '06-modell.js', '06b-story.js', '06c-kaskade.js', '10d-fluss.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
 var LW = kontext.LW;
 
 function abs(id) { return { id: id, typ: 'absatz', vorlage: 'standard', html: id }; }
@@ -86,6 +86,30 @@ gleich('Kopie: Rahmen 2 als echtes Feld', ids(k.seiten[0].rahmen[1].bloecke), ['
 
 /* Rückgängig: Verteilung wird nicht gespeichert */
 pruefe('Verteilung nicht im JSON', JSON.stringify(d2).indexOf('anzahl') < 0);
+
+/* --- K-04a: Umbruchregeln (F.grenze: von k gemessenen Blöcken ab pos bleiben so viele) --- */
+var dv = { vorlagen: LW.standardVorlagen() };
+function bk(id, vorlage, u) { var b = abs(id); b.vorlage = vorlage || 'standard'; if (u) b.umbruch = u; return b; }
+var G = LW.fluss.grenze;
+pruefe('Vorgabe: Überschrift 1 hält zusammen', LW.umbruch(dv, bk('x', 'u1')).keepNext === true);
+pruefe('Vorgabe: Standard hält nicht zusammen', LW.umbruch(dv, bk('x')).keepNext === false);
+pruefe('alte Vorlagen ohne Feld umbruch: Vorgabe der Standardvorlage', LW.umbruch({ vorlagen: { u2: { id: 'u2', art: 'absatz' } } }, bk('x', 'u2')).keepNext === true);
+pruefe('direkt am Absatz schlägt Vorlage', LW.umbruch(dv, bk('x', 'u1', { keepNext: false })).keepNext === false);
+var t1 = [bk('a'), bk('b'), bk('h', 'u1'), bk('c')];
+pruefe('Überschrift als letzter Block wandert mit (3 passen -> 2)', G(dv, t1, 0, 3) === 2);
+pruefe('alles passt: keine Änderung', G(dv, t1, 0, 4) === 4);
+var t2 = [bk('a'), bk('h1', 'u1'), bk('h2', 'u2'), bk('h3', 'u3'), bk('c')];
+pruefe('Kette aus drei Überschriften wandert ganz', G(dv, t2, 0, 4) === 1);
+var t3 = [bk('h1', 'u1'), bk('h2', 'u2'), bk('c')];
+pruefe('Kette füllt den Rahmen vom Anfang: Regel aufgegeben', G(dv, t3, 0, 2) === 2);
+var t4 = [bk('a'), bk('b'), bk('c', null, { seiteVorher: true }), bk('d')];
+pruefe('Seitenumbruch davor beendet den Rahmen', G(dv, t4, 0, 4) === 2);
+pruefe('Seitenumbruch davor am Rahmenanfang wirkt nicht', G(dv, t4, 2, 2) === 2);
+var t5 = [bk('a'), bk('h', 'u1'), bk('c', null, { seiteVorher: true })];
+pruefe('Seitenumbruch davor gewinnt über nicht trennen', G(dv, t5, 0, 3) === 2);
+pruefe('mindestens ein Block', G(dv, [bk('h', 'u1'), bk('c')], 0, 1) === 1);
+LW.fluss.regeln = false; pruefe('Regeln abschaltbar', G(dv, t1, 0, 3) === 3); LW.fluss.regeln = true;
+pruefe('Befehle vorhanden', !!(LW.befehle['absatz.seitenumbruch'] && LW.befehle['absatz.zusammenhalten']));
 
 console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' ok' : 'GRUEN: ' + ok + ' Prüfungen ok');
 process.exitCode = fehler ? 1 : 0;

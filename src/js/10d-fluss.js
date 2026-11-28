@@ -53,6 +53,38 @@
   F.setze = function (id, anzahl, uebersatz) { F.stand[id] = { anzahl: anzahl, uebersatz: uebersatz || 0 }; };
   F.vergiss = function () { F.stand = {}; };
 
+  /* ---------- Umbruchregeln (K-04a) ----------
+     LW.umbruch(doc, block) -> { seiteVorher, keepNext, keepLines }: direkt am Absatz (block.umbruch) vor Formatvorlage (umbruch, mit Kaskade)
+     vor Vorgabe. Dokumente, deren Vorlagen noch kein Feld «umbruch» tragen, bekommen die Vorgabe der gleichnamigen Standardvorlage
+     (Titel und Überschriften: nicht vom nächsten Absatz trennen). Wirkt nur im Fluss (verkettete Rahmen); einzelne Rahmen bleiben, wie sie sind.
+     keepLines (Zeilen nicht trennen) ist bei ganzen Absätzen immer erfüllt; es zählt erst, wenn Absätze zeilenweise fliessen (K-04b). */
+  var STD = null;
+  LW.umbruch = function (doc, block) {
+    var aus = { seiteVorher: false, keepNext: false, keepLines: false };
+    if (!block) return aus;
+    var w = LW.vorlageWerte ? LW.vorlageWerte(doc, block.vorlage) : (doc && doc.vorlagen ? doc.vorlagen[block.vorlage] : null), vu = w && w.umbruch;
+    if (!vu && LW.standardVorlagen) { STD = STD || LW.standardVorlagen(); vu = STD[block.vorlage] && STD[block.vorlage].umbruch; }
+    [vu, block.umbruch].forEach(function (q) { if (q && typeof q === 'object') Object.keys(aus).forEach(function (k) { if (typeof q[k] === 'boolean') aus[k] = q[k]; }); });
+    return aus;
+  };
+  F.regeln = true;   // Rückweg: LW.fluss.regeln = false
+  /* Wie viele der k gemessenen Blöcke ab pos bleiben im Rahmen, wenn die Regeln gelten? (mindestens einer)
+     - «Seitenumbruch davor»: der Block beginnt im nächsten Rahmen (am Anfang eines Rahmens wirkt er nicht).
+     - «Nicht vom nächsten trennen»: Passt der nächste Block nicht mehr, wandert die ganze Kette solcher Absätze mit ihm in den nächsten Rahmen.
+       Füllt die Kette den Rahmen schon vom Anfang an, wird die Regel für diesen Lauf aufgegeben (wie Word).
+     - Seitenumbruch davor gewinnt über «nicht trennen». */
+  F.grenze = function (doc, bl, pos, k) {
+    if (!F.regeln || k <= 0) return k;
+    var n = bl.length, e = pos + k, j;
+    for (j = pos + 1; j < e; j++) if (LW.umbruch(doc, bl[j]).seiteVorher) { e = j; break; }
+    if (e < n && e > pos + 0 && !LW.umbruch(doc, bl[e]).seiteVorher && LW.umbruch(doc, bl[e - 1]).keepNext) {
+      var s = e - 1;
+      while (s - 1 >= pos && LW.umbruch(doc, bl[s - 1]).keepNext) s--;
+      if (s > pos) e = s;
+    }
+    return e - pos;
+  };
+
   /* ---------- Messen und Zeichnen (nur im Browser) ---------- */
   function rahmenEl(sEl, rid) { return sEl ? sEl.querySelector('.lw-rahmen[data-rahmen="' + rid + '"]') : null; }
   /* Wie viele Blöcke ab pos passen in den Rahmen? Gemessen in einer unsichtbaren, flachen Kopie des Rahmens auf derselben Seite
@@ -107,7 +139,7 @@
         var x = liste[i], sEl = E.seiteEl(x.seite.id), rEl = rahmenEl(sEl, x.rahmen.id);
         if (!rEl || !sEl.offsetHeight) return false;   // Seite nicht gezeichnet oder Ansicht verborgen: alten Stand behalten
         if (sEl.classList.contains('lw-fern') && gemessen.indexOf(sEl) < 0) { sEl.classList.add('lw-misst'); gemessen.push(sEl); }
-        var k = pos < n ? messe(rEl, st.bloecke, pos, eintraege, kontext) : 0;
+        var k = pos < n ? F.grenze(doc, st.bloecke, pos, messe(rEl, st.bloecke, pos, eintraege, kontext)) : 0;
         if (i === liste.length - 1) { anzahl[x.rahmen.id] = n - pos; sichtbar = k; }
         else { anzahl[x.rahmen.id] = k; pos += k; }
       }
@@ -157,6 +189,42 @@
     if (neu !== letzteHinweise) { letzteHinweise = neu; LW.hinweise.melde('uebersatz', liste); }   // nur bei Änderung (sonst zeichnen Listen bei jedem Tastendruck neu)
   }
   var letzteHinweise = '[]';
+
+  /* ---------- Befehle: Seitenumbruch davor, Nicht vom nächsten trennen (K-04a, Bedienung minimal) ---------- */
+  function blockVon(id) { var f = LW.block(id); return f ? f.block : null; }   // LW.block liefert { block, rahmen, seite, index }
+  function absaetze() {
+    var E = LW.editor, a = E && E.auswahl ? E.auswahl() : null;
+    return a && a.blockIds && a.blockIds.length ? a.blockIds : [];
+  }
+  function umschalten(feld, titel) {
+    var ids = absaetze();
+    if (!ids.length) { LW.ui.toast('Setze zuerst die Schreibmarke in einen Absatz.', 'hinweis'); return false; }
+    LW.editor.syncAusDom();
+    var doc = LW.zustand.doc, erst = blockVon(ids[0]), neu = !LW.umbruch(doc, erst)[feld];
+    return LW.aendern(titel, function (d) {
+      ids.forEach(function (id) {
+        var b = blockVon(id); if (!b || b.typ !== 'absatz') return;
+        var u = {}; Object.keys(b.umbruch || {}).forEach(function (k) { u[k] = b.umbruch[k]; });
+        u[feld] = neu; b.umbruch = u;
+      });
+    }) !== false;
+  }
+  function grundAbsatz() {
+    if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.';
+    if (LW.zustand.modus !== 'bearbeiten' || LW.gesperrt()) return LW.gesperrt() || 'Nur im Modus «Bearbeiten» möglich.';
+    return absaetze().length ? true : 'Setze zuerst die Schreibmarke in einen Absatz.';
+  }
+  LW.befehl('absatz.seitenumbruch', { titel: 'Seitenumbruch davor', aktiv: grundAbsatz, ausfuehren: function () { return umschalten('seiteVorher', 'Seitenumbruch davor'); } });
+  LW.befehl('absatz.zusammenhalten', { titel: 'Nicht vom nächsten Absatz trennen', aktiv: grundAbsatz, ausfuehren: function () { return umschalten('keepNext', 'Nicht vom nächsten Absatz trennen'); } });
+  if (LW.editor && LW.editor.kontext) LW.editor.kontext(function (a) {
+    var doc = LW.zustand.doc, b = a && a.blockIds && a.blockIds.length ? blockVon(a.blockIds[0]) : null;
+    if (!doc || !b || b.typ !== 'absatz') return [];
+    var u = LW.umbruch(doc, b);
+    return [
+      { text: u.seiteVorher ? 'Seitenumbruch davor entfernen' : 'Seitenumbruch davor', aktion: function () { LW.fuehreAus('absatz.seitenumbruch'); } },
+      { text: u.keepNext ? 'Vom nächsten Absatz trennen erlauben' : 'Nicht vom nächsten Absatz trennen', aktion: function () { LW.fuehreAus('absatz.zusammenhalten'); } }
+    ];
+  });
 
   /* ---------- Wann neu verteilt wird ---------- */
   var offen = {}, alle = false, timer = null;
