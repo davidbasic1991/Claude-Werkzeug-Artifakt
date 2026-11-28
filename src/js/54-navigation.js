@@ -209,6 +209,7 @@
     if (!doc) return 'Öffne zuerst ein Dokument.';
     if (LW.zustand.modus !== 'bearbeiten') return 'Im Modus «Lernende» lässt sich nichts verschieben.';
     if (doc.nurLesen) return 'Dieses Dokument ist nur zum Lesen offen.';
+    if (LW.seitenFluss && LW.seitenFluss.imFluss()) return LW.seitenFluss.sperre;   /* K-03d: vorläufig, Entscheid David offen */
     var id = aktivesZiel();
     if (!id) return 'Wähle zuerst eine Überschrift der Ebene 1.';
     var p = plan(doc, id, richtung);
