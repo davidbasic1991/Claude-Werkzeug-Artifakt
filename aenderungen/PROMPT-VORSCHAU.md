@@ -21,7 +21,7 @@ Ein Vorschlag ist zu gross, um ihn ganz zu bauen (mehr als etwa einen Arbeitstag
 | Bauzweig | `ma-analyse-a` | `ma-analyse-b` |
 | Ports für Subagenten | 8861–8869 | 8871–8879 |
 | Zuständig | Datenmodell, Textfluss, Seiten, Objekte, Rahmen, Abschnitte, Befehle, Speichern, Export und Import | Menüband, Kontextreiter, Seitenleiste, Bereiche, Zoom- und Statusleiste, Farben, Glas, Kontrast, Tastatur, Fokus, Befehlstitel |
-| Zusätzlich | Zweig `ma-vorschau` (Zusammenführung), Vorschau-Server Port **8880**, Beispiel-Dokumente, Änderungsliste | Liefert seine Listeneinträge und Bilder an A |
+| Zusätzlich | Zweig `ma-vorschau` (Zusammenführung), Vorschau-Server Port **8890**, Beispiel-Dokumente, Änderungsliste | Liefert seine Listeneinträge und Bilder an A |
 
 - **Dateiaufteilung:** Es gilt die Dateiaufteilung aus `VORSCHLAEGE.md`. Jede Datei hat genau einen Besitzer. Nie ändern beide dieselbe Datei.
 - **Braucht ihr etwas in einer Datei des anderen:** Eintrag in `aenderungen/analyse-a/BITTEN-AN-B.md` bzw. `aenderungen/analyse-b/BITTEN-AN-A.md` (was, wo, wozu, für welchen Vorschlag). Pushen. Der Besitzer baut es als eigenen Schritt mit Nummer.
@@ -60,7 +60,7 @@ Für jeden Vorschlag aus der Liste:
 - Playwright nur für einen Subagenten gleichzeitig. Die anderen nutzen den eingebauten Browser.
 - Subagenten ändern nur die Dateien, die ihr ihnen nennt. Zwei Subagenten ändern nie dieselbe Datei.
 - Committen tut nur Opus A bzw. Opus B selbst, nach eigener Abnahme (Diff lesen, Test selbst ausführen).
-- Ports: Opus A 8861–8869, weitere 8881–8889. Opus B 8871–8879, weitere 8891–8899. Port 8880 gehört der Vorschau, 8847 gehört Craft Word.
+- Ports: Opus A 8861–8869, weitere 8881–8889. Opus B 8871–8879, weitere 8891–8899. Port 8890 gehört der Vorschau, 8847 gehört Craft Word.
 
 **Mindestbesetzung** (mehr ist erlaubt und erwünscht, wenn es schneller geht):
 
@@ -119,10 +119,10 @@ Art ist genau eins von: `NEU`, `GEÄNDERT`, `ENTFERNT`, `BEHOBEN`, `STUFE 1 VON 
   - **Hauptbeispiel: ein Lernpfad-Dossier «Vorschau Lernpfad».** Es wird im Werkzeug angelegt (Neues Dokument → Lernpfad-Dossier), mit Inhalt nach `../LS 1.05 Lernpfad-Dossier.html`. Diese Datei wird nur gelesen. Texte per Skript übernehmen, nie abtippen.
   - Vorschläge, die im Lernpfad-Dossier nicht sichtbar sind (zum Beispiel Textfluss im A4-Dokument oder Folien), bekommen zusätzlich ein Dokument «Vorschau Dokument» und eine Präsentation «Vorschau Präsentation». Das steht in der Liste bei «Wo ansehen».
   - Alles als `werkzeuge/site/lw-dump.json` ablegen, damit `werkzeuge/einspielen.html` die Beispiele lädt.
-- **Vorschau-Server:** `sh werkzeuge/testserver.sh 8880` im Hintergrund auf `ma-vorschau`. Er läuft, bis David fertig ist. Prüfen, dass er erreichbar ist:
-  - Einspielen: `http://127.0.0.1:8880/einspielen.html` (zeigt «fertig …»)
-  - Vorschau: `http://127.0.0.1:8880/neu/index.html`
-  - Liste: `http://127.0.0.1:8880/aenderungsliste.html`
+- **Vorschau-Server:** `sh werkzeuge/testserver.sh 8890` im Hintergrund auf `ma-vorschau`. Er läuft, bis David fertig ist. Prüfen, dass er erreichbar ist:
+  - Einspielen: `http://127.0.0.1:8890/einspielen.html` (zeigt «fertig …»)
+  - Vorschau: `http://127.0.0.1:8890/neu/index.html`
+  - Liste: `http://127.0.0.1:8890/aenderungsliste.html`
 
 ## 7. HALT V (Vorschau bereit)
 Wenn alle Vorschläge gebaut sind (oder als Stufe oder «nicht gebaut» begründet), `ma-vorschau` grün ist und die Liste vollständig ist (Haiku-A-Liste ohne Befund):
