@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wortliste zum Abhaken</title>
+<style>
+:root{--hg:#fbfaf7;--text:#2b2420;--leise:#6b5f57;--linie:#e3ddd5;--akzent:#2e6b4f;--karte:#fff}
+@media (prefers-color-scheme: dark){:root{--hg:#1d1a18;--text:#eee7e0;--leise:#b3a79d;--linie:#3a3430;--akzent:#7fc4a2;--karte:#26221f}}
+*{box-sizing:border-box}body{margin:0;background:var(--hg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.5rem;margin:0 0 4px}p.leise{color:var(--leise);margin:0 0 16px}
+.stand{position:sticky;top:0;background:var(--hg);padding:8px 0;border-bottom:1px solid var(--linie);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.stand button{font:inherit;padding:4px 10px;border:1px solid var(--linie);background:var(--karte);color:var(--text);border-radius:6px;cursor:pointer}
+h2{font-size:1.05rem;margin:24px 0 8px;color:var(--akzent)}
+ul{list-style:none;margin:0;padding:0}li{background:var(--karte);border:1px solid var(--linie);border-radius:8px;padding:10px 12px;margin:0 0 8px}
+label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--akzent)}
+.w{font-weight:600}.f,.z{color:var(--leise);font-size:.85rem;margin:4px 0 0 30px;overflow-wrap:anywhere}.z{font-style:italic}
+li.ok .w{text-decoration:line-through;color:var(--leise)}
+</style></head><body><main>
+<h1>Wortliste zum Abhaken</h1>
+<p class="leise">Neue Wörter in der Oberfläche, die noch als Entwurf gelten. Abhaken, was so bleiben darf. Die Häkchen bleiben in diesem Browser gespeichert.</p>
+<div class="stand"><span id="zahl" aria-live="polite"></span><button type="button" id="alle-weg">Alle Häkchen entfernen</button></div>
+<section><h2>K-07a/b Umfluss</h2><ul>
+<li><label><input type="checkbox" data-k="K-07a/b Umfluss|Textumbruch"><span class="w">Textumbruch</span></label><div class="f">STAND.md (main) Zeile 35, STAND.md (ma-export) Zeile 35</div><div class="z">Wörter ENTWURF: Textumbruch, Quadrat, Oben und unten, Kein Umfluss, Mit Text in Zeile, Text umfliessen ignorieren.</div></li>
+<li><label><input type="checkbox" data-k="K-07a/b Umfluss|Quadrat"><span class="w">Quadrat</span></label><div class="f">STAND.md (main) Zeile 35, STAND.md (ma-export) Zeile 35</div><div class="z">Wörter ENTWURF: Textumbruch, Quadrat, Oben und unten, Kein Umfluss, Mit Text in Zeile, Text umfliessen ignorieren.</div></li>
+<li><label><input type="checkbox" data-k="K-07a/b Umfluss|Oben und unten"><span class="w">Oben und unten</span></label><div class="f">STAND.md (main) Zeile 35, STAND.md (ma-export) Zeile 35</div><div class="z">Wörter ENTWURF: Textumbruch, Quadrat, Oben und unten, Kein Umfluss, Mit Text in Zeile, Text umfliessen ignorieren.</div></li>
+<li><label><input type="checkbox" data-k="K-07a/b Umfluss|Kein Umfluss"><span class="w">Kein Umfluss</span></label><div class="f">STAND.md (main) Zeile 35, STAND.md (ma-export) Zeile 35</div><div class="z">Wörter ENTWURF: Textumbruch, Quadrat, Oben und unten, Kein Umfluss, Mit Text in Zeile, Text umfliessen ignorieren.</div></li>
+<li><label><input type="checkbox" data-k="K-07a/b Umfluss|Mit Text in Zeile"><span class="w">Mit Text in Zeile</span></label><div class="f">STAND.md (main) Zeile 35, STAND.md (ma-export) Zeile 35</div><div class="z">Wörter ENTWURF: Textumbruch, Quadrat, Oben und unten, Kein Umfluss, Mit Text in Zeile, Text umfliessen ignorieren.</div></li>
+<li><label><input type="checkbox" data-k="K-07a/b Umfluss|Text umfliessen ignorieren"><span class="w">Text umfliessen ignorieren</span></label><div class="f">STAND.md (main) Zeile 35, STAND.md (ma-export) Zeile 35</div><div class="z">Wörter ENTWURF: Textumbruch, Quadrat, Oben und unten, Kein Umfluss, Mit Text in Zeile, Text umfliessen ignorieren.</div></li>
+</ul></section>
+<section><h2>K-08 Ebenen</h2><ul>
+<li><label><input type="checkbox" data-k="K-08 Ebenen|Ebene hinzufügen"><span class="w">Ebene hinzufügen</span></label><div class="f">STAND.md (main) Zeile 40, STAND.md (ma-austausch) Zeile 9, STAND.md (ma-export) Zeile 40</div><div class="z">Wörter ENTWURF (Ebene hinzufügen, Ebene sperren …).</div></li>
+<li><label><input type="checkbox" data-k="K-08 Ebenen|Ebene sperren"><span class="w">Ebene sperren</span></label><div class="f">STAND.md (main) Zeile 40, STAND.md (ma-austausch) Zeile 9, STAND.md (ma-export) Zeile 40</div><div class="z">Wörter ENTWURF (Ebene hinzufügen, Ebene sperren …).</div></li>
+<li><label><input type="checkbox" data-k="K-08 Ebenen|Ebene umbenennen"><span class="w">Ebene umbenennen</span></label><div class="f">src/js/13f-ebenen.js:193 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel im Code</div></li>
+<li><label><input type="checkbox" data-k="K-08 Ebenen|Ebene löschen"><span class="w">Ebene löschen</span></label><div class="f">src/js/13f-ebenen.js:194 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel im Code</div></li>
+<li><label><input type="checkbox" data-k="K-08 Ebenen|Ebene nach vorn"><span class="w">Ebene nach vorn</span></label><div class="f">src/js/13f-ebenen.js:198 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel im Code</div></li>
+<li><label><input type="checkbox" data-k="K-08 Ebenen|Ebene nach hinten"><span class="w">Ebene nach hinten</span></label><div class="f">src/js/13f-ebenen.js:199 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel im Code</div></li>
+<li><label><input type="checkbox" data-k="K-08 Ebenen|Ebene ein- oder ausblenden"><span class="w">Ebene ein- oder ausblenden</span></label><div class="f">src/js/13f-ebenen.js:200 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel im Code</div></li>
+<li><label><input type="checkbox" data-k="K-08 Ebenen|Ebene sperren oder entsperren"><span class="w">Ebene sperren oder entsperren</span></label><div class="f">src/js/13f-ebenen.js:204 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel im Code</div></li>
+<li><label><input type="checkbox" data-k="K-08 Ebenen|Auswahl auf diese Ebene legen"><span class="w">Auswahl auf diese Ebene legen</span></label><div class="f">src/js/13f-ebenen.js:208 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel im Code</div></li>
+</ul></section>
+<section><h2>K-09 Musterseiten</h2><ul>
+<li><label><input type="checkbox" data-k="K-09 Musterseiten|Musteransicht"><span class="w">Musteransicht</span></label><div class="f">STAND.md (main) Zeile 41, STAND.md (ma-austausch) Zeile 10, STAND.md (ma-export) Zeile 41</div><div class="z">Wörter ENTWURF (Musteransicht, Neues Muster, Beruht auf …).</div></li>
+<li><label><input type="checkbox" data-k="K-09 Musterseiten|Neues Muster"><span class="w">Neues Muster</span></label><div class="f">STAND.md (main) Zeile 41, STAND.md (ma-austausch) Zeile 10, STAND.md (ma-export) Zeile 41</div><div class="z">Wörter ENTWURF (Musteransicht, Neues Muster, Beruht auf …).</div></li>
+<li><label><input type="checkbox" data-k="K-09 Musterseiten|Beruht auf"><span class="w">Beruht auf</span></label><div class="f">STAND.md (main) Zeile 41, STAND.md (ma-austausch) Zeile 10, STAND.md (ma-export) Zeile 41</div><div class="z">Wörter ENTWURF (Musteransicht, Neues Muster, Beruht auf …).</div></li>
+<li><label><input type="checkbox" data-k="K-09 Musterseiten|Folienmaster"><span class="w">Folienmaster</span></label><div class="f">src/js/67b-musteransicht.js:199 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel oder Beschriftung im Code</div></li>
+<li><label><input type="checkbox" data-k="K-09 Musterseiten|Muster anwenden"><span class="w">Muster anwenden</span></label><div class="f">src/js/67b-musteransicht.js:200 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel oder Beschriftung im Code</div></li>
+<li><label><input type="checkbox" data-k="K-09 Musterseiten|Hintergrund des Musters"><span class="w">Hintergrund des Musters</span></label><div class="f">src/js/67b-musteransicht.js:132 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel oder Beschriftung im Code</div></li>
+<li><label><input type="checkbox" data-k="K-09 Musterseiten|Musterobjekt überschreiben"><span class="w">Musterobjekt überschreiben</span></label><div class="f">src/js/67b-muster.js:241 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel oder Beschriftung im Code</div></li>
+<li><label><input type="checkbox" data-k="K-09 Musterseiten|Vom Muster lösen"><span class="w">Vom Muster lösen</span></label><div class="f">src/js/67b-muster.js:247 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel oder Beschriftung im Code</div></li>
+<li><label><input type="checkbox" data-k="K-09 Musterseiten|Auf Muster zurücksetzen"><span class="w">Auf Muster zurücksetzen</span></label><div class="f">src/js/67b-muster.js:248 (in STAND mit «…» abgekürzt)</div><div class="z">Befehlstitel oder Beschriftung im Code</div></li>
+</ul></section>
+<section><h2>K-05b–d Formatvorlagen</h2><ul>
+<li><label><input type="checkbox" data-k="K-05b–d Formatvorlagen|Der Absatz folgt schon seiner Formatvorlage"><span class="w">Der Absatz folgt schon seiner Formatvorlage</span></label><div class="f">STAND.md (main) Zeile 50, STAND.md (ma-austausch) Zeile 19, STAND.md (ma-export) Zeile 50</div><div class="z">Für David (Wortlaut Entwurf): «Der Absatz folgt schon seiner Formatvorlage.», Verlaufstitel «Formatvorlage «X» neu definieren».</div></li>
+<li><label><input type="checkbox" data-k="K-05b–d Formatvorlagen|Formatvorlage «X» neu definieren"><span class="w">Formatvorlage «X» neu definieren</span></label><div class="f">STAND.md (main) Zeile 50, STAND.md (ma-austausch) Zeile 19, STAND.md (ma-export) Zeile 50</div><div class="z">Für David (Wortlaut Entwurf): «Der Absatz folgt schon seiner Formatvorlage.», Verlaufstitel «Formatvorlage «X» neu definieren».</div></li>
+</ul></section>
+<section><h2>X-06e Rückweg</h2><ul>
+<li><label><input type="checkbox" data-k="X-06e Rückweg|Als Datei für ältere Fassung"><span class="w">Als Datei für ältere Fassung</span></label><div class="f">STAND.md (main) Zeile 519, STAND.md (ma-austausch) Zeile 489, STAND.md (ma-export) Zeile 521</div><div class="z">Wortlaut-Entwürfe (David): «Als Datei für ältere Fassung», «Sicherung vor der Umstellung als Datei speichern», …</div></li>
+<li><label><input type="checkbox" data-k="X-06e Rückweg|Sicherung vor der Umstellung als Datei speichern"><span class="w">Sicherung vor der Umstellung als Datei speichern</span></label><div class="f">STAND.md (main) Zeile 519, STAND.md (ma-austausch) Zeile 489, STAND.md (ma-export) Zeile 521</div><div class="z">Wortlaut-Entwürfe (David): «Als Datei für ältere Fassung», «Sicherung vor der Umstellung als Datei speichern», …</div></li>
+<li><label><input type="checkbox" data-k="X-06e Rückweg|Projektdatei für ältere Fassung speichern (Modell 2)"><span class="w">Projektdatei für ältere Fassung speichern (Modell 2)</span></label><div class="f">STAND.md (main) Zeile 519, STAND.md (ma-austausch) Zeile 489, STAND.md (ma-export) Zeile 521</div><div class="z">…«Projektdatei für ältere Fassung speichern (Modell 2)», Dateinamen «… (vor Umstellung)», «… (Modell 2)», Meldungen wie oben.</div></li>
+<li><label><input type="checkbox" data-k="X-06e Rückweg|… (vor Umstellung)"><span class="w">… (vor Umstellung)</span></label><div class="f">STAND.md (main) Zeile 519, STAND.md (ma-austausch) Zeile 489, STAND.md (ma-export) Zeile 521</div><div class="z">Dateinamen «… (vor Umstellung)», «… (Modell 2)», Meldungen wie oben.</div></li>
+<li><label><input type="checkbox" data-k="X-06e Rückweg|… (Modell 2)"><span class="w">… (Modell 2)</span></label><div class="f">STAND.md (main) Zeile 519, STAND.md (ma-austausch) Zeile 489, STAND.md (ma-export) Zeile 521</div><div class="z">Dateinamen «… (vor Umstellung)», «… (Modell 2)», Meldungen wie oben.</div></li>
+</ul></section>
+<section><h2>K-12a Text verkleinern, K-12b Form an Text</h2><ul>
+<li><label><input type="checkbox" data-k="K-12a Text verkleinern, K-12b Form an Text|Textanpassung"><span class="w">Textanpassung</span></label><div class="f">STAND.md (main) Zeile 537, STAND.md (ma-export) Zeile 539</div><div class="z">Befehl rahmen.autofit (nur Befehlsfeld, Wortlaut ENTWURF «Textanpassung», «Text bei Überlauf verkleinern», «Form an Text anpassen», «Nicht automatisch anpassen»).</div></li>
+<li><label><input type="checkbox" data-k="K-12a Text verkleinern, K-12b Form an Text|Text bei Überlauf verkleinern"><span class="w">Text bei Überlauf verkleinern</span></label><div class="f">STAND.md (main) Zeile 537, STAND.md (ma-export) Zeile 539</div><div class="z">Befehl rahmen.autofit (nur Befehlsfeld, Wortlaut ENTWURF «Textanpassung», «Text bei Überlauf verkleinern», «Form an Text anpassen», «Nicht automatisch anpassen»).</div></li>
+<li><label><input type="checkbox" data-k="K-12a Text verkleinern, K-12b Form an Text|Form an Text anpassen"><span class="w">Form an Text anpassen</span></label><div class="f">STAND.md (main) Zeile 537, STAND.md (ma-export) Zeile 539</div><div class="z">Befehl rahmen.autofit (nur Befehlsfeld, Wortlaut ENTWURF «Textanpassung», «Text bei Überlauf verkleinern», «Form an Text anpassen», «Nicht automatisch anpassen»).</div></li>
+<li><label><input type="checkbox" data-k="K-12a Text verkleinern, K-12b Form an Text|Nicht automatisch anpassen"><span class="w">Nicht automatisch anpassen</span></label><div class="f">STAND.md (main) Zeile 537, STAND.md (ma-export) Zeile 539</div><div class="z">Befehl rahmen.autofit (nur Befehlsfeld, Wortlaut ENTWURF «Textanpassung», «Text bei Überlauf verkleinern», «Form an Text anpassen», «Nicht automatisch anpassen»).</div></li>
+</ul></section>
+<section><h2>K-09-Rest Seitenzahlen</h2><ul>
+<li><label><input type="checkbox" data-k="K-09-Rest Seitenzahlen|Muster 1 von 1"><span class="w">Muster 1 von 1</span></label><div class="f">STAND.md (ma-objekte), Abschnitt «K-09-Rest»</div><div class="z">Statuszeile und Seitenliste bei offener Musteransicht</div></li>
+<li><label><input type="checkbox" data-k="K-09-Rest Seitenzahlen|Musterseite"><span class="w">Musterseite</span></label><div class="f">STAND.md (ma-objekte), Abschnitt «K-09-Rest»</div><div class="z">Statuszeile und Seitenliste bei offener Musteransicht</div></li>
+</ul></section>
+</main><script>
+(function(){var K='lw-wortliste-v1',st={};try{st=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){st={}}
+var boxen=[].slice.call(document.querySelectorAll('input[data-k]'));
+function speichern(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
+function zeige(){var n=0;boxen.forEach(function(b){b.closest('li').classList.toggle('ok',b.checked);if(b.checked)n++});document.getElementById('zahl').textContent=n+' von '+boxen.length+' abgehakt'}
+boxen.forEach(function(b){b.checked=!!st[b.getAttribute('data-k')];b.addEventListener('change',function(){if(b.checked)st[b.getAttribute('data-k')]=1;else delete st[b.getAttribute('data-k')];speichern();zeige()})});
+document.getElementById('alle-weg').addEventListener('click',function(){if(!confirm('Alle Häkchen entfernen?'))return;st={};boxen.forEach(function(b){b.checked=false});speichern();zeige()});
+zeige()})();
+</script></body></html>
