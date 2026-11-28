@@ -370,10 +370,25 @@
       doc.seiten = doc.seiten.map(function (s) { return karte[s.id]; }).filter(Boolean);
     }
   }
+  /* K-06a: Transaktion. Alle LW.aendern in fn bilden EINEN Rückgängig-Schritt mit dem Titel der äussersten Transaktion.
+     Verschachtelt zählt nur die äusserste. Wirft etwas darin einen Fehler, wird alles zurückgenommen (Rückgabe false).
+     Rückgabe sonst: der Rückgabewert von fn (oder true). Innere LW.aendern laufen direkt auf dem Dokument; das Abbild macht die äussere. */
+  var transaktionTiefe = 0;
+  LW.transaktion = function (titel, fn, opt) {
+    if (transaktionTiefe > 0) return fn();
+    var erg;
+    var ok = LW.aendern(titel, function () {
+      transaktionTiefe++;
+      try { erg = fn(); } finally { transaktionTiefe--; }
+    }, opt);
+    if (ok === false) return false;
+    return erg === undefined ? true : erg;
+  };
   LW.aendern = function (titel, fn, opt) {
     opt = opt || {};
     var doc = LW.zustand.doc;
     if (!doc) return false;
+    if (transaktionTiefe > 0) { fn(doc); return true; }   // Teil einer Transaktion (K-06a): Fehler gehen an die Transaktion
     if (LW.zustand.modus !== 'bearbeiten' && !opt.auchGesperrt) { LW.ui.toast('Nur im Modus «Bearbeiten» möglich.', 'hinweis'); return false; }
     /* Geschütztes Dokument (doc.schutz): Nur das Modul Schutz ändert etwas (opt.schutz: Schutz setzen, aufheben, Feld ausfüllen). */
     if (doc.schutz && !opt.schutz) { if (!opt.ausSync) LW.ui.toast(LW.gesperrt() || 'Das Dokument ist geschützt.', 'hinweis'); return false; }

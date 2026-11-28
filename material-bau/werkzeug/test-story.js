@@ -252,5 +252,28 @@ gleich('aendern: c gelöscht, Kette a, b', d.stories[rahmenVon(d, 'a').story].ra
 LW.rueckgaengig();
 gleich('Rückgängig: c wieder in der Kette', d.stories[rahmenVon(d, 'a').story].rahmen, ['a', 'b', 'c']);
 
+/* --- K-06a: Transaktionen --- */
+LW.zustand.doc = d = LW.migriere({ v: 2, id: 'd3', seiten: [{ id: 's', rahmen: [{ id: 'r', typ: 'text', bloecke: [abs('a', 'x')] }] }, { id: 't', rahmen: [{ id: 'q', typ: 'text', bloecke: [abs('c', 'u')] }] }] });
+LW.verlaufLeeren();
+LW.aendern('Eins', function (doc) { doc.seiten[0].rahmen[0].bloecke[0].html = '1'; });
+LW.aendern('Zwei', function (doc) { doc.seiten[1].rahmen[0].bloecke[0].html = '2'; });
+gleich('ohne Transaktion: zwei Schritte', LW.verlaufStand().rueck, 2);
+LW.verlaufLeeren();
+var tr = LW.transaktion('Beides', function () {
+  LW.aendern('Eins', function (doc) { doc.seiten[0].rahmen[0].bloecke[0].html = 'A'; });
+  LW.transaktion('innen', function () { LW.aendern('Zwei', function (doc) { doc.seiten[1].rahmen[0].bloecke[0].html = 'B'; }, { seiten: ['t'] }); });
+  return 'fertig';
+});
+gleich('Transaktion: Rückgabe von fn', tr, 'fertig');
+gleich('Transaktion: ein Schritt mit dem äusseren Titel', [LW.verlaufStand().rueck, LW.verlaufStand().letzter], [1, 'Beides']);
+LW.rueckgaengig();
+gleich('Transaktion: ein ⌘Z nimmt beides zurück', [d.seiten[0].rahmen[0].bloecke[0].html, d.seiten[1].rahmen[0].bloecke[0].html], ['1', '2']);
+var tr2 = LW.transaktion('Kaputt', function () {
+  LW.aendern('Eins', function (doc) { doc.seiten[0].rahmen[0].bloecke[0].html = 'X'; });
+  LW.aendern('Zwei', function () { throw new Error('absichtlich'); });
+});
+gleich('Transaktion mit Fehler: false, alles zurück, kein Schritt', [tr2, d.seiten[0].rahmen[0].bloecke[0].html, LW.verlaufStand().rueck], [false, '1', 0]);
+pruefe('nach der Transaktion wieder normale Schritte', LW.aendern('Drei', function (doc) { doc.seiten[0].rahmen[0].bloecke[0].html = '3'; }) && LW.verlaufStand().rueck === 1);
+
 console.log(ok + ' Prüfungen bestanden, ' + fehler + ' fehlgeschlagen.');
 process.exit(fehler ? 1 : 0);
