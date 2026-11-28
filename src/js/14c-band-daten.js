@@ -189,6 +189,19 @@
     return e;
   }
 
+  /* Verankern (wie Word: Textumbruch/Position): die vier Ankerbefehle, Titel aus LW.befehle */
+  function menuVerankern() {
+    return [befehlsEintrag('objekt.anker-inline'), befehlsEintrag('objekt.anker-ueber'), befehlsEintrag('objekt.anker-eigen'), 'trenner', befehlsEintrag('objekt.anker-loesen')].filter(Boolean);
+  }
+  /* Objekt-, Tabellen- und Zellenformat: gleiche fuenf Befehle, Art als Argument. Gesperrt wird hier nicht (aktiv() kennt die Art nicht); der Befehl nennt den Grund selbst. */
+  function menuFormat(art) {
+    function e(id, text) { return LW.befehle[id] ? { text: text || LW.befehle[id].titel, aktion: function () { LW.fuehreAus(id, { art: art }); } } : null; }
+    return [e('objektformat.neu'), e('objektformat.anwenden'), e('objektformat.bearbeiten'), 'trenner', e('objektformat.loesen'), e('objektformat.abweichungenLoeschen')].filter(Boolean);
+  }
+  function menuObjektformat() { return menuFormat('objekt'); }
+  function menuTabellenformat() { return menuFormat('tabelle'); }
+  function menuZellenformat() { return menuFormat('zelle'); }
+
   function menuLinks() {
     var e = [];
     if (LW.befehle['link.einfuegen']) e.push({ text: 'Link einfügen …', aktion: function () { LW.fuehreAus('link.einfuegen'); } });
@@ -493,8 +506,15 @@
               T({ b: 'objekt.gruppe-aufheben', gr: 'k', kurz: 'Aufheben', sym: 'k-gruppe-auf', taste: 'AU' })
             ]
           },
-          T({ b: 'ausrichten.drehen90', gr: 'g', kurz: 'Drehen', sym: 'k-dreh-rechts', geteilt: true, menu: menuDrehen, taste: 'AY' })
-        ], { name: 'Anordnen', sym: 'ausrichten', prio: 6 })
+          T({ b: 'ausrichten.drehen90', gr: 'g', kurz: 'Drehen', sym: 'k-dreh-rechts', geteilt: true, menu: menuDrehen, taste: 'AY' }),
+          T({ b: 'objekt.anker-inline', gr: 'g', kurz: 'Verankern', tipp: 'Objekt am Text verankern (Pfeil: Mit Text in Zeile, Über dem Text, An Absatz verankert, Anker lösen)', sym: 'lesezeichen', geteilt: true, menu: menuVerankern, taste: 'AV' })
+        ], { name: 'Anordnen', sym: 'ausrichten', prio: 6 }),
+
+        G('objektformate', [
+          T({ b: 'objektformat.neu', arg: { art: 'objekt' }, gr: 'g', kurz: 'Objektformat', tipp: 'Objektformat: neu aus Auswahl, anwenden, bearbeiten, lösen', sym: 'vorlagen', geteilt: true, menu: menuObjektformat, taste: 'OF' }),
+          T({ b: 'objektformat.neu', arg: { art: 'tabelle' }, gr: 'g', kurz: 'Tabellenformat', name: 'Tabellenformat', tipp: 'Tabellenformat: neu aus der Tabelle, anwenden, bearbeiten, lösen', sym: 'tabelle-stil', geteilt: true, menu: menuTabellenformat, taste: 'TF' }),
+          T({ b: 'objektformat.neu', arg: { art: 'zelle' }, gr: 'g', kurz: 'Zellenformat', name: 'Zellenformat', tipp: 'Zellenformat: neu aus der Zelle, anwenden, bearbeiten, lösen', sym: 'raster', geteilt: true, menu: menuZellenformat, taste: 'ZF' })
+        ], { name: 'Objektformate', sym: 'vorlagen', prio: 7 })
       ]
     },
 
