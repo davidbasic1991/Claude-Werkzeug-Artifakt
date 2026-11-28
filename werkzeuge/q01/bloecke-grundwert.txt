@@ -1,4 +1,4 @@
-SUMME 375
+SUMME 371
 00-kern.js 19
 06-modell.js 10
 06d-migrationen.js 5
@@ -24,7 +24,7 @@ SUMME 375
 40-export-pdf.js 11
 42-export-pptx.js 8
 44-import-word.js 4
-45-export-word.js 8
+45-export-word.js 4
 46-import-pptx.js 1
 48-import-html.js 15
 48-lp-import.js 3

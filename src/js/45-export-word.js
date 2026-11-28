@@ -1123,6 +1123,8 @@
       if (!b || typeof b !== 'object') return Promise.resolve([]);
       try {
         var anker = opt.anker ? opt.anker(i) : null, wil = !!(opt.umbruch && !(opt.ohneUmbruch && opt.ohneUmbruch(i))), bruch = !!(opt.bruch && opt.bruch(i));
+        var ei = ctx.blockLaeufe && b.id != null ? ctx.blockLaeufe[b.id] : null;   // EX-NF02: am Absatz verankerte Objekte (einmal)
+        if (ei && ei.length) { anker = (anker || []).concat(ei); delete ctx.blockLaeufe[b.id]; }
         if (b.typ === 'absatz') {
           var ex = regelAbweichung(ctx, b, bloecke[i + 1], wil);
           if (bruch && !ex.pageBreakBefore) ex.pageBreakBefore = true;
@@ -1150,7 +1152,7 @@
   }
   /* Ein Rahmen -> Liste von docx-Elementen (Promise). opt: siehe bloeckeBauen */
   function rahmenInhalt(D, ctx, rahmen, opt) {
-    var bloecke = rahmen.bloecke || [];
+    var bloecke = LW.rahmenBloecke(rahmen, ctx.doc);
     var zuordnung = listenZuordnung(D, bloecke, ctx.numbering);
     if (ctx.kom) ctx.kom.plane(bloecke);
     var ketten = bloeckeBauen(D, ctx, bloecke, 0, bloecke.length, zuordnung, opt);
@@ -1200,6 +1202,45 @@
       if (ctx) { ctx.umfluss[art === 'oben-unten' ? 'obenUnten' : art] += 1; }
     }
     return f;
+  }
+  /* ---------- EX-NF02: am Absatz verankerte Objekte (rahmen.anker, Modell M2-A) ----------
+     Ein Objekt mit LW.anker(r) hängt in Word am Absatz anker.block (Haupttext der Story oder Absatz im Fliesstext der Seite), nicht am Seitenanfang:
+     'inline' = Bild/Textfeld im Absatz am Absatzanfang (wp:inline), 'ueber' = frei, Lage relativ zum Absatz (0), Spalte (0), Umbruch «Oben und unten»,
+     'eigen' = frei, Spalte + dx, Absatz + dy, Umfluss wie bisher. Rückfall (Lage fest auf der Seite wie bisher, mit Meldung): Absatz nicht im Export (gelöscht, in
+     einem Textfeld, kein Absatz), Objekt gruppiert (die Gruppe in Word braucht Seitenlage) oder Teil einer Kette, Textrahmen mit Fussnoten/Verzeichnis. */
+  var ANKER_LUECKE_MM = 2;   // Abstand unter einem Objekt «über dem Text» (wie 13i-anker.js)
+  var ANKER_GRUND = { gruppe: 'gruppierte Objekte bleiben in Word an der Seite', kette: 'Textrahmen einer Kette bleiben in Word an der Seite',
+    ende: 'Textrahmen mit Fussnoten oder Verzeichnis stehen am Seitenende', absatz: 'der Absatz steht in Word nicht im Text dieser Seite (gelöscht oder nicht im Haupttext)' };
+  /* r, istZiel(blockId) (Absatz im Export?), ketteFeld (ctx.ketteFeld) -> null (kein Anker) | { art, block, dx, dy } | { grund } */
+  function ankerPlan(r, istZiel, ketteFeld) {
+    var a = LW.anker ? LW.anker(r) : null;
+    if (!a) return null;
+    if (r.gruppe) return { grund: 'gruppe' };
+    if (r.story || (ketteFeld && ketteFeld[r.id])) return { grund: 'kette' };
+    if (r.typ === 'text' && !textfeldGeht(r)) return { grund: 'ende' };
+    if (a.block == null || !istZiel || !istZiel(a.block)) return { grund: 'absatz' };
+    return { art: a.art, block: a.block, dx: +a.dx || 0, dy: +a.dy || 0 };
+  }
+  /* Positionsangaben für docx (floating) je Art; null = inline (ohne floating) */
+  function ankerLage(D, r, plan, hinten, z, ctx, gilt) {
+    if (plan.art === 'inline') return null;
+    var H = D.HorizontalPositionRelativeFrom, V = D.VerticalPositionRelativeFrom;
+    if (plan.art === 'ueber') {
+      return { horizontalPosition: { relative: H.COLUMN, offset: 0 }, verticalPosition: { relative: V.PARAGRAPH, offset: 0 },
+        behindDocument: false, allowOverlap: true, lockAnchor: true, layoutInCell: true, zIndex: z,
+        wrap: { type: D.TextWrappingType.TOP_AND_BOTTOM }, margins: { top: 0, bottom: emu(ANKER_LUECKE_MM), left: 0, right: 0 } };
+    }
+    var f = floating(D, r, hinten, z, ctx, gilt);   // 'eigen': Umfluss wie bisher, nur die Bezüge ändern sich
+    f.horizontalPosition = { relative: H.COLUMN, offset: emu(plan.dx) };
+    f.verticalPosition = { relative: V.PARAGRAPH, offset: emu(plan.dy) };
+    return f;
+  }
+  /* Absatz-Ids, an die sich ein Objekt dieser Seite hängen lässt: Absätze der Hauptstory (ctx.storyAbsaetze) und des Fliesstexts dieser Seite (seitenZiele) */
+  function ankerZielPruefer(ctx, seitenZiele) {
+    return function (id) {
+      var h = Object.prototype.hasOwnProperty;
+      return !!((seitenZiele && h.call(seitenZiele, id)) || (ctx.storyAbsaetze && h.call(ctx.storyAbsaetze, id)));
+    };
   }
   /* Objekt -> ImageRun (verankert, wenn opt.anker), oder null mit Meldung */
   /* Etappe 5: Video und Ton (typ 'medium') als Vorschaubild (posterId, sonst Bild des Rahmentyps); Zeichnung als Bild des Rahmentyps,
@@ -1261,7 +1302,8 @@
       if ((r.typ === 'bild' || r.typ === 'form') && !p.gespiegelt && (r.spiegelH || r.spiegelV)) o.transformation.flip = { horizontal: !!r.spiegelH, vertical: !!r.spiegelV };
       if (r.dekorativ) o.decorative = true;
       var link = objektLink(ctx, r, si); if (link) o.link = link;
-      if (opt.anker) o.floating = floating(D, r, opt.hinten, opt.z, ctx, opt.umfluss);
+      if ('lage' in opt) { if (opt.lage) o.floating = opt.lage; }   // EX-NF02: am Absatz verankert (null = inline)
+      else if (opt.anker) o.floating = floating(D, r, opt.hinten, opt.z, ctx, opt.umfluss);
       ctx.objekte.bilder += 1;
       if (r.typ === 'medium') ctx.objekte.medien += 1;
       return new D.ImageRun(o);
@@ -1273,7 +1315,7 @@
   /* Freier Textrahmen -> verankertes Textfeld (ohne Rand, ohne Füllung, Innenabstand 0). Nicht möglich bei Fussnoten (gibt es in
      Word-Textfeldern nicht) und Verzeichnissen: dann null, der Text kommt ans Seitenende. */
   function textfeldGeht(r) {
-    return (r.bloecke || []).every(function (b) {
+    return LW.rahmenBloecke(r).every(function (b) {
       if (!b) return true;
       if (b.typ === 'verzeichnis') return false;
       return !LW.dossier.htmlStellen(b).some(function (st) { return st.html.indexOf('data-lw-fn') >= 0; });
@@ -1288,7 +1330,7 @@
       ctx.objekte.textfelder += 1;
       return new D.WpsShapeRun({ type: 'wps', children: kinder,
         transformation: { width: px(r.b), height: px(r.h), rotation: drehWinkel(r) || undefined },
-        floating: floating(D, r, opt.hinten, opt.z, ctx, opt.umfluss),
+        floating: 'lage' in opt ? (opt.lage || undefined) : floating(D, r, opt.hinten, opt.z, ctx, opt.umfluss),
         outline: { type: 'noFill' },
         bodyProperties: { margins: { left: 0, right: 0, top: 0, bottom: 0 }, verticalAnchor: D.VerticalAnchor ? D.VerticalAnchor.TOP : 't', noAutoFit: true },
         altText: { name: (opt.marke || '') + (kf ? 'LWK' + kf.kette.n + '-' + kf.k + '~' : '') + 'Textrahmen', description: String(r.alt || '') } });
@@ -1519,7 +1561,7 @@
   }
 
   /* ---------- X-01b: verkettete Textfelder (linkedTxbx) ----------
-     Heute und als Vorgabe (Weg B, Fragmente): Jedes Textfeld einer Kette im Werkzeug enthält nur SEINEN Anteil (rahmen.bloecke der Kopie), die Felder sind in Word nicht
+     Heute und als Vorgabe (Weg B, Fragmente): Jedes Textfeld einer Kette im Werkzeug enthält nur SEINEN Anteil (Blöcke der Kopie), die Felder sind in Word nicht
      verkettet; ist der Text in Word länger (andere Schrift), wird er im Feld abgeschnitten. Meldung im Bericht. Ein Absatz, den das Werkzeug zeilenweise zwischen zwei
      Rahmen teilt (K-04b), steht in Word ganz im Feld, in dem er beginnt.
      Weg A (Schalter LW.docxExport.ketten = true, Vorgabe aus bis zur Prüfung in echtem Word): Das erste Feld der Kette trägt den GANZEN Text der Story, die Folgefelder
@@ -1552,7 +1594,7 @@
       if (liste.length < 2) return;
       var tf = liste.filter(function (r) { var o = ort[r.id]; return r.typ === 'text' && o && o.hi >= 0 && o.i !== o.hi; });
       if (!tf.length) return;   // alle Rahmen laufen als Fliesstext (Seite ohne Satzspiegel): jeder Rahmen mit seinem Anteil, keine Textfelder
-      var bl = [].concat.apply([], liste.map(function (r) { return r.bloecke || []; }));
+      var bl = [].concat.apply([], liste.map(function (r) { return LW.rahmenBloecke(r, doc); }));
       var grund = null, letzter = null;
       if (!kettenAn()) grund = null;
       else if (tf.length !== liste.length) grund = 'ein Rahmen der Kette ist kein Textfeld (Seite ohne Satzspiegel oder der Satzspiegel selbst)';
@@ -1668,9 +1710,22 @@
       });
       if (tfWeg) ctx.umflussTextfeld.push(si + 1);
     }
+    // EX-NF02: verankerte Objekte hängen am Absatz (Ziele: Hauptstory, Fliesstext dieser Seite); Rückfall: fest auf der Seite wie bisher
+    var gebunden = [], istZiel = null;
+    if (alle.some(function (r) { return r.anker; })) {
+      var seitenZiele = {};
+      alle.forEach(function (r, i) {
+        if (r.typ !== 'text' || !(i === hi || hi < 0) || (ctx.storyId && r.story === ctx.storyId)) return;
+        LW.rahmenBloecke(r, ctx.doc).forEach(function (bb) { if (bb && bb.id != null && bb.typ === 'absatz') seitenZiele[bb.id] = true; });
+      });
+      istZiel = ankerZielPruefer(ctx, seitenZiele);
+    }
     alle.forEach(function (r, i) {
       var hinten = hi >= 0 && i < hi, z = 1000 + i;
       if (r.typ === 'text' && (i === hi || hi < 0)) { if (i === hi) fluss.push(r); else ohneHaupt.push(r); return; }
+      var plan = istZiel ? ankerPlan(r, istZiel, ctx.ketteFeld) : null;
+      if (plan && plan.grund) (ctx.ankerRueck[plan.grund] = ctx.ankerRueck[plan.grund] || []).push(si + 1);
+      else if (plan) { gebunden.push({ r: r, plan: plan, hinten: plan.art === 'eigen' ? hinten : false, z: z }); return; }
       if (r.typ === 'text') {
         if (textfeldGeht(r)) anker.push(textfeld(D, ctx, r, si, { hinten: hinten, z: z, umfluss: gilt[r.id], marke: gruppenMarke(ctx, r, si) }).then(umgeben(r)));
         else { ende.push(r); ctx.objekte.amEnde += 1; }
@@ -1681,7 +1736,15 @@
     // Kommentar an einem Objekt: an dessen Absatz (dem Ankerabsatz der Seite), genau um das Objekt herum
     function umgeben(r) { return function (run) { var kk = mitObjektKommentar(D, ctx, r, run ? [run] : []); return kk.length ? kk : null; }; }
     fluss = fluss.concat(lesefolge(ohneHaupt));
-    return Promise.all([
+    // Verankerte Objekte zuerst bauen: ihre Läufe hängen am Anfang des Absatzes (ctx.blockLaeufe), der danach gebaut wird (Story: storyBauen, nach allen Seiten)
+    var gebunden_p = Promise.all(gebunden.map(function (g) {
+      var lage = ankerLage(D, g.r, g.plan, g.hinten, g.z, ctx, gilt[g.r.id]);
+      var o = { hinten: g.hinten, z: g.z, umfluss: gilt[g.r.id], lage: lage };
+      return (g.r.typ === 'text' ? textfeld(D, ctx, g.r, si, o) : objektBild(D, ctx, g.r, si, Object.assign({ anker: true }, o))).then(umgeben(g.r));
+    })).then(function (listen) {
+      gebunden.forEach(function (g, k) { if (listen[k] && listen[k].length) ctx.blockLaeufe[g.plan.block] = (ctx.blockLaeufe[g.plan.block] || []).concat(listen[k]); });
+    });
+    var weiter = function () { return Promise.all([
       // Haupttext im Fluss (X-01a): Seitenumbruch davor gilt im Haupttext, nicht am ersten Absatz des Rahmens (dort beginnt die Seite schon); der Text der Hauptstory kommt als Ganzes (storyBauen)
       Promise.all(fluss.map(function (r) {
         if (ctx.storyId && r.story === ctx.storyId) return Promise.resolve([]);
@@ -1694,7 +1757,8 @@
       // Kommentar an einem Rahmen ohne eigenen Lauf (Satzspiegel, Textrahmen am Seitenende): als Punkt am ersten Absatz der Seite
       if (ctx.kom) alle.forEach(function (r) { if (r.typ === 'text') ank = ank.concat(mitObjektKommentar(D, ctx, r, [])); });
       return { inhalt: [].concat.apply([], t[0]), anker: ank, ende: [].concat.apply([], t[2]) };
-    });
+    }); };
+    return gebunden.length ? gebunden_p.then(weiter) : weiter();
   }
 
   /* ---------- Erzeugen ---------- */
@@ -1843,7 +1907,7 @@
     seiten.forEach(function (s, si) {
       (s.rahmen || []).forEach(function (r) {
         if (!r || r.story !== ctx.storyId) return;
-        (r.bloecke || []).forEach(function (b) {
+        LW.rahmenBloecke(r, doc).forEach(function (b) {
           if (b && Object.prototype.hasOwnProperty.call(idx, b.id) && seiteVon[idx[b.id]] == null) seiteVon[idx[b.id]] = si;
         });
       });
@@ -1927,7 +1991,7 @@
       var r = praes ? { o: 20, r: 20, u: 20, l: 20 } : (doc.raender || { o: 20, r: 20, u: 20, l: 25 });
       var textMm = Math.max(20, seitenBreite - (+r.l || 0) - (+r.r || 0));
       var ctx = { ids: ids, zids: zeichen.ids, zwerte: zeichen.werte, meldungen: [], uebersprungen: {}, felder: { ankreuz: 0, linie: 0 }, numbering: { n: 0, konfig: [], liste: stilTeil(doc, 'liste'), doc: doc }, textBreite: twipMm(textMm), textBreiteMm: textMm,
-        doc: doc, ix: ix, marken: sammleMarken(doc, ix), gesetzt: {}, beschriftungen: 0, verzeichnisse: {}, kf: {}, kfFelder: { seite: 0, seiten: 0, kapitel: 0 }, umfluss: { rechteck: 0, obenUnten: 0, kontur: 0 }, umflussTeils: [], umflussTextfeld: [], gruppenMarken: [], gruppenSeiten: {}, tabStile: tabellenStile(doc),
+        doc: doc, ix: ix, marken: sammleMarken(doc, ix), gesetzt: {}, beschriftungen: 0, verzeichnisse: {}, kf: {}, kfFelder: { seite: 0, seiten: 0, kapitel: 0 }, umfluss: { rechteck: 0, obenUnten: 0, kontur: 0 }, umflussTeils: [], umflussTextfeld: [], gruppenMarken: [], gruppenSeiten: {}, blockLaeufe: {}, ankerRueck: {}, storyAbsaetze: null, tabStile: tabellenStile(doc),
         hatZiel: function (id) { return !!ix.seiteVon[id]; } };
       // Name der Formatvorlage «Überschrift 1» in Word (für STYLEREF in der Kopfzeile)
       Object.keys(doc.vorlagen || {}).forEach(function (id) {
@@ -1952,6 +2016,10 @@
       if (praes && doc.master && (doc.master.elemente || []).length) ctx.meldungen.push('Die Elemente des Folienmasters sind in Word nicht übernommen.');
       ctx.stilRegel = {};
       ctx.storyId = praes ? null : storyWahl(doc);   // X-01a: Haupttext als Story (nur mit Textfluss)
+      if (ctx.storyId) {   // EX-NF02: Absätze der Hauptstory = mögliche Ziele verankerter Objekte
+        ctx.storyAbsaetze = {};
+        (doc.stories[ctx.storyId].bloecke || []).forEach(function (b) { if (b && b.id != null && b.typ === 'absatz') ctx.storyAbsaetze[b.id] = true; });
+      }
       ketteVorbereiten(ctx, doc);   // X-01b: verkettete Textfelder (Weg A mit Schalter, sonst Fragmente mit Meldung)
       var folge = Promise.resolve([]);
       seiten.forEach(function (s, si) {
@@ -1999,6 +2067,10 @@
           zeilen.forEach(function (z) { if ((z.kopf && z.kopf.geradeAnders) || (z.fuss && z.fuss.geradeAnders)) gerade = true; });
           if (gerade) ctx.evenOdd = true;
           if (ctx.objekte.amEnde) ctx.meldungen.push('Freie Textrahmen mit Fussnoten oder Verzeichnis stehen in Word am Seitenende (' + ctx.objekte.amEnde + ').');
+          Object.keys(ctx.ankerRueck).forEach(function (g) {
+            var s = ctx.ankerRueck[g];
+            ctx.meldungen.push((s.length === 1 ? 'Ein am Absatz verankertes Objekt (Seite ' + s[0] + ')' : s.length + ' am Absatz verankerte Objekte (Seiten ' + s.join(', ') + ')') + ' bleibt in Word fest auf der Seite: ' + ANKER_GRUND[g] + '.');
+          });
           if (story && (ctx.ankerFremd || []).length) ctx.meldungen.push('Auf ' + (ctx.ankerFremd.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.ankerFremd.join(', ') + ' beginnt kein Absatz (nur die Fortsetzung eines geteilten Absatzes oder eine Seite ohne Text): Die Objekte dieser Seiten hängen in Word am Absatz davor und stehen auf dessen Seite.');
           if (story) ctx.meldungen.push('Der Haupttext fliesst in Word durch: Word bricht die Seiten nach eigenen Regeln um, die Seitenwechsel können darum von denen im Lernwerkzeug abweichen. Objekte hängen am ersten Absatz, der auf ihrer Seite beginnt.');
           liste.forEach(function (a, k) {
@@ -2117,7 +2189,7 @@
 
   /* Reine Umrechnungen für den Test (material-bau/werkzeug/export_test.js); im Werkzeug nicht benutzt */
   LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, listenZuordnung: listenZuordnung, defFormat: defFormat, defWert: defWert, defEbenen: defEbenen, defSchritt: defSchritt, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen, ketteNachziehen: ketteNachziehen,
-    formateAufloesen: formateAufloesen, tabWerte: tabWerte, zellPlan: zellPlan, tabellenStile: tabellenStile, stilNachziehen: stilNachziehen };
+    formateAufloesen: formateAufloesen, ankerPlan: ankerPlan, ankerLage: ankerLage, ankerZielPruefer: ankerZielPruefer, tabWerte: tabWerte, zellPlan: zellPlan, tabellenStile: tabellenStile, stilNachziehen: stilNachziehen };
 
   LW.docxExport.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
