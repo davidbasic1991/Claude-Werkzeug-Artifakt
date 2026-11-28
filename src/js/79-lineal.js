@@ -8,6 +8,7 @@
    Einzuege liegen im heutigen Modell an der Formatvorlage (einzugLinks, einzugRechts, einzugErste in mm,
    06-modell.js:418). Der Tipp nennt jeweils die betroffene Formatvorlage.
    O-05c Tabstopps warten auf Kern (K-05, Modellfeld tabs) und werden noch nicht angezeigt.
+   K-10b: Ziehen aus dem waagrechten oder senkrechten Lineal erzeugt eine Hilfslinie (13g-hilfslinien.js).
    Schnittstelle: LW.lineal.an(), setze(bool), messung(), marken(). Befehle: lineal.zeigen, vorlage.einzug. */
 (function () {
   'use strict';
@@ -234,15 +235,19 @@
     geplant = false;
     var f = fl();
     if (!f) return;
-    if (!sichtbar()) { if (leiste) { leiste.remove(); leiste = null; } return; }
+    if (!sichtbar()) { if (leiste) { leiste.remove(); leiste = null; } zeichneSenkrecht(null); return; }
     var m = L.messung();
-    if (!m) { if (leiste) leiste.hidden = true; return; }
+    if (!m) { if (leiste) leiste.hidden = true; zeichneSenkrecht(null); return; }
     if (!leiste) {
       leiste = el('div', { id: 'lw-lineal', role: 'group', 'data-lineal': 'leiste' });
       f.insertBefore(leiste, f.firstChild);
     }
     leiste.hidden = false;
     leiste.textContent = '';
+    /* K-10b: Ziehen aus dem waagrechten Lineal erzeugt eine waagrechte Hilfslinie (liegt unter den Marken) */
+    var zf = el('span', { class: 'lw-lineal-ziehflaeche', 'data-lineal': 'hilfslinie-ziehen', 'aria-hidden': 'true', title: 'Nach unten auf die Seite ziehen: waagrechte Hilfslinie' });
+    zf.addEventListener('mousedown', function (ev) { if (LW.hilfslinien) LW.hilfslinien.zieheNeu(ev, 'y'); });
+    leiste.appendChild(zf);
     var px = m.pxProMm, x0 = m.links - leiste.getBoundingClientRect().left;
     function stelle(klasse, mm, art, text) {
       var e = el('span', { class: klasse, 'data-lineal': art }, text ? [text] : null);
@@ -313,6 +318,37 @@
     var zusammen = teile.join('. ');
     leiste.setAttribute('aria-label', 'Lineal. ' + zusammen);
     leiste.appendChild(el('span', { class: 'lw-lineal-info', 'data-lineal': 'info', text: zusammen }));
+    zeichneSenkrecht(m);
+  }
+
+  /* ---------- K-10b: senkrechtes Lineal (fest am linken Rand der Arbeitsfläche, zeigt die Seiten im Sichtfeld in cm von oben) ---------- */
+  var senkrecht = null;
+  function zeichneSenkrecht(m) {
+    var f = fl();
+    if (!m || !f || !leiste) { if (senkrecht) senkrecht.hidden = true; return; }
+    var doc = LW.zustand.doc;
+    if (!senkrecht) {
+      senkrecht = el('div', { id: 'lw-lineal-v', role: 'presentation', 'data-lineal': 'senkrecht', title: 'Nach rechts auf die Seite ziehen: senkrechte Hilfslinie' });
+      senkrecht.addEventListener('mousedown', function (ev) { if (LW.hilfslinien) LW.hilfslinien.zieheNeu(ev, 'x'); });
+      document.body.appendChild(senkrecht);
+    }
+    var fr = f.getBoundingClientRect(), lr = leiste.getBoundingClientRect();
+    var oben = Math.max(lr.bottom, fr.top), unten = fr.bottom;
+    senkrecht.hidden = false;
+    senkrecht.textContent = '';
+    senkrecht.style.left = (fr.left + 2) + 'px'; senkrecht.style.top = oben + 'px'; senkrecht.style.height = Math.max(0, unten - oben) + 'px';
+    Array.prototype.forEach.call(document.querySelectorAll('#lw-seiten > .lw-seite'), function (sEl) {
+      var r = sEl.getBoundingClientRect(); if (r.bottom < oben || r.top > unten || !(r.height > 0)) return;
+      var px = r.height / doc.format.h, y0 = r.top - oben;
+      var sp = el('span', { class: 'lw-lv-seite', 'data-lineal': 'seite-v', 'data-mm': String(doc.format.h) });
+      sp.style.top = Math.max(0, y0) + 'px'; sp.style.height = (Math.min(r.bottom, unten) - Math.max(r.top, oben)) + 'px';
+      senkrecht.appendChild(sp);
+      for (var c = 0; c * 10 <= doc.format.h; c++) {
+        var y = y0 + c * 10 * px; if (y < -2 || y > unten - oben + 2) continue;
+        var st = el('span', { class: 'lw-lv-strich', 'aria-hidden': 'true' }); st.style.top = y + 'px'; senkrecht.appendChild(st);
+        if (c % 2 === 0 && px * 20 >= 14 && c > 0) { var z = el('span', { class: 'lw-lv-zahl', 'aria-hidden': 'true', text: String(c) }); z.style.top = (y + 7) + 'px'; senkrecht.appendChild(z); }
+      }
+    });
   }
   function plane() { if (geplant) return; geplant = true; requestAnimationFrame(zeichne); }
 
