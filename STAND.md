@@ -351,3 +351,8 @@ Hinweis zur Sonde: Stub für LW.herunterladen muss ein Promise zurückgeben, son
 - Danach: Diffs selbst lesen → `sh pruefen.sh` → rsync neu/ nach scratchpad/site/neu/ → im Browser prüfen: (1) erstes Tippen nach Öffnen ohne ~540-ms-Block (longtask-Observer, tab auf 8793, Dokument d_mx0219kf1bymn), (2) Speichern mit simuliertem Fehler hinterlässt keinen Müll (werkzeuge/pruefe-speichern.js, PR.f4 auf 8802), (3) Vorschau Seite 1 nach Überschrift-Änderung auf Seite 3 aktuell. Dann David melden. Mittlere Punkte F2, F3, F8 erst nach Davids Freigabe.
 - Zusammenarbeit: GitHub privat davidbasic91-coder/lernwerkzeug (SSH-Schlüssel ~/.ssh/id_ed25519_github), davidbasic1991 ist Collaborator, arbeitet über claude.ai/code mit Pull Requests (MITARBEITEN.md). Nicht hochgeladen: Änderungen der Sitzung «Bestandsaufnahme» (16-rahmen.js, NOTIZ-Hybrid-Editor.md) — erst auf Davids Wort. Alter Token stand im Chat: David soll ihn auf GitHub löschen.
 - Testserver laufen: 8791, 8793 (Profil), 8792 (Empfang), 8801–8803 (Hintergrund-Bash bw0uurkzq). Mein Test-Tab: tab-22.
+
+## Mitarbeiter (claude.ai/code), 28.11.: F8 auf Zweig `f8-zeitscheiben`
+- F8 Teil B von Hand in `src/js/10-editor.js` und `src/css/40-seite.css` eingebaut (Teil A war mit F1 schon da). `sh pruefen.sh` läuft durch.
+- In headless Chromium mit Playwright gegen main verglichen (80 und 115 Seiten, mit fernen Seiten): Hinweise und Streifen gleich. Die Blockade sinkt von 63–198 ms am Stück auf höchstens 24 ms je Scheibe; bis alle Seiten gemessen sind 2,8–3,1 s. Nicht geprüft im echten Fenster, im Artifact und in der Mac-App. Einzelheiten in `aenderungen/bremse-fehlerliste.md` (Zeile F8).
+- Aufgabe 1 (Prüfung 16-rahmen.js) liegt auf Zweig `pruefung-16-rahmen`, PR davidbasic91-coder/lernwerkzeug#2.

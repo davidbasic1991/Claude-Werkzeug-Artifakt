@@ -558,44 +558,53 @@
     });
     return nur;
   };
-  /* ids (optional): nur diese Seiten neu messen; die anderen behalten ihr gemerktes Mass. */
-  function pruefeUeberlauf(ids) {
-    var doc = LW.zustand.doc, b = seitenBehaelter();
-    if (!doc || !b) return;
-    var nur = null;
-    if (Array.isArray(ids)) { nur = {}; ids.forEach(function (id) { nur[id] = true; }); }
-    var liste = [], wort = doc.art === 'praesentation' ? 'Folie' : 'Seite', neuMerk = {};
-    doc.seiten.forEach(function (s, i) {
-      var sEl = E.seiteEl(s.id); if (!sEl) return;
-      var maxMm;
-      if (nur && !nur[s.id] && ueberlaufMerk[s.id] !== undefined) maxMm = ueberlaufMerk[s.id];
-      else {
-      maxMm = 0;
+  /* F8: «Seite zu voll» messen. Ein voller Durchgang (ohne ids) läuft in Zeitscheiben (je etwa 8 ms) und beginnt bei der aktuellen Seite;
+     die Seiten dahinter folgen, sobald der Browser Luft hat (requestIdleCallback, sonst setTimeout). Wenige Seiten (Tippen) werden wie bisher sofort gemessen.
+     Je Scheibe erst alle Seiten lesen, dann alle schreiben. Gemessen wird immer im DOM; ferne Seiten (lw-fern, content-visibility:auto, 10c-ferne-seiten.js)
+     werden nur für die Messung kurz «sichtbar» gestellt (lw-misst, 40-seite.css). Das Ergebnis ist nach dem Durchgang dasselbe wie am Stück.
+     E.ueberlaufFertig(fn) ruft fn, sobald kein Durchgang mehr offen ist; E.pruefeUeberlauf(null, { sofort: true }) misst alles am Stück. */
+  var UEBERLAUF_SOFORT = 4, UEBERLAUF_SCHEIBE_MS = 8;
+  var ueberlaufNr = 0, ueberlaufLauf = null;   // Laufnummer: ein neuer grosser Durchgang entwertet den alten und übernimmt dessen Rest
+  function msJetzt() { return window.performance && performance.now ? performance.now() : Date.now(); }
+  function misseSeite(s, sEl, doc) {   // Überlauf der Seite in mm; null = jetzt nicht messbar (Ansicht verborgen): dann nichts merken
+    if (s.lp) return 0;   /* Lernpfad-Seiten folgen dem Seitengerüst des Studios (feste und lange Seiten), die Messung greift dort nicht */
+    if (!sEl.offsetHeight) return null;
+    var fern = sEl.classList.contains('lw-fern'), maxMm = 0;
+    if (fern) sEl.classList.add('lw-misst');
+    try {
       s.rahmen.forEach(function (r) {
-        if (s.lp) return;   /* Lernpfad-Seiten folgen dem Seitengerüst des Studios (feste und lange Seiten), die Messung greift dort nicht */
         var rEl = sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]');
         if (!rEl || !rEl.clientHeight) return;
-        if (rEl.getAttribute('data-leer') === 'true') return;
-        if (r.rolle === 'frei') return;   /* Runde 6: freie Rahmen liegen frei auf der Seite (wie in InDesign); ihr Text darf über den Rahmen hinausragen, die Seite ist dadurch nicht «zu voll» */   /* Runde 4: ein leeres Feld hat keinen Inhalt, der überläuft; sein Hinweis darf keinen Streifen auslösen */
+        if (rEl.getAttribute('data-leer') === 'true') return;   /* Runde 4: ein leeres Feld hat keinen Inhalt, der überläuft; sein Hinweis darf keinen Streifen auslösen */
+        if (r.rolle === 'frei') return;   /* Runde 6: freie Rahmen liegen frei auf der Seite (wie in InDesign); ihr Text darf über den Rahmen hinausragen, die Seite ist dadurch nicht «zu voll» */
         var ueber = rEl.scrollHeight - rEl.clientHeight;
-        if (ueber > 2) maxMm = Math.max(maxMm, sEl.offsetHeight ? ueber / sEl.offsetHeight * doc.format.h : ueber / rEl.clientHeight * r.h);
+        if (ueber > 2) maxMm = Math.max(maxMm, ueber / sEl.offsetHeight * doc.format.h);
       });
-      var streifen = sEl.querySelector('.lw-ueberlauf');
-      if (maxMm > 0.5) {
-        var mm0 = Math.ceil(maxMm);
-        sEl.classList.add('ist-voll');
-        if (!streifen) {
-          streifen = el('button', { type: 'button', class: 'lw-ueberlauf', contenteditable: 'false', on: { click: function () { LW.melde('zeige-hinweise'); } } });
-          sEl.appendChild(streifen);
-        }
-        streifen.textContent = '+' + mm0 + ' mm';
-        streifen.title = wort + ' zu voll: ' + mm0 + ' mm Inhalt haben keinen Platz. Klick zeigt die Hinweise.';
-      } else {
-        sEl.classList.remove('ist-voll');
-        if (streifen) streifen.remove();
+    } finally { if (fern) sEl.classList.remove('lw-misst'); }
+    return maxMm;
+  }
+  function zeigeUeberlauf(sEl, maxMm, wort) {   // Rahmenfarbe und Streifen «+N mm» (nur schreiben, nicht messen)
+    var streifen = sEl.querySelector('.lw-ueberlauf');
+    if (maxMm > 0.5) {
+      var mm0 = Math.ceil(maxMm), t = '+' + mm0 + ' mm';
+      sEl.classList.add('ist-voll');
+      if (!streifen) {
+        streifen = el('button', { type: 'button', class: 'lw-ueberlauf', contenteditable: 'false', on: { click: function () { LW.melde('zeige-hinweise'); } } });
+        sEl.appendChild(streifen);
       }
-      }
-      neuMerk[s.id] = maxMm;
+      if (streifen.textContent !== t) streifen.textContent = t;
+      streifen.title = wort + ' zu voll: ' + mm0 + ' mm Inhalt haben keinen Platz. Klick zeigt die Hinweise.';
+    } else {
+      sEl.classList.remove('ist-voll');
+      if (streifen) streifen.remove();
+    }
+  }
+  function meldeUeberlauf(doc, wort) {   // Hinweisliste aus dem Gemerkten (misst nichts); Seiten ohne Element fallen wie bisher weg
+    var da = {}, liste = [], neuMerk = {}, b = seitenBehaelter();
+    if (b) Array.prototype.forEach.call(b.querySelectorAll('.lw-seite[data-seite]'), function (k) { da[k.getAttribute('data-seite')] = true; });   // dieselbe Suche wie E.seiteEl
+    doc.seiten.forEach(function (s, i) {
+      if (!da[s.id] || ueberlaufMerk[s.id] === undefined) return;
+      var maxMm = neuMerk[s.id] = ueberlaufMerk[s.id];
       if (maxMm > 0.5) {
         var mm = Math.ceil(maxMm);
         liste.push({ id: 'voll-' + s.id, art: 'hinweis', text: wort + ' ' + (i + 1) + ' ist zu voll (+' + mm + ' mm).', seitenId: s.id, mm: mm,
@@ -606,7 +615,64 @@
     var alt = JSON.stringify(hinweisQuellen.ueberlauf || []);
     if (alt !== JSON.stringify(liste)) LW.hinweise.melde('ueberlauf', liste);
   }
+  function ueberlaufMesse(lauf, bis) {   // misst Seiten der Warteschlange bis zur Frist (mindestens eine); true = Schlange leer
+    var fertig = [];
+    while (lauf.pos < lauf.queue.length) {
+      if (fertig.length && msJetzt() > bis) break;
+      var id = lauf.queue[lauf.pos++], s = LW.seite(id), sEl = s && E.seiteEl(id);
+      if (!sEl) continue;
+      var mm = misseSeite(s, sEl, lauf.doc);
+      if (mm !== null) fertig.push([id, sEl, mm]);
+    }
+    fertig.forEach(function (f) { ueberlaufMerk[f[0]] = f[2]; zeigeUeberlauf(f[1], f[2], lauf.wort); });
+    meldeUeberlauf(lauf.doc, lauf.wort);
+    return lauf.pos >= lauf.queue.length;
+  }
+  function ueberlaufEnde(lauf) {
+    if (ueberlaufLauf === lauf) ueberlaufLauf = null;
+    var w = lauf.warten; lauf.warten = [];
+    w.forEach(function (fn) { try { fn(); } catch (e) { console.error('LW Überlauf', e); } });
+  }
+  function ueberlaufScheibe(lauf) {
+    if (lauf.nr !== ueberlaufNr) return;   // entwertet: ein neuer Durchgang hat Rest und Warteliste übernommen
+    if (lauf.doc !== LW.zustand.doc || !seitenBehaelter()) { ueberlaufEnde(lauf); return; }
+    var fertig;
+    try { fertig = ueberlaufMesse(lauf, msJetzt() + UEBERLAUF_SCHEIBE_MS); } catch (e) { console.error('LW Überlauf', e); fertig = true; }
+    if (fertig) { ueberlaufEnde(lauf); return; }
+    var los = function () { ueberlaufScheibe(lauf); };
+    if (window.requestIdleCallback) window.requestIdleCallback(los, { timeout: 300 }); else setTimeout(los, 16);
+  }
+  /* ids (optional): nur diese Seiten neu messen; die anderen behalten ihr gemerktes Mass. opt.sofort: alles am Stück (wie vor F8). */
+  function pruefeUeberlauf(ids, opt) {
+    var doc = LW.zustand.doc, b = seitenBehaelter();
+    if (!doc || !b) { if (ueberlaufLauf) { ueberlaufNr++; ueberlaufEnde(ueberlaufLauf); } return; }
+    var nur = null;
+    if (Array.isArray(ids)) { nur = {}; ids.forEach(function (id) { nur[id] = true; }); }
+    var anker = Math.max(0, doc.seiten.map(function (s) { return s.id; }).indexOf(LW.zustand.seitenId)), q = [];
+    doc.seiten.forEach(function (s, i) {
+      if (nur && !nur[s.id] && ueberlaufMerk[s.id] !== undefined) return;
+      q.push({ id: s.id, d: Math.abs(i - anker), i: i });
+    });
+    q.sort(function (a, c) { return a.d - c.d || a.i - c.i; });   // von der aktuellen Seite nach aussen
+    var lauf = { nr: 0, doc: doc, queue: q.map(function (x) { return x.id; }), pos: 0, wort: doc.art === 'praesentation' ? 'Folie' : 'Seite', warten: [] };
+    var sofort = !!(opt && opt.sofort) || (nur && lauf.queue.length <= UEBERLAUF_SOFORT);
+    if (!sofort || !nur) {   // voller oder grosser Durchgang ersetzt einen laufenden
+      var vorher = ueberlaufLauf;
+      if (vorher) {
+        lauf.warten = vorher.warten;
+        /* dessen noch nicht gemessene Seiten gehören dazu, sonst behielten sie ein altes Mass (nur nötig, wenn dieser Durchgang nicht alle misst) */
+        if (nur && vorher.doc === doc) {
+          var drin = {}; lauf.queue.forEach(function (id) { drin[id] = true; });
+          vorher.queue.slice(vorher.pos).forEach(function (id) { if (!drin[id]) { drin[id] = true; lauf.queue.push(id); } });
+        }
+      }
+      lauf.nr = ++ueberlaufNr; ueberlaufLauf = lauf;
+    }
+    if (sofort) { ueberlaufMesse(lauf, Infinity); if (ueberlaufLauf === lauf) ueberlaufEnde(lauf); return; }
+    ueberlaufScheibe(lauf);   // die erste Scheibe gleich (aktuelle Seite und Nachbarn), der Rest in der Leerlaufzeit
+  }
   E.pruefeUeberlauf = pruefeUeberlauf;
+  E.ueberlaufFertig = function (fn) { if (ueberlaufLauf) ueberlaufLauf.warten.push(fn); else fn(); };
   /* Schiebt die Absätze, die unten keinen Platz haben, auf eine neue Seite danach. Nur auf ausdrücklichen Klick. */
   LW.befehl('seite.ueberlauf', { titel: 'Rest auf neue Seite schieben', versteckt: true, ausfuehren: function (seitenId) {
     E.syncAusDom();
