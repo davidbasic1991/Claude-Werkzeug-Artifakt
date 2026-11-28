@@ -1,6 +1,7 @@
 # Änderungsliste Opus A (Einträge für die gemeinsame Liste)
 
 Felder nach `aenderungen/PROMPT-VORSCHAU.md` Abschnitt 5. Bilder in `aenderungen/analyse-a/bilder/`, Prüfskripte in `aenderungen/analyse-a/anhang/bild-*.js`.
+Streichprobe (Haiku, gemessen): Jede Nummer einzeln zurückgenommen, danach Bau und alle-tests. GRÜN für A1, A2, A3, A5–A12, A16, A17, A18. A4 und A13 lassen sich nicht allein zurücknehmen (A18 bzw. A17 bauen darauf auf).
 Alle Messungen: Playwright (Chromium ohne Fenster), 1440 × 900, vorher = main (Port 8862), nachher = `ma-analyse-a` (Port 8865). Bei jedem Lauf war die Konsole leer (gemessen).
 Beispiel-Dokumente: «Vorschau Dokument», «Vorschau Langes Dossier» (160 Seiten), «Vorschau Präsentation», «Vorschau Lernpfad». Sie werden über `einspielen.html` geladen.
 
@@ -21,7 +22,7 @@ Was du merkst: Bei langen Dokumenten bleibt das Werkzeug auch nach vielen Änder
 Wo ansehen: «Vorschau Langes Dossier» (160 Seiten): auf mehreren Seiten tippen, dann im Bereich «Verlauf» zurück- und vorspringen.
 Vorher / nachher: bilder/A2-vorher.png · bilder/A2-nachher.png
 Herkunft: A (Etappe 1, Befund B05: 262 MB bei 150 Seiten und 200 Schritten)
-Hängt ab von: A1 (gleiche Funktion `schritt`)
+Hängt ab von: – (Streichprobe: einzeln zurücknehmbar)
 Risiko: mittel. Der Kern von Rückgängig ist umgebaut (je Schritt nur geänderte Absätze). Änderungen an einer Story, die nicht über `LW.aendern` laufen, nimmt Rückgängig nicht mehr mit.
 Stand: gebaut, Tests grün (test-verlauf-speicher.js 25: 125 Mio. → 105 718 Zeichen bei 200 Schritten), im Browser geprüft (gemessen, 160 Seiten, 18 Schritte mit Tippen, neuem Absatz und Löschen: alles zurück = Ausgangsstand, alles vor = Endstand; Verlauf 57 090 Zeichen; Speicher der Seite 43 statt 73 MB)
 Dateien: src/js/00-kern.js, material-bau/werkzeug/test-verlauf-speicher.js
@@ -69,7 +70,7 @@ Was du merkst: Die Trefferliste der Suche nennt die richtige Seite (kurz «Seite
 Wo ansehen: «Vorschau Langes Dossier»: Seitenleiste links, Lupe, «Aufgabe 150».
 Vorher / nachher: bilder/A6-vorher.png · bilder/A6-nachher.png
 Herkunft: A (Etappe 2.1, Suche zeigt «S. 1»; Befund B03); «Seite wird berechnet» auf Wunsch von Opus B
-Hängt ab von: A5 (gleiche Datei 10d-fluss.js)
+Hängt ab von: – (Streichprobe: einzeln zurücknehmbar)
 Risiko: klein. Notbehelf: Die Zielseite wird vor dem Sprung sichtbar gemacht (Bitte an Opus B für eine eigene Funktion in 10c).
 Stand: gebaut, Tests grün (test-seite-von-block.js 24), im Browser geprüft (gemessen: vorher «S. 1», Sprung auf Seite 110, Statuszeile «Seite 1 von 160»; nachher «S. 150», Seite 150, «Seite 150 von 160»). Befund dabei: Nach dem Übernehmen von 160 Seiten misst der Textfluss 9,4 s (gemessen).
 Dateien: src/js/10d-fluss.js, src/js/54b-navigation-suchen.js, material-bau/werkzeug/test-seite-von-block.js
@@ -93,11 +94,11 @@ Was du merkst: Hast du dasselbe Dokument in zwei Fenstern offen, merkt das ander
 Wo ansehen: «Vorschau Dokument» in zwei Tabs öffnen, in einem tippen.
 Vorher / nachher: bilder/A8-vorher.png · bilder/A8-nachher.png
 Herkunft: A (Etappe 2.4, Subagent A2)
-Hängt ab von: A7 (gleiche Datei). Die Anzeige als Band über dem Blatt baut Opus B (Bitte in BITTEN-AN-B.md); bis dahin zeigt die Statuszeile wie bisher «Nicht gespeichert: in einem anderen Fenster geändert».
+Hängt ab von: – (Streichprobe: einzeln zurücknehmbar). Das Band über dem Blatt mit «Neu laden» und «Meinen Stand behalten» hat Opus B gebaut (Commit 7cd82d3, eigener Test werkzeuge/test-a8-band.js auf ma-vorschau grün).
 Risiko: klein.
 Stand: gebaut, Tests grün (test-ablage-fenster.js 16), im Browser geprüft (gemessen: Meldung `ablage-fremd` kommt im zweiten Fenster; nach «Meinen Stand behalten» gibt es die Fassung «Stand aus anderem Fenster, 22:43»)
 Dateien: src/js/04-ablage.js, material-bau/werkzeug/test-ablage-fenster.js
-Commits: c7590ce
+Commits: c7590ce (A, Erkennung); 7cd82d3 (B, Band über dem Blatt in 16-rahmen.js)
 STRITTIG: nein
 
 ### A9 · NEU · Papierformat A3 und A2 für Dokumente
@@ -109,7 +110,7 @@ Hängt ab von: –
 Risiko: klein. Im Lernpfad- und HTML-Dossier gesperrt, mit Grund in Klartext.
 Stand: gebaut, Tests grün (test-papierformat.js 30), im Browser geprüft (gemessen: vorher findet ⌘K nichts; nachher 420 × 297 mm, Haupttextrahmen 375 mm breit, ⌘Z zurück auf 210 × 297)
 Dateien: src/js/06-modell.js, src/js/66-folien.js, material-bau/werkzeug/test-papierformat.js
-Commits: a0d8569
+Commits: a0d8569 (A); 62826fd (B, Bereich rechts nennt das Format nach Grösse)
 STRITTIG: nein
 
 ### A10 · GEÄNDERT · Kürzere Zeilen bei «Ohne Vorlage»
@@ -117,11 +118,11 @@ Was du merkst: Ein neues Dokument ohne Vorlage hat Schrift 12 pt und breitere Se
 Wo ansehen: «Neues Dokument» > Ohne Vorlage > Anlegen, einen langen Absatz tippen.
 Vorher / nachher: bilder/A10-vorher.png · bilder/A10-nachher.png
 Herkunft: A (Etappe 2.2, gemessen 82 und 89 Zeichen); Entscheid David 6; 12 pt auf Rat von Opus B
-Hängt ab von: A9 (gleiche Datei). Damit es über «Neues Dokument» wirkt, braucht es die Zeile in 16-rahmen.js von Opus B (Bitte in BITTEN-AN-B.md).
+Hängt ab von: – (Streichprobe: einzeln zurücknehmbar). Der Aufruf in «Neues Dokument» kommt von Opus B (05f6563).
 Risiko: klein.
-Stand: gebaut, Tests grün (test-zeilenlaenge.js 11, vorher 4 Fehler), im Browser geprüft (gemessen über `LW.neuesDokument(…, { ohneVorlage: true })`: 82/89 → 67/65 Zeichen; der Weg über «Neues Dokument» ist ungeprüft, bis Opus B die Zeile gebaut hat)
+Stand: gebaut, Tests grün (test-zeilenlaenge.js 11, vorher 4 Fehler), im Browser geprüft (gemessen über `LW.neuesDokument(…, { ohneVorlage: true })`: 82/89 → 67/65 Zeichen; der Weg über «Neues Dokument» ist auf ma-vorschau mit dem Commit von Opus B möglich, von A nicht eigens nachgemessen)
 Dateien: src/js/06-modell.js, material-bau/werkzeug/test-zeilenlaenge.js
-Commits: a8b455b
+Commits: a8b455b (A, Vorgabe); 05f6563 (B, Aufruf in 16-rahmen.js)
 STRITTIG: nein
 
 ### A11 · NEU · Kontext für Claude
@@ -201,7 +202,7 @@ Was du merkst: Im Bereich «Verlauf» heissen Tipp-Schritte «Tippen: ‹die ers
 Wo ansehen: «Vorschau Dokument»: tippen, dann ⌘K «Verlauf».
 Vorher / nachher: bilder/A17-vorher.png · bilder/A17-nachher.png
 Herkunft: A (Etappe 3.2) und B (Gegenrede Punkt 15)
-Hängt ab von: A13 (gleiche Datei). Der Teil in 59-lernpfad.js gehört Opus B.
+Hängt ab von: A13 (Streichprobe: A13 lässt sich nicht allein zurücknehmen, weil A17 denselben Test ändert). Der Teil in 59-lernpfad.js gehört Opus B.
 Risiko: klein.
 Stand: gebaut, Tests grün (test-einfuegen-teilen.js 9 für A17), im Browser geprüft (gemessen: vorher «Tippen», «Absatz», «Tippen»; nachher «Tippen: ‹Wasser im Alltag…›», «Absatz», «Tippen: ‹Zweiter Absatz folgt…›»)
 Dateien: src/js/10-editor.js, material-bau/werkzeug/test-einfuegen-teilen.js
@@ -209,13 +210,13 @@ Commits: df9359c
 STRITTIG: nein
 
 ### A18 · NEU · Vor dem Export: was verloren geht (Daten)
-Was du merkst: Noch nichts Sichtbares. Das Werkzeug weiss jetzt vor dem Export, was bei PDF, Broschüre, Doppelseiten, Word und PowerPoint verloren geht. Opus B zeigt das in der Export-Ansicht an (K1 mit B5).
-Wo ansehen: Export-Ansicht, sobald B5 gebaut ist.
+Was du merkst: In der Export-Ansicht steht unter jedem Ziel (PDF, Broschüre, Doppelseiten, Word, PowerPoint), was dort verloren geht. Die Daten liefert A, die Anzeige hat Opus B gebaut (K1 mit B5).
+Wo ansehen: «Vorschau Dokument»: Knopf «Exportieren».
 Vorher / nachher: –
 Herkunft: A (Etappe 3.4) und B (K1)
-Hängt ab von: A4 (gleicher Satzbau)
+Hängt ab von: A4 (Streichprobe: A4 lässt sich nicht allein zurücknehmen, weil A18 dieselbe Stelle in 40-export-pdf.js ändert)
 Risiko: klein. Nur lesen.
 Stand: gebaut, Tests grün (test-export-verlust.js 37), im Browser geprüft (gemessen: Dokument mit Überschrift → Broschüre «Lesezeichen fehlen in der Broschüre …»; vorher gab es die Funktion nicht). Den Test hat der Subagent nach dem Code geschrieben.
 Dateien: src/js/40-export-pdf.js, src/js/42-export-pptx.js, src/js/45-export-word.js, material-bau/werkzeug/test-export-verlust.js
-Commits: 1b448fb
+Commits: 1b448fb (A, Daten); fbbb707 (B, Anzeige in der Export-Ansicht)
 STRITTIG: nein
