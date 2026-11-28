@@ -73,13 +73,15 @@ Spuren derselben Welle teilen keine Datei und laufen gleichzeitig. Innerhalb ein
 | A | M-01 → M-03 | 16-rahmen.js, 35-htmldossier.js, 46-import-pptx.js | Leitung (Sonnet-Subagent) |
 | B | M-04 → M-06 → M-07, NM-01 (Prüfskript für alle Lernpfad-Vorlagen) | 59-lernpfad.js, 59-lp-zeichner.js, 59-lp-einfuegen.js, 12-text.js, 47-direktformat.js | **Mitarbeiter** |
 | C | M-02, M-05, M-10 (je eigener Subagent) | 97-schutz.js + 40-export-pdf.js / 10-editor.js / 17-panel.js | Leitung |
-| D | X-06a (Migrationstabelle, Sicherung), X-06e (goldene Testdokumente, Kennzahlen), X-03 (Entscheidpapier IDML) | 06-modell.js (nur Migrationsteil), neue Prüfdateien | **Mitarbeiter** |
+| D | X-06a (Migrationstabelle, Sicherung), X-06e (goldene Testdokumente, Kennzahlen, Erzeuger für ein 60-Seiten-Testdokument), NK-04, NM-01; X-03 wartet auf die InDesign-Auswertung (E10) | **neu `06d-migrationen.js`**, in 06-modell.js nur der Aufruf an einer Stelle (vorher in STAND.md und der Leitung melden), neue Prüfdateien | **Mitarbeiter** |
+| F | **K-01a–d schon in Welle 0** (Story-Modell) | `06b-story.js`; 06-modell.js erst nach Absprache mit Spur D | Leitung (Opus) |
 | E | `hybrid-bau` ist erledigt: von David getestet, in main zusammengeführt (2bfa611, 56f4491), nicht gepusht; die vier Dateien sind wieder frei. Bleibt: M-08 (Auswahlrechteck auf Lernpfad- und Frei-Seiten) und als Rest von M-09 die zwei Punkte aus `../hybrid-grundlagen/uebergabe/gegenpruefung.md`, «Nachprüfung»: MITTEL, der Halt hängt, wenn die Dateiwahl nicht antwortet (14-band.js:461, 60-bilder.js:76); NIEDRIG, Klick in den Text beim Zuschneiden | 13-objekte.js, 14-band.js, 60-bilder.js | Leitung (Sonnet-Subagent) |
 
 **Welle 1: Oberfläche Runde 1 und Kerngrundlage**
 - Seit 2bfa611 sind 13-objekte.js, 14-band.js, 31-band.css und 60-bilder.js frei. Damit entfallen die Wartepunkte «wartet auf Freigabe» in b, c und d (M-08, `LW.bandHilfen`, Kontextteil von O-02, K-10a, K-11b). Jeder Schritt geht vom neuen main aus.
 - Parallel und je ein Subagent: O-01, O-03, O-05a/b, O-06, O-07, O-09, O-10 (c, Parallelplan Runde 1). M-10 vor O-07 (beide `17-panel.js`).
-- Nacheinander, Opus: K-01a bis K-01d (Story-Modell, `06b-story.js`, Getter für `bloecke`). Abgestimmt mit X-06a, denn beide schreiben `06-modell.js`; ein Besitzer.
+- K-01a–d ist in Welle 0 vorgezogen (Spur F), damit der Mitarbeiter früher an X-06b–d, X-04 und X-05 kann. Damit Spur D und F nicht in dieselbe Datei schreiben, kommt X-06a in die neue Datei `06d-migrationen.js` (Änderung vom 28.11., Davids Ja).
+- Gleichzeitig laufen zu Beginn 6–10 Subagenten, auf der Seite des Mitarbeiters höchstens 4. Den Auftrag hat David dem Mitarbeiter am 28.11. gegeben.
 - Mitarbeiter: Vorbereitung X-01a/X-02a (Lesen und Prüfdateien aus Word und PowerPoint, noch ohne Änderung an den Exportdateien).
 
 **Welle 2: Kette, Fluss, Formatvorlagen; Oberfläche Runde 2**
