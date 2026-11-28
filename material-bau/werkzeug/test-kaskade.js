@@ -21,10 +21,13 @@ var LW = kontext.LW;
 /* --- 1. Vorlage «u1b» mit basis 'u1' und nur farbe: Schrift und Grösse müssen im CSS stehen (vor K-05a: rot) --- */
 var d = LW.neuesDokument('T', 'dokument');
 d.vorlagen.u1b = { id: 'u1b', name: 'U1 rot', art: 'absatz', basis: 'u1', farbe: '#FF0000' };
-var css = LW.vorlagenCss(d);
+/* K-12a: Mass in pt steht als calc(Xpt * var(--lw-fs,1)); ohne --lw-fs gleich Xpt. Der Test vergleicht den Stand ohne diese Hülle (Darstellung gleich, am Seitenbild gemessen). */
+var ohneFs = function (c) { return c.replace(/calc\((-?[0-9.]+pt) \* var\(--lw-fs,1\)\)/g, '$1'); };
+var css = ohneFs(LW.vorlagenCss(d));
 var zeile = (css.split('\n').filter(function (z) { return z.indexOf('[data-vorlage="u1b"]') >= 0; })[0]) || '';
 pruefe('u1b: Zeile im CSS vorhanden', zeile !== '');
 pruefe('u1b: Grösse 18pt geerbt', zeile.indexOf('font-size:18pt') >= 0);
+pruefe('K-12a: Grösse und Abstand mit Faktor --lw-fs', /font-size:calc\(18pt \* var\(--lw-fs,1\)\)/.test(LW.vorlagenCss(d)) && /margin-top:calc\(12pt \* var\(--lw-fs,1\)\)/.test(LW.vorlagenCss(d)));
 pruefe('u1b: Schrift Inter geerbt', zeile.indexOf('font-family:"Inter"') >= 0);
 pruefe('u1b: fett geerbt', zeile.indexOf('font-weight:700') >= 0);
 pruefe('u1b: eigene Farbe gewinnt', zeile.indexOf('color:#FF0000') >= 0);
@@ -80,7 +83,7 @@ pruefe('vorlageBasisMoeglich vorhanden', typeof LW.vorlageBasisMoeglich === 'fun
 /* --- 4. Bestehende Dokumente: CSS unverändert (Vergleichswert vor K-05a gemessen: 8262 Zeichen) --- */
 var aus = [];
 ['dokument', 'praesentation'].forEach(function (a) { var x = LW.neuesDokument('T', a); aus.push(LW.vorlagenCss(x)); aus.push(LW.vorlagenCss(x, '.x')); });
-var t = aus.join('\n----\n').split('\n').filter(function (z) { return z.indexOf('[data-zv=') < 0; }).join('\n');   /* K-05c: Zeichenvorlagen-Zeilen kommen dazu, alles andere bleibt */
+var t = ohneFs(aus.join('\n----\n')).split('\n').filter(function (z) { return z.indexOf('[data-zv=') < 0; }).join('\n');   /* K-05c: Zeichenvorlagen-Zeilen kommen dazu, alles andere bleibt */
 pruefe('CSS Standardvorlagen unverändert (Länge ' + t.length + ')', t.length === 8262);
 pruefe('CSS Standardvorlagen unverändert (sha256)', crypto.createHash('sha256').update(t).digest('hex') === 'f2bae0342cb591e1f067fa2fafba6b81a5598a9014f773d4962dcca856abee03');
 
@@ -210,7 +213,7 @@ if (LW.neuDefinieren) {
   var ok2 = LW.neuDefinieren(dd, bl);
   gleich('Vorlage standard bekommt Werte', [ok2, dd.vorlagen.standard.groesse, dd.vorlagen.standard.farbe, dd.vorlagen.standard.ausrichtung, dd.vorlagen.standard.zeilenhoehe, dd.vorlagen.standard.umbruch && dd.vorlagen.standard.umbruch.seiteVorher], [true, 13, '#FF0000', 'mitte', 1.7, true]);
   gleich('Block danach ohne Abweichung', [bl.html, bl.ausrichtung || null, bl.zeilenhoehe, bl.umbruch, LW.abweichung(bl)], ['Hallo', null, undefined, undefined, false]);
-  var cs = LW.vorlagenCss(dd).split('\n').filter(function (z) { return z.indexOf('[data-vorlage="standard"]{') >= 0; })[0] || '';
+  var cs = ohneFs(LW.vorlagenCss(dd)).split('\n').filter(function (z) { return z.indexOf('[data-vorlage="standard"]{') >= 0; })[0] || '';
   pruefe('CSS der Vorlage zeigt die neuen Werte', cs.indexOf('font-size:13pt') >= 0 && cs.indexOf('color:#FF0000') >= 0);
   var bu = { id: 'b2', typ: 'absatz', vorlage: 'u1', html: 'x', umbruch: { seiteVorher: true } };
   LW.neuDefinieren(dd, bu);
