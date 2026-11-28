@@ -501,3 +501,10 @@ Stand: **im Browser geprüft (Chromium ohne Fenster)**. Sonnet-Subagent; von mir
 - **L.klone:** Kopie eines verketteten Textrahmens = Einzelrahmen mit seinem sichtbaren Text, ohne `story` (Duplizieren, Kopieren/Einfügen); Original-Kette unverändert (gemessen).
 - O.alsPng/O.svg: kein Spiegeln (abgesprochen mit ma-export).
 - **Offen:** Mehrfachauswahl Gruppe + Einzelobjekt ohne Drehgriff; Dialog «Lage und Grösse» und Pfeiltasten wirken auf Gruppen in Seitenachsen; Lernpfad-Seiten nicht gemessen; Exporte kennen `seite.gruppen` noch nicht (ma-export).
+
+## Mitarbeiter, Runde 3: X-05 Rest – Pakete mit Musterseiten (K-09) und Gruppen (K-11) (`ma-austausch`, a21a61a) – **bereit**
+Stand: **im Browser geprüft (Chromium ohne Fenster)**. Sonnet-Subagent; von mir nachgeprüft: Diff gelesen (`LW.muster.nachfuehren` existiert, 67b-muster.js:189), nach Merge alle 11 Tests in material-bau/werkzeug + Invarianten grün, `pruefe-vorlagen-kette.js` 55/55, Sperre selbst mit echtem Klick geprüft.
+- Paket ersetzt nur das Muster «standard»; weitere Muster (`doc.muster`) und `seite.muster` bleiben; überschriebene Musterobjekte (`vonMuster`) auf ersetzte Standardobjekte werden im selben Schritt gewöhnliche Rahmen (Text/Lage bleiben; vorher nur über einen zweiten Schritt «Musterobjekte nachführen»). Plantext nennt weitere Muster und gelöste Objekte. `seite.gruppen` bleibt (gemessen).
+- Anwenden bei offener Musteransicht gesperrt mit Grund (vorher gemessen: Mischzustand, Paket-Master beim Schliessen überschrieben). Der Knopf ist dabei nicht grau, der Grund kommt beim Klick.
+- **Für `ma-export`:** Exporte lesen nur `doc.master`; Folien mit weiterem Muster (`seite.muster`) zeigen im Export nur das Standardmuster. Je Folie über `LW.muster.musterElemente(doc, seite)` und `LW.muster.hintergrundWert(doc, seite)` holen; Seiten mit `musterSeite` nie exportieren (nur bei offener Ansicht in `doc.seiten`).
+- Offen: Pakete (68c) kennen nur ein Muster (Datenformat).
