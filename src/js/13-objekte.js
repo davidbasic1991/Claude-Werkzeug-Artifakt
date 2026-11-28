@@ -478,8 +478,8 @@
     document.addEventListener('mousemove', beiGummiZug, true);
     document.addEventListener('mouseup', beiGummiAuf, true);
   }
-  function gummiRechteck(e) {   // Rechteck in mm der Seite
-    var g = gummi, r = g.sEl.getBoundingClientRect(), doc = LW.zustand.doc, k = r.width / doc.format.b;
+  function gummiRechteck(g, e) {   // Rechteck in mm der Seite
+    var r = g.sEl.getBoundingClientRect(), doc = LW.zustand.doc, k = r.width / doc.format.b;
     var x1 = (Math.min(g.x, e.clientX) - r.left) / k, x2 = (Math.max(g.x, e.clientX) - r.left) / k, y1 = (Math.min(g.y, e.clientY) - r.top) / k, y2 = (Math.max(g.y, e.clientY) - r.top) / k;
     return { x: x1, y: y1, b: x2 - x1, h: y2 - y1 };
   }
@@ -488,7 +488,7 @@
     if (!g.bewegt && Math.abs(e.clientX - g.x) + Math.abs(e.clientY - g.y) < 4) return;
     g.bewegt = true; e.preventDefault();
     try { window.getSelection().removeAllRanges(); } catch (err) { /* egal */ }
-    var rc = gummiRechteck(e);
+    var rc = gummiRechteck(g, e);
     if (!g.el) { g.el = el('div', { class: 'lw-gummiband lw-beigabe', 'aria-hidden': 'true', contenteditable: 'false' }); g.sEl.appendChild(g.el); document.body.classList.add('lw-gummiband-aktiv'); }
     g.el.style.left = rc.x + 'mm'; g.el.style.top = rc.y + 'mm'; g.el.style.width = rc.b + 'mm'; g.el.style.height = rc.h + 'mm';
   }
@@ -499,7 +499,7 @@
     document.body.classList.remove('lw-gummiband-aktiv');
     if (g.el) g.el.remove();
     if (!g.bewegt) return;
-    var ids = L.beruehrt(LW.seite(g.sid), gummiRechteck(e), function (r) { return O.beweglich(r); });
+    var ids = L.beruehrt(LW.seite(g.sid), gummiRechteck(g, e), function (r) { return O.beweglich(r); });
     ids = g.basis.concat(ids.filter(function (id) { return g.basis.indexOf(id) < 0; }));
     if (ids.length) O.waehle(ids); else if (wahl.length) O.abwaehlen();
   }
