@@ -1062,7 +1062,7 @@
       if (opt.breiteMax && bMm > opt.breiteMax) { hMm = hMm * opt.breiteMax / bMm; bMm = opt.breiteMax; }
       var alt = r.dekorativ ? '' : String(r.alt || '');
       var o = { type: typ, data: p.bytes, transformation: { width: px(bMm), height: px(hMm) },
-        altText: { name: objName(r), title: alt, description: alt } };
+        altText: { name: (opt.marke || '') + objName(r), title: alt, description: alt } };
       var rot = drehWinkel(r); if (rot) o.transformation.rotation = rot;
       if ((r.typ === 'bild' || r.typ === 'form') && !p.gespiegelt && (r.spiegelH || r.spiegelV)) o.transformation.flip = { horizontal: !!r.spiegelH, vertical: !!r.spiegelV };
       if (r.dekorativ) o.decorative = true;
@@ -1086,7 +1086,9 @@
     });
   }
   function textfeld(D, ctx, r, si, opt) {
-    return rahmenInhalt(D, ctx, r).then(function (kinder) {
+    // X-01b Weg A: erstes Feld einer verketteten Kette trägt den ganzen Text der Story, die Folgefelder bleiben leer (die Nachbearbeitung macht daraus linkedTxbx)
+    var kf = ctx.ketteFeld && ctx.ketteFeld[r.id];
+    return (kf ? (kf.k === 0 ? rahmenInhalt(D, ctx, { bloecke: kf.kette.bloecke }) : Promise.resolve([])) : rahmenInhalt(D, ctx, r)).then(function (kinder) {
       if (!kinder.length) kinder = [new D.Paragraph({ style: ctx.ids.standard, children: [] })];
       if (r.link) ctx.meldungen.push('Der Link an einem Textrahmen ' + wo(ctx, si) + ' ist in Word nicht übernommen (der Text selbst steht im Textfeld).');
       ctx.objekte.textfelder += 1;
@@ -1095,13 +1097,339 @@
         floating: floating(D, r, opt.hinten, opt.z, ctx, opt.umfluss),
         outline: { type: 'noFill' },
         bodyProperties: { margins: { left: 0, right: 0, top: 0, bottom: 0 }, verticalAnchor: D.VerticalAnchor ? D.VerticalAnchor.TOP : 't', noAutoFit: true },
-        altText: { name: 'Textrahmen', description: String(r.alt || '') } });
+        altText: { name: (opt.marke || '') + (kf ? 'LWK' + kf.kette.n + '-' + kf.k + '~' : '') + 'Textrahmen', description: String(r.alt || '') } });
     });
   }
   function lesefolge(liste) {
     return liste.map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) {
       return ((+a.r.y || 0) - (+b.r.y || 0)) || ((+a.r.x || 0) - (+b.r.x || 0)) || (a.i - b.i);
     }).map(function (e) { return e.r; });
+  }
+
+  /* ---------- X-01a Teil 3: Gruppen als echte Word-Gruppe (wpg:wgp in wp:anchor) ----------
+     Weg B (Nachbearbeitung): docx 9.16.0 hat kein ShapeGroupRun; WpgGroupRun setzt Bildkinder nicht und kennt keine Schachtelung. Darum schreibt der Export die Objekte
+     wie bisher als einzelne Anker, nur mit einer Marke «LWG<n>~» im Namen (wp:docPr name); nach D.Packer.toBlob fasst gruppenNachziehen(xml, info) die Anker
+     einer Gruppe in word/document.xml zu einer Gruppe zusammen (wie gruppenNachziehen in 42-export-pptx.js) und entfernt die Marken.
+     Gruppe ohne Drehung: off = chOff, ext = chExt = Umhüllende der Kinder (Stufe 1). Gruppe mit Drehung: Kinder um die Mitte zurückgedreht, rot an der Gruppe
+     (Stufe 2). Spiegelung: kein flip an der Gruppe, die Kinder tragen flipH/flipV schon. Verschachtelt: innere Gruppen zuerst (wpg:grpSp in wpg:wgp).
+     Rückfall (Meldung «Gruppe in Word aufgelöst», Kinder einzeln wie bisher): ein Mitglied ist kein verankertes Objekt (Haupttext, Textrahmen mit Fussnoten oder
+     Verzeichnis, Bild nicht umrechenbar), Mitglieder hängen an verschiedenen Absätzen, haben verschiedene Ebene (vor/hinter dem Text) oder verschiedenen Textumbruch,
+     ein fremdes Objekt liegt in der Stapelfolge zwischen den Mitgliedern. Textumbruch: die Gruppe trägt den Umbruch ihrer Mitglieder (alle gleich); Word umfliesst
+     sie als Ganzes. Ausschalten: LW.docxExport.ohneGruppen = true oder LW.docxExport.alt = true. */
+  LW.docxExport.ohneGruppen = false;
+  function ohneGruppen() { return alt() || LW.docxExport.ohneGruppen === true; }
+  function gruppenMarke(ctx, r, si) {
+    if (ctx.praes || ohneGruppen() || !r || !r.gruppe) return '';
+    ctx.gruppenMarken.push({ si: si, id: r.id });
+    return 'LWG' + (ctx.gruppenMarken.length - 1) + '~';
+  }
+  function gruppenSeite(ctx, seite, si, alle) {
+    if (ctx.praes || ohneGruppen() || !alle.some(function (r) { return r.gruppe; })) return;
+    ctx.gruppenSeiten[si] = { gruppen: JSON.parse(JSON.stringify(seite.gruppen || {})), rahmen: alle.filter(function (r) { return r.gruppe; }).map(function (r) { return { id: r.id, gruppe: r.gruppe }; }) };
+  }
+
+  /* xml: word/document.xml; info: { marken: [{ si, id }], seiten: { si: { gruppen, rahmen: [{ id, gruppe }] } } } -> { xml, meldungen, gebildet, aufgeloest } */
+  function gruppenNachziehen(xml, info) {
+    var res = { xml: xml, meldungen: [], gebildet: 0, aufgeloest: 0 };
+    if (!info || !info.marken || !info.marken.length || xml.indexOf('name="LWG') < 0) return res;
+    var PI = Math.PI, MARKE = /name="LWG(\d+)~/;
+    // 1. Zeichnungen auf oberster Ebene (nicht in Textfeldern) samt Absatznummer
+    var tok = /<w:p(?=[ >\/])[^>]*>|<\/w:p>|<w:drawing>|<\/w:drawing>/g, t, tiefe = 0, pn = 0, von = -1, dr = [];
+    while ((t = tok.exec(xml))) {
+      var s = t[0];
+      if (s === '<w:drawing>') { if (tiefe++ === 0) von = t.index; }
+      else if (s === '</w:drawing>') { if (--tiefe === 0) dr.push({ von: von, bis: t.index + s.length, p: pn }); }
+      else if (tiefe === 0 && s !== '</w:p>') pn++;
+    }
+    var maxId = 0, im, idRe = /<wp:docPr id="(\d+)"/g;
+    while ((im = idRe.exec(xml))) maxId = Math.max(maxId, +im[1]);
+    var items = {}, alleAnker = [];
+    dr.forEach(function (d) {
+      var kopfEnde = xml.indexOf('<a:graphic ', d.von);
+      if (kopfEnde < 0 || kopfEnde > d.bis) return;
+      var kopf = xml.slice(d.von + 11, kopfEnde), tag = /^<wp:anchor\b[^>]*>/.exec(kopf);
+      if (!tag) return;
+      var it = { von: d.von, bis: d.bis, p: d.p, ok: true, rh: +(/relativeHeight="(-?\d+)"/.exec(tag[0]) || [0, 0])[1] };
+      alleAnker.push(it);
+      var mk = MARKE.exec(kopf); if (!mk) return;
+      var m = info.marken[+mk[1]]; if (!m) return;
+      it.n = +mk[1]; it.si = m.si; it.id = m.id;
+      var ph = /<wp:positionH relativeFrom="page"><wp:posOffset>(-?\d+)<\/wp:posOffset><\/wp:positionH>/.exec(kopf), pv = /<wp:positionV relativeFrom="page"><wp:posOffset>(-?\d+)<\/wp:posOffset><\/wp:positionV>/.exec(kopf);
+      var ex = /<wp:extent cx="(\d+)" cy="(\d+)"\/>/.exec(kopf), ee = /<wp:effectExtent[^>]*\/>/.exec(kopf), dp = /<wp:docPr\b[^>]*>/.exec(kopf);
+      var gd = /<a:graphicData\b[^>]*>/.exec(xml.slice(kopfEnde, d.bis)), ende = xml.lastIndexOf('</a:graphicData>', d.bis);
+      if (!ph || !pv || !ex || !ee || !dp || !gd || ende < 0 || xml.slice(d.von - 5, d.von) !== '<w:r>' || xml.slice(d.bis, d.bis + 6) !== '</w:r>') { it.ok = false; return; }
+      var dpEnde = dp[0].slice(-2) === '/>' ? dp.index + dp[0].length : kopf.indexOf('</wp:docPr>', dp.index) + 11;
+      it.docPr = kopf.slice(dp.index, dpEnde).replace(MARKE, 'name="');
+      it.tag = tag[0].replace(/ relativeHeight="-?\d+"/, '');
+      it.vor = kopf.slice(tag[0].length, kopf.indexOf('<wp:positionH'));
+      it.wrap = kopf.slice(ee.index + ee[0].length, dp.index);
+      it.inner = xml.slice(kopfEnde + gd.index + gd[0].length, ende);
+      it.run = [d.von - 5, d.bis + 6];
+      var xf = /<a:xfrm([^>]*)>\s*<a:off x="-?\d+" y="-?\d+"\/>/.exec(it.inner), rot = xf && /\brot="(-?\d+)"/.exec(xf[1]);
+      if (!xf || !(it.inner.indexOf('<pic:pic') === 0 || it.inner.indexOf('<wps:wsp>') === 0)) { it.ok = false; return; }
+      it.xf = xf[0];
+      it.geo = { x: +ph[1], y: +pv[1], w: +ex[1], h: +ex[2], rot: rot ? +rot[1] : 0 };
+      items[m.id] = it;
+    });
+    // 2. je Seite: Gruppenbaum, Prüfung, Geometrie
+    var edits = [], rueck = {};
+    function drehe(px, py, cx, cy, a) { var c = Math.cos(a), sn = Math.sin(a), dx = px - cx, dy = py - cy; return [cx + dx * c - dy * sn, cy + dx * sn + dy * c]; }
+    Object.keys(info.seiten || {}).forEach(function (sk) {
+      var sd = info.seiten[sk], gr = sd.gruppen || {}, N = {}, mit = {}, rahmenIds = {};
+      var si = +sk;
+      sd.rahmen.forEach(function (r) { rahmenIds[r.id] = true; (mit[r.gruppe] = mit[r.gruppe] || []).push(r.id); N[r.gruppe] = N[r.gruppe] || { key: r.gruppe }; });
+      Object.keys(gr).forEach(function (k) { N[k] = N[k] || { key: k }; });
+      Object.keys(N).forEach(function (k) {
+        var n = N[k]; n.kinder = []; n.direkt = mit[k] || [];
+        var e = gr[k], p = e && e.eltern; n.eltern = p && p !== k && N[p] ? N[p] : null;
+      });
+      Object.keys(N).forEach(function (k) { if (N[k].eltern) N[k].eltern.kinder.push(N[k]); });
+      function blaetter(n, tief) { var l = n.direkt.slice(); if (tief < 60) n.kinder.forEach(function (c) { l = l.concat(blaetter(c, tief + 1)); }); return l; }
+      Object.keys(N).forEach(function (k) { N[k].blaetter = blaetter(N[k], 0); });
+      var seitenAnker = alleAnker;   // Stapelfolge: alle Anker der Datei im selben Absatz
+      Object.keys(N).forEach(function (k) {
+        var n = N[k], ids = n.blaetter;
+        n.ok = false;
+        if (ids.length < 2) return;
+        var its = ids.map(function (id) { return items[id]; }), warum = null, i;
+        if (its.some(function (x) { return !x; })) warum = 'ein Mitglied steht in Word nicht als verankertes Objekt (Haupttext, Textrahmen mit Fussnoten oder Verzeichnis, oder ein Objekt, das sich nicht umrechnen liess)';
+        else if (its.some(function (x) { return !x.ok; })) warum = 'ein Mitglied lässt sich in Word nicht in eine Gruppe aufnehmen';
+        else if (its.some(function (x) { return x.p !== its[0].p; })) warum = 'die Mitglieder hängen an verschiedenen Absätzen';
+        else if (its.some(function (x) { return x.tag !== its[0].tag || x.wrap !== its[0].wrap; })) warum = 'die Mitglieder liegen auf verschiedener Ebene (vor/hinter dem Text) oder haben verschiedenen Textumbruch';
+        else {
+          var lo = Math.min.apply(null, its.map(function (x) { return x.rh; })), hi = Math.max.apply(null, its.map(function (x) { return x.rh; }));
+          for (i = 0; i < seitenAnker.length; i++) {
+            var a = seitenAnker[i];
+            if (its.indexOf(a) < 0 && a.p === its[0].p && a.rh > lo && a.rh < hi) { warum = 'ein anderes Objekt liegt in der Stapelfolge zwischen den Mitgliedern'; break; }
+          }
+        }
+        if (warum) { n.warum = warum; return; }
+        n.ok = true; n.items = its;
+      });
+      // nächste gebildete Nachkommen
+      function gebildeteKinder(n) { var l = []; n.kinder.forEach(function (c) { if (c.ok) l.push(c); else l = l.concat(gebildeteKinder(c)); }); return l; }
+      var wurzeln = [];
+      Object.keys(N).forEach(function (k) {
+        var n = N[k]; if (!n.ok) return;
+        var a = n.eltern; while (a && !a.ok) a = a.eltern;
+        n.formEltern = a || null; n.fk = gebildeteKinder(n);
+        if (!a) wurzeln.push(n);
+      });
+      Object.keys(N).forEach(function (k) {   // Meldungen: aufgelöste Gruppen (nur die oberste je Kette)
+        var n = N[k]; if (n.ok || !n.warum) return;
+        var a = n.eltern, verdeckt = false; while (a) { if (!a.ok && a.warum) verdeckt = true; a = a.eltern; }
+        if (verdeckt) return;
+        res.aufgeloest++; res.meldungen.push('Gruppe in Word aufgelöst (Seite ' + (si + 1) + '): ' + n.warum + '; die Objekte stehen dort einzeln.');
+      });
+      // Geometrie wie in 42-export-pptx.js: von oben nach unten die Kinder in den Raum der Gruppe zurückdrehen
+      function huelleVon(g) {
+        var x0 = g.x, y0 = g.y, w = g.w, h = g.h;
+        if (g.rot % 21600000) {
+          var a = (g.rot / 60000) * PI / 180, c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a)), mx = x0 + w / 2, my = y0 + h / 2, w2 = w * c + h * sn, h2 = w * sn + h * c;
+          w = Math.round(w2); h = Math.round(h2); x0 = Math.round(mx - w2 / 2); y0 = Math.round(my - h2 / 2);
+        }
+        return [x0, y0, x0 + w, y0 + h];
+      }
+      function umhuelle(list) {
+        var l = null, o = null, r = null, u = null;
+        list.forEach(function (it) {
+          var b = huelleVon(it.geo);
+          l = l === null ? b[0] : Math.min(l, b[0]); o = o === null ? b[1] : Math.min(o, b[1]); r = r === null ? b[2] : Math.max(r, b[2]); u = u === null ? b[3] : Math.max(u, b[3]);
+        });
+        return [l, o, r, u];
+      }
+      function rechne(k, eff) {
+        var e = gr[k.key], rel = ((((e ? +e.drehung || 0 : 0) - eff) % 360) + 360) % 360;
+        if (rel < 0.005 || rel > 359.995) rel = 0;
+        if (rel) {
+          var a = rel * PI / 180, l = null, o = null, r = null, u = null;
+          k.items.forEach(function (it) {
+            var g = it.geo, w = g.w, h = g.h, mx = g.x + w / 2, my = g.y + h / 2, dd = g.rot / 60000 * PI / 180;
+            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (q) {
+              var p = drehe(mx + q[0] * w / 2, my + q[1] * h / 2, mx, my, dd), z = drehe(p[0], p[1], 0, 0, -a);
+              l = l === null ? z[0] : Math.min(l, z[0]); r = r === null ? z[0] : Math.max(r, z[0]); o = o === null ? z[1] : Math.min(o, z[1]); u = u === null ? z[1] : Math.max(u, z[1]);
+            });
+          });
+          var c = drehe((l + r) / 2, (o + u) / 2, 0, 0, a), un = Math.round(rel * 60000);
+          k.items.forEach(function (it) {
+            var g = it.geo, p = drehe(g.x + g.w / 2, g.y + g.h / 2, c[0], c[1], -a);
+            g.x = Math.round(p[0] - g.w / 2); g.y = Math.round(p[1] - g.h / 2); g.rot = (((g.rot - un) % 21600000) + 21600000) % 21600000;
+          });
+        }
+        k.rel = rel; k.env = umhuelle(k.items);
+        k.fk.forEach(function (kk) { rechne(kk, (eff + rel) % 360); });
+      }
+      wurzeln.forEach(function (w) { rechne(w, 0); });
+      // Ausgabe
+      function ersterVon(n) { return Math.min.apply(null, n.items.map(function (x) { return x.run[0]; })); }
+      function koerper(it, ox, oy) {
+        var g = it.geo, inner = it.inner, kn = ' rot="' + g.rot + '"';
+        inner = inner.replace(it.xf, function (all) {
+          var attr = /^<a:xfrm([^>]*)>/.exec(all)[1].replace(/\s*\brot="-?\d+"/, '');
+          return '<a:xfrm' + (g.rot ? kn : '') + attr + '><a:off x="' + (g.x - ox) + '" y="' + (g.y - oy) + '"/>';
+        });
+        var cnv = it.docPr.replace('<wp:docPr', '<pic:cNvPr').replace('</wp:docPr>', '</pic:cNvPr>');
+        if (inner.indexOf('<pic:pic') === 0) return inner.replace(/<pic:cNvPr\b[^>]*\/>/, function () { return cnv; });
+        return inner.replace('<wps:wsp>', function () { return '<wps:wsp>' + cnv.replace(/pic:cNvPr/g, 'wps:cNvPr'); });
+      }
+      function zeug(n, ox, oy, wurzel) {
+        var e = n.env, w = e[2] - e[0], h = e[3] - e[1], rot = n.rel ? ' rot="' + Math.round(n.rel * 60000) + '"' : '';
+        var off = wurzel ? '<a:off x="0" y="0"/>' : '<a:off x="' + (e[0] - ox) + '" y="' + (e[1] - oy) + '"/>', ext = '<a:ext cx="' + w + '" cy="' + h + '"/>';
+        var ko = [];
+        n.items.forEach(function (it) { if (!n.fk.some(function (f) { return f.items.indexOf(it) >= 0; })) ko.push({ pos: it.run[0], x: koerper(it, ox, oy) }); });
+        n.fk.forEach(function (f) { ko.push({ pos: ersterVon(f), x: zeug(f, ox, oy, false) }); });
+        ko.sort(function (a, b) { return a.pos - b.pos; });
+        var id = ++maxId, xf = '<a:xfrm' + rot + '>' + off + ext + off.replace('a:off', 'a:chOff') + ext.replace('a:ext', 'a:chExt') + '</a:xfrm>';
+        return (wurzel ? '<wpg:wgp>' : '<wpg:grpSp><wpg:cNvPr id="' + id + '" name="Gruppe"/>') + '<wpg:cNvGrpSpPr/><wpg:grpSpPr>' + xf + '</wpg:grpSpPr>' +
+          ko.map(function (q) { return q.x; }).join('') + (wurzel ? '</wpg:wgp>' : '</wpg:grpSp>');
+      }
+      wurzeln.forEach(function (n) {
+        var e = n.env, w = e[2] - e[0], h = e[3] - e[1], erst = n.items.slice().sort(function (a, b) { return a.run[0] - b.run[0]; })[0], rh = Math.min.apply(null, n.items.map(function (x) { return x.rh; }));
+        var ee = [0, 0];
+        if (n.rel) { var a = n.rel * PI / 180, c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a)); ee = [Math.max(0, Math.round((w * c + h * sn - w) / 2)), Math.max(0, Math.round((w * sn + h * c - h) / 2))]; }
+        var gid = ++maxId;
+        var lauf = '<w:r><w:drawing>' + erst.tag.replace('>', ' relativeHeight="' + rh + '">') + erst.vor + '<wp:positionH relativeFrom="page"><wp:posOffset>' + e[0] + '</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>' + e[1] + '</wp:posOffset></wp:positionV>' +
+          '<wp:extent cx="' + w + '" cy="' + h + '"/><wp:effectExtent t="' + ee[1] + '" r="' + ee[0] + '" b="' + ee[1] + '" l="' + ee[0] + '"/>' + erst.wrap + '<wp:docPr id="' + gid + '" name="Gruppe"/><wp:cNvGraphicFramePr/>' +
+          '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup">' + zeug(n, e[0], e[1], true) + '</a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>';
+        // relativeHeight steht in der ursprünglichen Reihenfolge der Attribute am Ende; Wert ist gesetzt
+        edits.push({ von: erst.run[0], bis: erst.run[1], text: lauf });
+        n.items.forEach(function (it) { if (it !== erst) edits.push({ von: it.run[0], bis: it.run[1], text: '' }); });
+        res.gebildet++;
+        function zaehle(q) { var z = 1; q.fk.forEach(function (c) { z += zaehle(c); }); return z; }
+        res.gebildet += zaehle(n) - 1;
+        if (erst.wrap.indexOf('<wp:wrapNone') < 0) res.meldungen.push('Gruppe mit Textumbruch (Seite ' + (si + 1) + '): Word umfliesst die Gruppe als Ganzes (das Rechteck um alle Mitglieder), nicht die einzelnen Objekte.');
+      });
+    });
+    edits.sort(function (a, b) { return b.von - a.von; });
+    var out = xml;
+    edits.forEach(function (ed) { out = out.slice(0, ed.von) + ed.text + out.slice(ed.bis); });
+    res.xml = out.replace(/name="LWG\d+~/g, 'name="');
+    return res;
+  }
+  function gruppenDatei(ctx, blob) {
+    if (!ctx.gruppenMarken.length) return Promise.resolve(blob);
+    var jz = window.JSZip ? Promise.resolve() : LW.ladeSkript('lib/jszip.min.js');
+    return jz.then(function () { return window.JSZip.loadAsync(blob); }).then(function (zip) {
+      return zip.file('word/document.xml').async('string').then(function (x) {
+        var r = gruppenNachziehen(x, { marken: ctx.gruppenMarken, seiten: ctx.gruppenSeiten });
+        r.meldungen.forEach(function (m) { ctx.meldungen.push(m); });
+        LW.docxExport.gruppen = { gebildet: r.gebildet, aufgeloest: r.aufgeloest };
+        zip.file('word/document.xml', r.xml);
+        return zip.generateAsync({ type: 'blob', mimeType: blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+      });
+    }).catch(function (e) {
+      if (window.console) console.warn('LW Word Gruppen', e);
+      ctx.meldungen.push('Gruppen liessen sich nicht in die Word-Datei übernehmen; die Objekte stehen dort einzeln.');
+      return blob;
+    });
+  }
+
+  /* ---------- X-01b: verkettete Textfelder (linkedTxbx) ----------
+     Heute und als Vorgabe (Weg B, Fragmente): Jedes Textfeld einer Kette im Werkzeug enthält nur SEINEN Anteil (rahmen.bloecke der Kopie), die Felder sind in Word nicht
+     verkettet; ist der Text in Word länger (andere Schrift), wird er im Feld abgeschnitten. Meldung im Bericht. Ein Absatz, den das Werkzeug zeilenweise zwischen zwei
+     Rahmen teilt (K-04b), steht in Word ganz im Feld, in dem er beginnt.
+     Weg A (Schalter LW.docxExport.ketten = true, Vorgabe aus bis zur Prüfung in echtem Word): Das erste Feld der Kette trägt den GANZEN Text der Story, die Folgefelder
+     bleiben im Bau leer. Alle Felder tragen eine Marke «LWK<n>-<k>~» im Namen (wp:docPr name); nach D.Packer.toBlob macht ketteNachziehen(xml, info) daraus im ersten Feld
+     <wps:txbx id="n"> und in jedem Folgefeld <wps:linkedTxbx id="n" seq="k"/> (statt des ganzen wps:txbx, an derselben Stelle: nach wps:spPr, vor wps:bodyPr; Schema
+     CT_WordprocessingShape: txbx oder linkedTxbx). Die Marken fallen weg. Jedes Folgefeld hängt wie jedes Textfeld am ersten Absatz seiner Seite.
+     Weg A gilt nur, wenn ALLE Felder der Kette echte Textfelder sind (Seite mit Satzspiegel, nicht der Satzspiegel selbst, nicht in einer Gruppe, kein Verzeichnis und keine
+     Fussnote im Text) und die Reihenfolge der Kette der Reihenfolge der Anker im Dokument folgt (Seite, dann Stelle im Rahmen-Array); sonst Weg B für diese Kette, mit Grund
+     in der Meldung. Kette in einer Gruppe: Weg B (Word-Gruppen mit verketteten Feldern sind unerprobt). Die Hauptstory eines Flussdokuments ist keine Kette (storyBauen).
+     Scheitert die Nachbearbeitung, baut erzeuge() die Datei noch einmal ganz im Weg B. */
+  LW.docxExport.ketten = false;
+  var ketteStopp = false;
+  function kettenAn() { return LW.docxExport.ketten === true && !alt() && !ketteStopp; }
+  function inGruppe(ctx, r) { return !ctx.praes && !ohneGruppen() && !!r.gruppe; }
+  /* Setzt ctx.ketteFeld[rahmenId] = { kette: { n, bloecke, felder }, k } für die Ketten, die Weg A bekommen; ctx.ketteListe = [{ n, felder }]; schreibt die Meldungen für Weg B */
+  function ketteVorbereiten(ctx, doc) {
+    ctx.ketteFeld = {}; ctx.ketteListe = [];
+    LW.docxExport.kettenErgebnis = { verkettet: 0, fragmente: 0 };
+    if (ctx.praes || !LW.story || !LW.story.alle) return;
+    var ort = {};
+    (doc.seiten || []).forEach(function (s, si) {
+      var alle = (s.rahmen || []).filter(Boolean), hi = -1;
+      alle.forEach(function (r, i) { if (hi < 0 && r.typ === 'text' && r.rolle === 'haupt') hi = i; });
+      alle.forEach(function (r, i) { ort[r.id] = { si: si, i: i, hi: hi }; });
+    });
+    var nummer = 0, fragm = 0, teilt = false, gruende = {};
+    LW.story.alle(doc).forEach(function (st) {
+      if (st.art === 'haupt') return;
+      var liste = LW.story.rahmenListe(doc, st.id).map(function (x) { return x.rahmen; });
+      if (liste.length < 2) return;
+      var tf = liste.filter(function (r) { var o = ort[r.id]; return r.typ === 'text' && o && o.hi >= 0 && o.i !== o.hi; });
+      if (!tf.length) return;   // alle Rahmen laufen als Fliesstext (Seite ohne Satzspiegel): jeder Rahmen mit seinem Anteil, keine Textfelder
+      var bl = [].concat.apply([], liste.map(function (r) { return r.bloecke || []; }));
+      var grund = null, letzter = null;
+      if (!kettenAn()) grund = null;
+      else if (tf.length !== liste.length) grund = 'ein Rahmen der Kette ist kein Textfeld (Seite ohne Satzspiegel oder der Satzspiegel selbst)';
+      else if (!textfeldGeht({ bloecke: bl })) grund = 'der Text enthält Fussnoten oder ein Verzeichnis';
+      else if (liste.some(function (r) { return inGruppe(ctx, r); })) grund = 'ein Rahmen der Kette steht in einer Gruppe';
+      else liste.forEach(function (r) {
+        var o = ort[r.id];
+        if (letzter && (o.si < letzter.si || (o.si === letzter.si && o.i <= letzter.i))) grund = 'die Reihenfolge der Kette weicht von der Reihenfolge der Rahmen auf den Seiten ab';
+        letzter = o;
+      });
+      if (kettenAn() && !grund) {
+        nummer += 1;
+        var kette = { n: nummer, bloecke: bl, felder: liste.length };
+        liste.forEach(function (r, k) { ctx.ketteFeld[r.id] = { kette: kette, k: k }; });
+        ctx.ketteListe.push({ n: nummer, felder: liste.length });
+      } else {
+        fragm += 1;
+        if (grund) gruende[grund] = true;
+        var stand = LW.fluss && LW.fluss.stand && LW.fluss.stand[st.id];
+        if (stand && stand.teile && Object.keys(stand.teile).some(function (k) { return stand.teile[k] && stand.teile[k].schnitt; })) teilt = true;
+      }
+    });
+    LW.docxExport.kettenErgebnis = { verkettet: ctx.ketteListe.length, fragmente: fragm };
+    if (fragm) {
+      var gr = Object.keys(gruende);
+      ctx.meldungen.push((fragm === 1 ? 'Eine Kette verknüpfter Textrahmen steht' : fragm + ' Ketten verknüpfter Textrahmen stehen') + ' in Word nicht verkettet: Jedes Textfeld enthält nur seinen Teil des Textes. Wird der Text in Word länger (andere Schrift), ist er im Feld abgeschnitten.' +
+        (teilt ? ' Ein Absatz, den das Lernwerkzeug zwischen zwei Rahmen teilt, steht in Word ganz im Feld, in dem er beginnt.' : '') +
+        (gr.length ? ' Grund, warum die Felder nicht verkettet wurden: ' + gr.join('; ') + '.' : ''));
+    }
+  }
+  /* xml: word/document.xml; info: { ketten: [{ n, felder }] } -> { xml, verkettet }. Wirft, wenn die Marken nicht zu info passen (der Aufrufer baut dann im Weg B neu). */
+  function ketteNachziehen(xml, info) {
+    var res = { xml: xml, verkettet: 0 };
+    if (!info || !info.ketten || !info.ketten.length) return res;
+    var RE = /name="LWK(\d+)-(\d+)~/g, m, treffer = [], erwartet = {}, gesehen = {};
+    info.ketten.forEach(function (c) { erwartet[c.n] = c.felder; });
+    while ((m = RE.exec(xml))) treffer.push({ pos: m.index, n: +m[1], k: +m[2] });
+    treffer.forEach(function (t) {
+      if (erwartet[t.n] == null || t.k !== (gesehen[t.n] || 0)) throw new Error('Kettenmarke ' + t.n + '-' + t.k + ' passt nicht (falsche Reihenfolge oder unbekannt)');
+      gesehen[t.n] = t.k + 1;
+    });
+    info.ketten.forEach(function (c) { if (gesehen[c.n] !== c.felder) throw new Error('Kette ' + c.n + ': ' + (gesehen[c.n] || 0) + ' von ' + c.felder + ' Marken gefunden'); });
+    var edits = treffer.map(function (t) {
+      var a = xml.indexOf('<wps:txbx>', t.pos);
+      if (a < 0 || /<w:drawing|<\/wp:anchor>/.test(xml.slice(t.pos, a))) throw new Error('Kette ' + t.n + '-' + t.k + ': kein wps:txbx im selben Anker');
+      if (t.k === 0) return { von: a, bis: a + 10, text: '<wps:txbx id="' + t.n + '">' };
+      var e = xml.indexOf('</wps:txbx>', a);
+      if (e < 0 || xml.slice(a + 10, e).indexOf('<wps:txbx') >= 0) throw new Error('Kette ' + t.n + '-' + t.k + ': wps:txbx nicht eindeutig');
+      return { von: a, bis: e + 11, text: '<wps:linkedTxbx id="' + t.n + '" seq="' + t.k + '"/>' };
+    });
+    var out = xml;
+    edits.sort(function (a, b) { return b.von - a.von; }).forEach(function (ed) { out = out.slice(0, ed.von) + ed.text + out.slice(ed.bis); });
+    res.xml = out.replace(/name="LWK\d+-\d+~/g, 'name="');
+    res.verkettet = info.ketten.length;
+    return res;
+  }
+  function ketteDatei(ctx, blob) {
+    if (!ctx.ketteListe || !ctx.ketteListe.length) return Promise.resolve(blob);
+    var jz = window.JSZip ? Promise.resolve() : LW.ladeSkript('lib/jszip.min.js');
+    return jz.then(function () { return window.JSZip.loadAsync(blob); }).then(function (zip) {
+      return zip.file('word/document.xml').async('string').then(function (x) {
+        var r = ketteNachziehen(x, { ketten: ctx.ketteListe });
+        zip.file('word/document.xml', r.xml);
+        ctx.meldungen.push((r.verkettet === 1 ? 'Eine Kette von Textfeldern ist' : r.verkettet + ' Ketten von Textfeldern sind') + ' in Word verkettet (der Text läuft von Feld zu Feld). Word bricht den Text nach eigenen Regeln um, die Absatzgrenzen zwischen den Feldern können darum von denen im Lernwerkzeug abweichen.');
+        return zip.generateAsync({ type: 'blob', mimeType: blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+      });
+    }).catch(function (e) {
+      var f = new Error('Textfeld-Ketten liessen sich nicht in die Word-Datei übernehmen: ' + (e && e.message));
+      f.ketteRueckfall = true;
+      throw f;
+    });
   }
 
   /* Eine Seite -> { inhalt: [Absätze/Tabellen], anker: [Läufe mit verankerten Objekten], ende: [Absätze am Seitenende] } */
@@ -1131,6 +1459,7 @@
       anker.push(r.typ === 'text' ? (textfeldGeht(r) ? textfeld(D, ctx, r, -1, { hinten: true, z: 10 + k }) : Promise.resolve(null)) : objektBild(D, ctx, r, -1, { anker: true, hinten: true, z: 10 + k }));
     });
     var ohneHaupt = [];
+    gruppenSeite(ctx, seite, si, alle);
     // Textumbruch (K-07): wirkt im Werkzeug auf die Fliesstext-Rahmen (Haupttext, sonst die Textrahmen im Fluss), die auf der Ebene darunter oder gleich stehen;
     // gilt[id] = das Objekt ist für mindestens einen solchen Rahmen ein Hindernis und bekommt in Word den Umbruch. Freie Textfelder weichen in Word nie aus.
     var gilt = {}, flussR = alle.filter(function (r, i) { return r.typ === 'text' && (hi < 0 || i === hi); });
@@ -1149,11 +1478,11 @@
       var hinten = hi >= 0 && i < hi, z = 1000 + i;
       if (r.typ === 'text' && (i === hi || hi < 0)) { if (i === hi) fluss.push(r); else ohneHaupt.push(r); return; }
       if (r.typ === 'text') {
-        if (textfeldGeht(r)) anker.push(textfeld(D, ctx, r, si, { hinten: hinten, z: z, umfluss: gilt[r.id] }).then(umgeben(r)));
+        if (textfeldGeht(r)) anker.push(textfeld(D, ctx, r, si, { hinten: hinten, z: z, umfluss: gilt[r.id], marke: gruppenMarke(ctx, r, si) }).then(umgeben(r)));
         else { ende.push(r); ctx.objekte.amEnde += 1; }
         return;
       }
-      anker.push(objektBild(D, ctx, r, si, { anker: true, hinten: hinten, z: z, umfluss: gilt[r.id] }).then(umgeben(r)));
+      anker.push(objektBild(D, ctx, r, si, { anker: true, hinten: hinten, z: z, umfluss: gilt[r.id], marke: gruppenMarke(ctx, r, si) }).then(umgeben(r)));
     });
     // Kommentar an einem Objekt: an dessen Absatz (dem Ankerabsatz der Seite), genau um das Objekt herum
     function umgeben(r) { return function (run) { var kk = mitObjektKommentar(D, ctx, r, run ? [run] : []); return kk.length ? kk : null; }; }
@@ -1386,7 +1715,7 @@
       var r = praes ? { o: 20, r: 20, u: 20, l: 20 } : (doc.raender || { o: 20, r: 20, u: 20, l: 25 });
       var textMm = Math.max(20, seitenBreite - (+r.l || 0) - (+r.r || 0));
       var ctx = { ids: ids, zids: zeichen.ids, zwerte: zeichen.werte, meldungen: [], uebersprungen: {}, felder: { ankreuz: 0, linie: 0 }, numbering: { n: 0, konfig: [], liste: stilTeil(doc, 'liste'), doc: doc }, textBreite: twipMm(textMm), textBreiteMm: textMm,
-        doc: doc, ix: ix, marken: sammleMarken(doc, ix), gesetzt: {}, beschriftungen: 0, verzeichnisse: {}, kf: {}, kfFelder: { seite: 0, seiten: 0, kapitel: 0 }, umfluss: { rechteck: 0, obenUnten: 0, kontur: 0 }, umflussTeils: [], umflussTextfeld: [],
+        doc: doc, ix: ix, marken: sammleMarken(doc, ix), gesetzt: {}, beschriftungen: 0, verzeichnisse: {}, kf: {}, kfFelder: { seite: 0, seiten: 0, kapitel: 0 }, umfluss: { rechteck: 0, obenUnten: 0, kontur: 0 }, umflussTeils: [], umflussTextfeld: [], gruppenMarken: [], gruppenSeiten: {},
         hatZiel: function (id) { return !!ix.seiteVon[id]; } };
       // Name der Formatvorlage «Überschrift 1» in Word (für STYLEREF in der Kopfzeile)
       Object.keys(doc.vorlagen || {}).forEach(function (id) {
@@ -1411,6 +1740,7 @@
       if (praes && doc.master && (doc.master.elemente || []).length) ctx.meldungen.push('Die Elemente des Folienmasters sind in Word nicht übernommen.');
       ctx.stilRegel = {};
       ctx.storyId = praes ? null : storyWahl(doc);   // X-01a: Haupttext als Story (nur mit Textfluss)
+      ketteVorbereiten(ctx, doc);   // X-01b: verkettete Textfelder (Weg A mit Schalter, sonst Fragmente mit Meldung)
       var folge = Promise.resolve([]);
       seiten.forEach(function (s, si) {
         folge = folge.then(function (acc) {
@@ -1536,7 +1866,7 @@
           numbering: { config: ctx.numbering.konfig.length ? ctx.numbering.konfig : [{ reference: 'lw-leer', levels: listenEbenen(D, 'punkt') }] },
           sections: abschnitte
         });
-        return D.Packer.toBlob(d).then(function (blob) {
+        return D.Packer.toBlob(d).then(function (blob) { return gruppenDatei(ctx, blob); }).then(function (blob) { return ketteDatei(ctx, blob); }).then(function (blob) {
           var m = [];
           ctx.meldungen.forEach(function (t) { m.push(t); });
           var u = Object.keys(ctx.uebersprungen).map(function (k) { return k + (ctx.uebersprungen[k] > 1 ? ' (' + ctx.uebersprungen[k] + ' mal)' : ''); });
@@ -1558,13 +1888,23 @@
   }
 
   /* Reine Umrechnungen für den Test (material-bau/werkzeug/export_test.js); im Werkzeug nicht benutzt */
-  LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex };
+  LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen, ketteNachziehen: ketteNachziehen };
 
   LW.docxExport.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
     if (!doc) return Promise.reject(new Error('Es ist kein Dokument offen.'));
     if (doc.lernpfad && LW.lpExport) doc = LW.lpExport.flach(doc);   // Lernpfad-Bausteine als Werkzeug-Blöcke (59-lp-export.js)
-    return bauen(doc);
+    return bauen(doc).catch(function (e) {
+      if (!(e && e.ketteRueckfall)) throw e;
+      // X-01b: die Verkettung liess sich nicht schreiben: ganze Datei noch einmal mit Fragmenten (Weg B)
+      if (window.console) console.warn('LW Word Ketten', e);
+      ketteStopp = true;
+      return bauen(doc).then(function (blob) {
+        ketteStopp = false;
+        LW.docxExport.meldungen.push('Die Textfelder liessen sich nicht verketten; sie stehen in Word einzeln, jedes mit seinem Teil des Textes.');
+        return blob;
+      }, function (e2) { ketteStopp = false; throw e2; });
+    });
   };
 
   LW.befehl('export.docx', {
