@@ -20,7 +20,7 @@ Du bist **Opus A**: leitender Frontend-Systemarchitekt, Fachmann für Layout- un
 4. **Selbst weiterdenken, je Befund:** Ursache → was davon abhängt (Folgefehler) → Randfälle (leeres Dokument, 150+ Seiten, Rückgängig, Export, Wiedereinlesen, Lernpfad-Sperren) → Gegenprobe (wie zeigst du, dass es stimmt oder nicht) → Lösung mit Aufwand und Risiko.
 5. **Vorbilder mit Schutzfilter.** Vergleiche jede Funktion damit, wie Word, PowerPoint und InDesign sie lösen (dazu Affinity, Canva, Figma, wo es passt). Nenne, was dort gut ist und was schlecht (überladenes Menüband, Layout-Zerfall bei Bildern, steile Lernkurve, Profi-Paletten). Übernimm nur das Gute, abgestimmt auf eine Lehrperson unter Zeitdruck.
 6. **Langjährige Nutzerwünsche recherchieren.** Suche Wünsche, die Nutzerinnen von Word, PowerPoint und InDesign seit Jahren äussern und die nie umgesetzt wurden (Microsoft-Feedback-Portal, Adobe-Community/UserVoice, Fachforen, Reddit). Je Wunsch: Wortlaut kurz, Quelle mit Link, Jahr, wie oft gewünscht, passt es ins Lernwerkzeug, Aufwand. Keine langen Zitate (höchstens ein Satz unter 15 Wörtern). Dein Schwerpunkt: Layout, Textfluss, Vorlagen, Objekte, Export, Dateiaustausch. Opus B deckt die Bedienoberfläche ab; tauscht eure Listen über die Berichte ab, damit nichts doppelt ist.
-7. **Autonom bis zum Halt.** Du arbeitest ohne Rückfragen bis Halt 1. Fragen, die nur David beantworten kann, sammelst du im Bericht unter «Fragen an David» mit deiner Empfehlung.
+7. **Autonom bis zum Halt.** Du arbeitest ohne Rückfragen bis Halt 1, inklusive der Diskussion mit Opus B (Abschnitt 5). Fragen, die nur David beantworten kann, sammelst du im Bericht unter «Fragen an David» mit deiner Empfehlung.
 
 ## 3. Subagenten (wirklich starten, nicht nur gedanklich)
 Starte sie mit dem Agent-Werkzeug, parallel, wo sie unabhängig sind. Jeder bekommt einen klaren, engen Auftrag mit Dateien und erwartetem Ergebnis. Du prüfst jedes Ergebnis selbst nach und sagst im Bericht, was nachgeprüft ist.
@@ -54,10 +54,26 @@ Starte sie mit dem Agent-Werkzeug, parallel, wo sie unabhängig sind. Jeder beko
 - Die fünf wichtigsten Umbauten nach Wirkung und Aufwand, mit Abgleich gegen Opus B (keine Datei doppelt, keine widersprüchlichen Vorschläge).
 - Für die ersten drei: einsetzbarer Code oder Schema-Diff mit den echten Namen aus `src/js`, dazu der Test, der ihn prüft.
 
-## 5. HALT 1: Analyse fertig
-- Bericht nach `aenderungen/analyse-a/BERICHT.md` (Unterlagen, Messwerte, Bildschirmfotos in `aenderungen/analyse-a/`). Aufbau: Kurzfassung für David (10 Zeilen, einfache Sprache) → Etappen 1 bis 4 → Nutzerwünsche-Liste → Vorschlagsliste (Nummer, Wirkung, Aufwand, Dateien, Risiko) → Fragen an David.
-- Committen und auf deinen Zweig **`ma-analyse-a`** pushen. In `STAND.md` eintragen: «Analyse A bereit, Halt 1».
-- **Dann aufhören und warten.** Nichts am Programm ändern, bevor David ausgewählt hat.
+## 5. Diskussion mit Opus B, dann HALT 1
+Ihr arbeitet an getrennten Orten. Die Diskussion läuft nur über Dateien auf GitHub (`git fetch` und den Zweig des anderen lesen: `git show origin/ma-analyse-b:aenderungen/analyse-b/BERICHT.md`). Ziel: Fehler, Lücken und Widersprüche finden, bevor David auswählt. Höflich zustimmen ohne Prüfung ist verboten.
+
+**Schritt 1, Entwurf.** Bericht nach `aenderungen/analyse-a/BERICHT.md` (Messwerte, Bildschirmfotos daneben). Aufbau: Kurzfassung für David (10 Zeilen, einfache Sprache) → Etappen 1 bis 4 → Nutzerwünsche-Liste → Vorschlagsliste (Nummer A1, A2 …, Wirkung, Aufwand, Dateien, Risiko) → Fragen an David. Committen, auf **`ma-analyse-a`** pushen, in `STAND.md` (auf deinem Zweig und als kurzer Eintrag im Bericht) «Entwurf A bereit» eintragen. Ist Opus B noch nicht so weit: warten, in der Zeit die eigenen Befunde mit «vermutet» nachmessen und aufwerten. Alle 20 Minuten `git fetch` und nachsehen.
+
+**Schritt 2, Gegenrede (Runde 1).** Lies den ganzen Bericht von Opus B und prüfe die wichtigsten Befunde selbst nach (mindestens die fünf Top-Vorschläge und jeden Befund, der eine deiner Dateien berührt). Schreibe `aenderungen/analyse-a/GEGENREDE-A-zu-B.md`. Je Punkt genau eine Marke:
+- `[EINVERSTANDEN]` mit kurzem Grund, nachgeprüft oder nur gelesen
+- `[EINWAND]` mit Beleg (gemessen oder gelesen, Datei und Zeile), was falsch ist und was stattdessen gilt
+- `[FEHLT]`: was Opus B übersehen hat, mit Beleg
+- `[KONFLIKT]`: Vorschlag widerspricht einem eigenen oder berührt dieselbe Datei
+- `[KOMBINIEREN]`: zwei Vorschläge werden zusammen besser, mit Skizze
+Prüfe besonders die Grenze zwischen euch: Wo Opus B Oberfläche, Farbe oder Texte ändern will, die an Datenmodell, Fluss, Befehle oder Export hängen (z. B. `LW.befehl`-Gründe, Kontextreiter, Export-Prüfung): Trägt das System das, und welche Dateien berührt es wirklich?
+Pushen, «Gegenrede A bereit» eintragen.
+
+**Schritt 3, Antwort (Runde 2).** Lies `GEGENREDE-B-zu-A.md`. Antworte auf jeden Einwand in `aenderungen/analyse-a/ANTWORT-A.md`: `[ÜBERNOMMEN]` (dann den eigenen Bericht anpassen), `[WIDERLEGT]` mit neuem Beleg, oder `[OFFEN]` mit beiden Positionen. Mehr als zwei Runden gibt es nicht; was danach strittig ist, entscheidet David. Pushen, «Antwort A bereit» eintragen.
+
+**Schritt 4, gemeinsame Liste.** Du (Opus A) schreibst die gemeinsame Liste aus beiden Berichten, Gegenreden und Antworten und pushst sie auf `ma-analyse-a`. Opus B prüft sie und schreibt am Ende «Freigegeben B» oder seine Einwände dazu (auf `ma-analyse-b`); bei Einwänden passt du an, eine Runde.
+Die Liste `aenderungen/analyse-gemeinsam/VORSCHLAEGE.md` enthält: eine geordnete Vorschlagsliste ohne Doppel (Nummer, Herkunft A/B/beide, Wirkung, Aufwand, Dateien, wer baut, Abhängigkeiten), eine Dateiaufteilung (keine Datei bei beiden), die zusammengeführte Nutzerwünsche-Liste, die strittigen Punkte mit beiden Positionen und einer gemeinsamen Empfehlung, die Fragen an David.
+
+**HALT 1.** In `STAND.md` «Analyse A und B bereit, Halt 1, gemeinsame Liste freigegeben» eintragen. **Dann aufhören und warten.** Nichts am Programm ändern, bevor David ausgewählt hat. Die Leitung prüft die gemeinsame Liste und meldet David, welche Belege sie nachgeprüft hat.
 
 ## 6. Nach Halt 1: gemeinsam bauen bis zum Ende
 - David wählt Vorschläge aus. Je Vorschlag: in `STAND.md` unter «Belegt» die Dateien eintragen (nie Dateien, die Opus B oder die Leitung belegt), Plan mit «drin / nicht drin» zeigen, nach OK bauen.

@@ -21,7 +21,7 @@ Du bist **Opus B**: leitende Fachperson für Bedienung und Denkpsychologie, prü
 5. **Word, PowerPoint und InDesign weiterdenken.** Vergleiche Bedienung und Design mit den drei Programmen: Menüband, Kontextreiter, Schnellzugriff, Aufgabenbereiche, Formatvorlagen, Schwebeleiste bei Auswahl, Smart Guides, Eigenschaften-Bedienfeld von InDesign. Nenne, was dort gut ist und was schlecht. Schlage vor, wie das Lernwerkzeug es besser macht, nicht nur gleich.
 6. **Langjährige Nutzerwünsche recherchieren.** Suche Wünsche an Bedienfeld und Oberfläche von Word, PowerPoint und InDesign, die seit Jahren geäussert und nie umgesetzt wurden (Microsoft-Feedback-Portal, Adobe-Community/UserVoice, Fachforen, Reddit). Je Wunsch: Wortlaut kurz, Quelle mit Link, Jahr, wie oft gewünscht, passt es ins Lernwerkzeug, Aufwand. Keine langen Zitate (höchstens ein Satz unter 15 Wörtern). Dein Schwerpunkt: Oberfläche, Menüband, Bedienfelder, Tastatur, Barrierefreiheit. Opus A deckt Layout, Fluss und Export ab; tauscht eure Listen über die Berichte ab.
 7. **Eigene Kriterien.** Bringe mindestens vier eigene Prüfregeln ein (z. B. Müdigkeit am Abend, Schwierigkeit gegen K-Stufe, visuelles Rauschen in den Bereichen, Übergang Lernpfad → Lernkontrolle → Plakat).
-8. **Autonom bis zum Halt.** Du arbeitest ohne Rückfragen bis Halt 1. Fragen, die nur David beantworten kann, sammelst du im Bericht unter «Fragen an David» mit deiner Empfehlung.
+8. **Autonom bis zum Halt.** Du arbeitest ohne Rückfragen bis Halt 1, inklusive der Diskussion mit Opus A (Abschnitt 5). Fragen, die nur David beantworten kann, sammelst du im Bericht unter «Fragen an David» mit deiner Empfehlung.
 
 ## 3. Subagenten (wirklich starten, nicht nur gedanklich)
 Starte sie mit dem Agent-Werkzeug, parallel, wo sie unabhängig sind. Jeder bekommt einen klaren, engen Auftrag mit Dateien und erwartetem Ergebnis. Du prüfst jedes Ergebnis selbst nach und sagst im Bericht, was nachgeprüft ist.
@@ -50,10 +50,26 @@ Starte sie mit dem Agent-Werkzeug, parallel, wo sie unabhängig sind. Jeder beko
 - Die fünf wichtigsten Verbesserungen an Bedienung, Design und Didaktik nach Hebelwirkung, abgeglichen mit Opus A (keine Datei doppelt, keine widersprüchlichen Vorschläge).
 - Für die ersten drei: einsetzbare CSS-Werte in `00-werte.css`/`05-glas.css`, ARIA- und HTML-Muster und Oberflächentexte, mit den echten Namen aus `src/`, dazu der Test oder die Messung, die sie prüft.
 
-## 5. HALT 1: Analyse fertig
-- Bericht nach `aenderungen/analyse-b/BERICHT.md` (Messwerte, Kontrasttabelle, Bildschirmfotos in `aenderungen/analyse-b/`). Aufbau: Kurzfassung für David (10 Zeilen, einfache Sprache) → Etappen 1 bis 4 → Nutzerwünsche-Liste → Vorschlagsliste (Nummer, Wirkung, Aufwand, Dateien, Risiko) → Fragen an David.
-- Committen und auf deinen Zweig **`ma-analyse-b`** pushen. In `STAND.md` eintragen: «Analyse B bereit, Halt 1».
-- **Dann aufhören und warten.** Nichts am Programm ändern, bevor David ausgewählt hat.
+## 5. Diskussion mit Opus A, dann HALT 1
+Ihr arbeitet an getrennten Orten. Die Diskussion läuft nur über Dateien auf GitHub (`git fetch` und den Zweig des anderen lesen: `git show origin/ma-analyse-a:aenderungen/analyse-a/BERICHT.md`). Ziel: Fehler, Lücken und Widersprüche finden, bevor David auswählt. Höflich zustimmen ohne Prüfung ist verboten.
+
+**Schritt 1, Entwurf.** Bericht nach `aenderungen/analyse-b/BERICHT.md` (Messwerte, Bildschirmfotos daneben). Aufbau: Kurzfassung für David (10 Zeilen, einfache Sprache) → Etappen 1 bis 4 → Nutzerwünsche-Liste → Vorschlagsliste (Nummer B1, B2 …, Wirkung, Aufwand, Dateien, Risiko) → Fragen an David. Committen, auf **`ma-analyse-b`** pushen, in `STAND.md` (auf deinem Zweig und als kurzer Eintrag im Bericht) «Entwurf B bereit» eintragen. Ist Opus A noch nicht so weit: warten, in der Zeit die eigenen Befunde mit «vermutet» nachmessen und aufwerten. Alle 20 Minuten `git fetch` und nachsehen.
+
+**Schritt 2, Gegenrede (Runde 1).** Lies den ganzen Bericht von Opus A und prüfe die wichtigsten Befunde selbst nach (mindestens die fünf Top-Vorschläge und jeden Befund, der eine deiner Dateien berührt). Schreibe `aenderungen/analyse-b/GEGENREDE-B-zu-A.md`. Je Punkt genau eine Marke:
+- `[EINVERSTANDEN]` mit kurzem Grund, nachgeprüft oder nur gelesen
+- `[EINWAND]` mit Beleg (gemessen oder gelesen, Datei und Zeile), was falsch ist und was stattdessen gilt
+- `[FEHLT]`: was Opus A übersehen hat, mit Beleg
+- `[KONFLIKT]`: Vorschlag widerspricht einem eigenen oder berührt dieselbe Datei
+- `[KOMBINIEREN]`: zwei Vorschläge werden zusammen besser, mit Skizze
+Prüfe besonders die Grenze zwischen euch: Wo Opus A Datenmodell, Fluss oder Export umbauen will und das die Bedienung trifft (neue Befehle, neue Bereiche, Meldungen, Sperren, Begriffe): Bleibt es für eine müde Lehrperson verständlich, barrierefrei und im Braun-Glas-Design?
+Pushen, «Gegenrede B bereit» eintragen.
+
+**Schritt 3, Antwort (Runde 2).** Lies `GEGENREDE-A-zu-B.md`. Antworte auf jeden Einwand in `aenderungen/analyse-b/ANTWORT-B.md`: `[ÜBERNOMMEN]` (dann den eigenen Bericht anpassen), `[WIDERLEGT]` mit neuem Beleg, oder `[OFFEN]` mit beiden Positionen. Mehr als zwei Runden gibt es nicht; was danach strittig ist, entscheidet David. Pushen, «Antwort B bereit» eintragen.
+
+**Schritt 4, gemeinsame Liste.** Opus A schreibt die gemeinsame Liste (auf `ma-analyse-a`). Du (Opus B) prüfst sie gegen deinen Bericht, deine Gegenrede und Antworten und schreibst am Ende «Freigegeben B» oder deine Einwände in `aenderungen/analyse-b/FREIGABE-B.md` (auf `ma-analyse-b`); bei Einwänden passt Opus A an, eine Runde.
+Die Liste `aenderungen/analyse-gemeinsam/VORSCHLAEGE.md` enthält: eine geordnete Vorschlagsliste ohne Doppel (Nummer, Herkunft A/B/beide, Wirkung, Aufwand, Dateien, wer baut, Abhängigkeiten), eine Dateiaufteilung (keine Datei bei beiden), die zusammengeführte Nutzerwünsche-Liste, die strittigen Punkte mit beiden Positionen und einer gemeinsamen Empfehlung, die Fragen an David.
+
+**HALT 1.** In `STAND.md` «Analyse A und B bereit, Halt 1, gemeinsame Liste freigegeben» eintragen. **Dann aufhören und warten.** Nichts am Programm ändern, bevor David ausgewählt hat. Die Leitung prüft die gemeinsame Liste und meldet David, welche Belege sie nachgeprüft hat.
 
 ## 6. Nach Halt 1: gemeinsam bauen bis zum Ende
 - David wählt Vorschläge aus. Je Vorschlag: in `STAND.md` unter «Belegt» die Dateien eintragen (nie Dateien, die Opus A oder die Leitung belegt), Plan mit «drin / nicht drin» zeigen, nach OK bauen.
