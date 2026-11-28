@@ -666,7 +666,8 @@
      Nicht in der installierten App: dort schliesst das Fenster über die App selbst (eine Rückfrage des Browsers gibt es da nicht). */
   window.addEventListener('beforeunload', function (e) {
     var doc = LW.zustand.doc;
-    var offen = !!doc && !doc.nurLesen && (ungespeichert || LW.zustand.speicher === 'fehler' || LW.zustand.speicher === 'konflikt');
+    var dossier = !!(LW.htmlDossier && typeof LW.htmlDossier.ungespeichert === 'function' && LW.htmlDossier.ungespeichert());   // M-01: Original 1:1 mit Änderung
+    var offen = dossier || (!!doc && !doc.nurLesen && (ungespeichert || LW.zustand.speicher === 'fehler' || LW.zustand.speicher === 'konflikt'));
     if (ungespeichert) jetztSpeichern();
     if (!offen || (LW.app && typeof LW.app.da === 'function' && LW.app.da())) return;
     e.preventDefault(); e.returnValue = '';
