@@ -5,6 +5,37 @@
   'use strict';
   var LW = window.LW, el = LW.ui.el, ui = LW.ui, SVGNS = 'http://www.w3.org/2000/svg';
 
+  /* ---------- F161: Layoutwechsel verliert keinen Inhalt und gibt ihn beim Zurückwechseln zurück ----------
+     Der Kern (LW.layoutAnwenden, 06-modell.js) ordnet die Platzhalter über ihren Namen (der Name entspricht dem idx der Vorlage: titel, inhalt, inhalt2), danach über die Rolle.
+     Platzhalter mit Inhalt, die das neue Layout nicht kennt, bleiben als freie Textrahmen (nichts geht verloren; leere fallen weg).
+     Neu: so ein Rahmen merkt sich in `war`, welcher Platzhalter er war. Wechselt die Folie zurück auf ein Layout mit diesem Platzhalter und ist der dort neu angelegte
+     Platzhalter noch leer, tritt der gemerkte Rahmen an seine Stelle (Inhalt wieder im Platzhalter, nicht daneben als freier Rahmen unter einem leeren Platzhalter).
+     Das Feld `war` ist nur eine Merkhilfe; ohne es (alte Dokumente, anderer Code) gilt das Verhalten des Kerns. */
+  (function () {
+    var kern = LW.layoutAnwenden;
+    if (typeof kern !== 'function') return;
+    function leer(r) { return r.typ === 'text' && !LW.rahmenBloecke(r).some(function (b) { return b.typ !== 'absatz' || LW.textAus(b.html || '').trim(); }); }
+    LW.layoutAnwenden = function (doc, seite, layoutId) {
+      var vorher = Object.create(null);
+      ((seite && seite.rahmen) || []).forEach(function (r) { if (r && r.platzhalter) vorher[r.id] = r.platzhalter; });
+      var ok = kern.apply(this, arguments);
+      if (!ok || !seite || !Array.isArray(seite.rahmen)) return ok;
+      seite.rahmen.forEach(function (r) { if (vorher[r.id] && !r.platzhalter && r.rolle === 'frei') r.war = vorher[r.id]; });
+      var lay = LW.layout(doc, layoutId);
+      (lay ? lay.rahmen : []).forEach(function (lr) {
+        if (!lr.platzhalter) return;
+        var i = -1; seite.rahmen.forEach(function (r, n) { if (i < 0 && r.platzhalter === lr.platzhalter) i = n; });
+        if (i < 0 || !leer(seite.rahmen[i])) return;
+        var fr = seite.rahmen.filter(function (r) { return r.war === lr.platzhalter && !r.platzhalter && r.typ === 'text' && !leer(r); })[0];
+        if (!fr) return;
+        var ph = seite.rahmen[i];
+        fr.platzhalter = ph.platzhalter; fr.rolle = ph.rolle; fr.x = ph.x; fr.y = ph.y; fr.b = ph.b; fr.h = ph.h; delete fr.war;
+        seite.rahmen.splice(i, 1);   // der leere Platzhalter weicht dem Rahmen mit Inhalt
+      });
+      return ok;
+    };
+  })();
+
   /* ---------- Sperren ---------- */
   function grund(was) {
     var g = LW.objekte ? LW.objekte.grund() : (LW.zustand.doc ? true : 'Öffne zuerst ein Dokument.');

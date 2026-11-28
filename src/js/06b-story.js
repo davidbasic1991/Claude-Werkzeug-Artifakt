@@ -252,6 +252,108 @@
     return true;
   };
 
+  /* ---------- Übergangszugriff auf Blöcke (NX-03) ----------
+     LW.rahmenBloecke(rahmen, doc?) liefert die sichtbaren Blöcke eines Rahmens: bei einem Rahmen einer Kette seinen Anteil an der Story
+     (eingefroren, wie die Ansicht), sonst sein eigenes Feld; nie undefined. NUR LESEN. Schreiben geht nur über das Muster
+     «Kopie ändern, dann r.bloecke = n» (der Setter der Ansicht ersetzt den Anteil in der Story; push/splice an der Ansicht werfen).
+     Ohne doc gilt das offene Dokument. pruefen.sh zählt die direkten .bloecke-Zugriffe ausserhalb dieser Datei: die Zahl darf nie steigen
+     (Grundwert werkzeuge/q01/bloecke-grundwert.txt); wer eine Stelle umstellt, senkt den Grundwert. */
+  LW.rahmenBloecke = function (r, doc) {
+    if (!r) return [];
+    var eigene = Object.getOwnPropertyDescriptor(r, 'bloecke');
+    if (eigene && eigene.get) return r.bloecke || [];                    // Ansicht ist angebracht
+    if (eigene && Array.isArray(eigene.value)) return eigene.value;     // eigenes Feld (auch in einer Kopie, die Rahmen tragen die Blöcke echt)
+    doc = doc || (LW.zustand && LW.zustand.doc);
+    if (r.story && doc && S.ist(doc, r)) return S.anteil(doc, r);        // Kette, Ansicht noch nicht angebracht
+    return [];
+  };
+
+  /* ---------- NX-01: Hauptrahmen zu einem Textstrom verbinden (freiwillig, mit Vorschau und Bestätigung) ----------
+     Für Dokumente ohne Fluss (auch migrierte). Gleiche Grundlage wie «Textfluss einschalten» (fluss.einschalten, 10d-fluss.js:
+     hauptstoryBilden, übervolle Seiten gemessen, ein Rückgängig-Schritt); neu ist die Vorschau: Das Verbinden wird einmal probeweise
+     ausgeführt und gemessen (Seitenzahl, Übersatz), sofort zurückgenommen, und erst nach «Verbinden» wirklich ausgeführt.
+     Alle Wortlaute unten sind ENTWURF. */
+  function haupttexte(doc) {
+    var n = 0;
+    (doc.seiten || []).forEach(function (s) {
+      if (s.lp) return;
+      if ((s.rahmen || []).some(function (r) { return r.rolle === 'haupt' && r.typ === 'text' && !r.vonMuster; })) n++;
+    });
+    return n;
+  }
+  function grundVerbinden() {
+    var doc = LW.zustand.doc;
+    if (!doc) return 'Öffne zuerst ein Dokument.';
+    if (LW.zustand.modus !== 'bearbeiten' || LW.gesperrt()) return LW.gesperrt() || 'Nur im Modus «Bearbeiten» möglich.';
+    if (doc.art !== 'dokument') return 'Einen Textstrom gibt es nur in Dokumenten, nicht in Präsentationen.';
+    if (doc.lernpfad) return 'Im Lernpfad-Dossier bleiben die Seiten fest.';
+    if (S.hauptstory(doc)) return 'Die Hauptrahmen sind schon zu einem Textstrom verbunden.';
+    if (!haupttexte(doc)) return 'Dieses Dokument hat keine Seiten mit Haupttext.';
+    return true;
+  }
+  /* Seiten, deren Haupttext unten hinausragt (gemessen, wie 10d-fluss.js); ferne Seiten werden nur für die Messung kurz sichtbar */
+  function messeVoll(doc) {
+    var voll = {}, E = LW.editor;
+    if (E && LW.fluss && LW.fluss.uebervoll) return LW.fluss.uebervoll(doc);   // falls 10d-fluss.js die Messung später anbietet
+    if (!E || !E.seiteEl) return voll;
+    doc.seiten.forEach(function (s) {
+      var sEl = E.seiteEl(s.id), h = (s.rahmen || []).filter(function (r) { return r.rolle === 'haupt'; })[0];
+      var rEl = sEl && h ? sEl.querySelector('.lw-rahmen[data-rahmen="' + h.id + '"]') : null;
+      if (!rEl) return;
+      var fern = sEl.classList.contains('lw-fern'); if (fern) sEl.classList.add('lw-misst');
+      if (rEl.scrollHeight - rEl.clientHeight > 2) voll[s.id] = true;
+      if (fern) sEl.classList.remove('lw-misst');
+    });
+    return voll;
+  }
+  /* Probelauf auf dem offenen Dokument: verbinden, den Fluss von selbst verteilen und neue Seiten anlegen lassen (wie beim echten Verbinden),
+     warten bis Seitenzahl und Übersatz ruhen, zählen, zurücknehmen. Antwortet mit { vorher, nachher, uebersatz } oder null (nichts geändert). */
+  var probeLaeuft = false, flussFertig = 0;
+  LW.an('fluss-fertig', function () { flussFertig++; });   // 10d-fluss.js meldet jede fertige Verteilung
+  function probeVerbinden(voll) {
+    return new Promise(function (ok) {
+      var doc = LW.zustand.doc, vorher = doc.seiten.length, F = LW.fluss, letzte = '', ruhig = 0, t0 = Date.now(), z0 = flussFertig;
+      if (LW.aendern('Hauptrahmen verbinden (Probe)', function (d) { S.hauptstoryBilden(d, { voll: voll }); }) === false) { ok(null); return; }
+      function ende(erg) { LW.rueckgaengig(); if (LW.verlaufVorVerwerfen) LW.verlaufVorVerwerfen(); ok(erg); }   // Probe nicht als «Wiederholen» stehen lassen (00-kern.js, M2)
+      (function tick() {
+        var d2 = LW.zustand.doc;
+        if (d2 !== doc) { ok(null); return; }   // inzwischen anderes Dokument: nichts mehr anfassen
+        var st = S.hauptstory(d2), u = st && F && F.uebersatz ? F.uebersatz(st.id) : 0, schluessel = d2.seiten.length + '/' + u + '/' + flussFertig;
+        ruhig = schluessel === letzte ? ruhig + 1 : 0; letzte = schluessel;
+        // bei Übersatz kommen noch Seiten dazu: länger warten
+        if ((ruhig >= (u ? 16 : 5) && (flussFertig > z0 || !F)) || Date.now() - t0 > 25000) ende({ vorher: vorher, nachher: d2.seiten.length, uebersatz: u });
+        else setTimeout(tick, 120);
+      })();
+    });
+  }
+  LW.befehl('fluss.verbinden', { titel: 'Hauptrahmen zu einem Textstrom verbinden', aktiv: grundVerbinden, ausfuehren: function () {
+    var g = grundVerbinden(); if (g !== true) { LW.ui.toast(g, 'hinweis'); return false; }
+    if (probeLaeuft) return false;
+    LW.editor.syncAusDom();
+    var doc = LW.zustand.doc, voll = messeVoll(doc), n = Object.keys(voll).length;
+    try { S.hauptstoryBilden(S.kopie(doc), { voll: voll }); }   // erst auf einer Kopie: Grund als Hinweis
+    catch (e) { LW.ui.toast(e.message, 'hinweis'); return false; }
+    probeLaeuft = true;
+    LW.ui.toast('Die Vorschau wird berechnet …', 'hinweis');
+    probeVerbinden(voll).then(function (p) {
+      probeLaeuft = false;
+      if (!p) return;
+      var zeilen = 'Seiten vorher ' + p.vorher + ', nachher ' + p.nachher + '. ' +
+        (n ? (n === 1 ? 'Eine zu volle Seite fliesst' : n + ' zu volle Seiten fliessen') + ' auf die nächste Seite weiter. ' : 'Keine Seite ist zu voll; jede Seite beginnt wie bisher. ') +
+        (p.uebersatz ? p.uebersatz + ' Absätze passen noch nicht in den Textstrom (Übersatz). ' : '') +
+        'Mit ⌘Z stellst du alles in einem Schritt wieder her.';
+      return LW.ui.frage('Hauptrahmen zu einem Textstrom verbinden?', zeilen, 'Verbinden').then(function (ja) {
+        if (!ja) return;
+        var g2 = grundVerbinden(); if (g2 !== true) { LW.ui.toast(g2, 'hinweis'); return; }
+        LW.editor.syncAusDom();
+        var v2 = messeVoll(LW.zustand.doc);
+        var ok = LW.aendern('Hauptrahmen verbinden', function (x) { S.hauptstoryBilden(x, { voll: v2 }); });
+        if (ok !== false) LW.ui.toast('Die Hauptrahmen sind verbunden: Der Text läuft über die Seiten weiter.', 'hinweis');
+      });
+    }, function (e) { probeLaeuft = false; console.error('LW verbinden', e); });
+    return true;
+  } });
+
   /* ---------- Kopien (K-01d) ---------- */
   /* Tiefe Kopie, in der jeder Rahmen seine sichtbaren Blöcke als echtes Feld trägt (Stories bleiben erhalten).
      Für alles, was ein Dokument per JSON kopiert und danach rahmen.bloecke liest (Exporte, Vorschau Lernende):

@@ -438,7 +438,9 @@
         var hk = L.huellKasten(liste);
         gk = el('div', { class: 'lw-griff-kasten lw-griff-gemeinsam', tabindex: '-1', data: { gemeinsam: '1' }, 'aria-hidden': 'true',
           style: { left: hk.x + 'mm', top: hk.y + 'mm', width: hk.b + 'mm', height: hk.h + 'mm' } });
-        ['nw', 'ne', 'se', 'sw'].forEach(function (e) { gk.appendChild(el('span', { class: 'lw-griff', data: { griff: e }, 'aria-hidden': 'true' })); });
+        /* F451: wie bei der Gruppe alle acht Griffe und der Drehgriff, aber ohne zu gruppieren (nichts im Modell ausser Lage, Grösse und Drehung der Objekte) */
+        ECKEN.forEach(function (e) { gk.appendChild(el('span', { class: 'lw-griff', data: { griff: e }, 'aria-hidden': 'true' })); });
+        gk.appendChild(el('span', { class: 'lw-dreh', title: 'Auswahl drehen (Umschalt: 15°-Schritte)', 'aria-hidden': 'true', style: { pointerEvents: 'auto' } }));
       }
       lage.appendChild(gk);
     }
@@ -585,9 +587,9 @@
     if (id) {
       var fid = O.finde(id);
       /* Gesperrter oder einzeln gewählter Textrahmen: ein weiterer Klick geht in den Text */
-      if (kasten && !e.shiftKey && wahl.length === 1 && wahl[0] === id && fid && fid.rahmen.typ === 'text' && (L.gesperrt(fid.rahmen) || einzelnId === id)) { e.preventDefault(); schreibeAn(id, e); return; }
+      if (kasten && !zurAuswahl(e) && wahl.length === 1 && wahl[0] === id && fid && fid.rahmen.typ === 'text' && (L.gesperrt(fid.rahmen) || einzelnId === id)) { e.preventDefault(); schreibeAn(id, e); return; }
       e.preventDefault();
-      if (e.shiftKey) {
+      if (zurAuswahl(e)) {
         var neu;
         if (wahl.indexOf(id) >= 0) { var mit = fid && fid.rahmen.gruppe ? L.mitGruppen(fid.seite, [id]) : [id]; neu = wahl.filter(function (x) { return mit.indexOf(x) < 0; }); }
         else neu = wahl.concat([id]);
@@ -632,7 +634,7 @@
   var gummi = null;
   function starteGummi(e, sEl) {
     var doc = LW.zustand.doc; if (!doc) return;
-    var add = e.shiftKey && wahl.length && wahlSeite === sEl.getAttribute('data-seite');
+    var add = zurAuswahl(e) && wahl.length && wahlSeite === sEl.getAttribute('data-seite');
     gummi = { sEl: sEl, sid: sEl.getAttribute('data-seite'), x: e.clientX, y: e.clientY, bewegt: false, el: null, basis: add ? wahl.slice() : [] };
     if (!add && wahl.length) O.abwaehlen();
     document.addEventListener('mousemove', beiGummiZug, true);
@@ -669,6 +671,15 @@
   var dreh = null;
   function starteDreh(e, kasten) {
     var liste = O.gewaehlteRahmen();
+    if (kasten.hasAttribute('data-gemeinsam') && !kasten.hasAttribute('data-gruppe')) {   // F451: Mehrfachauswahl ohne Gruppe: alle um die Mitte des gemeinsamen Rahmens drehen
+      if (L.irgendGesperrt(liste) || !L.dreheAuswahl) return;
+      var hk = L.huellKasten(liste), hr = kasten.getBoundingClientRect(), hx = hr.left + hr.width / 2, hy = hr.top + hr.height / 2;
+      dreh = { gruppe: { kasten: { cx: hk.x + hk.b / 2, cy: hk.y + hk.h / 2 } }, lose: true, cx: hx, cy: hy, a0: Math.atan2(e.clientY - hy, e.clientX - hx), start: 0, jetzt: null, kasten: kasten,
+        starts: liste.map(function (r) { return { id: r.id, x: r.x, y: r.y, b: r.b, h: r.h, drehung: r.drehung }; }) };
+      document.addEventListener('mousemove', beiDrehZug, true);
+      document.addEventListener('mouseup', beiDrehAuf, true);
+      return;
+    }
     if (kasten.hasAttribute('data-gruppe')) {   // Gruppe als Ganzes drehen (K-11b): um die Mitte des Gruppenrahmens, alle Mitglieder
       var ga = L.irgendGesperrt(liste) || !L.gruppenAuswahl ? null : L.gruppenAuswahl(liste, LW.seite(wahlSeite)); if (!ga) return;
       var gr = kasten.getBoundingClientRect(), gx = gr.left + gr.width / 2, gy = gr.top + gr.height / 2;
@@ -709,6 +720,11 @@
     if (!d) return;
     d.kasten.removeAttribute('data-winkel');
     if (d.jetzt == null || d.jetzt === d.start) { zeichneGriffe(false); return; }
+    if (d.lose) {   // F451: ein Rückgängig-Schritt, keine Gruppe im Modell
+      var dl = d.jetzt - d.start;
+      O.aendere('Auswahl drehen', function (liste, doc, seite) { L.dreheAuswahl(seite, liste, dl); }, d.starts.map(function (s) { return s.id; }));
+      zeichneGriffe(true); return;
+    }
     if (d.gruppe) {   // ein Rückgängig-Schritt für die ganze Gruppe
       var delta = d.jetzt - d.start;
       O.aendere('Gruppe drehen', function (liste, doc, seite) { L.dreheGruppe(seite, liste, delta); }, d.starts.map(function (s) { return s.id; }));
@@ -717,6 +733,9 @@
     O.aendere('Drehen', function (liste) { liste.forEach(function (r) { if (d.jetzt) r.drehung = d.jetzt; else delete r.drehung; }); }, [d.id]);
     zeichneGriffe(true);
   }
+  /* F418 (wie PowerPoint/Word): Eckgriff behält das Seitenverhältnis bei Bildern immer (def.verhaeltnis), bei allen anderen Objekten mit Umschalt.
+     Umschalt kehrt es bei Bildern NICHT mehr um. Seitengriffe verzerren immer (so geht es bei Bildern weiter). */
+  function festVerhaeltnis(def, griff, shift) { return !!griff && griff.length === 2 && !!(shift || (def && def.verhaeltnis)); }
   function rechne(s, dx, dy, griff, shift) {
     var n = { x: s.x, y: s.y, b: s.b, h: s.h };
     if (!griff) { n.x = mm(s.x + dx); n.y = mm(s.y + dy); return n; }
@@ -727,7 +746,7 @@
     if (griff.indexOf('s') >= 0) n.h = Math.max(minH, s.h + dy);
     if (griff.indexOf('w') >= 0) { n.b = Math.max(minB, s.b - dx); n.x = s.x + s.b - n.b; }
     if (griff.indexOf('n') >= 0) { n.h = Math.max(minH, s.h - dy); n.y = s.y + s.h - n.h; }
-    var fest = griff.length === 2 && (def.verhaeltnis ? !shift : shift);   // Ecke: Bilder behalten das Verhältnis, Umschalt dreht das um
+    var fest = festVerhaeltnis(def, griff, shift);
     if (fest && s.b > 0 && s.h > 0) {
       var v = s.h / s.b, b2 = Math.max(n.b, n.h / v), h2 = b2 * v;
       if (griff.indexOf('w') >= 0) n.x = s.x + s.b - b2;
@@ -744,7 +763,7 @@
   }
   /* ---------- Einrasten und Hilfslinien (Nachbau Etappe 4) ----------
      Beim Ziehen und beim Ändern der Grösse rasten Kanten und Mitte an: Seitenrand, Seitenmitte, Satzspiegel (Dokument) und an Kanten und
-     Mitten der anderen Objekte der Seite. Eine Linie zeigt, woran. Alt gedrückt = frei. Ein/aus: Befehl objekt.einrasten (gemerkt).
+     Mitten der anderen Objekte der Seite. Eine Linie zeigt, woran. Alt, Strg oder ⌘ gedrückt = frei (F450). Ein/aus der Kanten und Führungslinien: Befehl objekt.einrasten (gemerkt); Raster und Hilfslinien gelten davon unabhängig.
      Dazu (13b-fuehrungslinien.js, schmale Aufrufe in fuehre()): gleicher Abstand zwischen Objekten und gleiche Breite/Höhe rasten ein und zeigen
      das Mass in mm, ausserdem das Mass zum Seitenrand. Kanten haben Vorrang (je Achse). Alt: nichts rastet, die Masse bleiben sichtbar. */
   O.einrasten = function (an) { if (an === undefined) return LW.ablage.gemerkt('einrasten', true) !== false; LW.ablage.merke('einrasten', !!an); return !!an; };
@@ -756,16 +775,27 @@
   }
   /* K-10: weitere Rastziele von aussen (13g-hilfslinien.js): Liste von Funktionen (seite, doc) -> { x: [mm], y: [mm] } */
   O.rastQuellen = [];
-  function rastZiele() {
+  /* F450: Alt, Strg oder ⌘ (Mac) gedrückt = beim Ziehen nichts einrasten (Kanten, Raster, Hilfslinien, Führungslinien). Umschalt ist für Mehrfachauswahl,
+     Seitenverhältnis und 15°-Schritte belegt, ein Ziehen mit Strg zum Kopieren gibt es hier nicht. Auf dem Mac öffnet Ctrl+Klick das Kontextmenü, dort gilt ⌘. */
+  /* F067: Umschalt-, ⌘- oder (Windows/Linux) Strg-Klick nimmt ein Objekt zur Auswahl dazu bzw. wieder heraus (wie PowerPoint/Keynote).
+     Auf dem Mac bleibt Ctrl+Klick das Kontextmenü. */
+  var MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+  function zurAuswahl(e) { return !!(e && (e.shiftKey || e.metaKey || (e.ctrlKey && !MAC))); }
+  function ohneRasten(e) { return !!(e && (e.altKey || e.ctrlKey || e.metaKey)); }
+  /* kantenAn = «Intelligente Führungslinien» an (Befehl objekt.einrasten): dann rasten Seitenrand, Seitenmitte, Satzspiegel und Objektkanten ein.
+     Hilfslinien und das Raster («Am Raster ausrichten») kommen aus O.rastQuellen und gelten unabhängig davon (wie in PowerPoint getrennt). */
+  function rastZiele(kantenAn) {
     var d = LW.zustand.doc, f = O.finde(wahl[0]), zx = [], zy = [];
     if (!d || !f) return { x: zx, y: zy };
-    zx.push(0, d.format.b / 2, d.format.b); zy.push(0, d.format.h / 2, d.format.h);
-    if (d.art === 'dokument' && d.raender) { zx.push(d.raender.l, d.format.b - d.raender.r); zy.push(d.raender.o, d.format.h - d.raender.u); }
-    f.seite.rahmen.forEach(function (r) {
-      if (wahl.indexOf(r.id) >= 0 || !O.beweglich(r)) return;
-      var h = huelle(r, r);
-      zx.push(h.x, h.x + h.b / 2, h.x + h.b); zy.push(h.y, h.y + h.h / 2, h.y + h.h);
-    });
+    if (kantenAn) {
+      zx.push(0, d.format.b / 2, d.format.b); zy.push(0, d.format.h / 2, d.format.h);
+      if (d.art === 'dokument' && d.raender) { zx.push(d.raender.l, d.format.b - d.raender.r); zy.push(d.raender.o, d.format.h - d.raender.u); }
+      f.seite.rahmen.forEach(function (r) {
+        if (wahl.indexOf(r.id) >= 0 || !O.beweglich(r)) return;
+        var h = huelle(r, r);
+        zx.push(h.x, h.x + h.b / 2, h.x + h.b); zy.push(h.y, h.y + h.h / 2, h.y + h.h);
+      });
+    }
     O.rastQuellen.forEach(function (q) { try { var z = q(f.seite, d); if (z) { zx.push.apply(zx, z.x || []); zy.push.apply(zy, z.y || []); } } catch (e) { console.error('LW rastQuellen', e); } });
     return { x: zx, y: zy };
   }
@@ -783,7 +813,7 @@
   /* Korrigiert den Zug (dx, dy in mm) so, dass eine Kante einrastet. -> { dx, dy, lx, ly } */
   function raste(dx, dy, e) {
     var aus = kanten(dx, dy, e);
-    if (!LW.fuehrung || !O.einrasten() || !zug.start.length) return aus;
+    if (!LW.fuehrung || !O.einrasten() || !zug.start.length) return aus;   // Führungslinien nur mit «Intelligente Führungslinien»; mit Alt/Strg/⌘ zeigt fuehre() nur die Masse
     return fuehre(aus, e);
   }
   /* Führungslinien: Rechteck nach dem Kanten-Einrasten an LW.fuehrung.snap geben; aus.dx/dy werden um die Korrektur ergänzt, aus.fl = Linien. */
@@ -796,7 +826,7 @@
         var h = huelle(r, r); zug.fl.push({ id: r.id, x: h.x, y: h.y, width: h.b, height: h.h });
       });
     }
-    var opt = { objects: zug.fl, page: { width: d.format.b, height: d.format.h }, pxPerMm: mx, threshold: 6, alt: !!e.altKey, sperre: { x: aus.lx != null, y: aus.ly != null } };
+    var opt = { objects: zug.fl, page: { width: d.format.b, height: d.format.h }, pxPerMm: mx, threshold: 6, alt: ohneRasten(e), sperre: { x: aus.lx != null, y: aus.ly != null } };
     if (!g) {   // verschieben: Hülle aller gewählten Objekte
       var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
       zug.start.forEach(function (s) { var h = huelle(s, s); x1 = Math.min(x1, h.x); y1 = Math.min(y1, h.y); x2 = Math.max(x2, h.x + h.b); y2 = Math.max(y2, h.y + h.h); });
@@ -805,7 +835,7 @@
       aus.dx += r.x - opt.rect.x; aus.dy += r.y - opt.rect.y; aus.fl = r.guides; return aus;
     }
     if (zug.start.length !== 1 || (+zug.start[0].drehung || 0)) return aus;   // Grösse: nur ein ungedrehtes Objekt
-    var s = zug.start[0], def = LW.rahmentypen[s.typ] || {}, fest = g.length === 2 && (def.verhaeltnis ? !e.shiftKey : e.shiftKey);
+    var s = zug.start[0], def = LW.rahmentypen[s.typ] || {}, fest = festVerhaeltnis(def, g, e.shiftKey);
     var n = rechne(s, aus.dx, aus.dy, g, e.shiftKey);
     opt.mode = 'resize'; opt.handle = g; opt.rect = { id: '#zug', x: n.x, y: n.y, width: n.b, height: n.h }; opt.minSize = 1;
     if (fest) opt.alt = true;   // festes Verhältnis: nur Masse zeigen, nicht einrasten
@@ -816,15 +846,15 @@
   }
   function kanten(dx, dy, e) {
     var aus = { dx: dx, dy: dy, lx: null, ly: null };
-    if (e.altKey || !O.einrasten() || !zug.start.length) return aus;
-    if (!zug.ziele) zug.ziele = rastZiele();
+    if (ohneRasten(e) || !zug.start.length) return aus;
+    if (!zug.ziele) zug.ziele = rastZiele(O.einrasten());
     var tol = pxZuMm(6), g = zug.griff, x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity, rx, ry;
     if (!g) {   // verschieben: Hülle aller gewählten Objekte
       zug.start.forEach(function (s) { var h = huelle(s, s); x1 = Math.min(x1, h.x); y1 = Math.min(y1, h.y); x2 = Math.max(x2, h.x + h.b); y2 = Math.max(y2, h.y + h.h); });
       rx = naechstes(zug.ziele.x, [x1 + dx, (x1 + x2) / 2 + dx, x2 + dx], tol); ry = naechstes(zug.ziele.y, [y1 + dy, (y1 + y2) / 2 + dy, y2 + dy], tol);
     } else {    // Grösse: nur die gezogene Kante, nur bei einem ungedrehten Objekt
       if (zug.start.length !== 1 || (+zug.start[0].drehung || 0)) return aus;
-      var s = zug.start[0], def = LW.rahmentypen[s.typ] || {}, fest = g.length === 2 && (def.verhaeltnis ? !e.shiftKey : e.shiftKey);
+      var s = zug.start[0], def = LW.rahmentypen[s.typ] || {}, fest = festVerhaeltnis(def, g, e.shiftKey);
       if (g.indexOf('e') >= 0) rx = naechstes(zug.ziele.x, [s.x + s.b + dx], tol); else if (g.indexOf('w') >= 0) rx = naechstes(zug.ziele.x, [s.x + dx], tol);
       if (g.indexOf('s') >= 0) ry = naechstes(zug.ziele.y, [s.y + s.h + dy], tol); else if (g.indexOf('n') >= 0) ry = naechstes(zug.ziele.y, [s.y + dy], tol);
       if (fest && rx && ry) { if (Math.abs(rx.d) <= Math.abs(ry.d)) ry = null; else rx = null; }   // festes Verhältnis: nur eine Achse kann genau treffen
@@ -849,7 +879,10 @@
     }
     var sEl = E.seiteEl(wahlSeite); if (!sEl) return;
     if (zug.gemeinsam) {   // Mehrfachauswahl: gemeinsamer Rahmen, proportional
-      zug.jetzt = zug.ga ? L.skaliereGruppe(zug.start, zug.ga.kasten, zug.griff, dx, dy, 3) : L.skaliere(zug.start, zug.box, zug.griff, dx, dy, 3);
+      if (zug.ga) zug.jetzt = L.skaliereGruppe(zug.start, zug.ga.kasten, zug.griff, dx, dy, 3);
+      else if (zug.griff.length === 1 && L.skaliereGruppe) {   // F451: Seitengriff der Mehrfachauswahl: nur eine Richtung, in den Achsen der Seite
+        var bx = zug.box; zug.jetzt = L.skaliereGruppe(zug.start, { cx: bx.x + bx.b / 2, cy: bx.y + bx.h / 2, b: bx.b, h: bx.h, w: 0 }, zug.griff, dx, dy, 3);
+      } else zug.jetzt = L.skaliere(zug.start, zug.box, zug.griff, dx, dy, 3);
     } else {
       var ra = raste(dx, dy, e); dx = ra.dx; dy = ra.dy; zeigeLinien(sEl, ra.lx, ra.ly); if (LW.fuehrung && ra.fl) LW.fuehrung.zeige(sEl, ra.fl);
       zug.jetzt = zug.start.map(function (s) { var n = rechne(s, dx, dy, zug.griff, e.shiftKey); n.id = s.id; return n; });
@@ -1182,7 +1215,7 @@
   } });
   LW.befehl('objekt.einrasten', { titel: 'Intelligente Führungslinien ein oder aus', ausfuehren: function () {
     var an = O.einrasten(!O.einrasten());
-    ui.toast(an ? 'Einrasten ist an: Objekte rasten beim Ziehen an Kanten und Mitten ein. Mit gedrückter Alt-Taste ziehst du frei.' : 'Einrasten ist aus.', 'ok'); return an;
+    ui.toast(an ? 'Einrasten ist an: Objekte rasten beim Ziehen an Kanten und Mitten ein. Mit gedrückter Alt- oder Strg-Taste (Mac: ⌘) ziehst du frei.' : 'Einrasten ist aus.', 'ok'); return an;
   } });
   LW.befehl('objekt.lage', { titel: 'Lage und Grösse', aktiv: aktivMitWahl, ausfuehren: lageDialog });
   LW.befehl('objekt.duplizieren', { titel: 'Objekt duplizieren', kuerzel: '⌘D', aktiv: aktivMitWahl, ausfuehren: O.duplizieren });

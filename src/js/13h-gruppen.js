@@ -63,6 +63,14 @@
     baum(seite, u).forEach(function (g) { g.drehung = norm((+g.drehung || 0) + delta); });
   };
 
+  /* F451: Mehrfachauswahl (ohne Gruppe) um die Mitte ihres gemeinsamen Rahmens (Hülle) drehen. Es entsteht keine Gruppe; liegt eine ganze Gruppe in der Auswahl,
+     merkt sie die Drehung (wie dreheGruppe), damit ihr Rahmen stimmt. */
+  L.dreheAuswahl = function (seite, liste, delta) {
+    var k = L.huellKasten(liste), neu = L.dreheStarts(liste, k.x + k.b / 2, k.y + k.h / 2, delta);
+    liste.forEach(function (r, i) { r.x = neu[i].x; r.y = neu[i].y; if (neu[i].drehung) r.drehung = neu[i].drehung; else delete r.drehung; });
+    L.einheiten(liste, seite).forEach(function (u) { if (u[0].gruppe) baum(seite, u).forEach(function (g) { g.drehung = norm((+g.drehung || 0) + delta); }); });
+  };
+
   /* Skalieren, rein gerechnet. starts [{ id, x, y, b, h, drehung }], ob = Gruppenrahmen (L.gruppenKasten), griff 'nw' | 'ne' | 'se' | 'sw' (proportional) oder
      'n' | 'e' | 's' | 'w' (nur eine Richtung im Gruppensystem). Die gegenüberliegende Ecke bzw. Kante bleibt stehen. -> [{ id, x, y, b, h }].
      Ein Objekt, das zur Gruppe schief steht, wird bei Seitengriffen mit dem Mittel beider Faktoren skaliert (Lage folgt genau). */
