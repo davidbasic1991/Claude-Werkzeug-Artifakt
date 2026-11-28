@@ -1,0 +1,66 @@
+# Craft-Bericht: Projekt 1 — Oberfläche wie Word (Zweig `craft-word`)
+
+Stand: 28.11.2026 · Arbeitskopie: `.craft/word` (Zweig `craft-word`) · Gebaut mit `sh pruefen.sh` (`10 478 585 Bytes`, 0 JS-Syntaxfehler, 0 CSS-Klammerfehler, 0 neue Hex-Farbwerte in der Oberfläche) **[gemessen]**.
+
+Geprüft im lokalen Headless-Chrome (Chromium, eigene Testkopie unter `http://127.0.0.1:8847/neu/index.html`, 1440×900 bis 720×900 px, 0 Konsolenfehler, Bildschirmfotos von Start, Entwurf, Layout, Einfügen, Tabellenlayout und 760 px angesehen) **[gemessen]**. Hinweis: Der eingebaute Webview-Browser-Subagent meldete `ISOLATED_WORLD_UNAVAILABLE`; die Prüfung erfolgte daher direkt gegen den lokalen Testserver im Headless-Chrome (isoliertes Profil, ohne Installation).
+
+---
+
+## 1. Stand je Schritt
+
+| Schritt | Stand | Belegart | Gemessene / geprüfte Punkte und offene Kernthemen |
+|---|---|---|---|
+| **O-01** Band-Gestaltung, `LW.bandAbdeckung()`, Schalter `band-gestalt` | **erledigt** | gemessen | `#lw-band.lw-band--office` aktiv; drei Knopfgrössen (`g` Karte mit `--r-karte` nach E15, `k` klein gestapelt, `s` rund nach E15); Gruppen durch senkrechte Trennlinien getrennt (`.lw-bo-trenner`); geteilte Knöpfe, Menüpfeile, Grauzustand mit Grund im Tipp, Schalter (`aria-pressed`). `LW.bandAbdeckung()` liefert `[]` (**0 fehlende Befehle**). Schalter `LW.bandO.gestalt('alt')` ↔ `'office'` (sowie Befehl `band.gestalt`) im Browser geprüft: altes Band bleibt vollständig erhalten. E12: Word-Schriftgrössenfeld mit Auswahlliste + `A▲`/`A▼`, klassischer Drehregler als zweite Darstellung direkt per Knopf/Popover (`.lw-bo-dreh-pop .lw-dreh`) geprüft. |
+| **O-02** Reiter wie Word (7 Dokumentreiter) + Kontextreiter (`14e-band-kontext.js`) | **erledigt** | gemessen | Dokument zeigt die 7 Reiter `Start`, `Einfügen`, `Entwurf`, `Layout`, `Referenzen`, `Überprüfen`, `Ansicht` (ohne `Sendungen`, `Zeichnen`, `Felder` nach E13; `Einfügen` ohne Bilder/Formen/Piktogramme/SmartArt/Diagramme nach E11; `Überprüfen` ohne «Änderungen nachverfolgen» nach E17 und mit «Fassungen» W28 nach E13). Kontextreiter im Browser geprüft: `Tabellenentwurf` + `Tabellenlayout` (E16, zwei getrennte Reiter; erscheinen ohne Reiterwechsel), `Objekt` (bei Textrahmen), `Lernpfad` (NO-02 / E18 bei `doc.lernpfad`); `Bild` (`k-bild`) im Code umgesetzt **[gelesen]** (analog `14-band.js`, im Browser noch nicht mit echtem eingefügtem Bild durchgeklickt). Zahlenfelder in `Layout` (`Einzug` Links/Rechts in cm, `Abstand` Davor/Danach in Pt.) vorhanden und bedienbar. Kontextreiter «Kopf- und Fusszeile» per Rand-Doppelklick **wartet auf Kern** (Rand-Doppelklick-Erkennung im Editor fehlt). Seitenränder/Grösse/Spalten/Umbrüche in `Layout` **warten auf Kern** (K-13 / K-04). |
+| **O-03** Schnellzugriffsleiste in Kopfleiste links (`16b-schnellzugriff.js`) | **erledigt** | gemessen | `#lw-schnell` per JS direkt vor `#lw-pfad` in `.lw-kopf-links` eingefügt (`16-rahmen.js` unberührt). Enthält Speichern (`dokument.speichern`), Rückgängig (verschobener `[data-verlauf="rueck"]` + Verlaufspfeil `▾`), Wiederholen (verschobener `[data-verlauf="vor"]`), Drucken (`app.drucken`, grau mit Grund im Browser), und Anpassen-Menü `▾` (Auswahl in `LW.ablage` unter `schnell`). `#lw-band-verlauf` ist danach leer (`children.length === 0`). |
+| **O-04** Formatvorlagen-Katalog mit Vorschau im Band (`14f-band-katalog.js`, `31c-katalog.css`) | **erledigt** (Band-Teil) | gemessen | Katalog im Reiter `Start` zeigt 9 Formatvorlagen als Papier-Vorschaukacheln (`AaBbCc` in Schrift/Grösse/Fett/Kursiv/Farbe der Vorlage, Name darunter; bei 1440 px 5 Kacheln + `⌄` sichtbar, kein Abschneiden). Klick auf «Überschrift 1» setzt `LW.aktuelleVorlage() === 'u1'`. Aufklappgalerie `.lw-katalog-galerie` öffnet alle Vorlagen + «Formatvorlagen verwalten …». Zusätzlicher Design-Katalog (`{ katalog: 'designs' }`) im Reiter `Entwurf` geprüft. Rechter Bereich Formatvorlagen gehört Projekt 2 (bewusst nicht gebaut); Abweichungs-`+` **wartet auf Kern** (K-05). |
+| **O-05a/b** Lineal mit Einzugsmarken (`79-lineal.js`, `79b-lineal-marken.css`) | **erledigt** | gemessen | Bei eingeschaltetem Lineal erscheinen 4 bedienbare Einzugsmarken für die aktuelle Formatvorlage: `einzug-erste` (▽), `einzug-haengend` (△), `einzug-links` (□, zieht Erstzeile + hängend zusammen), `einzug-rechts` (△). Ziehen mit Hilfslinie und Live-cm-Tipp sowie Tastatursteuerung (`ArrowLeft`/`ArrowRight`, Shift = 5 mm) über Befehl `vorlage.einzug` (mit `zusammen`-Bündelung für 1 Rückgängig-Schritt). Im Browser gemessen: `einzugErste` `0 -> 5 mm`, nach `LW.rueckgaengig()` wieder `0 mm`. **O-05c Tabstopps warten auf Kern** (K-05: Modellfeld `tabs` fehlt); **O-05d senkrechtes Lineal** nicht im Auftrag. |
+| **O-10** Statusleiste mit Seitenzahl und Zoom (`19b-statusleiste.js`, `11c-statusleiste.css`) | **erledigt** | gemessen | `body.lw-status-neu` blendet die schwebende Pille `#lw-zoomleiste` aus (`display: none`; `19-zoomleiste.js` bleibt als Rückweg unberührt). `#lw-status` zeigt links Speicherstand + «Seite 1 von 1 · Überschrift 1», Mitte Wortzahl (`21 Wörter`) + `Deutsch (CH)` + `Barrierefreiheit`, rechts 3 Ansichtsknöpfe + Zoomregler (`−`, Range 40–200 %, `+`, Prozentknopf Klick = 100 %, Einpassen, Stimmung). Im Browser gemessen: Regler auf 125 → Anzeige sofort `125 %`; Klick auf Prozent → `100 %`; bei 1440 px und 760 px **0 px Überlappung** zwischen links/Mitte/rechts. |
+| **O-11** Band-Überlauf bei schmalem Fenster mit Priorität (`14g-band-ueberlauf.js`) | **erledigt** | gemessen | Gemessen bei `1440`, `1100`, `900`, `760` und `720 px`: überall `scrollWidth <= clientWidth` (`passt: true`) und **0 Überlappungen** zwischen Gruppen. Katalog reduziert schrittweise Kacheln (`5 -> 1 -> 0`), danach Gruppen nach Priorität in Stufe 1 (kompakt) und Stufe 2 (Menüknopf). Bei 760 px bleiben Zwischenablage und Schriftart direkt bedienbar, Absatz/Formatvorlagen/Bearbeiten klappen in Menüknöpfe ein. Klick auf Gruppen-Menüknopf bei 720 px öffnet `.lw-bo-gruppe-pop` mit den echten Steuerelementen (`popOpened: true`). Reiter-Überlauf (`⋯`) implementiert **[gelesen]** (bei 7 Reitern bis 720 px passten alle Reiter noch ohne `⋯`). |
+| **NO-02** Kontextreiter «Lernpfad» (E18) | **erledigt** | gemessen | In `14e-band-kontext.js` als `k-lernpfad` (Gruppen `Baustein` und `Seite` mit allen `lp.*`-Befehlen aus `59-lp-einfuegen.js`). Erscheint automatisch zusätzlich zu den 7 Dokumentreitern, sobald `doc.lernpfad` gesetzt ist (im Browser geprüft). |
+| **NO-03** Tastenhinweise (`14h-band-tastenhinweise.js`) | **erledigt** | gemessen | Alt (drücken und loslassen) oder Befehl `band.tastenhinweise` blendet 7 Keytip-Badges über den Reitern ein; Druck auf `N` wechselt zu «Einfügen» und zeigt 20 Knopf-Badges; `Esc` oder Klick schliesst sauber (im Browser gemessen). |
+| **NO-04** Fehlende Zeichen- und Absatzbefehle (`14i-band-befehle.js`) | **teilweise** (Kernbefehle erledigt, 3 warten auf Kern) | gemessen | **Umgesetzt und im Browser gemessen** (ohne Eingriff in `12-text.js` / `06-modell.js`, da `data-aus="block"` und `<s>`/`<sup>`/`<sub>` bereits im Kern/Sanitizer unterstützt werden): `text.aus-block` (Blocksatz, `ausrichtung: 'block'`), `text.durchgestrichen` (`<s>`), `text.hoch` (`<sup>`), `text.tief` (`<sub>`), `text.grossklein` (5 Varianten, geprüft mit `'gross'`), dazu `text.groesse-plus`/`-minus` und `vorlage.abstand`. **Wartet auf Kern (K-05):** direkte Absatzschattierung, Absatzrahmen und Absatz-Sortieren am einzelnen Absatz (fehlen im Datenmodell/Renderer). |
+
+---
+
+## 2. Geänderte und neue Dateien
+
+### Geänderte Dateien (3)
+- `src/js/14-band.js` — ausschliesslich am Dateiende (vor `})();`) die Ausgabe `LW.bandHilfen = { ... };` ergänzt (+10 Zeilen); Rest unberührt.
+- `src/js/79-lineal.js` — Einzugsmarken anzeigen und ziehen (O-05a/b) sowie Befehl `vorlage.einzug` ergänzt.
+- `src/REIHENFOLGE.json` — alle neuen CSS- und JS-Dateien in korrekter Ladereihenfolge eingetragen.
+
+### Neue Dateien (14)
+- `src/js/14i-band-befehle.js` — NO-04 (`text.aus-block`, `text.durchgestrichen`, `text.tief`, `text.hoch`, `text.grossklein`), `text.groesse-plus`/`-minus`, `vorlage.abstand`, `zoom.100`, `zoom.einpassen`.
+- `src/js/14c-band-daten.js` — dokumentiertes Reiter-Datenformat (Kommentar am Dateianfang für Projekt 2), 7 Dokumentreiter, Präsentations-Grundgerüst, `LW.bandAbdeckung()`.
+- `src/js/14d-band-zeichner.js` — Office-Band-Zeichner, Schalter `band-gestalt`, 3 Knopfgrössen, Schriftart-/Grössenfeld + E12 Drehregler-Popover, `zahl`/`haken`-Sonderarten, `LW.BAND`-Synchronisation für `18-befehlsfeld.js`.
+- `src/js/14e-band-kontext.js` — Kontext-Erkennung und Kontextreiter `Objekt`, `Bild`, `Tabellenentwurf`, `Tabellenlayout` (E16), `Lernpfad` (NO-02 / E18).
+- `src/js/14f-band-katalog.js` — Vorschau-Kataloge (`formatvorlagen`, `designs`) mit Aufklappgalerie.
+- `src/js/14g-band-ueberlauf.js` — Prioritäts-Überlauf für Gruppen, Kataloge und Reiterzeile.
+- `src/js/14h-band-tastenhinweise.js` — Alt-Tastenhinweise (Keytips).
+- `src/js/16b-schnellzugriff.js` — Schnellzugriffsleiste in `.lw-kopf-links` vor `#lw-pfad`.
+- `src/js/19b-statusleiste.js` — Statusleiste mit Ansichten, Sprache, Barrierefreiheit und Zoomregler.
+- `src/css/31b-band-office.css` — Gestaltung des Office-Menübands, Überlaufstufen, Keytips.
+- `src/css/31c-katalog.css` — Gestaltung der Vorschau-Kataloge und Aufklappgalerie.
+- `src/css/11b-schnellzugriff.css` — Gestaltung der Schnellzugriffsleiste.
+- `src/css/11c-statusleiste.css` — Gestaltung der neuen Statusleiste (Flex-Layout, Responsive).
+- `src/css/79b-lineal-marken.css` — Einzugsmarken, Hilfslinie und Live-Tipp im Lineal.
+
+### Verbotene Dateien
+Keine der gesperrten Dateien (`17-panel.js`, `34-panel.css`, `58-werkzeugleiste.*`, `54-navigation.js`, `32-seitenleiste.css`, `06*`, `10-editor.js`, `12-text.js`, `59-*`, `16-rahmen.js`, `35-htmldossier.js`, `97-schutz.js`, `40-export-pdf.js`) wurde verändert **[gemessen via `git diff --name-only`]**.
+
+---
+
+## 3. Abweichungen von `aenderungen/hybrid-bauplan/c-oberflaeche.md` und Gründe
+
+1. **Entscheide E11, E13, E16, E17, E18 umgesetzt (statt der älteren Vorschläge in `c-oberflaeche.md`):**
+   - **E11:** Bilder, Formen, Piktogramme, SmartArt und Diagramme stehen **nicht** im Reiter `Einfügen`, sondern bleiben links in der Werkzeugleiste (in `LW.bandAbdeckungAusnahmen` dokumentiert).
+   - **E13 (Vorschlag für Sendungen & Zeichnen):** Kein eigener Reiter `Sendungen` und kein eigener Reiter `Zeichnen`; Reiter `Felder` entfällt. **Vorschlag:** `W31` Seriendruck liegt in **Einfügen / Felder** direkt neben `W29` Ausfüllfelder; `P22` Zeichnen und `P23` Aufzeichnen liegen in **Ansicht / Zeichnen und Aufzeichnen** (dort waren sie bereits im alten Band); `W28` Lehr- und Lernendenfassung liegt in **Überprüfen / Schützen**.
+   - **E12:** Der Drehregler bleibt als zweite Darstellung direkt neben dem Word-Grössenfeld über einen runden Knopf (öffnet ein Drehregler-Popover) und als Menüeintrag in der Grössenliste erreichbar, ohne den rechten Bereich (Projekt 2) anzufassen.
+2. **Standardwert von `band-gestalt`:** Auf dem Zweig `craft-word` ist `office` als Standard voreingestellt (in `c-oberflaeche.md` war `alt` für Teil-Merges auf `main` vorgesehen), damit die neue Word-Oberfläche beim Öffnen direkt sichtbar und prüfbar ist. Der Schalter `LW.bandO.gestalt('alt')` bzw. Befehl `band.gestalt` stellt das alte Band jederzeit ohne Datenverlust wieder her.
+3. **Lernpfad-Erkennung (`doc.lernpfad`):** `c-oberflaeche.md` vermutete `doc.art === 'lernpfad'`; im Code (`59-lp-einfuegen.js:29`) wird ein Lernpfad-Dossier über `!!doc.lernpfad` erkannt **[gelesen]**. `14e-band-kontext.js` prüft beides (`doc.lernpfad || doc.art === 'lernpfad'`).
+4. **NO-04 in eigener Datei `14i-band-befehle.js`:** Laut Bauplan sollten `12-text.js` und `06-modell.js` geändert werden; beide sind in diesem Auftrag gesperrt. Da `06-modell.js:509`, `10-editor.js:47` und `00-kern.js:124` Blocksatz (`data-aus="block"`) sowie `S`/`SUB`/`SUP` bereits unterstützen **[gelesen]**, konnten die Befehle sauber in `14i-band-befehle.js` ohne Kernänderung umgesetzt werden.
+5. **O-04 ohne `17c-bereich-formatvorlagen.js`:** Gemäss Auftrag gehört der rechte Bereich Projekt 2; hier wurde ausschliesslich der Katalog im Band gebaut.
+6. **O-10 in `19b-statusleiste.js` + Flex-Layout:** Statt `19-zoomleiste.js` zu ändern, liegt die neue Statusleiste in `19b-statusleiste.js` + `11c-statusleiste.css` (Rückweg über `body.lw-status-neu`). Zudem stellt `11c-statusleiste.css` `#lw-status` im neuen Modus auf Flex-Layout um, weil das bisherige `1fr auto 1fr`-Grid aus `10-rahmen.css` bei längeren rechten Werkzeugen mit `.lw-status-mitte` überlappte (im Browser zuerst gemessen, danach behoben und mit 0 px Überlappung nachgemessen).
+7. **NO-03 auf macOS:** Weil `Alt+Buchstabe` auf dem Mac Sonderzeichen tippt, aktiviert `14h-band-tastenhinweise.js` die Hinweise beim **Loslassen** von einzeln gedrücktem `Alt` (oder über den Befehl `band.tastenhinweise`), sodass die nachfolgenden Buchstaben ohne gedrücktes `Alt` getippt werden.
+8. **Symbole:** Es wurden ausschliesslich vorhandene Symbole aus `05-symbole.js`, `20-geruest.html` und `14-band.js` (`k-*`) verwendet; typografische Schaltflächen (`A▲`, `A▼`, `Aa`, `ab`, `x₂`, `x²`) sowie der Blocksatz-Strichblock werden als reines CSS/Text-Glyph gerendert.
