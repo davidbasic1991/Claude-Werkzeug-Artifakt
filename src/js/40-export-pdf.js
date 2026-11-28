@@ -1799,6 +1799,26 @@
     }
     return blaetter;
   };
+  /* A4 (Vorschau): Was beim Einbetten der Seiten (Broschüre, Doppelseiten) verloren geht. Eingebettete Seiten tragen keine Links,
+     keine Lesezeichen und keine Formularfelder. -> Liste der Wörter (leer, wenn nichts verloren geht). L = window.PDFLib */
+  PDF.verlustBeimEinbetten = function (quelle, L) {
+    var w = [], link = L.PDFName.of('Link'), art = L.PDFName.of('Subtype');
+    var links = quelle.getPages().some(function (pg) {
+      var a = pg.node.Annots && pg.node.Annots();
+      if (!a || !a.size || !a.size()) return false;
+      return a.asArray().some(function (ref) { var d = quelle.context.lookup(ref); return !!d && d.get && d.get(art) === link; });   // Feld-Widgets zählen nicht als Link
+    });
+    if (links) w.push('Links');
+    if (quelle.catalog.get(L.PDFName.of('Outlines'))) w.push('Lesezeichen');
+    if (quelle.catalog.get(L.PDFName.of('AcroForm'))) w.push('Formularfelder');
+    return w;
+  };
+  /* Satz für den Bericht. wo = 'in der Broschüre' | 'im PDF mit Doppelseiten'. Alle drei Wörter sind Mehrzahl («fehlen»). Wortlaut nach Opus B (Freigabe B). */
+  PDF.verlustSatz = function (w, wo) {
+    if (!w.length) return null;
+    var liste = w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' und ' + w[w.length - 1];
+    return liste + ' fehlen ' + wo + '. Brauchst du sie, speichere mit ‹Als PDF speichern›.';
+  };
   PDF.broschuere = function (doc, opt) {
     doc = doc || LW.zustand.doc;
     if (!doc) return Promise.reject(fehlerDe('Es ist kein Dokument offen.'));
@@ -1810,6 +1830,8 @@
       return Promise.all([L.PDFDocument.load(bytes), L.PDFDocument.create()]);
     }).then(function (zwei) {
       var quelle = zwei[0], heft = zwei[1], seiten = quelle.getPages();
+      var verlust = PDF.verlustSatz(PDF.verlustBeimEinbetten(quelle, L), 'in der Broschüre');
+      if (verlust) hinweise = (hinweise || []).concat([verlust]);
       seiten.forEach(sicherInhalt);
       return heft.embedPages(seiten).then(function (eingebettet) {
         PDF.heftReihenfolge(seiten.length).forEach(function (blatt) {
@@ -1851,7 +1873,7 @@
     }).then(function (zwei) {
       var quelle = zwei[0], ziel = zwei[1], seiten = quelle.getPages();
       if (seiten.length !== (doc.seiten || []).length) throw fehlerDe('Die Seiten des PDF passen nicht zu den Seiten des Dokuments.');
-      var verloren = seiten.some(function (pg) { var a = pg.node.Annots && pg.node.Annots(); return a && a.size && a.size() > 0; }) || !!quelle.catalog.get(L.PDFName.of('Outlines'));
+      var verloren = PDF.verlustSatz(PDF.verlustBeimEinbetten(quelle, L), 'im PDF mit Doppelseiten');
       seiten.forEach(sicherInhalt);
       return ziel.embedPages(seiten).then(function (eingebettet) {
         var breiten = seiten.map(function (pg) { return pg.getWidth(); });
@@ -1864,7 +1886,7 @@
           });
           sicherInhalt(page);
         });
-        if (verloren) hinweise.push('Links und Lesezeichen sind im PDF mit Doppelseiten nicht enthalten. Wer sie braucht, speichert mit «Als PDF speichern» (einzelne Seiten).');
+        if (verloren) hinweise.push(verloren);
         metadaten(ziel, (doc.titel || 'Ohne Titel') + ' (Doppelseiten)', doc);
         return ziel.save();
       });
