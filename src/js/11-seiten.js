@@ -363,8 +363,46 @@
     });
     return true;
   }
+  /* Textfluss: «Neue Seite» = leerer Absatz mit «Seitenumbruch davor» nach dem Absatz mit der Schreibmarke (blockId) oder, ohne Schreibmarke
+     in einem Fluss-Rahmen der Seite seiteId, am Ende ihres Anteils. Nur innerhalb von LW.aendern. -> Id des neuen Absatzes oder null. */
+  LW.flussNeueSeite = function (doc, blockId, seiteId) {
+    var st = flussStory(doc), rahmen = null, index = 0, si, ri, bi;
+    if (!st) return null;
+    function imFlussRahmen(r) { return r.story === st.id && LW.story.ist(doc, r); }
+    for (si = 0; blockId && !rahmen && si < doc.seiten.length; si++) {
+      var rl = doc.seiten[si].rahmen || [];
+      for (ri = 0; ri < rl.length; ri++) {
+        if (!imFlussRahmen(rl[ri])) continue;
+        var ab = LW.rahmenBloecke(rl[ri], doc);
+        for (bi = 0; bi < ab.length; bi++) if (ab[bi].id === blockId) { rahmen = rl[ri]; index = bi + 1; break; }
+        if (rahmen) break;
+      }
+    }
+    if (!rahmen) {
+      var sn = LW.seitenNr(seiteId), f = flussRahmen(doc, doc.seiten[sn < 0 ? doc.seiten.length - 1 : sn]);
+      if (!f) return null;
+      rahmen = f.r; index = LW.rahmenBloecke(rahmen, doc).length;
+    }
+    var b = LW.neuerBlock('standard'); b.umbruch = { seiteVorher: true };
+    var nb = LW.rahmenBloecke(rahmen, doc).slice(); nb.splice(index, 0, b); rahmen.bloecke = nb;   // Story-sicher: verkettete Rahmen liefern eine eingefrorene Ansicht
+    return b.id;
+  };
   LW.befehl('seite.neu', { titel: 'Neue Seite oder Folie', aktiv: nurBearbeiten, ausfuehren: function (layout) {
     var neuId = null;
+    if (imFluss()) {   // Textfluss: ein Seitenumbruch an der Schreibmarke, die Seite entsteht beim Verteilen
+      var au = E.auswahl && E.auswahl(), bid = au && au.blockIds && au.blockIds.length ? au.blockIds[au.blockIds.length - 1] : null, sid = (au && au.seitenId) || LW.zustand.seitenId;
+      if (E.syncAusDom) E.syncAusDom();
+      var ok = LW.aendern('Neue Seite', function (doc) { neuId = LW.flussNeueSeite(doc, bid, sid); if (!neuId) throw new Error('Keine Textstelle für die neue Seite gefunden.'); });
+      var f = ok !== false && neuId ? LW.block(neuId) : null, von = f ? f.seite.id : null, versuch = 0;
+      /* Die Seite entsteht erst beim Verteilen (kurz nach dem Ändern): warten, bis der Absatz auf seiner eigenen Seite steht, dann dorthin und Schreibmarke setzen */
+      (function hin() {
+        if (!neuId) return;
+        var g = LW.block(neuId), se = g && E.seiteEl(g.seite.id), be = se && se.querySelector('[data-block="' + neuId + '"]');
+        if (g && be && (g.seite.id !== von || versuch >= 12)) { E.zeige(g.seite.id, neuId); var ce = be.closest('[contenteditable]') || be; if (ce.focus) ce.focus(); try { var rg = document.createRange(); rg.selectNodeContents(be); rg.collapse(true); var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(rg); } catch (e) {} return; }
+        if (versuch++ < 12) setTimeout(hin, 80);
+      })();
+      return neuId;
+    }
     LW.aendern('Neue ' + wort(), function (doc) {
       var s = LW.neueSeite(doc, typeof layout === 'string' ? layout : null), i = LW.seitenNr(LW.zustand.seitenId);
       doc.seiten.splice(i < 0 ? doc.seiten.length : i + 1, 0, s); neuId = s.id;

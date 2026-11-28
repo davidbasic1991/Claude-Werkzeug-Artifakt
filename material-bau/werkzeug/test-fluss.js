@@ -171,5 +171,31 @@ gleich('Schreibmuster: Kopie ändern, dann r.bloecke = n (Story bekommt den Bloc
 var einge = false; try { 'use strict'; LW.rahmenBloecke(dr.seiten[0].rahmen[0]).push(abs('x')); } catch (e) { einge = true; }
 pruefe('Ansicht ist eingefroren (push wirft)', einge);
 
+
+/* «Neue Seite» im Textfluss (11-seiten.js LW.flussNeueSeite): ein leerer Absatz mit «Seitenumbruch davor» in der Hauptstory, kein eigener Rahmen.
+   Die Funktionen stehen in 11-seiten.js (braucht sonst das DOM): nur diese Auszüge aus der Datei holen. */
+(function () {
+  var q = fs.readFileSync(path.join(P, 'src', 'js', '11-seiten.js'), 'utf8');
+  var a = /  var FLUSS_SPERRE[\s\S]*?\n  LW\.seitenFluss = [^\n]*\n/.exec(q), b = /  LW\.flussNeueSeite = function[\s\S]*?\n  \};\n/.exec(q);
+  if (!a || !b) { pruefe('11-seiten.js: flussStory und LW.flussNeueSeite gefunden', false); return; }
+  vm.runInContext('(function(){var LW=window.LW;' + a[0] + b[0] + '})();', kontext, { filename: '11-seiten.js (Auszug)' });
+  var dn = LW.migriere({ v: 3, id: 'dn', titel: 'T', art: 'dokument', fluss: 'an', format: { b: 210, h: 297 }, raender: { o: 20, r: 20, u: 20, l: 25 }, vorlagen: {},
+    stories: { st_n: { id: 'st_n', art: 'haupt', rahmen: ['na', 'nb'], bloecke: ['x1', 'x2', 'x3', 'x4'].map(abs) } },
+    seiten: [{ id: 'sn1', notizen: '', rahmen: [{ id: 'na', typ: 'text', rolle: 'haupt', story: 'st_n', x: 20, y: 20, b: 170, h: 250 }] },
+             { id: 'sn2', notizen: '', rahmen: [{ id: 'nb', typ: 'text', rolle: 'haupt', story: 'st_n', x: 20, y: 20, b: 170, h: 250 }] }] });
+  LW.zustand.doc = dn; 
+  var st = LW.story.hauptstory(dn); LW.fluss.setze(st.id, { na: 2, nb: 2 }, 0);
+  var nid = LW.flussNeueSeite(dn, 'x1', 'sn1');
+  pruefe('Fluss: neuer Absatz angelegt', !!nid);
+  gleich('Fluss: neuer Absatz steht nach der Schreibmarke in der Hauptstory', ids(LW.story.hauptstory(dn).bloecke), ['x1', nid, 'x2', 'x3', 'x4']);
+  var nb = LW.story.hauptstory(dn).bloecke[1];
+  pruefe('Fluss: neuer Absatz ist leer und trägt «Seitenumbruch davor»', nb.html === '' && LW.umbruch(dn, nb).seiteVorher === true);
+  gleich('Fluss: Seitenzahl und Rahmen unverändert (keine eigene Rahmen-Seite)', [dn.seiten.length, dn.seiten[0].rahmen.length], [2, 1]);
+  pruefe('Fluss: Verteilung beginnt eine neue Seite vor dem Umbruch-Absatz', LW.fluss.grenze(dn, LW.story.hauptstory(dn).bloecke, 0, 5) === 1);
+  var n2 = LW.flussNeueSeite(dn, null, 'sn2');
+  gleich('Fluss: ohne Schreibmarke am Ende des Anteils der Seite', ids(LW.story.hauptstory(dn).bloecke).slice(-2), ['x4', n2]);
+  pruefe('Fluss: kein Fluss-Dokument gibt null', LW.flussNeueSeite({ art: 'dokument', seiten: [] }, null, 'x') === null);
+})();
+
 console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' ok' : 'GRUEN: ' + ok + ' Prüfungen ok');
 process.exitCode = fehler ? 1 : 0;

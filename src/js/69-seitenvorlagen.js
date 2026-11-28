@@ -142,13 +142,42 @@
     doc.format.b = rund(b1); doc.format.h = rund(h1);
     LW.raenderAnwenden(doc);
   };
-  SV.istQuer = function (doc) { doc = doc || LW.zustand.doc; return !!doc && doc.format.b > doc.format.h; };
+  /* Abschnitt der aktuellen Seite, wenn das Dokument mehrere Abschnitte hat (sonst -1: das ganze Dokument). */
+  function abschnittNr(doc) {
+    if (!doc || !LW.abschnitte || LW.abschnitte(doc).length < 2) return -1;
+    var si = LW.seitenNr(LW.zustand.seitenId);
+    return si < 0 ? -1 : (LW.abschnittJeSeite(doc)[si] || 0);
+  }
+  SV.istQuer = function (doc) {
+    doc = doc || LW.zustand.doc; if (!doc) return false;
+    var nr = abschnittNr(doc);
+    return nr >= 0 ? LW.abschnittAusrichtung(doc, nr) === 'quer' : doc.format.b > doc.format.h;
+  };
   LW.befehl('seite.quer', { titel: 'Seite drehen (Querformat und Hochformat)', gedrueckt: function () { return SV.istQuer(); },
     aktiv: function () { if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.'; return grundDokument(); },
     ausfuehren: function (ziel) {
-      var quer = SV.istQuer();
+      var quer = SV.istQuer(), nr = abschnittNr(LW.zustand.doc), mehr = nr >= 0;
       if (ziel === 'quer' || ziel === 'hoch') {
-        if ((ziel === 'quer') === quer) { ui.toast('Das Dokument steht schon im ' + (quer ? 'Querformat' : 'Hochformat') + '.', 'hinweis'); return false; }
+        if ((ziel === 'quer') === quer) { ui.toast((mehr ? 'Dieser Abschnitt' : 'Das Dokument') + ' steht schon im ' + (quer ? 'Querformat' : 'Hochformat') + '.', 'hinweis'); return false; }
+      }
+      var neu = quer ? 'hoch' : 'quer';
+      /* Mehrere Abschnitte: nur der Abschnitt der aktuellen Seite (wie das Panel «Seitenformat», K-13d) */
+      if (mehr) {
+        var ok2 = LW.aendern(quer ? 'Hochformat (Abschnitt)' : 'Querformat (Abschnitt)', function (doc) {
+          if (nr > 0) {
+            var an = LW.abschnittAngaben(doc, nr);
+            if (an) { an.ausrichtung = neu; LW.raenderAnwenden(doc); return; }
+          } else {
+            var a1 = LW.abschnittAngaben(doc, 1);   // Abschnitt 1 zeigt das Dokumentformat: Abschnitt 2 behält sein bisheriges Format, dann das Dokument drehen
+            if (a1) { if (!LW.abschnittHatAusrichtung(doc, 1)) a1.ausrichtung = LW.abschnittAusrichtung(doc, 1); SV.drehe(doc); return; }
+          }
+          SV.drehe(doc);   // Abschnitt ohne Marke im Text (Seriendruck): das ganze Dokument wie bisher
+        });
+        if (ok2) {
+          if (E.einpassen) E.einpassen();
+          ui.toast('Dieser Abschnitt steht jetzt im ' + (neu === 'quer' ? 'Querformat' : 'Hochformat') + '. Mit ⌘Z holst du es zurück.', 'ok');
+        }
+        return ok2;
       }
       var ok = LW.aendern(quer ? 'Hochformat' : 'Querformat', function (doc) { SV.drehe(doc); });
       if (ok) {
