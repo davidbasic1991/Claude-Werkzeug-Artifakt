@@ -116,7 +116,7 @@
         ], { name: 'Anordnen', sym: 'ausrichten', prio: 2, fest: true }),
 
         G('k-obj-umbruch', [
-          T({ b: 'umfluss.zeigen', gr: 'g', kurz: 'Textumbruch', sym: 'k-textumbruch', pfeil: true, oeffne: menuUmbruch, tipp: 'Textumbruch: Quadrat, oben und unten, kein Umfluss, Abstand', taste: 'TU' })
+          T({ b: 'umfluss.zeigen', gr: 'g', kurz: 'Textumbruch', sym: 'k-textumbruch', pfeil: true, oeffne: menuUmbruch, tipp: 'Textumbruch: Quadrat, passend, oben und unten, kein Umfluss, Abstand', taste: 'TU' })
         ], { name: 'Textumbruch', sym: 'k-textumbruch', prio: 3 }),
 
         G('k-obj-gruppe', [
@@ -186,7 +186,7 @@
         ], { name: 'Platzierung', sym: 'k-loesen', prio: 3 }),
 
         G('k-bild-umbruch', [
-          T({ b: 'umfluss.zeigen', gr: 'g', kurz: 'Textumbruch', sym: 'k-textumbruch', pfeil: true, oeffne: menuUmbruch, wenn: bildFrei, tipp: 'Textumbruch: Mit Text in Zeile, Quadrat, oben und unten, kein Umfluss, Abstand', taste: 'TU' })
+          T({ b: 'umfluss.zeigen', gr: 'g', kurz: 'Textumbruch', sym: 'k-textumbruch', pfeil: true, oeffne: menuUmbruch, wenn: bildFrei, tipp: 'Textumbruch: Mit Text in Zeile, Quadrat, passend, oben und unten, kein Umfluss, Abstand', taste: 'TU' })
         ], { name: 'Textumbruch', sym: 'k-textumbruch', prio: 3 }),
 
         G('k-bild-anordnen', [
