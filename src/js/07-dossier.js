@@ -54,7 +54,7 @@
     /* Abschnitte: seite.abschnitt === true beginnt einen neuen Abschnitt (setzt der Seriendruck je Kopie). Je Abschnitt zählen Seiten,
        Fussnoten und Abbildungen neu, und Verzeichnisse zeigen nur den eigenen Abschnitt. Ohne Marke ist das ganze Dokument ein Abschnitt.
        ix.nr[si] = Seitenzahl im Abschnitt, ix.anzahl[si] = Seiten des Abschnitts, ix.ab[si] = Nummer des Abschnitts, ix.abVon[blockId]. */
-    var ix = { seiteVon: {}, ueberschriften: [], fussnoten: [], abbildungen: [], stichworte: [], ziel: {}, kapitel: [], nr: [], anzahl: [], ab: [], abVon: {} };
+    var ix = { seiteVon: {}, ueberschriften: [], fussnoten: [], abbildungen: [], stichworte: [], ziel: {}, kapitel: [], nr: [], anzahl: [], ab: [], abVon: {}, bezuege: {} };
     var noten = doc.fussnoten || {}, stich = {}, kap = '', ab = 0, start = 0, fnNr = 0, abbNr = 0;
     (doc.seiten || []).forEach(function (s, si) {
       if (si > 0 && s.abschnitt === true) { ab++; start = si; fnNr = 0; abbNr = 0; kap = ''; }
@@ -63,6 +63,7 @@
       (s.rahmen || []).forEach(function (r) {
         (r.bloecke || []).forEach(function (b) {
           ix.seiteVon[b.id] = snr; ix.abVon[b.id] = ab;
+          if (b.typ === 'verzeichnis') ix.bezuege[b.id] = 1;   // Verzeichnis zeigt nur den eigenen Abschnitt (abVon)
           if (b.typ === 'absatz' || !b.typ) {
             var v = (doc.vorlagen || {})[b.vorlage], eb = v ? (+v.ebene || 0) : 0;
             if (eb > 0) {
@@ -80,6 +81,7 @@
           D.htmlStellen(b).forEach(function (st) {
             if (!hatMarke(st.html)) return;
             var f = tpl(st.html);
+            Array.prototype.forEach.call(f.querySelectorAll('span[data-lw-ref]'), function (sp) { var z = sp.getAttribute('data-lw-ref'); if (z) ix.bezuege[z] = 1; });
             Array.prototype.forEach.call(f.querySelectorAll('span[data-lw-fn], span[data-lw-ix]'), function (sp) {
               if (sp.hasAttribute('data-lw-fn')) {
                 var id = sp.getAttribute('data-lw-fn');
@@ -101,6 +103,17 @@
     ix.stichworte = Object.keys(stich).map(function (k) { return stich[k]; }).sort(function (a, b) { return a.ab - b.ab || a.begriff.localeCompare(b.begriff, 'de-CH', { sensitivity: 'base' }); });
     merk.doc = doc; merk.index = ix;
     return ix;
+  };
+  /* Stand für «müssen andere Seiten neu geschmückt werden?»: alles aus dem Index, was auf anderen Seiten erscheint (Überschriften, Kapitel,
+     Fussnoten, Abbildungen, Stichwörter, Seitenzahlen, Abschnitte), aber die Seite gewöhnlicher Absätze nur für Verweisziele und Verzeichnisse.
+     Sonst ergäbe jeder neue Absatz (Enter) einen anderen Stand und damit die volle Runde über alle Seiten. Plus Seitenfolge und Datum. null bei Fehler. */
+  D.stand = function (doc) {
+    try {
+      var ix = D.index(doc), bez = {};
+      Object.keys(ix.bezuege).sort().forEach(function (id) { bez[id] = [ix.seiteVon[id] || 0, ix.abVon[id] || 0]; });
+      return JSON.stringify([ix.ueberschriften, ix.fussnoten, ix.abbildungen, ix.stichworte, ix.kapitel, ix.nr, ix.anzahl, ix.ab, bez,
+        doc.seiten.map(function (s) { return s.id; }), new Date().toDateString()]);
+    } catch (e) { return null; }
   };
   D.ueberschriften = function (doc) { return D.index(doc).ueberschriften; };
   D.fussnoten = function (doc) { return D.index(doc).fussnoten; };

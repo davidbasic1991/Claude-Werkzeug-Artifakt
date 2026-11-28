@@ -343,3 +343,12 @@ Hinweis zur Sonde: Stub für LW.herunterladen muss ein Promise zurückgeben, son
 - Tippen (gemessen tab-22, 8793): 1 Buchstabe = 4 lange Aufgaben à ~70 ms; Enter = 6 (~550 ms). Gleiter stelle() 12× je ~29 ms pro Buchstabe; jede DOM-Einfügung irgendwo kostet ~10 ms Stil+Layout (Ursache offen, contain auf #lw-seiten hilft nicht); Panel zeichnet je Taste neu (~14 ms); G.pflege 4–10 ms; Autospeichern 44 ms einmal.
 - Andere Sitzung «Bestandsaufnahme»: will nur 16-rahmen.js ändern (Datenverlust beim Dokumentwechsel), wartet auf David; Testserver 8820; Sicherung sicherung-20261128-0938 (3,1 GB) im Projektordner.
 - Offen: H (opt.seiten aller LW.aendern-Aufrufe), Fall 3, Fehlerliste an David.
+
+## ÜBERGABE vor dem achten Komprimieren (28.11., ca. 11:00): HIER ANFANGEN
+- Bremse fertig geprüft. Fehlerliste: `aenderungen/bremse-fehlerliste.md` (F1–F8). David hat entschieden: «Alle kleinen zuerst» = F1, F4, F5, F6, F7.
+- F1 erledigt (von mir, 2 Zeilen in src/js/10-editor.js nach `if (!LW.seite(...))` in E.zeichne: `schmuckSig = gezeigt === doc ? schmuckStand(doc) : null;`). Noch NICHT gebaut, NICHT im Browser geprüft.
+- Laufen (Sonnet, nur je eine Datei): F4–F6 in src/js/04-ablage.js (Müll nach abgebrochenem Speichern aufräumen, tg immer schreiben, Kommentar «rückwärtskompatibel» korrigieren); F7 in src/js/11-seiten.js (Vorschaubilder bei geändertem Index alle neu).
+- Sicherung vor diesen Reparaturen: scratchpad/src-vor-klein.
+- Danach: Diffs selbst lesen → `sh pruefen.sh` → rsync neu/ nach scratchpad/site/neu/ → im Browser prüfen: (1) erstes Tippen nach Öffnen ohne ~540-ms-Block (longtask-Observer, tab auf 8793, Dokument d_mx0219kf1bymn), (2) Speichern mit simuliertem Fehler hinterlässt keinen Müll (werkzeuge/pruefe-speichern.js, PR.f4 auf 8802), (3) Vorschau Seite 1 nach Überschrift-Änderung auf Seite 3 aktuell. Dann David melden. Mittlere Punkte F2, F3, F8 erst nach Davids Freigabe.
+- Zusammenarbeit: GitHub privat davidbasic91-coder/lernwerkzeug (SSH-Schlüssel ~/.ssh/id_ed25519_github), davidbasic1991 ist Collaborator, arbeitet über claude.ai/code mit Pull Requests (MITARBEITEN.md). Nicht hochgeladen: Änderungen der Sitzung «Bestandsaufnahme» (16-rahmen.js, NOTIZ-Hybrid-Editor.md) — erst auf Davids Wort. Alter Token stand im Chat: David soll ihn auf GitHub löschen.
+- Testserver laufen: 8791, 8793 (Profil), 8792 (Empfang), 8801–8803 (Hintergrund-Bash bw0uurkzq). Mein Test-Tab: tab-22.

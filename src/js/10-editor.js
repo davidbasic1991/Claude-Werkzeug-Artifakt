@@ -255,6 +255,8 @@
     gezeigt.seiten.forEach(function (s) { b.appendChild(E.rendereSeite(s, { doc: gezeigt, bearbeitbar: bearbeitbar() })); });
     b.style.zoom = LW.zustand.zoom; b.style.setProperty('--gz', String(1 / (LW.zustand.zoom || 1)));
     if (!LW.seite(LW.zustand.seitenId)) LW.zustand.seitenId = doc.seiten.length ? doc.seiten[0].id : null;
+    /* Jede Seite wurde eben samt Schmuck gezeichnet (rendereSeite): Stand merken, sonst schmückt und misst die erste Änderung danach noch einmal alle Seiten */
+    schmuckSig = gezeigt === doc ? schmuckStand(doc) : null;
     pruefeUeberlauf();
   };
   function zeichneSeiteNeu(id) {
@@ -539,8 +541,7 @@
      Fussnoten, Verweise, Seitenfolge): Das zeigt der Vergleich des Index mit dem Stand beim letzten Durchlauf über alle Seiten.
      Gibt zurück, was geschmückt wurde: null = alle Seiten, sonst die Liste der Kennungen. */
   function schmuckStand(d) {
-    try { var ix = LW.dossier.index(d); return JSON.stringify([ix, d.seiten.map(function (s) { return s.id; }), new Date().toDateString()]); }
-    catch (e) { return null; }
+    return LW.dossier.stand(d);   // ohne die Seite gewöhnlicher Absätze, siehe 07-dossier.js
   }
   E.schmueckeAlle = function (ids) {
     var d = E.gezeigtesDoc(); if (!d || !seitenBehaelter()) return null;

@@ -219,6 +219,7 @@
 
   /* ---------- Dokument öffnen, anlegen, schliessen ---------- */
   function setzeDoc(doc) {
+    speicherFehlerVorbei();   // die Meldung (B4, Konflikt, «bleibt offen») gehört zum Dokument, das jetzt geht
     if (doc && LW.htmlDossier && LW.htmlDossier.offen()) LW.htmlDossier.wegnehmen();   // ein normales Dokument nimmt die Original-Ansicht weg (sofort, ohne Ansichtswechsel)
     LW.zustand.doc = doc;
     LW.zustand.seitenId = doc && doc.seiten.length ? doc.seiten[0].id : null;
@@ -239,12 +240,16 @@
     });
   }
   /* Ging das Speichern nicht, bleibt das offene Dokument, wie es ist. Die Meldung ersetzt die Speicher-Fehlermeldung (B4), es steht nur eine da. */
-  function bleibtOffen(nochmal) {
+  function bleibtOffen(nochmal, knopfText) {
     if (fehlerMeldung && fehlerMeldung.isConnected) fehlerMeldung.remove();
     fehlerPhase = true;
-    var konflikt = LW.zustand.speicher === 'konflikt';
-    fehlerMeldung = ui.toast('Das Dokument bleibt offen, weil es sich nicht speichern liess. Deine Änderungen sind noch da.' + (konflikt ? ' Es wurde in einem anderen Fenster geändert: Wähle «Lösen».' : ''), 'fehler',
-      { knoepfe: [konflikt ? { text: 'Lösen', aktion: konfliktDialog } : { text: 'Erneut versuchen', aktion: nochmal }] });
+    var satz = 'Das Dokument bleibt offen, weil es sich nicht speichern liess. Deine Änderungen sind noch da';
+    if (LW.zustand.speicher === 'konflikt') fehlerMeldung = ui.toast(satz + '. Es wurde in einem anderen Fenster geändert: Wähle «Lösen».', 'fehler', { knoepfe: [{ text: 'Lösen', aktion: konfliktDialog }] });
+    else {   // mit Grund und Rat (LW.fehlerText); der Knopf wiederholt den Wechsel, darum nicht «Erneut versuchen» wie in der Statuszeile
+      var knopf = [{ text: knopfText, aktion: nochmal }];
+      fehlerMeldung = typeof ui.fehler === 'function' ? ui.fehler(satz, letzterSpeicherFehler, { knoepfe: knopf })
+        : ui.toast(satz + '. Versuch es noch einmal.', 'fehler', { knoepfe: knopf });
+    }
     return null;
   }
   LW.oeffne = function (id) {
@@ -254,24 +259,24 @@
       /* während des Ladens geändert: erst das sichern. Nicht beim selben Dokument («Anderen Stand laden»): das Laden hat dessen Stand übernommen, Speichern überschriebe ihn */
       var gleich = LW.zustand.doc && LW.zustand.doc.id === id;
       return (gleich ? Promise.resolve(true) : allesGespeichert()).then(function (ok) {
-        if (!ok) return bleibtOffen(nochmal);
+        if (!ok) return bleibtOffen(nochmal, 'Öffnen');
         setzeDoc(doc); LW.setzeModus('bearbeiten'); LW.zeigeAnsicht('editor');
         A.merke('zuletzt', id);
         return doc;
       });
-    }, function (e) { if (e && e.nichtGespeichert) return bleibtOffen(nochmal); meldeFehler('Das Dokument liess sich nicht öffnen', e); zeichneBibliothek(); return null; });
+    }, function (e) { if (e && e.nichtGespeichert) return bleibtOffen(nochmal, 'Öffnen'); meldeFehler('Das Dokument liess sich nicht öffnen', e); zeichneBibliothek(); return null; });
   };
   LW.neu = function (titel, art, paketId) {
     function nochmal() { LW.neu(titel, art, paketId); }
     return allesGespeichert().then(function (ok) {
-      if (!ok) return bleibtOffen(nochmal);
+      if (!ok) return bleibtOffen(nochmal, 'Anlegen');
       var doc = LW.neuesDokument(titel, art);
       /* Runde 3: mit einer Vorlage aus «Vorlagen und Designsysteme» (68b-vorlagenpakete.js); ein neues Dokument übernimmt auch die Seitenränder */
       var paket = paketId && LW.vorlagenpakete && LW.vorlagenpakete.finde ? LW.vorlagenpakete.finde(paketId) : null;
       if (paket && paket.fuer === doc.art) LW.vorlagenpakete.aufDoc(doc, paket, { raender: true });
       return A.speichern(doc).then(allesGespeichert).then(function (ok2) {
         /* während des Anlegens geändert und nicht speicherbar: das neue, leere Dokument nicht in der Bibliothek liegen lassen */
-        if (!ok2) return A.loeschen(doc.id).catch(function (e) { console.error('Neues Dokument wegräumen', e); }).then(function () { return bleibtOffen(nochmal); });
+        if (!ok2) return A.loeschen(doc.id).catch(function (e) { console.error('Neues Dokument wegräumen', e); }).then(function () { return bleibtOffen(nochmal, 'Anlegen'); });
         setzeDoc(doc); LW.setzeModus('bearbeiten'); LW.zeigeAnsicht('editor');
         A.merke('zuletzt', doc.id);
         var r = document.querySelector('#lw-seiten .lw-rahmen[contenteditable]'); if (r) r.focus();
@@ -455,7 +460,7 @@
   }
   /* B4: Scheitert das Speichern, erscheint eine stehende Meldung mit «Erneut versuchen», einmal je Fehlerphase.
      Neu nur, wenn jemand ausdrücklich erneut versucht hat und die Meldung schon weg ist. Gelingt das Speichern, verschwindet sie. */
-  var fehlerPhase = false, fehlerMeldung = null;
+  var fehlerPhase = false, fehlerMeldung = null, letzterSpeicherFehler = null;
   function zeigeSpeicherFehler(e, vonHand) {
     var sichtbar = !!(fehlerMeldung && fehlerMeldung.isConnected);
     if (fehlerPhase && (sichtbar || !vonHand)) return;
@@ -495,7 +500,7 @@
       }
       return true;
     }, function (e) {
-      ungespeichert = true;
+      ungespeichert = true; letzterSpeicherFehler = e;
       if (e && e.konflikt) setzeSpeicher('konflikt'); else { setzeSpeicher('fehler', e && e.message ? e.message : 'unbekannter Fehler'); zeigeSpeicherFehler(e, vonHand); }
       return false;
     }).then(function (r) { if (speichertGerade === p) speichertGerade = null; return r; });

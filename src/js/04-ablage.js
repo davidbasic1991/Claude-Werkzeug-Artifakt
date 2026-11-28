@@ -106,8 +106,10 @@
   }
 
   /* ---------- Dokument-Teile: an Seitengrenzen geschnitten, unveränderte Teile nicht neu geschrieben ----------
-     Format (rückwärtskompatibel): Kopf 'd-<id>' = { gen, teile: n, … } wie bisher. Neu und nur wenn Teile wiederverwendet wurden:
-     'tg' = [Generation je Teil]. Teil i liegt unter 'd-<id>-g<tg[i] oder gen>-t<i>'. Alte Dokumente ohne 'tg' laden unverändert.
+     Format: Kopf 'd-<id>' = { gen, teile: n, … } wie bisher. Neu: 'tg' = [Generation je Teil], wird bei jedem Speichern geschrieben (auch ohne
+     Wiederverwendung, damit ein zusammenführendes Speichersystem kein altes 'tg' stehen lässt). Teil i liegt unter 'd-<id>-g<tg[i] oder gen>-t<i>'.
+     Nur vorwärts kompatibel: dieses Programm liest auch das alte Format (Köpfe ohne 'tg'); ältere Programmfassungen können Dokumente mit 'tg'
+     NICHT lesen (sie suchen alle Teile unter 'gen' und melden «unvollständig»). Fassungen darum nicht mischen.
      Die Schlüssel sind unveränderlich (ein Schlüssel wird nie mit anderem Inhalt überschrieben), darum ist Wiederverwenden sicher. */
   A.stat = { geschrieben: 0, uebersprungen: 0, letzte: null };   // zum Messen im Browser: LW.ablage.stat
   var fpMerke = {};            // Schlüssel -> Fingerabdruck dessen, was dort zuletzt erfolgreich geschrieben oder geladen wurde (nur im Speicher)
@@ -166,20 +168,34 @@
     keys.forEach(function (k) { p = p.then(function () { delete fpMerke[k]; return kv.del(k).catch(function () {}); }); });
     return p;
   }
-  /* Schreibt nur die Teile mit Nummern in 'los' (drei gleichzeitig); Fingerabdruck erst nach Erfolg, bei Fehler gelöscht. */
+  /* Schreibt nur die Teile mit Nummern in 'los' (drei gleichzeitig); Fingerabdruck erst nach Erfolg, bei Fehler gelöscht.
+     Bei einem Fehler wird nichts Neues mehr begonnen; der Fehler geht erst hinaus, wenn alle Schreiber fertig sind (dann ist aufräumen sicher). */
   function schreibeAuswahl(keys, ts, fps, los) {
-    var naechster = 0, fertig = 0;
+    var naechster = 0, fertig = 0, fehler = null;
     function melde() { if (los.length > 3) LW.melde('ablage-fortschritt', { praefix: 'd', fertig: fertig, von: los.length }); }
     function arbeiter() {
-      if (naechster >= los.length) return Promise.resolve();
+      if (fehler || naechster >= los.length) return Promise.resolve();
       var i = los[naechster++], k = keys[i];
       return kv.set(k, { i: i, text: ts[i] }).then(function () { fpMerke[k] = fps[i]; A.stat.geschrieben++; fertig += 1; melde(); return arbeiter(); },
-        function (e) { delete fpMerke[k]; throw e; });
+        function (e) { delete fpMerke[k]; if (!fehler) fehler = { e: e }; });
     }
     var ps = [];
     for (var k = 0; k < Math.min(GLEICHZEITIG, los.length); k++) ps.push(arbeiter());
     melde();
-    return Promise.all(ps);
+    return Promise.all(ps).then(function () { if (fehler) throw fehler.e; });
+  }
+  /* Speichern gescheitert: die in diesem Lauf neu geschriebenen Teile wieder löschen, dann den ursprünglichen Fehler weiterwerfen.
+     Nie Schlüssel, die der bisherige Kopf nennt. Nach einem Kopf-Fehler zuerst prüfen, ob der Kopf doch geschrieben wurde (Zeitüberschreitung):
+     dann ist das neue Dokument gültig und nichts wird gelöscht. */
+  function raeumeNeueAuf(id, gen, neu, alt, e, pruefeKopf) {
+    var geschuetzt = {};
+    if (alt) teilSchluesselAlle(id, alt).forEach(function (k) { geschuetzt[k] = 1; });
+    var zu = neu.filter(function (k) { return !geschuetzt[k]; });
+    var p = pruefeKopf
+      ? kv.get('d-' + id).then(function (k) { return !(k && k.gen === gen); }, function () { return false; })
+      : Promise.resolve(true);
+    return p.then(function (ok) { return ok ? loescheSchluessel(zu) : null; })
+      .then(function () { throw e; }, function () { throw e; });
   }
 
   /* ---------- Verzeichnis ---------- */
@@ -233,18 +249,19 @@
           e.konflikt = true; throw e;
         }
         var gen = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-        var ts = teileNachSeiten(doc), fps = ts.map(fingerabdruck), tg = [], keys = [], los = [], wieder = false;
+        var ts = teileNachSeiten(doc), fps = ts.map(fingerabdruck), tg = [], keys = [], los = [];
         for (var i = 0; i < ts.length; i++) {   // gleicher Inhalt wie der zuletzt bekannte Teil an dieser Stelle: nicht neu schreiben
           var ak = alt && i < (alt.teile || 0) ? teilSchluessel(id, alt, i) : null;
-          if (ak && fpMerke[ak] === fps[i]) { tg.push(alt.tg && alt.tg[i] != null ? alt.tg[i] : alt.gen); keys.push(ak); wieder = true; A.stat.uebersprungen++; }
+          if (ak && fpMerke[ak] === fps[i]) { tg.push(alt.tg && alt.tg[i] != null ? alt.tg[i] : alt.gen); keys.push(ak); A.stat.uebersprungen++; }
           else { tg.push(gen); keys.push('d-' + id + '-g' + gen + '-t' + i); los.push(i); }
         }
         A.stat.letzte = { teile: ts.length, geschrieben: los.length, uebersprungen: ts.length - los.length };
+        var neu = los.map(function (i) { return keys[i]; });
         return schreibeAuswahl(keys, ts, fps, los).then(function () {
           var kopf = { v: doc.v, gen: gen, teile: ts.length, titel: doc.titel, art: doc.art, geaendert: doc.geaendert, seiten: doc.seitenZahl || doc.seiten.length };
-          if (wieder) kopf.tg = tg;   // nur wenn Teile älterer Generationen weiterverwendet werden
+          kopf.tg = tg;   // immer schreiben (Generation je Teil), auch ohne Wiederverwendung
           return kv.set('d-' + id, kopf)
-            .then(function () { geladenGen[id] = gen; })
+            .then(function () { geladenGen[id] = gen; }, function (e) { return raeumeNeueAuf(id, gen, neu, alt, e, true); })
             .then(function () {   // Teile der alten Fassung, die nicht mehr gebraucht werden, erst nach dem Kopf entfernen
               if (!alt) return null;
               var neuSet = {}; keys.forEach(function (k) { neuSet[k] = 1; });
@@ -259,7 +276,7 @@
               ix[id] = e;
               return schreibeIndex(ix);
             });
-        });
+        }, function (e) { return raeumeNeueAuf(id, gen, neu, alt, e, false); });
       });
     });
   };

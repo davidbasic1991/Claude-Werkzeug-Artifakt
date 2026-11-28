@@ -512,9 +512,25 @@
   LW.an('doc-geladen', function () { beschrifte(); zeichneZiele(); });
   LW.an('doc-geaendert', zeichneZiele);
   LW.an('modus', zeichneZiele);
-  LW.an('doc-geladen', function () { miniLeeren(); zeichneListe(); });
+  /* Stand dessen, was die Vorschau von ANDEREN Seiten abhängig macht (Verzeichnisse, Kapitelname in Kopf/Fuss, Verweise, Fussnotenziffern):
+     wie schmuckStand im Editor (10-editor.js), aber eigener gemerkter Stand. null = nicht bestimmbar (LW.dossier fehlt oder wirft). */
+  var vorschauSig = null;
+  function vorschauStand() {
+    try {
+      var doc = LW.zustand && LW.zustand.doc;
+      if (!doc || !LW.dossier || !LW.dossier.stand) return null;
+      return LW.dossier.stand(doc);   // derselbe Stand wie im Editor (07-dossier.js): ohne die Seite gewöhnlicher Absätze
+    } catch (e) { return null; }
+  }
+  LW.an('doc-geladen', function () { miniLeeren(); zeichneListe(); vorschauSig = vorschauStand(); });
   LW.an('doc-geaendert', function (d) {
     var ids = !d.kopf && Array.isArray(d.seitenIds) ? d.seitenIds : null;   // sonst (Kopf, Design, Vorlage, alles): Vorschaubilder verwerfen
+    if (!ids) vorschauSig = vorschauStand();
+    else {
+      var stand = vorschauStand();   // höchstens einmal je Ereignis, nur bei Einzelseiten-Änderung
+      if (stand !== null && stand !== vorschauSig) ids = null;   // Verzeichnis/Seitenfolge/Kapitel/Verweise/Fussnoten anders: alle Vorschaubilder verwerfen
+      if (stand !== null) vorschauSig = stand;
+    }
     meldeListe(ids, !d.ohneRendern);
   });
   LW.an('hinweise', planeListe);
