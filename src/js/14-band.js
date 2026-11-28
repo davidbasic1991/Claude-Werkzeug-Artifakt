@@ -304,15 +304,42 @@
   /* ---------- Kontextreiter (wie in Word und PowerPoint) ----------
      Eigene Daten neben REITER (nicht in LW.BAND: Alle Befehle stehen im Befehlsfeld schon). «wennDa(stand)» sagt, ob der Reiter da ist.
      Ein Teil mit «wenn» steht nur in der Zeile, solange die Bedingung gilt. Es werden nur vorhandene Befehle eingeordnet. */
-  function befehlsMenu(liste) {   // liste: [[befehl, text, arg], …]; Sperrgrund wie überall am Eintrag
-    return function () {
-      return liste.filter(function (x) { return x === 'trenner' || LW.befehle[x[0]]; }).map(function (x) {
-        if (x === 'trenner') return x;
-        var a = LW.befehlAktiv(x[0]);
-        return { text: x[1], gesperrt: a === true ? null : (typeof a === 'string' && a ? a : 'Das geht gerade nicht.'), aktion: function () { LW.fuehreAus(x[0], x[2]); } };
-      });
-    };
+  /* Menüs der Kontextreiter: am Knopf, der jetzige Stand ist abgehakt. */
+  function wahlEintrag(befehl, arg, text, gewaehlt) {
+    var a = LW.befehlAktiv(befehl);
+    return { text: text, gewaehlt: gewaehlt, gesperrt: a === true ? null : (typeof a === 'string' && a ? a : 'Das geht gerade nicht.'), aktion: function () { LW.fuehreAus(befehl, arg); } };
   }
+  function menuFassung(anker) {
+    var rs = LW.objekte ? LW.objekte.gewaehlteRahmen() : [];
+    var staende = rs.map(function (r) { return r.fassung === 'lehr' || r.fassung === 'lern' ? r.fassung : 'alle'; });
+    var stand = staende.length && staende.every(function (x) { return x === staende[0]; }) ? staende[0] : null;
+    wahlMenu(anker, [['lehr', 'Nur für die Lehrperson'], ['lern', 'Nur für Lernende'], ['alle', 'Für beide Fassungen']].map(function (x) {
+      return wahlEintrag('objekt.fassung-' + x[0], undefined, x[1], x[0] === stand);
+    }), stand ? null : 'Die gewählten Objekte haben verschiedene Fassungen');
+  }
+  /* Die Tabelle unter der Schreibmarke -> { block, zeile } | null */
+  function tabelleHier() {
+    var a = LW.editor && LW.editor.auswahl(), id = a && a.inTabelle ? a.inTabelle.blockId : kontextStand.blockId, f = id ? LW.block(id) : null;
+    return f && f.block.typ === 'tabelle' ? { block: f.block, zeile: a && a.inTabelle ? a.inTabelle.zeile : null } : null;
+  }
+  function kopfzeileAn() { var t = tabelleHier(); return !!t && t.block.kopfzeilen > 0; }
+  function menuTabellenstil(anker) {
+    var t = tabelleHier(); if (!t || !LW.tabellen) return;
+    var jetzt = LW.tabellen.stilVon(t.block);
+    wahlMenu(anker, LW.tabellen.stile.map(function (x) { return wahlEintrag('tabelle.stil', x.id, x.name, x.id === jetzt); }));
+  }
+  function menuAmpel(anker) {
+    var t = tabelleHier(); if (!t || !LW.tabellen) return;
+    var z = t.zeile != null && t.block.zeilen[t.zeile] ? t.block.zeilen[t.zeile][0] : null, jetzt = z ? z.ampel || 'keine' : null, farben = LW.tabellen.ampel;
+    wahlMenu(anker, ['gr', 'ge', 'or', 'ro'].map(function (c) { return wahlEintrag('tabelle.ampel', c, farben[c].form + ' ' + farben[c].text, c === jetzt); })
+      .concat(['trenner', wahlEintrag('tabelle.ampel', 'keine', 'Ohne Ampel', jetzt === 'keine')]));
+  }
+  /* Gesperrte Objekte: Diese Befehle weisen ab (13-objekte, 63-ausrichten). Ihre Knöpfe sind dann sichtbar gesperrt und nennen den Weg. */
+  function auswahlGesperrt() { return !!LW.objekte && LW.objekte.gewaehlteRahmen().some(function (r) { return !!r.gesperrt; }); }
+  function sperrGrund(t) {
+    return t.sperrbar && auswahlGesperrt() ? 'Gesperrt, kann nicht ' + t.sperrbar + ' werden. Entsperren: Knopf «Entsperren», Rechtsklick oder ⌥⌘L.' : null;
+  }
+  function rahmenDabei() { return !!LW.objekte && LW.objekte.gewaehlteRahmen().some(function (r) { return r.typ === 'text' || r.typ === 'bild'; }); }
   var kontextStand = { id: null, art: null, blockId: null };   // art: 'frei' | 'block' (nur beim Bild)
   function bildFrei() { return kontextStand.art === 'frei'; }
   function bildImText() { return kontextStand.art === 'block'; }
@@ -327,15 +354,16 @@
       B('objekt.gruppieren', 'Gruppieren', 'k-gruppieren'), B('objekt.gruppe-aufheben', 'Gruppierung aufheben', 'k-gruppe-auf'),
       B('objekt.sperren', 'Sperren', 'schloss'), B('objekt.entsperren', 'Entsperren', 'k-schloss-offen'),
       '|', G('Lage und Drehung'),
-      B('objekt.lage', 'Lage und Grösse', 'k-lage', { wort: true }), B('ausrichten.drehen90', 'Um 90° drehen', 'k-dreh-rechts'), B('ausrichten.drehung-null', 'Drehung zurücksetzen', 'k-dreh-null'),
+      B('objekt.lage', 'Lage und Grösse', 'k-lage', { wort: true, sperrbar: 'geändert' }), B('ausrichten.drehen90', 'Um 90° drehen', 'k-dreh-rechts', { sperrbar: 'gedreht' }),
+      B('ausrichten.drehung-null', 'Drehung zurücksetzen', 'k-dreh-null', { sperrbar: 'gedreht' }),
       '|', G('Gestaltung'),
       B('form.eigenschaften', 'Form bearbeiten', 'formen', { tipp: 'Form bearbeiten (Text, Farben, Linie)', wort: true, wenn: formGewaehlt }),
-      B('rahmen.gestalten', 'Rahmen gestalten', 'k-rahmen', { wort: true }),
-      B('rahmen.stil-kopieren', 'Gestaltung kopieren', 'k-pipette'), B('rahmen.stil-einfuegen', 'Gestaltung einfügen', 'pinsel'), B('rahmen.stil-entfernen', 'Gestaltung entfernen', 'format-weg'),
+      B('rahmen.gestalten', 'Rahmen gestalten', 'k-rahmen', { wort: true, wenn: rahmenDabei }),
+      B('rahmen.stil-kopieren', 'Gestaltung kopieren', 'k-pipette', { wenn: rahmenDabei }), B('rahmen.stil-einfuegen', 'Gestaltung einfügen', 'pinsel', { wenn: rahmenDabei }),
+      B('rahmen.stil-entfernen', 'Gestaltung entfernen', 'format-weg', { wenn: rahmenDabei }),
       B('objekt.link', 'Link oder Sprung', 'verbindung'),
-      B('objekt.fassung-alle', 'Fassung', 'abschluss', { name: 'Fassung des Objekts', tipp: 'Fassung: Lehrperson, Lernende oder beide', menu: befehlsMenu([
-        ['objekt.fassung-lehr', 'Nur für die Lehrperson'], ['objekt.fassung-lern', 'Nur für Lernende'], ['objekt.fassung-alle', 'Für beide Fassungen']]) }),
-      '|', B('objekt.duplizieren', 'Duplizieren', 'kopie'), B('objekt.loeschen', 'Objekt löschen', 'k-papierkorb') ] },
+      B('objekt.fassung-alle', 'Fassung', 'abschluss', { name: 'Fassung des Objekts', tipp: 'Fassung: Lehrperson, Lernende oder beide', oeffne: menuFassung }),
+      '|', B('objekt.duplizieren', 'Duplizieren', 'kopie'), B('objekt.loeschen', 'Objekt löschen', 'k-papierkorb', { sperrbar: 'gelöscht' }) ] },
     { id: 'k-bild', name: 'Bild', kontext: true, wennDa: function (s) { return s.id === 'k-bild'; }, teile: [
       G('Bild'),
       B('bild.ersetzen', 'Ersetzen', 'k-ersetzen', { name: 'Bild ersetzen', tipp: 'Bild ersetzen', wort: true }),
@@ -363,18 +391,18 @@
       '|', G('Löschen', null, false, true),
       B('tabelle.zeile-loeschen', 'Zeile löschen', 'k-zeile-weg'), B('tabelle.spalte-loeschen', 'Spalte löschen', 'k-spalte-weg'), B('tabelle.loeschen', 'Tabelle löschen', 'k-papierkorb'),
       '|', G('Aufbau'),
-      B('tabelle.kopfzeile', 'Kopfzeile', 'k-kopfzeile', { name: 'Kopfzeile ein- oder ausschalten', tipp: 'Kopfzeile ein- oder ausschalten', wort: true }),
-      B('tabelle.teilen', 'Tabelle teilen', 'k-teilen', { name: 'Kopfzeile wiederholen (Tabelle auf neue Seite teilen)', tipp: 'Kopfzeile wiederholen (Tabelle auf neue Seite teilen)' }),
+      B('tabelle.kopfzeile', 'Kopfzeile', 'k-kopfzeile', { name: 'Kopfzeile', tipp: 'Kopfzeile ein- oder ausschalten', wort: true, gedrueckt: kopfzeileAn }),
+      B('tabelle.teilen', 'Tabelle teilen', 'k-teilen', { name: 'Zu lange Tabelle auf neue Seite teilen (Kopfzeile wird wiederholt)', tipp: 'Zu lange Tabelle auf neue Seite teilen (Kopfzeile wird wiederholt)' }),
       B('tabelle.breiten', 'Spaltenbreiten gleichmässig', 'k-breiten'),
       B('tabelle.sortieren-auf', 'Sortieren aufsteigend', 'k-sort-auf'), B('tabelle.sortieren-ab', 'Sortieren absteigend', 'k-sort-ab'),
       '|', G('Aussehen'),
-      B('tabelle.stil', 'Tabellenstil', 'tabelle-stil', { wort: true }), B('tabelle.ampel', 'Ampel der Zeile', 'k-ampel', { wort: 'Ampel' }) ] }
+      B('tabelle.stil', 'Tabellenstil', 'tabelle-stil', { wort: true, oeffne: menuTabellenstil }), B('tabelle.ampel', 'Ampel der Zeile', 'k-ampel', { wort: 'Ampel', oeffne: menuAmpel }) ] }
   ];
   /* Symbole nur für die Kontextreiter, selbst gezeichnet (24er-Kasten) */
   var KASTEN = '<rect x="3" y="4" width="18" height="16" rx="1.5"/>';
   var KSYMBOLE = {
     'ganz-vorn': '<rect x="8" y="8" width="12" height="12" rx="1.5" fill="currentColor"/><path d="M4 15V5a1 1 0 0 1 1-1h10"/>',
-    'ganz-hinten': '<rect x="8" y="8" width="12" height="12" rx="1.5" stroke-dasharray="3 3"/><rect x="3" y="3" width="9" height="9" rx="1.5" fill="currentColor"/>',
+    'ganz-hinten': '<path d="M3 3h12v5H8v7H3z" fill="currentColor"/><rect x="8" y="8" width="13" height="13" rx="1.5"/>',
     'ebene-vor': '<rect x="3" y="9" width="12" height="12" rx="1.5"/><path d="M19 15V4"/><path d="m16 7 3-3 3 3"/>',
     'ebene-zurueck': '<rect x="3" y="3" width="12" height="12" rx="1.5"/><path d="M19 9v11"/><path d="m16 17 3 3 3-3"/>',
     'gruppieren': '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><rect x="7" y="7" width="6" height="6"/><rect x="11" y="11" width="6" height="6"/>',
@@ -389,7 +417,7 @@
     'papierkorb': '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 14h10l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/>',
     'ersetzen': '<path d="M4 9a8 8 0 0 1 14-3l2 2"/><path d="M20 3v5h-5"/><path d="M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M4 21v-5h5"/>',
     'zuschneiden': '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M2 6h14a2 2 0 0 1 2 2v14"/>',
-    'prozent': '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+    'prozent': '<path d="M5 1.5V17a2 2 0 0 0 2 2h15.5"/><path d="M1.5 5H17a2 2 0 0 1 2 2v15.5"/><path d="m15 9-6 6"/><circle cx="9.5" cy="9.5" r="1.4"/><circle cx="14.5" cy="14.5" r="1.4"/>',
     'verhaeltnis': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12V9h3"/><path d="M17 12v3h-3"/>',
     'alttext': '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10"/><path d="M7 12h10"/><path d="M7 16h6"/>',
     'loesen': '<path d="M3 5h18"/><path d="M3 20h18"/><rect x="5" y="9" width="8" height="7" rx="1"/><path d="m15 14 5-5"/><path d="M16 9h4v4"/>',
@@ -429,6 +457,8 @@
     if (!E) return nichts;
     var fest = E.festGewaehlt ? E.festGewaehlt() : null, f = fest ? LW.block(fest) : null;
     if (f && f.block.typ === 'bild' && B_ && !B_.fremd(f.block, true)) return { id: 'k-bild', art: 'block', blockId: fest };
+    /* Ein Bildbefehl läuft noch (Dialog, Zuschneiden, Neuzeichnen): 60-bilder.js stellt die Auswahl danach wieder her. */
+    if (kontextStand.id === 'k-bild' && B_ && B_.haelt && B_.haelt()) return null;
     var a = E.auswahl();
     if (a.inTabelle) return { id: 'k-tabelle', art: null, blockId: a.inTabelle.blockId };
     /* Liegt der Fokus im Band, in einem Menü oder Dialog und steht die Auswahl nirgends im Text, bleibt der Stand, solange es den Block noch gibt. */
@@ -477,7 +507,7 @@
     var id = befehlVon(t);
     if (!id || !LW.befehle[id]) return null;
     var a = aktivVon(id);
-    return a === true ? null : (typeof a === 'string' && a ? a : 'Das geht gerade nicht.');
+    return a === true ? sperrGrund(t) : (typeof a === 'string' && a ? a : 'Das geht gerade nicht.');
   }
   /* A5: Wörter, die sich nach der Dokumentart richten («Neue Seite» / «Neue Folie»). */
   function seitenWort() { var d = LW.zustand.doc; return d && d.art === 'praesentation' ? 'Folie' : 'Seite'; }
@@ -510,6 +540,7 @@
       if (g) { ui.toast(g, 'hinweis'); return; }
       oeffneMenu(t, anker); return;
     }
+    var gesperrt = sperrGrund(t); if (gesperrt) { ui.toast(gesperrt, 'hinweis'); return; }
     mitFokus(function () { return LW.fuehreAus(t.b, t.arg); }); plane();
   }
   function bandKnopf(t) {
@@ -785,6 +816,7 @@
   /* Die Reiter werden einmal angelegt und danach nur umgeschaltet: So gleitet die Markierung, und die Schrift wird erst dunkel, wenn sie ankommt. */
   function zeichneReiter() {
     var ziel = document.getElementById('lw-band-reiter'); if (!ziel) return;
+    ziel.classList.toggle('lw-mit-kontext', !!kontextStand.id);
     var da = ziel.querySelectorAll('[role="tab"]');
     if (da.length === ALLE_REITER.length) {
       Array.prototype.forEach.call(da, function (b) {
@@ -857,8 +889,8 @@
       var grund = (!id || !LW.befehle[id]) ? null : grundVon(t);
       if (grund) setzeAttr(b, 'aria-disabled', 'true'); else entferneAttr(b, 'aria-disabled');
       setzeTipp(b, t.text && !grund ? null : tippVon(t, grund));
-      var def = id && LW.befehle[id];
-      if (def && def.gedrueckt) setzeAttr(b, 'aria-pressed', def.gedrueckt() ? 'true' : 'false');
+      var def = id && LW.befehle[id], gedrueckt = t.gedrueckt || (def && def.gedrueckt);
+      if (gedrueckt) setzeAttr(b, 'aria-pressed', gedrueckt() ? 'true' : 'false');
       if (t.farbe) {
         var f = zielWert('farbe'), strich = b.querySelector('.lw-band-farbe i');
         var fz = /^#[0-9a-fA-F]{3,8}$/.test(f || '') ? f : '#2C100E';
