@@ -681,6 +681,7 @@
      Form-ID (<p:cNvPr id>) zu welchem Rahmen gehört (Ziel der Animationen). Vorhandene Namen bleiben (behalte: nur der Name wird zurückgesetzt). */
   var AKT_RAHMEN = null;    // ID des Rahmens, der gerade auf die Folie kommt
   var AKT_GRUPPE = null;    // Gruppen-ID dieses Rahmens (X-02a; später evtl. ein Pfad aus mehreren Ids)
+  var AUTOFIT = {};         // X-02b: Rahmen-ID -> { modus: 'text' | 'form', f: Faktor }; wird beim Nachziehen ins bodyPr der Form geschrieben
   var TITEL = [];           // je Folie die ID des Titelrahmens (Titel-Platzhalter)
   function markiert(folie) {
     var VOR = { addText: 'Textrahmen', addImage: 'Bild', addShape: 'Form', addTable: 'Tabelle', addMedia: 'Medium' }, f = {};
@@ -912,6 +913,50 @@
     if (seite.notizen && String(seite.notizen).trim()) folie.addNotes(String(seite.notizen).replace(/\r\n?/g, '\n'));
   }
 
+  /* X-02b AutoFit (K-12): rahmen.autofit 'text' = Schrift verkleinert, 'form' = Rahmen so hoch wie der Text. PptxGenJS schreibt bei fit:'shrink' nur ein
+     <a:normAutofit/> ohne Faktor, bei fit:'resize' <a:spAutoFit/>; der Faktor (aus dem Editor: LW.autofit.faktor, ein Wert) kommt beim Nachziehen dazu.
+     Die Schriftgrössen in den Läufen bleiben die ursprünglichen, PowerPoint wendet fontScale an. Nur bei reinen Textrahmen (ein Textfeld). */
+  var AF_MELDET = false, AF_NICHT = {};
+  /* Rahmen mit autofit, die nicht als ein Textfeld auf die Folie kommen (Tabelle, Bild, Feld …): AutoFit fällt weg; Meldung je Folie einmal (Text oder null). */
+  function autofitNichtMeldung(r, si, schonGemeldet) {
+    if (!r || (r.autofit !== 'text' && r.autofit !== 'form') || si < 0 || (schonGemeldet && schonGemeldet[si])) return null;
+    if (schonGemeldet) schonGemeldet[si] = 1;
+    return 'Auf Folie ' + (si + 1) + ' wird «Text verkleinern» bzw. «Form an Text» bei einem Rahmen mit Tabelle, Bild oder anderen Bausteinen nicht nach PowerPoint übernommen.';
+  }
+  function autofitVormerken(r, opt, si) {
+    var m = r.autofit === 'text' || r.autofit === 'form' ? r.autofit : null;
+    if (!m || si < 0) return;
+    var f = 1;
+    if (m === 'text') {
+      try { f = LW.autofit && LW.autofit.faktor ? +LW.autofit.faktor(r.id) : 1; } catch (e) { f = 1; }
+      if (!(f > 0 && f < 1)) f = 1;
+      f = Math.max(0.5, Math.round(f * 100) / 100);
+    }
+    opt.fit = m === 'text' ? 'shrink' : 'resize';
+    AUTOFIT[r.id] = { modus: m, f: f };
+    if (m === 'text' && f < 1) meldungen.push('Auf Folie ' + (si + 1) + ' ist ein Text auf ' + Math.round(f * 100) + ' % verkleinert; PowerPoint rechnet die Verkleinerung beim Bearbeiten selbst neu, mit Arial statt Inter kann sie abweichen.');
+    if (m === 'form' && !AF_MELDET) { AF_MELDET = true; meldungen.push('Bei «Form an Text» passt PowerPoint die Höhe des Rahmens beim Bearbeiten selbst an.'); }
+  }
+  /* Das bodyPr einer Form (<p:sp>…</p:sp>): 'text' -> <a:normAutofit fontScale lnSpcReduction/> (Faktor 1: <a:normAutofit/>, PowerPoint verkleinert bei Bedarf selbst),
+     'form' -> <a:spAutoFit/>, sonst unverändert. */
+  function autofitNachziehen(xml, modus, f) {
+    if (modus !== 'text' && modus !== 'form') return xml;
+    var m = /<a:bodyPr\b([^>]*?)(\/>|>([\s\S]*?)<\/a:bodyPr>)/.exec(xml);
+    if (!m) return xml;
+    var attr = m[1].replace(/\s*\/$/, ''), innen = (m[3] || '').replace(/<a:(?:normAutofit|spAutoFit|noAutofit)\b[^>]*\/>/g, ''), af;
+    if (modus === 'form') af = '<a:spAutoFit/>';
+    else {
+      f = +f; if (!(f > 0 && f < 1)) f = 1;
+      f = Math.max(0.5, f);
+      var fs = Math.round(f * 100) * 1000, ln = lnReduktion(f);
+      af = f >= 1 ? '<a:normAutofit/>' : '<a:normAutofit fontScale="' + fs + '"' + (ln ? ' lnSpcReduction="' + ln + '"' : '') + '/>';
+    }
+    return xml.slice(0, m.index) + '<a:bodyPr' + attr + '>' + af + innen + '</a:bodyPr>' + xml.slice(m.index + m[0].length);
+  }
+  /* Zeilenabstand: der Editor skaliert Zeilenhöhe und Absatzabstände mit demselben Faktor (06-modell.js, --lw-fs), also um (1 - f). PowerPoint kennt
+     höchstens 20 % Zeilenabstand-Verkleinerung (lnSpcReduction wie in selbst gespeicherten Dateien: 10000 oder 20000): so viel, wie der Editor, aber nie mehr. */
+  function lnReduktion(f) { return Math.min(20000, Math.round((1 - f) * 100) * 1000); }
+
   /* Textrahmen: Absätze, Tabellen, Bilder, Felder, Verzeichnisse untereinander. link: Link/Sprung des ganzen Rahmens (an jedem Textfeld). */
   function textRahmen(pptx, folie, doc, r, info, link) {
     var masterNr = info.si + 1, haupt = info.haupt, fnHoehe = info.fnHoehe, titelRahmen = info.titelRahmen;
@@ -935,6 +980,7 @@
       if (!segmente.length) segmente.push({ abs: [] });
       var cursor = y;
       var nurText = segmente.length === 1 && !!segmente[0].abs;   // gleich wie vorher: aufeinanderfolgende Absätze bilden ein Segment
+      if (!nurText) { var afm = autofitNichtMeldung(r, info.si, AF_NICHT); if (afm) meldungen.push(afm); }
       if (drehWinkel(r) && !nurText) meldungen.push('Ein gedrehter Textrahmen ' + (info.si < 0 ? 'im Folienmaster' : 'auf Folie ' + masterNr) + ' enthält Tabelle, Bild oder Feld und steht in PowerPoint ungedreht.');
       segmente.forEach(function (sg, i) {
         var letzter = i === segmente.length - 1;
@@ -973,6 +1019,7 @@
         var boxH = nurText ? h : (letzter ? Math.max(0.3, unten - cursor) : Math.max(0.2, pt / 72));
         var opt = textOpt(x, cursor, w, boxH);
         if (r === titelRahmen) opt.placeholder = 'titel';
+        if (nurText) autofitVormerken(r, opt, info.si);
         if (drehWinkel(r) && nurText) opt.rotate = drehWinkel(r);   // gedrehter Textrahmen (ein Textfeld dreht sich um seine Mitte = Rahmenmitte)
         if (link && !feldLink(opt, laeufe, link)) meldungen.push('Ein Link an einem Textrahmen ' + (info.si < 0 ? 'im Folienmaster' : 'auf Folie ' + masterNr) + ' ist weggelassen, weil jedes Wort darin schon einen eigenen Link hat.');
         folie.addText(laeufe, opt);
@@ -1616,7 +1663,9 @@
         var tm = /<p:cNvPr id="(\d+)" name="[^"]*"/.exec(x[0]);
         if (tm) {
           (formen[TITEL[si]] = formen[TITEL[si]] || []).push({ id: +tm[1], sp: true, text: x[0].indexOf('<a:t>') >= 0, absaetze: (x[0].match(/<a:p>/g) || []).length });
-          tausch.push([x[0], x[0].replace(/(<p:cNvPr id="\d+" )name="[^"]*"/, '$1name="Titel"')]);
+          var tneu = x[0].replace(/(<p:cNvPr id="\d+" )name="[^"]*"/, '$1name="Titel"');
+          if (AUTOFIT[TITEL[si]]) tneu = autofitNachziehen(tneu, AUTOFIT[TITEL[si]].modus, AUTOFIT[TITEL[si]].f);
+          tausch.push([x[0], tneu]);
         }
         continue;
       }
@@ -1626,6 +1675,7 @@
       var neu = x[0];
       if (o.audio) neu = neu.replace('<a:videoFile ', '<a:audioFile ');
       if (o.rot && x[1] === 'pic') neu = neu.replace('<a:xfrm>', '<a:xfrm rot="' + Math.round(o.rot * 60000) + '">');
+      if (x[1] === 'sp' && AUTOFIT[o.rahmen]) neu = autofitNachziehen(neu, AUTOFIT[o.rahmen].modus, AUTOFIT[o.rahmen].f);
       if (neu !== x[0]) tausch.push([x[0], neu]);
     }
     tausch.forEach(function (p) { t = t.split(p[0]).join(p[1]); });   // jedes Stück enthält eine eindeutige Form-ID: kommt genau einmal vor
@@ -1735,6 +1785,8 @@
     einzugNachziehen: function (t, einzuege) { var a = EINZUEGE; EINZUEGE = einzuege || []; try { return markenNachziehen(t); } finally { EINZUEGE = a; } } };
 
   LW.pptx.intern.gruppenNachziehen = gruppenNachziehen;   // X-02a, test-pptx-gruppen.js
+  LW.pptx.intern.autofitNichtMeldung = autofitNichtMeldung;
+  LW.pptx.intern.autofitNachziehen = autofitNachziehen;   // X-02b, test-pptx-autofit.js
   LW.pptx.intern.spiegelSetzen = spiegelSetzen;   // für test-export-spiegeln.js
   LW.pptx.meldungen = [];
   LW.pptx.erzeuge = function (doc) {
@@ -1745,11 +1797,11 @@
     doc = LW.dossier.aufloesen(doc);
     INDEX = LW.dossier.index(doc, true);
     SPR = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(String(doc.sprache || '')) ? doc.sprache : 'de-CH';
-    meldungen = [];
+    meldungen = []; AF_MELDET = false;
     // Etappe 6: Kommentare (und der Schutz) gehen nicht in die PowerPoint-Datei. Ein Satz, als erster, damit er in der Meldung nicht abgeschnitten wird.
     if (Array.isArray(doc.kommentare) && doc.kommentare.length) meldungen.push('Kommentare sind in der PowerPoint-Datei nicht enthalten.');
     var fb = doc.format && +doc.format.b > 0 && +doc.format.h > 0 ? doc.format : { b: 338.67, h: 190.5 };
-    objNamen = []; FOLIEN = doc.seiten || []; TITEL = []; AUFN = {};
+    objNamen = []; FOLIEN = doc.seiten || []; TITEL = []; AUFN = {}; AUTOFIT = {}; AF_NICHT = {};
     ZAEHL = { ersetzt: {}, nErsetzt: 0, absatzGanz: 0, aus: 0, medienAus: 0 };
     var elemente = ((doc.master && doc.master.elemente) || []).filter(Boolean);
     var hg = LW.hintergrund(doc), nachInfo = null;
