@@ -1,8 +1,8 @@
 /* == 80-pruefregeln.js: Prüfregeln auf freiem Text, Zeitbilanz, Lernziele-Abdeckung (Paket R, Stufe 1 der Studio-Funktionen) ==
    Herkunft: Basic Skills Studio, web/regeln/regelmotor.js, Davids eigener Code, angepasst: kein import/export, keine Studio-Eingabeform (inhalt.json),
    sondern freie Blöcke des Lernwerkzeugs. Übernommen sind die Regeln und Prüffunktionen der Klasse (a) (Operatoren, «beurteilen/bewerten»,
-   zweiter Operator, Satzlänge, 5-Minuten-Raster, Schritte je Auftrag, Quellenformat, Glossar); Texte der Befunde Zeichen für Zeichen aus dem Studio,
-   nur «Teil n, Auftrag i» heisst hier «Seite n, «Überschrift»». Schwellen und Listen stehen in 80-pruefregeln-daten.js (regeln.json des Studios).
+   zweiter Operator, Satzlänge, 5-Minuten-Raster, Schritte je Auftrag, Quellenformat, Glossar). Die Texte der Befunde sind in einfacher Sprache
+   ohne Kürzel (B5): «Seite n, «Überschrift»» nennt die Stelle, dann sagt der Satz, was nicht stimmt und was du tun kannst. Schwellen und Listen stehen in 80-pruefregeln-daten.js (regeln.json des Studios).
    Aus web/regeln/befunde.js ist nur die Idee übernommen, Befunde als Hinweise zu zeigen (kein Code). Siehe docs/lizenz-paket-r.md.
 
    So liest die Prüfung freien Text (keine Struktur wird erfunden):
@@ -146,6 +146,8 @@
     return { items: items, runs: runs, zeiten: zeiten, glossare: glossare, fertige: fertige };
   }
   function wo(it) { return 'Seite ' + it.nr + (it.titel ? ', «' + kurz(it.titel, 40) + '»' : ''); }
+  /* Beispiele für erlaubte erste Wörter eines Schritts (stehen alle in der Liste «operatoren») */
+  var BEISPIELE = '«nennen», «beschreiben» oder «erklären»', ERSATZ_K6 = '«begründen» oder «vergleichen»';
 
   /* ---------- Stufe 4: Struktur aus den Bausteinen lesen (Teil, Ankerfall, Auftragskopf, Fertig/Schneller/Hilfe) ----------
      Vorbild: Studio regeln/abbildung.js (bildeEingabe) und die Eingabeform von regelmotor.js; nichts wird geraten.
@@ -270,17 +272,18 @@
     function ortA(a) { return { blockId: a.metaId, seitenId: a.seitenId, _p: 1e6 + a.pos }; }
     function ortT(t) { if (!t.implizit) return { blockId: t.blockId, seitenId: t.seitenId, _p: 1e6 + t.pos }; var a = t.auftraege[0]; return a ? ortA(a) : null; }
     function m(regel, ort, text) { if (ort) out.push({ regel: regel, stufe: 'rot', text: text, blockId: ort.blockId, seitenId: ort.seitenId, _p: ort._p }); }
-    function woA(a) { return 'Teil ' + a.teil.nr + ', Auftrag ' + a.i + (a.titel ? ' «' + kurz(a.titel, 40) + '»' : ''); }
+    function woA(a) { return (teile.length > 1 ? 'Teil ' + a.teil.nr + ', ' : '') + 'Auftrag ' + a.i + (a.titel ? ' «' + kurz(a.titel, 40) + '»' : ''); }
+    function woT(t) { return teile.length > 1 || !t.implizit ? 'Teil ' + t.nr : 'Das Dokument'; }
 
     /* Schneller fertig, Hilfe, Fertig: Satzlänge und «beurteilen/bewerten» wie im Studio (gilt für jeden Abschnitt) */
     St.abschnitte.forEach(function (a) {
       var w = 'Seite ' + a.nr + (a.titel ? ', «' + kurz(a.titel, 40) + '»' : '');
-      if (k6 && typeof a.schneller === 'string') k6Treffer(a.schneller, false).forEach(function (x) { m('kein-beurteilen-bewerten', { blockId: a.schnellerId, seitenId: a.seitenId, _p: 1e6 }, 'K6 ' + w + ', Schneller fertig: «' + x + '» ist ab pruefregeln ' + K6_AB + ' kein Operator'); });
+      if (k6 && typeof a.schneller === 'string') k6Treffer(a.schneller, false).forEach(function (x) { m('kein-beurteilen-bewerten', { blockId: a.schnellerId, seitenId: a.seitenId, _p: 1e6 }, w + ', Schneller fertig: «' + x + '» ist kein erlaubtes Verb. Schreibe zum Beispiel ' + ERSATZ_K6 + '.'); });
       if (an('satz-max-woerter')) {
         var max = S('satz-max-woerter').max_woerter;
         [['schneller', a.schneller, a.schnellerId], ['hilfe', a.hilfe, a.hilfeId]].forEach(function (x) {
           if (typeof x[1] !== 'string') return;
-          saetze(x[1]).forEach(function (sz) { if (woerter(sz) > max) m('satz-max-woerter', { blockId: x[2], seitenId: a.seitenId, _p: 1e6 }, 'W ' + w + ': ' + woerter(sz) + ' Wörter: «' + kurz(sz, 50) + '…»'); });
+          saetze(x[1]).forEach(function (sz) { if (woerter(sz) > max) m('satz-max-woerter', { blockId: x[2], seitenId: a.seitenId, _p: 1e6 }, w + ': Dieser Satz hat ' + woerter(sz) + ' Wörter: «' + kurz(sz, 50) + '…». Kürze ihn auf höchstens ' + max + ' Wörter.'); });
         });
       }
     });
@@ -290,20 +293,20 @@
     var teilFall = new Map();
     if (modus && an('faelle-struktur')) {
       faelle.forEach(function (f) {
-        if (!f.text || !f.fragen.length) m('faelle-struktur', { blockId: f.blockId, seitenId: f.seitenId, _p: 1e6 + f.pos }, 'FALL Fall ' + f.nr + (f.titel ? ' «' + f.titel + '»' : '') + ': Falltext oder Fragen fehlen');
+        if (!f.text || !f.fragen.length) m('faelle-struktur', { blockId: f.blockId, seitenId: f.seitenId, _p: 1e6 + f.pos }, 'Fall ' + f.nr + (f.titel ? ' «' + f.titel + '»' : '') + ': Der Falltext oder die Fragen fehlen.');
       });
     }
     if (modus) {
       teile.forEach(function (t) {
         var roh = (t.fallRoh || '').trim().replace(/^fall\s*/i, ''), o = ortT(t);
-        if (!faelle.length) { if (an('faelle-struktur')) m('faelle-struktur', o, 'FALL Teil ' + t.nr + ': «Fall» ist gesetzt, aber es gibt keinen Ankerfall'); return; }
-        if (!roh) { if (an('faelle-struktur')) m('faelle-struktur', o, 'FALL Teil ' + t.nr + ': «Fall» fehlt, es gibt ' + faelle.length + ' Ankerfälle' + (t.implizit ? ' (Baustein «Teil» setzen)' : '')); return; }
-        if (!/^\d+$/.test(roh) || +roh < 1 || +roh > faelle.length) { if (an('faelle-struktur')) m('faelle-struktur', o, 'FALL Teil ' + t.nr + ': «Fall» ist kein gültiger Fall (erlaubt: 1 bis ' + faelle.length + ')'); return; }
+        if (!faelle.length) { if (an('faelle-struktur')) m('faelle-struktur', o, woT(t) + ': Der Teil nennt einen Fall, aber es gibt keinen Baustein «Ankerfall».'); return; }
+        if (!roh) { if (an('faelle-struktur')) m('faelle-struktur', o, woT(t) + ': Es gibt ' + faelle.length + ' Ankerfälle, aber es steht nirgends, zu welchem Fall der Teil gehört.' + (t.implizit ? ' Setze dafür den Baustein «Teil».' : '')); return; }
+        if (!/^\d+$/.test(roh) || +roh < 1 || +roh > faelle.length) { if (an('faelle-struktur')) m('faelle-struktur', o, woT(t) + ': Diesen Fall gibt es nicht. Erlaubt sind die Fälle 1 bis ' + faelle.length + '.'); return; }
         teilFall.set(t, +roh - 1);
       });
       if (an('faelle-struktur') && teilFall.size === teile.length) {
         var benutztF = new Set(teilFall.values());
-        faelle.forEach(function (f, k) { if (!benutztF.has(k)) m('faelle-struktur', { blockId: f.blockId, seitenId: f.seitenId, _p: 1e6 + f.pos }, 'FALL Fall ' + f.nr + (f.titel ? ' «' + f.titel + '»' : '') + ': kein Teil gehört zu diesem Fall'); });
+        faelle.forEach(function (f, k) { if (!benutztF.has(k)) m('faelle-struktur', { blockId: f.blockId, seitenId: f.seitenId, _p: 1e6 + f.pos }, 'Fall ' + f.nr + (f.titel ? ' «' + f.titel + '»' : '') + ': Kein Teil gehört zu diesem Fall.'); });
       }
     }
     function fragenVon(t) { if (modus) return teilFall.has(t) ? faelle[teilFall.get(t)].fragen : []; return faelle.length === 1 ? faelle[0].fragen : []; }
@@ -318,7 +321,7 @@
       if (an('phasen-abfolge') && phasen.some(Boolean)) {
         var ok = phasen.length >= S('phasen-abfolge').min_auftraege && phasen[0] === 'Einstieg' && phasen[phasen.length - 1] === 'Sicherung' &&
           phasen.slice(1, -1).every(function (p) { return p === 'Erarbeitung'; });
-        if (!ok) m('phasen-abfolge', ortT(t), 'A Teil ' + n + ': Reihenfolge ' + phrasenListe(phasen));
+        if (!ok) m('phasen-abfolge', ortT(t), woT(t) + ': Die Phasen stehen nicht in der richtigen Reihenfolge (jetzt: ' + phasen.map(function (p) { return p || 'ohne Phase'; }).join(', ') + '). Zuerst Einstieg, dann Erarbeitung, zuletzt Sicherung, mindestens ' + S('phasen-abfolge').min_auftraege + ' Aufträge.');
       }
       var summe = t.lerncheck || 0, wechsel = 0, letzte = null;
       A.forEach(function (a) {
@@ -326,33 +329,33 @@
         if (a.ziel !== null) benutzt.add(a.ziel);
         summe += a.zeit || 0;
         a.sozialform.forEach(function (s) { if (letzte && s.toLowerCase() !== letzte) wechsel += 1; letzte = s.toLowerCase(); });
-        if (an('nutzt-ausgefuellt') && a.hatNutzt && i >= S('nutzt-ausgefuellt').ab_auftrag && !a.nutzt) m('nutzt-ausgefuellt', o, 'A ' + w + ': «nutzt» ist leer');
+        if (an('nutzt-ausgefuellt') && a.hatNutzt && i >= S('nutzt-ausgefuellt').ab_auftrag && !a.nutzt) m('nutzt-ausgefuellt', o, w + ': Das Feld «Nutzt» ist leer. Schreibe hinein, was der Auftrag aus früheren Aufträgen braucht.');
         if (an('sicherung-zitiert-frage') && a.phase === 'Sicherung' && fragenHier.length && !fragenHier.some(function (f) { return a.schritte.join(' ').includes(f); })) {
-          m('sicherung-zitiert-frage', o, modus ? 'A ' + w + ': Sicherung zitiert keine Frage von Fall ' + (teilFall.get(t) + 1) : 'A ' + w + ': Sicherung zitiert keine Frage des Ankerfalls');
+          m('sicherung-zitiert-frage', o, w + (modus ? ': Die Sicherung nennt keine Frage von Fall ' + (teilFall.get(t) + 1) + '.' : ': Die Sicherung nennt keine Frage des Ankerfalls.') + ' Schreibe eine der Fragen wörtlich hinein.');
         }
         if (an('verweise-nur-zurueck')) ['nutzt', 'hilfsmittel'].forEach(function (feld) {
           var text = a[feld] || '', gemeldet = new Set(), strikt = new Map();
           Array.from(text.matchAll(VERWEIS)).forEach(function (mm) {
             strikt.set(mm.index, mm[2].match(/[0-9]+/gu).length);
-            var tz = mm[1] === undefined ? [String(n), n] : zahl(mm[1]), teilS = tz[0], teilZ = tz[1];
+            var tz = mm[1] === undefined ? [String(n), n] : zahl(mm[1]), teilS = tz[0], teilZ = tz[1], fn = feld === 'nutzt' ? 'Nutzt' : 'Hilfsmittel';
             mm[2].match(/[0-9]+/gu).forEach(function (x) {
               var nz = zahl(x), nummerS = nz[0], nummer = nz[1], schl, satz;
-              if (teilZ === null || !anzahl.has(teilZ)) { schl = teilS + ':'; satz = 'N ' + w + ': «' + feld + '» verweist auf Teil ' + teilS + ', den es nicht gibt'; }
-              else if (teilZ > n) { schl = teilS + ':'; satz = 'N ' + w + ': «' + feld + '» verweist auf Teil ' + teilS + ', der erst nach Teil ' + n + ' kommt'; }
-              else if (nummer === null || !(nummer >= 1 && nummer <= anzahl.get(teilZ))) { schl = teilS + ':' + nummerS; satz = 'N ' + w + ': «' + feld + '» verweist auf Auftrag ' + nummerS + ', den es in Teil ' + teilS + ' nicht gibt'; }
-              else if (teilZ === n && nummer >= i) { schl = teilS + ':' + nummerS; satz = 'N ' + w + ': «' + feld + '» verweist auf Auftrag ' + nummerS + ', der in Teil ' + teilS + ' nicht vor diesem Auftrag steht'; }
+              if (teilZ === null || !anzahl.has(teilZ)) { schl = teilS + ':'; satz = w + ': Im Feld «' + fn + '» steht ein Verweis auf Teil ' + teilS + '. Diesen Teil gibt es nicht.'; }
+              else if (teilZ > n) { schl = teilS + ':'; satz = w + ': Im Feld «' + fn + '» steht ein Verweis auf Teil ' + teilS + '. Er kommt erst nach Teil ' + n + '. Verweise nur auf frühere Teile.'; }
+              else if (nummer === null || !(nummer >= 1 && nummer <= anzahl.get(teilZ))) { schl = teilS + ':' + nummerS; satz = w + ': Im Feld «' + fn + '» steht ein Verweis auf Auftrag ' + nummerS + '. Diesen Auftrag gibt es in Teil ' + teilS + ' nicht.'; }
+              else if (teilZ === n && nummer >= i) { schl = teilS + ':' + nummerS; satz = w + ': Im Feld «' + fn + '» steht ein Verweis auf Auftrag ' + nummerS + '. Er steht in Teil ' + teilS + ' nicht vor diesem Auftrag. Verweise nur auf frühere Aufträge.'; }
               else return;
               if (gemeldet.has(schl)) return;
               gemeldet.add(schl); m('verweise-nur-zurueck', o, satz);
             });
           });
           Array.from(text.matchAll(VERWEIS_ALLE)).forEach(function (mm) {
-            var tz = mm[1] === undefined ? [String(n), n] : zahl(mm[1]), teilS = tz[0], teilZ = tz[1];
+            var tz = mm[1] === undefined ? [String(n), n] : zahl(mm[1]), teilS = tz[0], teilZ = tz[1], fn = feld === 'nutzt' ? 'Nutzt' : 'Hilfsmittel';
             Array.from(mm[2].matchAll(VERWEIS_ZAHLEN)).slice(strikt.get(mm.index) || 0).forEach(function (z) {
               var nz = zahl(z[2]), nummer = nz[1];
               var gross = teilZ !== null && anzahl.has(teilZ) && (nummer === null || nummer > anzahl.get(teilZ)) && ['und', 'bis', 'sowie'].indexOf((z[1] || '').trim()) >= 0;
               if ((teilZ !== null && anzahl.has(teilZ) && nummer !== null && nummer >= 1 && nummer <= anzahl.get(teilZ)) || gross) {
-                var h = 'N ' + w + ': «' + feld + '» nennt ' + nz[0] + ' hinter einem Verweis auf Teil ' + teilS + '; als Mengenangabe gelesen und nicht als Auftrag geprüft';
+                var h = w + ': Im Feld «' + fn + '» steht ' + nz[0] + ' hinter einem Verweis auf Teil ' + teilS + '. Das Werkzeug liest die Zahl als Menge und prüft sie nicht als Auftrag.';
                 if (hinweise && !hinweise.some(function (x) { return x.text === h; })) hinweise.push({ regel: 'verweise-nur-zurueck', stufe: 'hinweis', text: h, blockId: o.blockId, seitenId: o.seitenId });
               }
             });
@@ -364,42 +367,42 @@
         var org = t.organisation !== null && t.organisation !== undefined ? t.organisation : TL.organisation_vorgabe;
         var pause = t.pause !== null && t.pause !== undefined ? t.pause : TL.pause_vorgabe;
         var lernzeit = t.minuten - org - pause, grenze = lernzeit - Math.floor((lernzeit + TL.reserve_rundung) / TL.reserve_teiler);
-        if (summe > grenze) m('zeitbudget-teil-lernzeit', ortT(t), 'T Teil ' + n + ': ' + summe + ' Min. verplant, Grenze ' + grenze.toFixed(0));
+        if (summe > grenze) m('zeitbudget-teil-lernzeit', ortT(t), woT(t) + ': ' + summe + ' Minuten sind verplant, möglich sind höchstens ' + grenze.toFixed(0) + ' Minuten.');
       }
       t.verplant = summe; t.wechsel = wechsel;
       if (an('auftragsdichte') && t.minuten !== null) {
         var E = S('auftragsdichte'), gE = Math.floor(E.auftraege * t.minuten / E.je_minuten);
-        if (A.length > gE) m('auftragsdichte', ortT(t), 'E Teil ' + n + ': ' + A.length + ' Aufträge, höchstens ' + gE + ' bei ' + t.minuten + ' Min.');
+        if (A.length > gE) m('auftragsdichte', ortT(t), woT(t) + ': ' + A.length + ' Aufträge sind zu viele. Bei ' + t.minuten + ' Minuten sind höchstens ' + gE + ' Aufträge möglich.');
       }
       var ks = A.map(function (a) { return lernzielK(doc, a.ziel); });
       if (an('k-reihenfolge')) A.forEach(function (a, idx) {
         var i = idx + 1;
-        if (i > 1 && ks[i - 1] !== null && ks[i - 2] !== null && ks[i - 1] < ks[i - 2] && a.phase !== 'Sicherung') m('k-reihenfolge', ortA(a), 'R Teil ' + n + ', Auftrag ' + i + ': K-Stufe fällt von K' + ks[i - 2] + ' auf K' + ks[i - 1]);
+        if (i > 1 && ks[i - 1] !== null && ks[i - 2] !== null && ks[i - 1] < ks[i - 2] && a.phase !== 'Sicherung') m('k-reihenfolge', ortA(a), woA(a) + ': Die Stufe fällt von K' + ks[i - 2] + ' auf K' + ks[i - 1] + '. Sie soll nicht sinken, ausser vor der Sicherung.');
       });
       var sich = A.filter(function (a) { return a.phase === 'Sicherung'; });
       t.ziele.forEach(function (zi) {
         var k = lernzielK(doc, zi);
         if (k === null) return;
         if (an('k-lernziel-teil') && !A.filter(function (a) { return a.ziel === zi; }).some(function (a) { return a.schritte.some(function (s) { return kStufe(s) >= k; }); }))
-          m('k-lernziel-teil', ortT(t), 'K Teil ' + n + ': Lernziel ' + (zi + 1) + ' (K' + k + ') hat keinen Auftrag mit Operator der Stufe');
+          m('k-lernziel-teil', ortT(t), woT(t) + ': Zu Lernziel ' + (zi + 1) + ' (K' + k + ') gibt es keinen Auftrag mit einem Verb dieser Stufe oder höher.');
         if (an('k-sicherung-teil') && sich.length && !sich.some(function (a) { return a.schritte.some(function (s) { return kStufe(s) >= k; }); }))
-          m('k-sicherung-teil', ortT(t), 'K Teil ' + n + ': Sicherung greift Lernziel ' + (zi + 1) + ' (K' + k + ') nicht auf');
+          m('k-sicherung-teil', ortT(t), woT(t) + ': Die Sicherung nimmt Lernziel ' + (zi + 1) + ' (K' + k + ') nicht auf. Nimm ein Verb dieser Stufe oder höher.');
       });
     });
     if (an('ankerfrage-in-sicherung') && mitPhase) {
       if (modus) teile.forEach(function (t) {
         if (!teilFall.has(t)) return;
         var f = faelle[teilFall.get(t)], st = t.auftraege.filter(function (a) { return a.phase === 'Sicherung'; }).map(function (a) { return a.schritte.join(' '); }).join(' ');
-        f.fragen.forEach(function (q) { if (!st.includes(q)) m('ankerfrage-in-sicherung', ortT(t), 'A Teil ' + t.nr + ': Frage «' + kurz(q, 40) + '…» steht nicht in der Sicherung des Teils'); });
+        f.fragen.forEach(function (q) { if (!st.includes(q)) m('ankerfrage-in-sicherung', ortT(t), woT(t) + ': Die Frage «' + kurz(q, 40) + '…» steht nicht in der Sicherung des Teils.'); });
       });
       else if (faelle.length === 1) {
         var sAll = alleA.filter(function (a) { return a.phase === 'Sicherung'; }).map(function (a) { return a.schritte.join(' '); }).join(' ');
-        faelle[0].fragen.forEach(function (q) { if (!sAll.includes(q)) m('ankerfrage-in-sicherung', { blockId: faelle[0].blockId, seitenId: faelle[0].seitenId, _p: 1e6 + faelle[0].pos }, 'A Frage «' + kurz(q, 40) + '…» steht in keiner Sicherung'); });
+        faelle[0].fragen.forEach(function (q) { if (!sAll.includes(q)) m('ankerfrage-in-sicherung', { blockId: faelle[0].blockId, seitenId: faelle[0].seitenId, _p: 1e6 + faelle[0].pos }, 'Die Frage «' + kurz(q, 40) + '…» des Ankerfalls steht in keiner Sicherung.'); });
       }
     }
     if (an('lernziel-abgedeckt') && mitZiel) {
       var lz = Array.isArray(doc.lernziele) ? doc.lernziele : [], ort0 = ortA(alleA.filter(function (a) { return a.ziel !== null; })[0]);
-      for (var k = 0; k < lz.length; k++) if (!benutzt.has(k)) m('lernziel-abgedeckt', ort0, 'L Lernziel ' + (k + 1) + ' kommt in keinem Auftrag vor');
+      for (var k = 0; k < lz.length; k++) if (!benutzt.has(k)) m('lernziel-abgedeckt', ort0, 'Lernziel ' + (k + 1) + ' kommt in keinem Auftrag vor.');
     }
     return St;
   }
@@ -417,50 +420,50 @@
       var w = wo(it);
       if (it.zeit !== undefined && an('zeit-raster')) {
         var schritt = S('zeit-raster').schritt_minuten;
-        if (it.zeit % schritt) melde('zeit-raster', it, 'Z ' + w + ': ' + it.zeit + ' Min. ist kein ' + schritt + 'er-Schritt');
+        if (it.zeit % schritt) melde('zeit-raster', it, w + ': Die Zeit ' + it.zeit + ' Min. passt nicht ins Raster von ' + schritt + ' Minuten. Nimm zum Beispiel ' + Math.max(schritt, Math.round(it.zeit / schritt) * schritt) + ' Min.');
       }
       if (it.nummer) {
         var j = it.schritt, s = it.text;
-        if (it.schritt === 1 && an('schritte-anzahl') && it.lauf.length > S('schritte-anzahl').max) melde('schritte-anzahl', it, 'S ' + w + ': ' + it.lauf.length + ' Schritte');
+        if (it.schritt === 1 && an('schritte-anzahl') && it.lauf.length > S('schritte-anzahl').max) melde('schritte-anzahl', it, w + ': ' + it.lauf.length + ' Schritte sind zu viele. Ein Auftrag hat höchstens ' + S('schritte-anzahl').max + ' Schritte.');
         var erstesWort = s.split(/\s+/u).filter(Boolean)[0] || '';
-        if (k6 && KEIN[erstesWort.toLowerCase()]) melde('kein-beurteilen-bewerten', it, 'K6 ' + w + ', Schritt ' + j + ': «' + erstesWort + '» ist ab pruefregeln ' + K6_AB + ' kein Operator');
-        else if (an('operator-erstes-wort') && !OPERATOREN[erstesWort.toLowerCase()]) melde('operator-erstes-wort', it, 'O ' + w + ', Schritt ' + j + ': beginnt nicht mit Operator («' + erstesWort + '»)');
+        if (k6 && KEIN[erstesWort.toLowerCase()]) melde('kein-beurteilen-bewerten', it, w + ', Schritt ' + j + ': «' + erstesWort + '» ist kein erlaubtes Verb. Schreibe zum Beispiel ' + ERSATZ_K6 + '.');
+        else if (an('operator-erstes-wort') && !OPERATOREN[erstesWort.toLowerCase()]) melde('operator-erstes-wort', it, w + ', Schritt ' + j + ': Der Schritt beginnt mit «' + erstesWort + '». Beginne mit einem Verb aus der Liste in der Grundform, zum Beispiel ' + BEISPIELE + '.');
         var nachUnd = Array.from(s.matchAll(UND_SIE)).map(function (x) { return [x[1], x.index + 4]; });
         var zweit = nachUnd.map(function (x) { return x[0]; }).filter(function (v) { return OPERATOREN[v.toLowerCase()] && !(k6 && KEIN[v.toLowerCase()]); });
-        if (an('operator-zweiter') && zweit.length) melde('operator-zweiter', it, 'O ' + w + ', Schritt ' + j + ': zweiter Operator «' + zweit[0] + '»');
-        if (k6) k6Treffer(s, true).forEach(function (x) { melde('kein-beurteilen-bewerten', it, 'K6 ' + w + ', Schritt ' + j + ': «' + x + '» ist ab pruefregeln ' + K6_AB + ' kein Operator'); });
+        if (an('operator-zweiter') && zweit.length) melde('operator-zweiter', it, w + ', Schritt ' + j + ': Ein zweites Verb, «' + zweit[0] + '», steht im selben Schritt. Mache einen eigenen Schritt daraus.');
+        if (k6) k6Treffer(s, true).forEach(function (x) { melde('kein-beurteilen-bewerten', it, w + ', Schritt ' + j + ': «' + x + '» ist kein erlaubtes Verb. Schreibe zum Beispiel ' + ERSATZ_K6 + '.'); });
         if (an('operator-zweiter-satz')) {
           var stellen = new Set(nachUnd.map(function (x) { return x[1]; }));
-          o2Treffer(s, stellen).forEach(function (x) { melde('operator-zweiter-satz', it, 'O2 ' + w + ', Schritt ' + j + ': zweiter Operator «' + x + '» als neuer Satz'); });
+          o2Treffer(s, stellen).forEach(function (x) { melde('operator-zweiter-satz', it, w + ', Schritt ' + j + ': Ein zweites Verb, «' + x + '», steht in einem neuen Satz. Mache einen eigenen Schritt daraus.'); });
         }
       }
       if (!it.ebene && it.text && an('satz-max-woerter')) {
         var max = S('satz-max-woerter').max_woerter;
-        saetze(it.text).forEach(function (sz) { if (woerter(sz) > max) melde('satz-max-woerter', it, 'W ' + w + ': ' + woerter(sz) + ' Wörter: «' + kurz(sz, 50) + '…»'); });
+        saetze(it.text).forEach(function (sz) { if (woerter(sz) > max) melde('satz-max-woerter', it, w + ': Dieser Satz hat ' + woerter(sz) + ' Wörter: «' + kurz(sz, 50) + '…». Kürze ihn auf höchstens ' + max + ' Wörter.'); });
       }
       if (it.quelle !== undefined && an('quelle-format')) {
         var Q = S('quelle-format'), muster = new RegExp(Q.muster, 'u');
         var qok = it.quelle !== '' && it.quelle.split(Q.trenner).every(function (p) { return muster.test(p); });
-        if (!qok) melde('quelle-format', it, 'Q ' + w + ': Herkunft fehlt oder ungültig: «' + it.quelle + '»');
+        if (!qok) melde('quelle-format', it, w + (it.quelle === '' ? ': Die Quelle fehlt.' : ': Die Quelle «' + it.quelle + '» hat nicht die richtige Form.') + ' Erlaubt ist «neu» oder zum Beispiel «A-GB123-45».');
       }
     });
     L.items.forEach(function (it) {
       if (!it.sozial || !an('sozialform')) return;
       var erl = S('sozialform').erlaubt, klein = erl.map(function (e) { return e.toLowerCase(); });
-      it.sozial.forEach(function (x) { var k = x.toLowerCase().replace(/arbeit$/, ''); if (klein.indexOf(k) < 0) melde('sozialform', it, 'P ' + wo(it) + ': Sozialform «' + x + '» unbekannt'); });
+      it.sozial.forEach(function (x) { var k = x.toLowerCase().replace(/arbeit$/, ''); if (klein.indexOf(k) < 0) melde('sozialform', it, wo(it) + ': Die Sozialform «' + x + '» gibt es nicht. Erlaubt sind ' + erl.join(', ') + '.'); });
     });
     if (an('fertig-anzahl')) Object.keys(L.fertige).forEach(function (k) {
       var f = L.fertige[k], F = S('fertig-anzahl');
-      if (!(f.n >= F.min && f.n <= F.max)) melde('fertig-anzahl', f.it, 'F ' + wo(f.it) + ': ' + f.n + ' Fertig-wenn-Kriterien');
+      if (!(f.n >= F.min && f.n <= F.max)) melde('fertig-anzahl', f.it, wo(f.it) + ': ' + f.n + ' Punkte bei «Fertig, wenn». Es sollen mindestens ' + F.min + ' und höchstens ' + F.max + ' sein.');
     });
     L.glossare.forEach(function (g) {
       var it = { blockId: g.blockId, seitenId: g.seitenId, pos: 1e9 };
       if (an('glossar-anzahl')) {
         var min = S('glossar-anzahl').min;
-        if (g.rows.length < min) melde('glossar-anzahl', it, 'G Glossar: ' + g.rows.length + ' Einträge, mindestens ' + min);
+        if (g.rows.length < min) melde('glossar-anzahl', it, 'Glossar: Es hat ' + g.rows.length + ' Einträge. Es braucht mindestens ' + min + '.');
       }
       if (an('glossar-definition')) g.rows.forEach(function (r, idx) {
-        if (r[1].trim() === '') melde('glossar-definition', it, 'G Glossar, Eintrag ' + (idx + 1) + ' «' + r[0] + '»: keine Definition');
+        if (r[1].trim() === '') melde('glossar-definition', it, 'Glossar, Eintrag ' + (idx + 1) + ' «' + r[0] + '»: Die Erklärung fehlt.');
       });
     });
     var hinweise = (opt && opt.hinweise) || null;
@@ -546,6 +549,22 @@
   /* Standard: Die Regeln laufen nur im Dialog. Die Hinweise im Panel kommen erst, wenn die Person sie dort einschaltet (sonst gäbe es bei normalem Text Hinweise, die keine Fehler sind). */
   function laufend() { return LW.ablage.gemerkt('pruefregeln-laufend', false) === true; }
   var timer = null, letzte = '';
+  /* Befunde als Hinweise fürs Panel (höchstens MAX_HINWEISE, der Rest als eine Zeile) */
+  function alsHinweise(b) {
+    var liste = [], zaehl = {};
+    b.slice(0, MAX_HINWEISE).forEach(function (x) {
+      var k = x.regel + '-' + x.blockId; zaehl[k] = (zaehl[k] || 0) + 1;
+      liste.push({ id: 'pr-' + k + '-' + zaehl[k], art: 'hinweis', text: x.text, seitenId: x.seitenId, blockId: x.blockId });
+    });
+    if (b.length > MAX_HINWEISE) liste.push({ id: 'pr-weitere', art: 'hinweis', text: 'Weitere ' + (b.length - MAX_HINWEISE) + ' Befunde der Prüfregeln stehen im Dialog «Prüfregeln anzeigen».', seitenId: b[MAX_HINWEISE].seitenId, blockId: b[MAX_HINWEISE].blockId });
+    return liste;
+  }
+  /* B5/K1: Die Export-Prüfung ruft die Regeln beim Öffnen auf: in Lernpfad-Dossiers immer, sonst wenn «beim Schreiben zeigen» eingeschaltet ist. Abgeschaltete Regeln bleiben aus. */
+  R.hinweise = function (doc) {
+    if (!doc || !(doc.lernpfad || laufend())) return [];   // gewöhnlicher Text: nur, wenn die Person «beim Schreiben zeigen» eingeschaltet hat (Merkmal 'pruefregeln-laufend')
+    if (LW.editor.syncAusDom) LW.editor.syncAusDom();
+    return alsHinweise(R.pruefe(doc, { aus: aus() }));
+  };
   function aktualisiere() {
     timer = null;
     var doc = LW.zustand.doc, liste = [];
@@ -554,12 +573,7 @@
       R.laeufe++;
       var b;
       try { b = R.pruefe(doc, { aus: aus() }); } catch (e) { console.error('LW Prüfregeln', e); return; }
-      var zaehl = {};
-      b.slice(0, MAX_HINWEISE).forEach(function (x) {
-        var k = x.regel + '-' + x.blockId; zaehl[k] = (zaehl[k] || 0) + 1;
-        liste.push({ id: 'pr-' + k + '-' + zaehl[k], art: 'hinweis', text: x.text, seitenId: x.seitenId, blockId: x.blockId });
-      });
-      if (b.length > MAX_HINWEISE) liste.push({ id: 'pr-weitere', art: 'hinweis', text: 'Weitere ' + (b.length - MAX_HINWEISE) + ' Befunde der Prüfregeln stehen im Dialog «Prüfregeln anzeigen».', seitenId: b[MAX_HINWEISE].seitenId, blockId: b[MAX_HINWEISE].blockId });
+      liste = alsHinweise(b);
     }
     var neu = JSON.stringify(liste);
     if (neu !== letzte) { letzte = neu; LW.hinweise.melde('pruefregeln', liste); }
@@ -622,7 +636,7 @@
           R.neuPruefen();
           baue(id);
         });
-        var kopf = el('label', { class: 'lw-schalter-zeile' }, [cb, el('span', { text: (r.buchstabe ? r.buchstabe + ': ' : '') + r.text }),
+        var kopf = el('label', { class: 'lw-schalter-zeile' }, [cb, el('span', { text: r.text }),
           el('span', { class: 'lw-zaehlmarke', data: { stand: an ? (mine.length ? 'befund' : 'ok') : 'aus' }, text: an ? (mine.length ? String(mine.length) : 'in Ordnung') : 'aus' })]);
         var li = el('li', { class: 'lw-pr-regel', data: { regel: id } }, [kopf]);
         if (an && mine.length) {

@@ -104,12 +104,12 @@
           {
             stapel: [
               T({ b: 'objekt.vorn', gr: 'k', kurz: 'Ganz nach vorn', sym: 'k-ganz-vorn', taste: 'VV' }),
-              T({ b: 'objekt.vor', gr: 'k', kurz: 'Ebene vor', sym: 'k-ebene-vor', taste: 'EV' })
+              T({ b: 'objekt.vor', gr: 'k', kurz: 'Eine Ebene nach vorn', sym: 'k-ebene-vor', taste: 'EV' })
             ]
           },
           {
             stapel: [
-              T({ b: 'objekt.zurueck', gr: 'k', kurz: 'Ebene zurück', sym: 'k-ebene-zurueck', taste: 'EZ' }),
+              T({ b: 'objekt.zurueck', gr: 'k', kurz: 'Eine Ebene nach hinten', sym: 'k-ebene-zurueck', taste: 'EZ' }),
               T({ b: 'objekt.hinten', gr: 'k', kurz: 'Ganz nach hinten', sym: 'k-ganz-hinten', taste: 'HH' })
             ]
           }
@@ -141,7 +141,7 @@
         ], { name: 'Gruppe und Sperre', sym: 'k-gruppieren', prio: 4 }),
 
         G('k-obj-lage', [
-          T({ b: 'objekt.lage', gr: 'g', kurz: 'Lage & Grösse', sym: 'k-lage', sperrbar: 'geändert', taste: 'LG' }),
+          T({ b: 'objekt.lage', gr: 'g', kurz: 'Lage und Grösse', sym: 'k-lage', sperrbar: 'geändert', taste: 'LG' }),
           {
             stapel: [
               T({ b: 'ausrichten.drehen90', gr: 'k', kurz: 'Um 90° drehen', sym: 'k-dreh-rechts', sperrbar: 'gedreht', taste: 'D9' }),
@@ -198,14 +198,14 @@
         G('k-bild-anordnen', [
           {
             stapel: [
-              T({ b: 'objekt.vorn', gr: 'k', kurz: 'Nach vorn', sym: 'k-ganz-vorn', wenn: bildFrei, taste: 'VV' }),
-              T({ b: 'objekt.hinten', gr: 'k', kurz: 'Nach hinten', sym: 'k-ganz-hinten', wenn: bildFrei, taste: 'HH' }),
+              T({ b: 'objekt.vorn', gr: 'k', kurz: 'Ganz nach vorn', sym: 'k-ganz-vorn', wenn: bildFrei, taste: 'VV' }),
+              T({ b: 'objekt.hinten', gr: 'k', kurz: 'Ganz nach hinten', sym: 'k-ganz-hinten', wenn: bildFrei, taste: 'HH' }),
               T({ b: 'ausrichten.zeigen', gr: 'k', kurz: 'Ausrichten', sym: 'ausrichten', wenn: bildFrei, taste: 'AU' })
             ]
           },
           {
             stapel: [
-              T({ b: 'objekt.lage', gr: 'k', kurz: 'Lage & Grösse', sym: 'k-lage', wenn: bildFrei, taste: 'LG' }),
+              T({ b: 'objekt.lage', gr: 'k', kurz: 'Lage und Grösse', sym: 'k-lage', wenn: bildFrei, taste: 'LG' }),
               T({ b: 'rahmen.gestalten', gr: 'k', kurz: 'Rahmen', sym: 'k-rahmen', wenn: bildFrei, taste: 'RG' }),
               T({ b: 'objekt.link', gr: 'k', kurz: 'Link', sym: 'verbindung', wenn: bildFrei, taste: 'LK' })
             ]
@@ -309,7 +309,7 @@
           {
             stapel: [
               T({ b: 'lp.seite.eigenschaften', gr: 'k', kurz: 'Eigenschaften', sym: 'regler', tipp: 'Seite im Lernpfad: Zone und Beschriftung', taste: 'SE' }),
-              T({ b: 'lp.zonen', gr: 'k', kurz: 'Teile & Zonen', sym: 'gliederung', tipp: 'Teile und Zonen bearbeiten', taste: 'SZ' })
+              T({ b: 'lp.zonen', gr: 'k', kurz: 'Teile und Zonen', sym: 'gliederung', tipp: 'Teile und Zonen bearbeiten', taste: 'SZ' })
             ]
           }
         ], { name: 'Seite', sym: 'seite-plus', prio: 3 })

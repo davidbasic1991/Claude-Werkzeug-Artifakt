@@ -384,7 +384,7 @@
         ], { name: 'Kommentare', sym: 'sprechblase', prio: 8 }),
 
         G('kopffuss', [
-          T({ f: 'W22', gr: 'g', kurz: 'Kopf- & Fusszeile', taste: 'H' })
+          T({ f: 'W22', gr: 'g', kurz: 'Kopf- und Fusszeile', taste: 'H' })
         ], { name: 'Kopf- und Fusszeile', sym: 'kopffuss', prio: 5 }),
 
         G('text', [
@@ -424,7 +424,7 @@
         ], { name: 'Designs', sym: 'bibliothek', prio: 2, fest: true }),
 
         G('farben', [
-          T({ f: 'P4', gr: 'g', kurz: 'Farben & Design', tipp: 'Designfarben anpassen', taste: 'TC' }),
+          T({ f: 'P4', gr: 'g', kurz: 'Farben und Design', tipp: 'Designfarben anpassen', taste: 'TC' }),
           T({ f: 'W17', gr: 'g', kurz: 'Formatvorlagen', tipp: 'Formatvorlagen und Schriften verwalten', taste: 'TF' })
         ], { name: 'Farben und Schriften', sym: 'palette', prio: 5 }),
 
@@ -499,8 +499,8 @@
         ], { name: 'Textfluss', sym: 'k-rahmen-verkettet', prio: 6 }),
 
         G('anordnen', [
-          T({ b: 'objekt.vorn', gr: 'g', kurz: 'Nach vorn', sym: 'k-ebene-vor', geteilt: true, menu: menuEbeneVorn, taste: 'AF' }),
-          T({ b: 'objekt.hinten', gr: 'g', kurz: 'Nach hinten', sym: 'k-ebene-zurueck', geteilt: true, menu: menuEbeneHinten, taste: 'AE' }),
+          T({ b: 'objekt.vorn', gr: 'g', kurz: 'Ganz nach vorn', sym: 'k-ebene-vor', geteilt: true, menu: menuEbeneVorn, taste: 'AF' }),
+          T({ b: 'objekt.hinten', gr: 'g', kurz: 'Ganz nach hinten', sym: 'k-ebene-zurueck', geteilt: true, menu: menuEbeneHinten, taste: 'AE' }),
           T({ f: 'P8', gr: 'g', kurz: 'Ausrichten', taste: 'AA' }),
           {
             stapel: [
@@ -541,7 +541,7 @@
           {
             stapel: [
               T({ b: 'verweis.einfuegen', gr: 'k', kurz: 'Querverweis', sym: 'lesezeichen', taste: 'RF' }),
-              T({ f: 'W26', gr: 'k', kurz: 'Verweise & Links', sym: 'verbindung', taste: 'VL' })
+              T({ f: 'W26', gr: 'k', kurz: 'Verweise und Links', sym: 'verbindung', taste: 'VL' })
             ]
           }
         ], { name: 'Beschriftungen', sym: 'beschriftung', prio: 5 }),

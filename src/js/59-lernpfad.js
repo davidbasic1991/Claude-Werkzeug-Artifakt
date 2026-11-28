@@ -356,13 +356,23 @@
     }
     return { text: out, quellen: quellen };
   }
+  /* B5: Der Rückgängig-Schritt «Tippen» nennt die ersten Wörter des geänderten Absatzes (höchstens 3), damit man im Verlauf erkennt, wo getippt wurde. */
+  function tippTitel(neu, alt) {
+    var na = (neu && neu.absaetze) || [], aa = (alt && alt.absaetze) || [], i = 0;
+    for (; i < na.length; i++) if (!aa[i] || !gleich(na[i], aa[i])) break;
+    if (i >= na.length) i = 0;
+    var text = ((na[i] && na[i].laeufe) || []).map(function (l) { return textLauf(l) ? l.text : ''; }).join('');
+    var w = text.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 3).join(' ');
+    if (w.length > 30) w = w.slice(0, 29) + '…';
+    return w ? 'Tippen: «' + w + '»' : 'Tippen';
+  }
   function sync(t, titel) {
     var info = infos.get(t); if (!info) return false;
     var f = LW.block(info.blockId); if (!f) return false;
     var alt = holeAm(f.block.props, info.zeiger); if (!istText(alt)) return false;
     var neu = leseText(t, snaps.get(t), alt).text;
     if (gleich(neu, alt)) return false;
-    return LW.aendern(titel || 'Tippen', function () {
+    return LW.aendern(titel || tippTitel(neu, alt), function () {
       var f2 = LW.block(info.blockId); if (f2) setzeAm(f2.block.props, info.zeiger, neu);
     }, { seiten: [f.seite.id], ausSync: true, ohneRendern: !titel, tippen: !titel });
   }

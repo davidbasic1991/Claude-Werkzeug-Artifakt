@@ -11,10 +11,10 @@
     return el('div', { class: 'lw-hinweis lw-hinweis--' + (sperre ? 'sperre' : 'hinweis') + ' lw-kachel', data: { hinweis: h.id } }, [
       ui.sym(sperre ? 'sperre' : 'warnung'),
       el('span', { class: 'lw-hinweis-text' }, [el('span', { class: 'lw-hinweis-art', text: sperre ? 'Sperre: ' : 'Hinweis: ' }), h.text]),
-      el('button', { type: 'button', class: 'lw-knopf lw-knopf--klein lw-knopf--leise lw-hinweis-knopf', text: 'Zeigen', on: { click: function () {
+      h.seitenId ? el('button', { type: 'button', class: 'lw-knopf lw-knopf--klein lw-knopf--leise lw-hinweis-knopf', text: 'Zeigen', on: { click: function () {
         if (LW.zustand.ansicht !== 'editor') LW.zeigeAnsicht('editor');
         E.zeige(h.seitenId, h.blockId);
-      } } }),
+      } } }) : null,
       h.aktion ? el('button', { type: 'button', class: 'lw-knopf lw-knopf--klein lw-knopf--leise lw-hinweis-knopf', text: h.aktion.text, data: { aktion: h.aktion.befehl }, on: { click: function () {
         if (LW.zustand.ansicht !== 'editor') LW.zeigeAnsicht('editor');
         LW.fuehreAus(h.aktion.befehl, h.aktion.arg);
@@ -412,6 +412,34 @@
     return el('div', { class: 'lw-ex-zeile' }, [el('div', {}, [el('strong', { text: titel }), el('p', { class: 'lw-text-leise', text: text })]), k]);
   }
   /* opt: { ohneTitel (das Fenster hat seinen Titel im Kopf), herein (Inhalt schwebt herein), fokusErsatz (Element, das den Fokus bekommt, wenn das alte weg ist) } */
+  /* K1/B5: Die Export-Prüfung zeigt ihre Befunde in Gruppen. Die Gruppen «Prüfregeln» und «Barrierefreiheit» werden beim Öffnen frisch geprüft
+     (nicht nur, was das Panel schon meldet). «Geht verloren» füllen andere Module über diese Schnittstelle: LW.exportVerluste.push(function (doc) { return [Text oder
+     { id, text, seitenId?, blockId?, aktion? }, …]; }). Gibt es keine Funktion oder keinen Fund, bleibt die Gruppe weg (LW.pdf.verlustBeimEinbetten zählt auch). */
+  LW.exportVerluste = LW.exportVerluste || [];
+  var EX_MAX_PRUEFREGELN = 8;
+  function verluste(doc) {
+    var fns = LW.exportVerluste.slice(), out = [];
+    if (LW.pdf && typeof LW.pdf.verlustBeimEinbetten === 'function') fns.push(LW.pdf.verlustBeimEinbetten);
+    fns.forEach(function (fn, i) {
+      var r;
+      try { r = typeof fn === 'function' ? fn(doc) : null; } catch (e) { console.error('LW Export: Verluste', e); return; }
+      (Array.isArray(r) ? r : []).forEach(function (x, j) {
+        if (typeof x === 'string') x = { text: x };
+        if (x && typeof x.text === 'string' && x.text) out.push(Object.assign({ id: 'verlust-' + i + '-' + j, art: 'hinweis' }, x));
+      });
+    });
+    return out;
+  }
+  function pruefGruppen(doc) {
+    var g = [], pr = [], bf = [], vl = [];
+    try { if (LW.regeln && LW.regeln.hinweise && LW.befehle['pruefregeln.zeigen']) pr = LW.regeln.hinweise(doc); } catch (e) { console.error('LW Export: Prüfregeln', e); }
+    try { if (LW.barrierefrei && LW.barrierefrei.hinweise) bf = LW.barrierefrei.hinweise(doc); } catch (e) { console.error('LW Export: Barrierefreiheit', e); }
+    vl = verluste(doc);
+    if (pr.length) g.push({ name: 'Prüfregeln', liste: pr, max: EX_MAX_PRUEFREGELN });
+    if (bf.length) g.push({ name: 'Barrierefreiheit', liste: bf });
+    if (vl.length) g.push({ name: 'Geht verloren', liste: vl });
+    return g;
+  }
   function zeichneExportIn(ziel, opt) {
     opt = opt || {};
     var akt = document.activeElement, hatteFokus = !!(akt && akt !== document.body && ziel.contains(akt)), merk = null;
@@ -424,21 +452,35 @@
     ziel.textContent = '';
     var doc = LW.zustand.doc; if (!doc) return;
     var hinweise = LW.hinweise.alle(), sperren = hinweise.filter(function (h) { return h.art === 'sperre'; });
+    var gruppen = pruefGruppen(doc);
+    /* Was die Gruppen frisch prüfen, kommt nicht noch einmal aus der laufenden Liste */
+    var uebrige = hinweise.filter(function (h) { return h.art !== 'sperre' && !(/^(bf|pr)-/.test(h.id) && gruppen.length); });
+    var anzahl = sperren.length + uebrige.length + gruppen.reduce(function (n, x) { return n + x.liste.length; }, 0);
     var haupt = el('div', { class: 'lw-ex-haupt' }, [opt.ohneTitel ? el('h3', { class: 'lw-ex-titel', text: 'Vor dem Export prüfen' }) : el('h1', { text: 'Export' })]);
-    if (!hinweise.length) haupt.appendChild(el('div', { class: 'lw-ex-ok lw-kachel' }, [ui.sym('haken'), keineHinweise('lw-ex-ok-text')]));
+    if (!anzahl) haupt.appendChild(el('div', { class: 'lw-ex-ok lw-kachel' }, [ui.sym('haken'), keineHinweise('lw-ex-ok-text')]));
     else {
       /* B5: Meldungen der Art «Sperre» stehen zuerst und deutlich unter «Vor dem Export beheben». Der Export bleibt trotzdem möglich. */
-      var uebrige = hinweise.filter(function (h) { return h.art !== 'sperre'; });
-      haupt.appendChild(el('p', { text: hinweise.length + (hinweise.length === 1 ? ' Hinweis' : ' Hinweise') + '. Der Export geht trotzdem. Sieh dir die Hinweise vorher an.' }));
+      haupt.appendChild(el('p', { text: anzahl + (anzahl === 1 ? ' Hinweis' : ' Hinweise') + '. Der Export geht trotzdem. Sieh dir die Hinweise vorher an.' }));
       if (sperren.length) {
         var sl = el('div', { class: 'lw-ex-sperren lw-ex-beheben', role: 'group', 'aria-labelledby': opt.ohneTitel ? null : 'lw-ex-beheben-titel' }, [
           el('h2', { class: 'lw-ex-beheben-titel', id: opt.ohneTitel ? null : 'lw-ex-beheben-titel' }, [ui.sym('sperre'), el('span', { text: 'Vor dem Export beheben' + (sperren.length > 1 ? ' (' + sperren.length + ')' : '') })])]);
         sperren.forEach(function (h) { sl.appendChild(hinweisZeile(h)); });
         haupt.appendChild(sl);
       }
+      gruppen.forEach(function (g) {
+        var sicht = g.max ? g.liste.slice(0, g.max) : g.liste;
+        var gl = el('div', { class: 'lw-ex-sperren', role: 'group', data: { gruppe: g.name } }, [el('h2', { class: 'lw-ex-titel', text: g.name + ' (' + g.liste.length + ')' })]);
+        sicht.forEach(function (h) { gl.appendChild(hinweisZeile(h)); });
+        if (sicht.length < g.liste.length) {
+          gl.appendChild(el('div', { class: 'lw-ex-mehr' }, [
+            el('p', { class: 'lw-text-leise', text: 'Weitere ' + (g.liste.length - sicht.length) + ' Befunde.' }),
+            ui.knopf('Prüfregeln anzeigen', 'ghost', function () { LW.fuehreAus('pruefregeln.zeigen'); })]));
+        }
+        haupt.appendChild(gl);
+      });
       if (uebrige.length) {
         var liste = el('div', { class: 'lw-ex-sperren' });
-        if (sperren.length) liste.appendChild(el('h2', { class: 'lw-ex-titel', text: 'Weitere Hinweise' }));
+        if (sperren.length || gruppen.length) liste.appendChild(el('h2', { class: 'lw-ex-titel', text: 'Weitere Hinweise' }));
         uebrige.forEach(function (h) { liste.appendChild(hinweisZeile(h)); });
         haupt.appendChild(liste);
       }

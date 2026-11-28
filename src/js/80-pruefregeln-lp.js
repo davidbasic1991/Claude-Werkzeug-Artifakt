@@ -166,6 +166,8 @@
     };
     const gefuellt = (x) => x !== undefined && x !== null && x !== false && x !== 0 && x !== "" && !(Array.isArray(x) && x.length === 0);
     const kurz = (s, n) => Array.from(s).slice(0, n).join("");
+    const FELDNAME = (f) => (f === "nutzt" ? "Nutzt" : "Hilfsmittel");
+    const BEISPIELE = "«nennen», «beschreiben» oder «erklären»", ERSATZ_K6 = "«begründen» oder «vergleichen»";   // beide Listen stehen in «operatoren»
     const liste = (xs) => "[" + xs.map((x) => (x.includes("'") && !x.includes('"')) ? '"' + x + '"' : "'" + x.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'").join(", ") + "]";
     const saetze = (text) => text.split(/(?<=[.!?»])\s+/u).filter((s) => s.trim() !== "");
     const textListe = (x) => Array.isArray(x) && x.every((y) => typeof y === "string");
@@ -255,8 +257,8 @@
       d.teile.forEach((t, ti) => {
         const f = t.fall;
         if (liste !== null) {
-          if (!gesetzt(f)) melde("faelle-struktur", { teil: t.nr }, `FALL Teil ${t.nr}: «fall» fehlt, «ankerfall.faelle» ist gesetzt`);
-          else if (!ganzzahl(f) || !(f >= 0 && f < liste.length)) melde("faelle-struktur", { teil: t.nr }, `FALL Teil ${t.nr}: «fall» ist kein gültiger Fall (erlaubt: 0 bis ${liste.length - 1})`);
+          if (!gesetzt(f)) melde("faelle-struktur", { teil: t.nr }, `Teil ${t.nr}: Es gibt Ankerfälle, aber der Teil sagt nicht, zu welchem Fall er gehört.`);
+          else if (!ganzzahl(f) || !(f >= 0 && f < liste.length)) melde("faelle-struktur", { teil: t.nr }, `Teil ${t.nr}: Diesen Fall gibt es nicht. Erlaubt sind die Fälle 0 bis ${liste.length - 1}.`);
           else if (formOk[f]) zuordnung.set(ti, f);
         } else if (gesetzt(f) && !hatFaelle) {
           melde("faelle-struktur", { teil: t.nr }, `FALL Teil ${t.nr}: «fall» ist gesetzt, aber «ankerfall.faelle» fehlt`);
@@ -265,7 +267,7 @@
       if (liste !== null) {
         const benutzt = new Set(zuordnung.values());
         liste.forEach((f, k) => {
-          if (formOk[k] && zuordnung.size === d.teile.length && !benutzt.has(k)) melde("faelle-struktur", { fall: k + 1 }, `FALL Fall ${k + 1} «${f.titel}»: kein Teil gehört zu diesem Fall`);
+          if (formOk[k] && zuordnung.size === d.teile.length && !benutzt.has(k)) melde("faelle-struktur", { fall: k + 1 }, `Fall ${k + 1} «${f.titel}»: Kein Teil gehört zu diesem Fall.`);
         });
       }
       return [liste, zuordnung];
@@ -282,7 +284,7 @@
       if (aktiv("phasen-abfolge")) {
         const folgeOk = phasen.length >= S("phasen-abfolge").min_auftraege && phasen[0] === "Einstieg" && phasen[phasen.length - 1] === "Sicherung"
           && phasen.slice(1, -1).every((p) => p === "Erarbeitung");
-        if (!folgeOk) melde("phasen-abfolge", { teil: n }, `A Teil ${n}: Reihenfolge ${liste(phasen)}`);
+        if (!folgeOk) melde("phasen-abfolge", { teil: n }, `Teil ${n}: Die Phasen stehen nicht in der richtigen Reihenfolge (jetzt: ${phasen.map((p) => p || "ohne Phase").join(", ")}). Zuerst Einstieg, dann Erarbeitung, zuletzt Sicherung, mindestens ${S("phasen-abfolge").min_auftraege} Aufträge.`);
       }
       t.auftraege.forEach((a, idx) => {
         const i = idx + 1;
@@ -291,60 +293,60 @@
         benutzt.add(a.ziel);
         if (aktiv("zeit-raster")) {
           const schritt = S("zeit-raster").schritt_minuten;
-          if (a.zeit % schritt) melde("zeit-raster", { ...ort, feld: "zeit" }, `Z ${wo}: ${a.zeit} Min. ist kein ${schritt}er-Schritt`);
+          if (a.zeit % schritt) melde("zeit-raster", { ...ort, feld: "zeit" }, `${wo}: Die Zeit ${a.zeit} Min. passt nicht ins Raster von ${schritt} Minuten. Nimm zum Beispiel ${Math.max(schritt, Math.round(a.zeit / schritt) * schritt)} Min.`);
         }
         summe += a.zeit;
         for (const s of a.sozialform) {
-          if (aktiv("sozialform") && !SOZIAL.has(s)) melde("sozialform", { ...ort, feld: "sozialform" }, `P ${wo}: Sozialform «${s}» unbekannt`);
+          if (aktiv("sozialform") && !SOZIAL.has(s)) melde("sozialform", { ...ort, feld: "sozialform" }, `${wo}: Die Sozialform «${s}» gibt es nicht. Erlaubt sind ${[...SOZIAL].join(", ")}.`);
           if (letzte && s !== letzte) wechsel += 1;
           letzte = s;
         }
-        if (aktiv("schritte-anzahl") && a.schritte.length > S("schritte-anzahl").max) melde("schritte-anzahl", { ...ort, feld: "schritte" }, `S ${wo}: ${a.schritte.length} Schritte`);
+        if (aktiv("schritte-anzahl") && a.schritte.length > S("schritte-anzahl").max) melde("schritte-anzahl", { ...ort, feld: "schritte" }, `${wo}: ${a.schritte.length} Schritte sind zu viele. Ein Auftrag hat höchstens ${S("schritte-anzahl").max} Schritte.`);
         const k6 = aktiv("kein-beurteilen-bewerten");
         a.schritte.forEach((s, jdx) => {
           const j = jdx + 1;
           const ortS = { ...ort, schritt: j, feld: "schritte" };
           const erstesWort = s.split(/\s+/u).filter(Boolean)[0] || "";
-          if (k6 && KEIN_OPERATOR.has(erstesWort.toLowerCase())) melde("kein-beurteilen-bewerten", ortS, `K6 ${wo}, Schritt ${j}: «${erstesWort}» ist ab pruefregeln ${K6_AB} kein Operator`);
-          else if (aktiv("operator-erstes-wort") && !OPERATOREN.has(erstesWort.toLowerCase())) melde("operator-erstes-wort", ortS, `O ${wo}, Schritt ${j}: beginnt nicht mit Operator («${erstesWort}»)`);
+          if (k6 && KEIN_OPERATOR.has(erstesWort.toLowerCase())) melde("kein-beurteilen-bewerten", ortS, `${wo}, Schritt ${j}: «${erstesWort}» ist kein erlaubtes Verb. Schreibe zum Beispiel ${ERSATZ_K6}.`);
+          else if (aktiv("operator-erstes-wort") && !OPERATOREN.has(erstesWort.toLowerCase())) melde("operator-erstes-wort", ortS, `${wo}, Schritt ${j}: Der Schritt beginnt mit «${erstesWort}». Beginne mit einem Verb aus der Liste in der Grundform, zum Beispiel ${BEISPIELE}.`);
           const nachUnd = [...s.matchAll(UND_SIE)].map((x) => [x[1], x.index + 4]);
           const zweit = nachUnd.map((x) => x[0]).filter((w) => OPERATOREN.has(w.toLowerCase()) && !(k6 && KEIN_OPERATOR.has(w.toLowerCase())));
-          if (aktiv("operator-zweiter") && zweit.length) melde("operator-zweiter", ortS, `O ${wo}, Schritt ${j}: zweiter Operator «${zweit[0]}»`);
+          if (aktiv("operator-zweiter") && zweit.length) melde("operator-zweiter", ortS, `${wo}, Schritt ${j}: Ein zweites Verb, «${zweit[0]}», steht im selben Schritt. Mache einen eigenen Schritt daraus.`);
           if (k6) {
-            for (const w of k6Treffer(s, true)) melde("kein-beurteilen-bewerten", ortS, `K6 ${wo}, Schritt ${j}: «${w}» ist ab pruefregeln ${K6_AB} kein Operator`);
+            for (const w of k6Treffer(s, true)) melde("kein-beurteilen-bewerten", ortS, `${wo}, Schritt ${j}: «${w}» ist kein erlaubtes Verb. Schreibe zum Beispiel ${ERSATZ_K6}.`);
           }
           if (aktiv("operator-zweiter-satz")) {
-            for (const w of o2Treffer(s, new Set(nachUnd.map((x) => x[1])))) melde("operator-zweiter-satz", ortS, `O2 ${wo}, Schritt ${j}: zweiter Operator «${w}» als neuer Satz`);
+            for (const w of o2Treffer(s, new Set(nachUnd.map((x) => x[1])))) melde("operator-zweiter-satz", ortS, `${wo}, Schritt ${j}: Ein zweites Verb, «${w}», steht in einem neuen Satz. Mache einen eigenen Schritt daraus.`);
           }
         });
         const schneller = aktiv("schneller-sicherung-optional") && a.phase === "Sicherung" ? (typeof a.schneller === "string" ? a.schneller : "") : a.schneller;
         if (k6 && typeof schneller === "string") {
-          for (const w of k6Treffer(schneller, false)) melde("kein-beurteilen-bewerten", { ...ort, feld: "schneller" }, `K6 ${wo}, Schneller fertig: «${w}» ist ab pruefregeln ${K6_AB} kein Operator`);
+          for (const w of k6Treffer(schneller, false)) melde("kein-beurteilen-bewerten", { ...ort, feld: "schneller" }, `${wo}, Schneller fertig: «${w}» ist kein erlaubtes Verb. Schreibe zum Beispiel ${ERSATZ_K6}.`);
         }
         if (aktiv("satz-max-woerter")) {
           const max = S("satz-max-woerter").max_woerter;
           const texte = [...a.schritte, ...a.fertig, schneller, a.hilfe];
           for (const x of texte) {
             for (const s of saetze(x)) {
-              if (woerter(s) > max) melde("satz-max-woerter", ort, `W ${wo}: ${woerter(s)} Wörter: «${kurz(s, 50)}…»`);
+              if (woerter(s) > max) melde("satz-max-woerter", ort, `${wo}: Dieser Satz hat ${woerter(s)} Wörter: «${kurz(s, 50)}…». Kürze ihn auf höchstens ${max} Wörter.`);
             }
           }
         }
         if (aktiv("fertig-anzahl")) {
           const F = S("fertig-anzahl");
-          if (!(a.fertig.length >= F.min && a.fertig.length <= F.max)) melde("fertig-anzahl", { ...ort, feld: "fertig" }, `F ${wo}: ${a.fertig.length} Fertig-wenn-Kriterien`);
+          if (!(a.fertig.length >= F.min && a.fertig.length <= F.max)) melde("fertig-anzahl", { ...ort, feld: "fertig" }, `${wo}: ${a.fertig.length} Punkte bei «Fertig, wenn». Es sollen mindestens ${F.min} und höchstens ${F.max} sein.`);
         }
-        if (aktiv("nutzt-ausgefuellt") && i >= S("nutzt-ausgefuellt").ab_auftrag && !gefuellt(a.nutzt)) melde("nutzt-ausgefuellt", { ...ort, feld: "nutzt" }, `A ${wo}: «nutzt» ist leer`);
+        if (aktiv("nutzt-ausgefuellt") && i >= S("nutzt-ausgefuellt").ab_auftrag && !gefuellt(a.nutzt)) melde("nutzt-ausgefuellt", { ...ort, feld: "nutzt" }, `${wo}: Das Feld «Nutzt» ist leer. Schreibe hinein, was der Auftrag aus früheren Aufträgen braucht.`);
         if (aktiv("sicherung-zitiert-frage") && a.phase === "Sicherung" && !fragenHier.some((f) => a.schritte.join(" ").includes(f))) {
-          if (fallNr === null) melde("sicherung-zitiert-frage", { ...ort, feld: "schritte" }, `A ${wo}: Sicherung zitiert keine Frage des Ankerfalls`);
-          else melde("sicherung-zitiert-frage", { ...ort, feld: "schritte" }, `A ${wo}: Sicherung zitiert keine Frage von Fall ${fallNr + 1}`);
+          if (fallNr === null) melde("sicherung-zitiert-frage", { ...ort, feld: "schritte" }, `${wo}: Die Sicherung nennt keine Frage des Ankerfalls. Schreibe eine der Fragen wörtlich hinein.`);
+          else melde("sicherung-zitiert-frage", { ...ort, feld: "schritte" }, `${wo}: Die Sicherung nennt keine Frage von Fall ${fallNr + 1}. Schreibe eine der Fragen wörtlich hinein.`);
         }
         if (aktiv("quelle-format")) {
           const Q = S("quelle-format");
           const muster = new RegExp(Q.muster, "u");
           const quelle = typeof a.quelle === "string" ? a.quelle : "";
           const quelleOk = quelle !== "" && quelle.split(Q.trenner).every((p) => muster.test(p));
-          if (!quelleOk) melde("quelle-format", { ...ort, feld: "quelle" }, `Q ${wo}: Herkunft fehlt oder ungültig: «${quelle}»`);
+          if (!quelleOk) melde("quelle-format", { ...ort, feld: "quelle" }, `${wo}: ${quelle === "" ? "Die Quelle fehlt." : `Die Quelle «${quelle}» hat nicht die richtige Form.`} Erlaubt ist «neu» oder zum Beispiel «A-GB123-45».`);
         }
         if (aktiv("verweise-nur-zurueck")) {
           for (const feld of ["nutzt", "hilfsmittel"]) {
@@ -361,16 +363,16 @@
                 let satz;
                 if (teilZ === null || !anzahl.has(teilZ)) {
                   schluessel = teilS + ":";
-                  satz = `N ${wo}: «${feld}» verweist auf Teil ${teilS}, den es nicht gibt`;
+                  satz = `${wo}: Im Feld «${FELDNAME(feld)}» steht ein Verweis auf Teil ${teilS}. Diesen Teil gibt es nicht.`;
                 } else if (teilZ > n) {
                   schluessel = teilS + ":";
-                  satz = `N ${wo}: «${feld}» verweist auf Teil ${teilS}, der erst nach Teil ${n} kommt`;
+                  satz = `${wo}: Im Feld «${FELDNAME(feld)}» steht ein Verweis auf Teil ${teilS}. Er kommt erst nach Teil ${n}. Verweise nur auf frühere Teile.`;
                 } else if (nummer === null || !(nummer >= 1 && nummer <= anzahl.get(teilZ))) {
                   schluessel = teilS + ":" + nummerS;
-                  satz = `N ${wo}: «${feld}» verweist auf Auftrag ${nummerS}, den es in Teil ${teilS} nicht gibt`;
+                  satz = `${wo}: Im Feld «${FELDNAME(feld)}» steht ein Verweis auf Auftrag ${nummerS}. Diesen Auftrag gibt es in Teil ${teilS} nicht.`;
                 } else if (teilZ === n && nummer >= i) {
                   schluessel = teilS + ":" + nummerS;
-                  satz = `N ${wo}: «${feld}» verweist auf Auftrag ${nummerS}, der in Teil ${teilS} nicht vor diesem Auftrag steht`;
+                  satz = `${wo}: Im Feld «${FELDNAME(feld)}» steht ein Verweis auf Auftrag ${nummerS}. Er steht in Teil ${teilS} nicht vor diesem Auftrag. Verweise nur auf frühere Aufträge.`;
                 } else {
                   continue;
                 }
@@ -385,7 +387,7 @@
                 const [nummerS, nummer] = zahl(x);
                 const grossNachWort = teilZ !== null && anzahl.has(teilZ) && (nummer === null || nummer > anzahl.get(teilZ)) && ["und", "bis", "sowie"].includes((trenner || "").trim());
                 if ((teilZ !== null && anzahl.has(teilZ) && nummer !== null && nummer >= 1 && nummer <= anzahl.get(teilZ)) || grossNachWort) {
-                  const h = `N ${wo}: «${feld}» nennt ${nummerS} hinter einem Verweis auf Teil ${teilS}; als Mengenangabe gelesen und nicht als Auftrag geprüft`;
+                  const h = `${wo}: Im Feld «${FELDNAME(feld)}» steht ${nummerS} hinter einem Verweis auf Teil ${teilS}. Das Werkzeug liest die Zahl als Menge und prüft sie nicht als Auftrag.`;
                   if (!hinweise.some((x) => x.text === h)) hinweise.push({ regel: "verweise-nur-zurueck", stufe: "hinweis", ort: ortN, text: h });
                 }
               }
@@ -400,23 +402,23 @@
       if (tL) {
         const lernzeit = minuten - organisation - pause;
         const grenze = lernzeit - Math.floor((lernzeit + TL.reserve_rundung) / TL.reserve_teiler);
-        if (summe > grenze) melde("zeitbudget-teil-lernzeit", { teil: n }, `T Teil ${n}: ${summe} Min. verplant, Grenze ${grenze.toFixed(0)}`);
+        if (summe > grenze) melde("zeitbudget-teil-lernzeit", { teil: n }, `Teil ${n}: ${summe} Minuten sind verplant, möglich sind höchstens ${grenze.toFixed(0)} Minuten.`);
       }
       if (t80) {
         const grenze = T80.anteil * minuten;
-        if (summe > grenze) melde("zeitbudget-teil", { teil: n }, `T Teil ${n}: ${summe} Min. verplant, Grenze ${grenze.toFixed(0)}`);
+        if (summe > grenze) melde("zeitbudget-teil", { teil: n }, `Teil ${n}: ${summe} Minuten sind verplant, möglich sind höchstens ${grenze.toFixed(0)} Minuten.`);
       }
       if (aktiv("auftragsdichte")) {
         const E = S("auftragsdichte");
         const grenzeE = Math.floor(E.auftraege * minuten / E.je_minuten);
-        if (t.auftraege.length > grenzeE) melde("auftragsdichte", { teil: n }, `E Teil ${n}: ${t.auftraege.length} Aufträge, höchstens ${grenzeE} bei ${minuten} Min.`);
+        if (t.auftraege.length > grenzeE) melde("auftragsdichte", { teil: n }, `Teil ${n}: ${t.auftraege.length} Aufträge sind zu viele. Bei ${minuten} Minuten sind höchstens ${grenzeE} Aufträge möglich.`);
       }
       const ks = t.auftraege.map((a) => lernzielK(a.ziel));
       if (aktiv("k-reihenfolge")) {
         t.auftraege.forEach((a, idx) => {
           const i = idx + 1;
           if (i > 1 && ks[i - 1] !== null && ks[i - 2] !== null && ks[i - 1] < ks[i - 2] && a.phase !== "Sicherung") {
-            melde("k-reihenfolge", { teil: n, auftrag: i }, `R Teil ${n}, Auftrag ${i}: K-Stufe fällt von K${ks[i - 2]} auf K${ks[i - 1]}`);
+            melde("k-reihenfolge", { teil: n, auftrag: i }, `Teil ${n}, Auftrag ${i}: Die Stufe fällt von K${ks[i - 2]} auf K${ks[i - 1]}. Sie soll nicht sinken, ausser vor der Sicherung.`);
           }
         });
       }
@@ -427,8 +429,8 @@
         for (const i of Array.isArray(t.ziele) ? t.ziele : []) {
           const k = lernzielK(i);
           if (k === null) continue;
-          if (kZiel && !t.auftraege.filter((a) => a.ziel === i).some((a) => a.schritte.some((s) => kStufe(s) >= k))) melde("k-lernziel-teil", { teil: n, lernziel: i + 1 }, `K Teil ${n}: Lernziel ${i + 1} (K${k}) hat keinen Auftrag mit Operator der Stufe`);
-          if (kSich && sicherungen.length > 0 && !sicherungen.some((a) => a.schritte.some((s) => kStufe(s) >= k))) melde("k-sicherung-teil", { teil: n, lernziel: i + 1 }, `K Teil ${n}: Sicherung greift Lernziel ${i + 1} (K${k}) nicht auf`);
+          if (kZiel && !t.auftraege.filter((a) => a.ziel === i).some((a) => a.schritte.some((s) => kStufe(s) >= k))) melde("k-lernziel-teil", { teil: n, lernziel: i + 1 }, `Teil ${n}: Zu Lernziel ${i + 1} (K${k}) gibt es keinen Auftrag mit einem Verb dieser Stufe oder höher.`);
+          if (kSich && sicherungen.length > 0 && !sicherungen.some((a) => a.schritte.some((s) => kStufe(s) >= k))) melde("k-sicherung-teil", { teil: n, lernziel: i + 1 }, `Teil ${n}: Die Sicherung nimmt Lernziel ${i + 1} (K${k}) nicht auf. Nimm ein Verb dieser Stufe oder höher.`);
         }
       }
       zeit.push({ teil: n, verplant: summe, minuten, wechsel });
@@ -439,31 +441,31 @@
           if (!teilFall.has(ti)) return;
           const sichTeil = t.auftraege.filter((a) => a.phase === "Sicherung").map((a) => a.schritte.join(" ")).join(" ");
           for (const f of faelle[teilFall.get(ti)].fragen) {
-            if (!sichTeil.includes(f)) melde("ankerfrage-in-sicherung", { teil: t.nr }, `A Teil ${t.nr}: Frage «${kurz(f, 40)}…» steht nicht in der Sicherung des Teils`);
+            if (!sichTeil.includes(f)) melde("ankerfrage-in-sicherung", { teil: t.nr }, `Teil ${t.nr}: Die Frage «${kurz(f, 40)}…» steht nicht in der Sicherung des Teils.`);
           }
         });
       } else {
         const sich = d.teile.flatMap((t) => t.auftraege).filter((a) => a.phase === "Sicherung").map((a) => a.schritte.join(" ")).join(" ");
         for (const f of fragen) {
-          if (!sich.includes(f)) melde("ankerfrage-in-sicherung", { feld: "ankerfall.fragen" }, `A Frage «${kurz(f, 40)}…» steht in keiner Sicherung`);
+          if (!sich.includes(f)) melde("ankerfrage-in-sicherung", { feld: "ankerfall.fragen" }, `Die Frage «${kurz(f, 40)}…» des Ankerfalls steht in keiner Sicherung.`);
         }
       }
     }
     if (aktiv("lernziel-abgedeckt")) {
       for (let k = 0; k < d.lernziele.length; k++) {
-        if (!benutzt.has(k)) melde("lernziel-abgedeckt", { lernziel: k + 1 }, `L Lernziel ${k + 1} kommt in keinem Auftrag vor`);
+        if (!benutzt.has(k)) melde("lernziel-abgedeckt", { lernziel: k + 1 }, `Lernziel ${k + 1} kommt in keinem Auftrag vor.`);
       }
     }
     const glossar = Array.isArray(d.glossar) ? d.glossar : [];
     if (aktiv("glossar-anzahl")) {
       const min = S("glossar-anzahl").min;
-      if (glossar.length < min) melde("glossar-anzahl", { feld: "glossar" }, `G Glossar: ${glossar.length} Einträge, mindestens ${min}`);
+      if (glossar.length < min) melde("glossar-anzahl", { feld: "glossar" }, `Glossar: Es hat ${glossar.length} Einträge. Es braucht mindestens ${min}.`);
     }
     if (aktiv("glossar-definition")) {
       glossar.forEach((g, idx) => {
         const begriff = Array.isArray(g) && g.length > 0 && typeof g[0] === "string" ? g[0] : "";
         const definition = Array.isArray(g) && g.length > 1 && typeof g[1] === "string" ? g[1] : "";
-        if (definition.trim() === "") melde("glossar-definition", { feld: "glossar", eintrag: idx + 1 }, `G Glossar, Eintrag ${idx + 1} «${begriff}»: keine Definition`);
+        if (definition.trim() === "") melde("glossar-definition", { feld: "glossar", eintrag: idx + 1 }, `Glossar, Eintrag ${idx + 1} «${begriff}»: Die Erklärung fehlt.`);
       });
     }
     return { gruen: rot.length === 0, befunde: rot, zeit, hinweise };
@@ -789,7 +791,7 @@
         var seite = sp.seite, phase = sp.phase, i = idx + 1;
         var meta = ersterBaustein(seite, 'meta'), steps = ersterBaustein(seite, 'steps'), end = ersterBaustein(seite, 'end'), bar = ersterBaustein(seite, 'lzbar');
         var einheit = abg.einheiten && abg.einheiten[seite.id];
-        var name = phase === 'Erarbeitung' && einheit ? nummerText(einheit, 'kuerzel') : (typeof seite.label === 'string' && seite.label.trim() ? seite.label.trim() : phase);
+        var name = phase === 'Erarbeitung' && einheit ? 'Auftrag ' + nummerText(einheit, 'zahl') : (typeof seite.label === 'string' && seite.label.trim() ? seite.label.trim() : phase);
         ortTeil.auftraege.push({ seite: seite.id, phase: phase, name: name, steps: steps && steps.id, end: end && end.id, meta: meta && meta.id, lzbar: bar && bar.id });
         var P = function (b) { return b && istObj(b.props) ? b.props : {}; };
         var zeit = minutenAus(klarText(P(meta).zeit, seite.id, abg));
@@ -884,10 +886,10 @@
     if (!istObj(ort) || !Number.isFinite(ort.teil) || !Number.isFinite(ort.auftrag)) return text;
     var t = abbildung.orte.teile.find(function (x) { return x.nr === ort.teil; }), a = t && t.auftraege[ort.auftrag - 1];
     if (!a || !a.name) return text;
-    return text.replace('Teil ' + ort.teil + ', Auftrag ' + ort.auftrag, 'Teil ' + ort.teil + ', ' + a.name);
+    return text.replace('Teil ' + ort.teil + ', Auftrag ' + ort.auftrag, (abbildung.orte.teile.length > 1 ? 'Teil ' + ort.teil + ', ' : '') + a.name);
   }
   function gedaempft(abbildung, nummer) { var bar = abbildung.orte.lernziele.get(nummer); return Boolean(bar && bar.gedaempft); }
-  function erstesWortDesBefunds(text) { var m = /beginnt nicht mit Operator \(«([^»]*)»\)\s*$/u.exec(text); return m ? m[1] : null; }
+  function erstesWortDesBefunds(text) { var m = /: Der Schritt beginnt mit «([^»]*)»\./u.exec(text); return m ? m[1] : null; }
   function tabelleOhne(regeln, still) {
     var weg = new Set(still.map(function (s) { return s.regel; }));
     return Object.assign({}, regeln, { regeln: regeln.regeln.filter(function (r) { return !weg.has(r.id); }) });

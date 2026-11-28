@@ -359,7 +359,7 @@
    "schwellen": {},
    "ab_version": 0,
    "bis_version": 2,
-   "text": "«ankerfall.faelle» oder «fall» an einem Teil sind vor pruefregeln 3 ein Befund.",
+   "text": "«Ankerfall.faelle» und «Fall» an einem Teil sind in den älteren Prüfregeln ein Befund.",
    "quelle": "dossier_pruefen.js L187-190"
   },
   {
@@ -368,7 +368,7 @@
    "geltung": "dossier",
    "schwellen": {},
    "ab_version": 3,
-   "text": "«ankerfall.faelle» und «fall» je Teil nur zusammen; Index gültig; Form der Fälle; titel, text, person, fragen sind der Zusammenzug aller Fälle; jeder Fall gehört zu einem Teil.",
+   "text": "Fälle: Jeder Teil nennt seinen Fall und jeder Fall gehört zu einem Teil. Falltext und Fragen sind ausgefüllt.",
    "quelle": "dossier_pruefen.js L181-241"
   },
   {
@@ -379,7 +379,7 @@
     "min_auftraege": 3
    },
    "ab_version": 0,
-   "text": "Je Teil: Einstieg zuerst, Sicherung zuletzt, dazwischen nur Erarbeitung, mindestens 3 Aufträge.",
+   "text": "Je Teil: zuerst Einstieg, zuletzt Sicherung, dazwischen nur Erarbeitung, mindestens 3 Aufträge.",
    "quelle": "dossier_pruefen.js L251-254"
   },
   {
@@ -390,7 +390,7 @@
     "schritt_minuten": 5
    },
    "ab_version": 0,
-   "text": "Zeit eines Auftrags in 5-Minuten-Schritten.",
+   "text": "Die Zeit eines Auftrags steht in 5-Minuten-Schritten.",
    "quelle": "dossier_pruefen.js L259"
   },
   {
@@ -406,7 +406,7 @@
     ]
    },
    "ab_version": 0,
-   "text": "Sozialform nur Einzel, Tandem, Gruppe, Plenum (eine leere Liste ist erlaubt).",
+   "text": "Als Sozialform gelten nur Einzel, Tandem, Gruppe und Plenum. Leer ist erlaubt.",
    "quelle": "dossier_pruefen.js L53, L261-262"
   },
   {
@@ -417,7 +417,7 @@
     "max": 4
    },
    "ab_version": 0,
-   "text": "Höchstens 4 Schritte je Auftrag.",
+   "text": "Ein Auftrag hat höchstens 4 Schritte.",
    "quelle": "dossier_pruefen.js L266"
   },
   {
@@ -431,7 +431,7 @@
     ]
    },
    "ab_version": 3,
-   "text": "«beurteilen» und «bewerten» sind kein Operator: als erstes Wort eines Schritts und als «… Sie» an jeder Stelle in Schritten und «Schneller fertig».",
+   "text": "«beurteilen» und «bewerten» sind kein erlaubtes Verb: nicht am Anfang eines Schritts und nicht als «… Sie» in Schritten und in «Schneller fertig».",
    "quelle": "dossier_pruefen.js L55, L155-160, L270, L278, L285-287"
   },
   {
@@ -440,7 +440,7 @@
    "geltung": "aufgabe",
    "schwellen": {},
    "ab_version": 0,
-   "text": "Jeder Schritt beginnt mit einem Operator aus der Liste «operatoren».",
+   "text": "Jeder Schritt beginnt mit einem Verb aus der Liste, zum Beispiel «nennen», «beschreiben» oder «erklären».",
    "quelle": "dossier_pruefen.js L269-271"
   },
   {
@@ -449,7 +449,7 @@
    "geltung": "aufgabe",
    "schwellen": {},
    "ab_version": 0,
-   "text": "Kein zweiter Operator als «… und <Operator> Sie» im selben Schritt.",
+   "text": "Ein Schritt hat nicht zwei Verben mit «und … Sie».",
    "quelle": "dossier_pruefen.js L77, L272-275"
   },
   {
@@ -458,7 +458,7 @@
    "geltung": "aufgabe",
    "schwellen": {},
    "ab_version": 3,
-   "text": "Kein zweiter Operator «<Operator> Sie» an einer anderen Stelle als dem ersten Wort (ausser Zitat, Fragesatz, «stellen/setzen Sie sich», «und <Operator> Sie»).",
+   "text": "Ein zweites Verb mit «… Sie» steht nur am Anfang eines Schritts, nicht weiter hinten (ausgenommen Zitate, Fragesätze und «stellen/setzen Sie sich»).",
    "quelle": "dossier_pruefen.js L136-154, L279"
   },
   {
@@ -467,7 +467,7 @@
    "geltung": "aufgabe",
    "schwellen": {},
    "ab_version": 3,
-   "text": "In einer Sicherung darf «Schneller fertig» leer sein oder fehlen (erzeugt selbst keinen Befund).",
+   "text": "In einer Sicherung darf «Schneller fertig» leer sein oder fehlen.",
    "quelle": "dossier_pruefen.js L282-283, L529-530"
   },
   {
@@ -478,7 +478,7 @@
     "max_woerter": 20
    },
    "ab_version": 0,
-   "text": "Höchstens 20 Wörter je Satz in Schritten, Fertig-wenn, Schneller fertig, Hilfe.",
+   "text": "Ein Satz in Schritten, «Fertig, wenn», «Schneller fertig» und «Hilfe» hat höchstens 20 Wörter.",
    "quelle": "dossier_pruefen.js L131, L134, L288-293"
   },
   {
@@ -490,7 +490,7 @@
     "max": 3
    },
    "ab_version": 0,
-   "text": "Mindestens 1, höchstens 3 «Fertig, wenn»-Kriterien.",
+   "text": "«Fertig, wenn» hat mindestens 1 und höchstens 3 Punkte.",
    "quelle": "dossier_pruefen.js L294"
   },
   {
@@ -501,7 +501,7 @@
     "ab_auftrag": 2
    },
    "ab_version": 0,
-   "text": "Ab Auftrag 2 ist «nutzt» ausgefüllt.",
+   "text": "Ab Auftrag 2 ist das Feld «Nutzt» ausgefüllt.",
    "quelle": "dossier_pruefen.js L295"
   },
   {
@@ -510,7 +510,7 @@
    "geltung": "aufgabe",
    "schwellen": {},
    "ab_version": 0,
-   "text": "Jede Sicherung zitiert eine Frage des Ankerfalls (mit «faelle»: eine Frage ihres Falls).",
+   "text": "Jede Sicherung nennt eine Frage des Ankerfalls (bei mehreren Fällen: eine Frage ihres Falls).",
    "quelle": "dossier_pruefen.js L296-299"
   },
   {
@@ -522,7 +522,7 @@
     "trenner": ", "
    },
    "ab_version": 2,
-   "text": "«quelle» ist «neu» oder «A-<GB oder vG><3 Ziffern>-<2 oder 3 Ziffern>», mehrere durch «, » getrennt.",
+   "text": "Die Quelle ist «neu» oder hat die Form «A-GB123-45». Mehrere Quellen trennst du mit «, ».",
    "quelle": "dossier_pruefen.js L300-302"
   },
   {
@@ -531,7 +531,7 @@
    "geltung": "aufgabe",
    "schwellen": {},
    "ab_version": 3,
-   "text": "«nutzt» und «hilfsmittel» verweisen nur zurück; Mengenangaben ausgenommen (als Hinweis gemeldet).",
+   "text": "Die Felder «Nutzt» und «Hilfsmittel» verweisen nur auf frühere Aufträge. Mengenangaben zählen nicht als Verweis (sie erscheinen als Hinweis).",
    "quelle": "dossier_pruefen.js L57-74, L81-85, L303-350"
   },
   {
@@ -544,7 +544,7 @@
    },
    "ab_version": 0,
    "bis_version": 3,
-   "text": "Verplante Zeit je Teil (Aufträge + Lerncheck + 5 Min. je Wechsel der Sozialform) höchstens 80 % der Minuten des Teils.",
+   "text": "Die verplante Zeit eines Teils bleibt unter 80 % der Minuten des Teils (Aufträge, Lerncheck und 5 Minuten je Wechsel der Sozialform).",
    "quelle": "dossier_pruefen.js L352, L355-356"
   },
   {
@@ -559,7 +559,7 @@
     "minuten_je_wechsel": 5
    },
    "ab_version": 4,
-   "text": "Verplante Zeit je Teil höchstens Lernzeit − Reserve; Lernzeit = Minuten − Organisation (Vorgabe 10) − Pause (Vorgabe 15); Reserve = floor((Lernzeit + 2) / 5), also 20 % auf ganze Minuten; 180 Min.: 124.",
+   "text": "Die verplante Zeit eines Teils bleibt unter der Lernzeit minus Reserve. Lernzeit = Minuten minus Organisation (Vorgabe 10) und Pause (Vorgabe 15).",
    "quelle": "dossier_pruefen.js L175-177, L352-356"
   },
   {
@@ -571,7 +571,7 @@
     "je_minuten": 45
    },
    "ab_version": 0,
-   "text": "Höchstens 2 Aufträge je 45 Minuten des Teils (180 Min.: 8).",
+   "text": "Höchstens 2 Aufträge je 45 Minuten des Teils (bei 180 Minuten: 8).",
    "quelle": "dossier_pruefen.js L357-358"
   },
   {
@@ -580,7 +580,7 @@
    "geltung": "teil",
    "schwellen": {},
    "ab_version": 0,
-   "text": "Die K-Stufe des Lernziels fällt von Auftrag zu Auftrag nicht, ausser vor der Sicherung.",
+   "text": "Die Stufe der Lernziele (K1 bis K5) sinkt von Auftrag zu Auftrag nicht, ausser vor der Sicherung.",
    "quelle": "dossier_pruefen.js L359-365"
   },
   {
@@ -589,7 +589,7 @@
    "geltung": "teil",
    "schwellen": {},
    "ab_version": 2,
-   "text": "Je Lernziel des Teils ein Auftrag mit einem Schritt-Operator der Stufe des Lernziels oder darüber (Tabelle «k_tabelle»).",
+   "text": "Zu jedem Lernziel des Teils gibt es einen Auftrag mit einem Verb seiner Stufe oder höher.",
    "quelle": "dossier_pruefen.js L366-371"
   },
   {
@@ -598,7 +598,7 @@
    "geltung": "teil",
    "schwellen": {},
    "ab_version": 2,
-   "text": "Die Sicherung greift jedes Lernziel des Teils mit einem Operator seiner Stufe oder darüber auf.",
+   "text": "Die Sicherung nimmt jedes Lernziel des Teils mit einem Verb seiner Stufe oder höher auf.",
    "quelle": "dossier_pruefen.js L367, L372"
   },
   {
@@ -607,7 +607,7 @@
    "geltung": "dossier",
    "schwellen": {},
    "ab_version": 0,
-   "text": "Jede Frage des Ankerfalls steht zeichengleich in einer Sicherung (mit «faelle»: die Fragen des Falls in der Sicherung seines Teils).",
+   "text": "Jede Frage des Ankerfalls steht wörtlich in einer Sicherung (bei mehreren Fällen: die Fragen des Falls in der Sicherung seines Teils).",
    "quelle": "dossier_pruefen.js L377-391"
   },
   {
@@ -636,7 +636,7 @@
    "geltung": "dossier",
    "schwellen": {},
    "ab_version": 3,
-   "text": "Kein Glossareintrag ist ohne Definition.",
+   "text": "Jeder Glossareintrag hat eine Erklärung.",
    "quelle": "dossier_pruefen.js L398-402"
   },
   {

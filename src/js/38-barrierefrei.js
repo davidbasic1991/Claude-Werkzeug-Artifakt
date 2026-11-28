@@ -274,12 +274,15 @@
       return h;
     });
   }
+  /* Alle Funde als Hinweise, auch der Titel: für die Export-Prüfung (17-panel.js, zeichneExportIn). */
+  B.hinweise = function (doc) { return alsHinweise(B.pruefe(doc)); };
   function aktualisiere() {
     timer = null;
     var doc = LW.zustand.doc;
     if (!doc) { LW.hinweise.melde('barrierefrei', []); return; }
     var liste;
-    try { liste = B.pruefe(doc, zwischen); zwischen.schmutz = {}; }
+    /* B5: Der Titel gehört in die Export-Prüfung (B.hinweise), nicht in die laufende Liste: Ein neues leeres Dokument heisst noch «Ohne Titel», das ist keine Warnung wert. */
+    try { liste = B.pruefe(doc, zwischen).filter(function (x) { return x.regel !== 'dokumenttitel'; }); zwischen.schmutz = {}; }
     catch (e) { console.error('LW Barrierefreiheit', e); zwischen.doc = null; zwischen.seiten = {}; return; }
     var alt = JSON.stringify(LW.hinweise.alle().filter(function (h) { return /^bf-/.test(h.id); }).map(function (h) { return h.id + h.text; }));
     var neu = JSON.stringify(alsHinweise(liste).map(function (h) { return h.id + h.text; }));
