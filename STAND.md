@@ -536,7 +536,6 @@ Stand: **im Browser geprüft (Chromium ohne Fenster)**. Sonnet-Subagent; von mir
 - O.alsPng/O.svg: kein Spiegeln (abgesprochen mit ma-export).
 - **Offen:** Mehrfachauswahl Gruppe + Einzelobjekt ohne Drehgriff; Dialog «Lage und Grösse» und Pfeiltasten wirken auf Gruppen in Seitenachsen; Lernpfad-Seiten nicht gemessen; Exporte kennen `seite.gruppen` noch nicht (ma-export).
 
-<<<<<<< HEAD
 ## Mitarbeiter, Runde 3: X-05 Rest – Pakete mit Musterseiten (K-09) und Gruppen (K-11) (`ma-austausch`, a21a61a) – **bereit**
 Stand: **im Browser geprüft (Chromium ohne Fenster)**. Sonnet-Subagent; von mir nachgeprüft: Diff gelesen (`LW.muster.nachfuehren` existiert, 67b-muster.js:189), nach Merge alle 11 Tests in material-bau/werkzeug + Invarianten grün, `pruefe-vorlagen-kette.js` 55/55, Sperre selbst mit echtem Klick geprüft.
 - Paket ersetzt nur das Muster «standard»; weitere Muster (`doc.muster`) und `seite.muster` bleiben; überschriebene Musterobjekte (`vonMuster`) auf ersetzte Standardobjekte werden im selben Schritt gewöhnliche Rahmen (Text/Lage bleiben; vorher nur über einen zweiten Schritt «Musterobjekte nachführen»). Plantext nennt weitere Muster und gelöste Objekte. `seite.gruppen` bleibt (gemessen).
@@ -547,7 +546,7 @@ Stand: **im Browser geprüft (Chromium ohne Fenster)**. Sonnet-Subagent; von mir
 ## Mitarbeiter: NX-04 Speicherbedarf der Ablage (`ma-austausch`) – **bereit**
 - `LW.ablage.speicherbedarf()` (nur lesen): Bytes der Dokumente, Fassungen (davon Sicherungen), Bilder in der Datenbank, Videos in der Datei-Ablage, je Dokument. Der Trockenlauf «Umstellung der Dokumente prüfen» zeigt eine Zeile «Speicherbedarf: …».
 - Gemessen gegen eine unabhängige Zählung im localStorage (`werkzeuge/pruefe-speicherbedarf.js`): Medien gleich, Fassungen 15187 zu 15163, Dokumente 112310 zu 111763 (Bytes gegen Zeichen, Umlaute); Trockenlauf weiter 0 Schreibvorgänge. In der Konto-Datenbank des Artifacts **ungeprüft** (liest jedes Teil einmal: bei vielen Dokumenten langsam). Die Grenze der Konto-Datenbank selbst ist weiter unbekannt; mit dieser Zahl kann David vor der Übernahme (X-06f) sehen, wie viel die Sicherungen dazu brauchen.
-=======
+
 ## Mitarbeiter, Runde 3: K-12a Text verkleinern, K-12b Form an Text (`ma-objekte`, a039120, 2fef4f8) – **bereit**
 Stand: **im Browser geprüft (Chromium ohne Fenster)**. Sonnet-Subagent; von mir nachgeprüft: Diff gelesen, 6 Tests + Invarianten grün, Tipptest (echte Tasten) selbst wiederholt, Fotos angesehen.
 - Neu `12b-autofit.js`; Feld `rahmen.autofit` ('text' | 'form', fehlt = aus); Befehl `rahmen.autofit` (nur Befehlsfeld, Wortlaut ENTWURF «Textanpassung», «Text bei Überlauf verkleinern», «Form an Text anpassen», «Nicht automatisch anpassen»). Faktor nur im Speicher (`--lw-fs` am Rahmen), Binärsuche 0,5–1, nicht während IME. `LW.autofit.faktor(rahmenId)` für Exporte (**ma-export, X-02b:** PPTX `<a:normAutofit fontScale="faktor·100000">` selbst schreiben; bei 'form' ist `r.h` schon richtig).
@@ -614,7 +613,6 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Tasten); in PowerPo
 - Browser (Leitung selbst): Textrahmen, ⌘K «Textanpassung» › «Text bei Überlauf verkleinern» (echte Tasten/Klick), Text mit der Tastatur verlängert → Faktor 0,78; «Exportieren» › «Als PowerPoint speichern»: `<a:normAutofit fontScale="78000" lnSpcReduction="20000"/>`, Läufe sz="1100" unverändert, Meldung «… auf 78 % verkleinert …»; 0 Konsolenfehler. Subagent (gemessen): ohne autofit gold-alles/gold-praesentation unverändert; 'form' → `<a:spAutoFit/>`; LibreOffice beachtet den fontScale-Wert nicht (rechnet selbst), also kein Beleg für PowerPoint.
 - Offen: lnSpcReduction bei festen Zeilenabständen (`spcPts`) in PowerPoint (vermutet wirksam/harmlos); Faktor ist der letzte Editor-Messwert (ohne Messung 1 → `<a:normAutofit/>`); Word-Export ohne AutoFit (nicht Teil von X-02b).
 - Alle Tests grün: fluss 52, story 103, kaskade 97, objekte 129, lpfrei 99, kern 24, import-pptx-gruppen 51, export-spiegeln 14, export_test 72, pptx-gruppen 62, pptx-autofit 32, Invarianten-Selbsttest.
->>>>>>> origin/main
 
 ## Mitarbeiter 1, ab 28.11. spät: Punkt 4 und 6 (Absprache mit Mitarbeiter 2 per Nachricht)
 - **Belegt (nur prüfen, nichts ändern):** Punkt 4 Nachtests K-04b (Pfeiltasten und Markieren über die Naht, IME, Liste und Tabelle im geteilten Absatz) und K-07 (Hindernis mitten in einem geteilten Absatz, Bild als Hindernis); Punkt 6 zweite Abnahme der Entscheid-Zweige A–D in main (9a6bb03). Dazu Gegenlesen von K-09-Rest (ma-objekte 4b71969) und Wortliste (ma-lernpfad 861c800) des Mitarbeiters 2. Befunde folgen hier.
