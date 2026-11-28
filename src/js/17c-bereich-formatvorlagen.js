@@ -1,0 +1,206 @@
+/* == 17c-bereich-formatvorlagen.js: Formatvorlagen-Bereich rechts (aus O-04, registriert in O-07 LW.bereiche).
+   Zeigt aktuelle Formatvorlage, Verwalten-Knopf, Formatierung löschen, Filter (Empfohlen / Alle) und die Liste aller
+   Formatvorlagen in ihrer eigenen Darstellung. Klick weist per vorlage.setzen zu (ohne Auswahlverlust).
+   Abweichungen («Standard + Fett») und Führungslinien für Formatvorlagen warten auf den Kern (K-05). == */
+(function () {
+  'use strict';
+  var LW = window.LW, E = LW.editor, ui = LW.ui, el = ui.el;
+  var filterArt = 'empfohlen';   // 'empfohlen' | 'alle'
+
+  function vorlageFarbe(doc, v) {
+    if (!v || !v.farbe) return '#2C100E';
+    return LW.farbe ? LW.farbe(doc, v.farbe, '#2C100E') : v.farbe;
+  }
+
+  /* Prüft, ob mehrere Absätze mit unterschiedlichen Formatvorlagen markiert sind. */
+  function aktuelleLage() {
+    var doc = LW.zustand.doc;
+    if (!doc) return { status: 'kein-doc', id: null, vorlage: null };
+    var a = E && E.auswahl ? E.auswahl() : null;
+    if (!a || !a.blockIds || !a.blockIds.length) return { status: 'kein-text', id: null, vorlage: null };
+    var ids = {}, absaetze = 0;
+    a.blockIds.forEach(function (bid) {
+      var f = LW.block ? LW.block(bid) : null;
+      if (f && f.block && f.block.typ === 'absatz') {
+        absaetze += 1;
+        ids[f.block.vorlage || 'standard'] = 1;
+      }
+    });
+    if (!absaetze) return { status: 'kein-text', id: null, vorlage: null };
+    var k = Object.keys(ids);
+    if (k.length > 1) return { status: 'gemischt', id: null, vorlage: null };
+    var id = k[0];
+    return { status: 'eindeutig', id: id, vorlage: (doc.vorlagen && doc.vorlagen[id]) || null };
+  }
+
+  function benutzteVorlagen(doc) {
+    var da = {};
+    if (!doc || !Array.isArray(doc.seiten)) return da;
+    doc.seiten.forEach(function (s) {
+      (s.rahmen || []).forEach(function (r) {
+        (r.bloecke || []).forEach(function (b) { if (b && b.vorlage) da[b.vorlage] = 1; });
+      });
+    });
+    return da;
+  }
+
+  function gefilterteListe(doc) {
+    var alle = LW.vorlagenListe ? LW.vorlagenListe() : [];
+    if (filterArt === 'alle' || !doc) return alle;
+    var genutzt = benutzteVorlagen(doc);
+    var praes = doc.art === 'praesentation';
+    return alle.filter(function (v) {
+      if (genutzt[v.id]) return true;
+      if (!praes && (v.id === 'folientitel' || v.id === 'folientext')) return false;
+      return true;
+    });
+  }
+
+  function zeigeVorschauStil(doc, v) {
+    var px = Math.min(18, Math.max(12, Math.round((+v.groesse || 12) * 1.1)));
+    return {
+      fontFamily: v.schrift || 'Inter',
+      fontWeight: v.fett ? '700' : '400',
+      fontStyle: v.kursiv ? 'italic' : 'normal',
+      color: vorlageFarbe(doc, v),
+      fontSize: px + 'px'
+    };
+  }
+
+  function zeichne(ziel) {
+    var doc = LW.zustand.doc;
+    if (!doc) {
+      ziel.appendChild(el('p', { class: 'lw-kachel lw-text-leise', text: 'Öffne zuerst ein Dokument.' }));
+      return;
+    }
+    var lage = aktuelleLage();
+    var gesperrt = !!LW.gesperrt();
+
+    /* 1. Aktuelle Formatvorlage */
+    var aktKachel = el('div', { class: 'lw-kachel lw-feldgruppe lw-fv-aktuell' }, [
+      el('h3', { text: 'Aktuelle Formatvorlage' })
+    ]);
+    if (lage.status === 'eindeutig' && lage.vorlage) {
+      aktKachel.appendChild(el('div', { class: 'lw-fv-vorschau lw-hell' }, [
+        el('span', { class: 'lw-fv-vorschau-name', style: zeigeVorschauStil(doc, lage.vorlage), text: lage.vorlage.name }),
+        el('span', { class: 'lw-fv-vorschau-meta', text: (lage.vorlage.schrift || 'Inter') + ' · ' + lage.vorlage.groesse + ' pt' })
+      ]));
+    } else if (lage.status === 'gemischt') {
+      aktKachel.appendChild(el('p', { class: 'lw-text-leise', text: 'Mehrere Formatvorlagen sind gewählt.' }));
+    } else {
+      aktKachel.appendChild(el('p', { class: 'lw-text-leise', text: 'Setze die Schreibmarke in einen Absatz.' }));
+    }
+    var aktionZeile = el('div', { class: 'lw-fv-aktionen' });
+    var knVerwalten = el('button', {
+      type: 'button',
+      class: 'lw-knopf lw-knopf--ghost lw-fv-knopf',
+      text: 'Formatvorlagen verwalten …',
+      on: { click: function () { LW.fuehreAus('vorlagen.verwalten'); } }
+    });
+    if (LW.befehlAktiv && LW.befehlAktiv('vorlagen.verwalten') !== true) {
+      knVerwalten.setAttribute('aria-disabled', 'true');
+    }
+    var wegAktiv = LW.befehlAktiv ? LW.befehlAktiv('text.format-weg') : true;
+    var knWeg = el('button', {
+      type: 'button',
+      class: 'lw-knopf lw-knopf--ghost lw-fv-knopf',
+      text: 'Formatierung löschen',
+      on: {
+        mousedown: function (e) { e.preventDefault(); },
+        click: function () { LW.fuehreAus('text.format-weg'); }
+      }
+    });
+    if (wegAktiv !== true) {
+      knWeg.setAttribute('aria-disabled', 'true');
+      knWeg.title = typeof wegAktiv === 'string' ? wegAktiv : 'Setze zuerst die Schreibmarke in einen Text.';
+    }
+    aktionZeile.appendChild(knVerwalten);
+    aktionZeile.appendChild(knWeg);
+    aktKachel.appendChild(aktionZeile);
+    ziel.appendChild(aktKachel);
+
+    /* 2. Filter Empfohlen / Alle */
+    var filterWahl = el('select', { class: 'lw-auswahl lw-fv-filter', 'aria-label': 'Angezeigte Formatvorlagen' }, [
+      el('option', { value: 'empfohlen', text: 'Liste: Empfohlen' }),
+      el('option', { value: 'alle', text: 'Liste: Alle' })
+    ]);
+    filterWahl.value = filterArt;
+    filterWahl.addEventListener('change', function () {
+      filterArt = filterWahl.value;
+      if (LW.panelNeu) LW.panelNeu();
+      if (LW.bereiche && LW.bereiche.zeichneUnten) LW.bereiche.zeichneUnten();
+    });
+    ziel.appendChild(el('div', { class: 'lw-fv-filter-zeile' }, [filterWahl]));
+
+    /* 3. Liste aller Formatvorlagen in ihrer eigenen Darstellung */
+    var vorlagen = gefilterteListe(doc);
+    var listeEl = el('div', { class: 'lw-fv-liste', role: 'listbox', 'aria-label': 'Formatvorlagen anwenden' });
+    var kannSetzen = !gesperrt && lage.status !== 'kein-text';
+    vorlagen.forEach(function (v) {
+      var gew = lage.status === 'eindeutig' && lage.id === v.id;
+      var k = el('button', {
+        type: 'button',
+        role: 'option',
+        class: 'lw-fv-eintrag lw-hell' + (gew ? ' ist-aktiv' : ''),
+        'aria-selected': gew ? 'true' : 'false',
+        'aria-disabled': kannSetzen ? null : 'true',
+        title: kannSetzen ? v.name + ' (' + (v.schrift || 'Inter') + ', ' + v.groesse + ' pt) zuweisen' : 'Setze zuerst die Schreibmarke in einen Absatz.',
+        data: { vorlage: v.id }
+      }, [
+        el('span', { class: 'lw-fv-probe', style: zeigeVorschauStil(doc, v), text: v.name }),
+        el('span', { class: 'lw-fv-groesse', text: v.groesse + ' pt' })
+      ]);
+      k.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      k.addEventListener('click', function () {
+        if (!kannSetzen) {
+          ui.toast(gesperrt ? (typeof LW.gesperrt() === 'string' ? LW.gesperrt() : 'Das geht gerade nicht.') : 'Setze zuerst die Schreibmarke in einen Absatz.', 'hinweis');
+          return;
+        }
+        LW.fuehreAus('vorlage.setzen', v.id);
+      });
+      listeEl.appendChild(k);
+    });
+    listeEl.addEventListener('keydown', function (e) {
+      var alle = Array.prototype.slice.call(listeEl.querySelectorAll('.lw-fv-eintrag'));
+      var i = alle.indexOf(document.activeElement);
+      if (i < 0) return;
+      var zielIdx = e.key === 'ArrowDown' ? Math.min(alle.length - 1, i + 1)
+        : e.key === 'ArrowUp' ? Math.max(0, i - 1)
+        : e.key === 'Home' ? 0
+        : e.key === 'End' ? alle.length - 1 : -1;
+      if (zielIdx < 0) return;
+      e.preventDefault();
+      alle[zielIdx].focus();
+    });
+    ziel.appendChild(listeEl);
+  }
+
+  /* Bereich in O-07 registrieren */
+  if (LW.bereiche && LW.bereiche.registriere) {
+    LW.bereiche.registriere({
+      id: 'formatvorlagen',
+      name: 'Formatvorlagen',
+      symbol: 'vorlagen',
+      prio: 25,
+      sig: true,
+      zeichne: zeichne
+    });
+  }
+
+  /* Befehl zum Öffnen des Formatvorlagen-Bereichs (für Menüband O-04 und Befehlsfeld) */
+  LW.befehl('formatvorlagen.bereich', {
+    titel: 'Bereich Formatvorlagen',
+    aktiv: function () { return LW.zustand.doc ? true : 'Öffne zuerst ein Dokument.'; },
+    gedrueckt: function () {
+      var b = LW.glas && LW.glas.bereiche && LW.glas.bereiche.rechts;
+      var offen = !b || b.istOffen();
+      var akt = LW.bereiche && (LW.bereiche.aktuell() === 'formatvorlagen' || LW.bereiche.gestapelt() === 'formatvorlagen');
+      return !!(offen && akt);
+    },
+    ausfuehren: function () {
+      if (LW.bereiche) LW.bereiche.zeige('formatvorlagen');
+      else if (LW.zeigePanel) LW.zeigePanel('formatvorlagen');
+      return true;
+    }
+  });
+})();
