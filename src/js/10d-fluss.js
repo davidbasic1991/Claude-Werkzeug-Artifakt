@@ -50,7 +50,16 @@
   };
   F.uebersatz = function (id) { return F.stand[id] ? F.stand[id].uebersatz || 0 : 0; };
   /* Verteilung direkt setzen (Messergebnis; auch für Tests) */
-  F.setze = function (id, anzahl, uebersatz, start, teile) { F.stand[id] = { anzahl: anzahl, uebersatz: uebersatz || 0, start: start || null, teile: teile || {} }; };
+  F.setze = function (id, anzahl, uebersatz, start, teile, extra) { F.stand[id] = { anzahl: anzahl, uebersatz: uebersatz || 0, start: start || null, teile: teile || {}, extra: extra || 0 }; };
+  /* K-02: Übersatz im letzten Rahmen = Blöcke, die nicht mehr hineinpassen (anzahl - sichtbar), plus 1, wenn schon der erste Absatz
+     (oder die Fortsetzung eines geteilten Absatzes) höher ist als der Rahmen und abgeschnitten wird (extra). */
+  F.rechneUebersatz = function (anzahl, sichtbar, extra) { return Math.max(0, (anzahl || 0) - (sichtbar || 0)) + (extra ? 1 : 0); };
+  /* K-03b: Zeigt der Rahmen etwas? Ganze Blöcke oder die Fortsetzung eines Absatzes, der im Rahmen davor beginnt (anzahl ist dann 0). */
+  F.rahmenBelegt = function (id, rid) {
+    var s = F.stand[id]; if (!s) return false;
+    var t = s.teile && s.teile[rid];
+    return (s.anzahl && s.anzahl[rid] > 0) || !!(t && t.vorlauf);
+  };
   F.vergiss = function () { F.stand = {}; };
 
   /* ---------- Umbruchregeln (K-04a) ----------
@@ -120,7 +129,7 @@
     c.classList.add('lw-fluss-mess');
     if (LW.umfluss) LW.umfluss.messkopie(c, rEl);   // K-07: Platzhalter des Umflusses mitmessen
     rEl.parentNode.appendChild(c);
-    var h = c.clientHeight, aus = { k: 0, teil: null, weiter: null };
+    var h = c.clientHeight, aus = { k: 0, teil: null, weiter: null, ueberlauf: 0 };
     function schnittIn(e, ab) {   // tiefste Zeilengrenze, die noch passt (und unter ab liegt), mit Witwen/Waisen; 0 = keine
       var grenze = h - e.offsetTop, alle = zeilenUnten(e).filter(function (u) { return u > ab + 0.5; });
       var passt = alle.filter(function (u) { return u <= grenze + 0.5; }).length, gesamt = alle.length;
@@ -130,14 +139,20 @@
       if (passt < w) return 0;                     // unten mindestens w Zeilen, sonst nicht teilen
       return alle[passt - 1];
     }
+    function kappeIn(e, ab) {   // letzter Rahmen: Höhe (px ab Oberkante des Absatzes), bei der abgeschnitten wird: letzte ganze Zeile, die noch passt
+      var grenze = h - e.offsetTop, fit = zeilenUnten(e).filter(function (u) { return u > ab + 0.5 && u <= grenze + 0.5; });
+      return fit.length ? fit[fit.length - 1] : Math.max(1, Math.floor(grenze));
+    }
     try {
       if (vorlauf) {
         var e0 = LW.editor.zeichneBlock(bloecke[vorlauf.idx], eintraege, vorlauf.idx, kontext);
         e0.style.marginTop = (-vorlauf.versatz) + 'px';
         c.appendChild(e0);
-        if (e0.offsetTop + e0.offsetHeight > h + 1 && darfTeilen) {
-          var s0 = schnittIn(e0, vorlauf.versatz);
-          if (s0) { aus.weiter = { versatz: s0 }; return aus; }
+        if (e0.offsetTop + e0.offsetHeight > h + 1) {
+          if (darfTeilen) {
+            var s0 = schnittIn(e0, vorlauf.versatz);
+            if (s0) { aus.weiter = { versatz: s0 }; return aus; }
+          } else aus.ueberlauf = kappeIn(e0, vorlauf.versatz);   // K-02: Rest des Absatzes ist höher als der letzte Rahmen: abschneiden, als Übersatz zählen
         }
       }
       for (var i = pos; i < bloecke.length; i++) {
@@ -148,6 +163,7 @@
             var s1 = schnittIn(e, 0);
             if (s1) { aus.k++; aus.teil = { idx: i, schnitt: s1 }; return aus; }
           }
+          if (!darfTeilen && i === pos && !vorlauf && F.zeilen && teilbar(kontext.doc, bloecke[i])) aus.ueberlauf = kappeIn(e, 0);   // K-02: wie oben, erster Absatz im letzten Rahmen
           if (i > pos || vorlauf) break;   // gleiche Regel wie «Rest auf neue Seite» (10-editor.js): der erste Block bleibt immer
         }
         aus.k++;
@@ -162,7 +178,7 @@
       if (!rEl || p.parentNode !== sEl || !ueber) p.remove();
     });
     if (!rEl) return;
-    Array.prototype.filter.call(rEl.children, function (k) { return !k.classList.contains('lw-umfluss'); }).forEach(function (k, i) { k.classList.toggle('lw-uebersatz', ueber > 0 && i >= sichtbar); });   // K-07: Platzhalter zählen nicht
+    Array.prototype.filter.call(rEl.children, function (k) { return !k.classList.contains('lw-umfluss') && !k.classList.contains('lw-fortsetzung'); }).forEach(function (k, i) { k.classList.toggle('lw-uebersatz', ueber > 0 && i >= sichtbar); });   // K-07: Platzhalter zählen nicht
     if (!ueber) return;
     var plus = sEl.querySelector('.lw-fluss-plus[data-story="' + id + '"]'), r = letzt.rahmen;
     var text = 'Übersatz: ' + (ueber === 1 ? 'Ein Absatz passt' : ueber + ' Absätze passen') + ' nicht mehr in die Kette. Rahmen grösser machen oder einen Rahmen anhängen.';
@@ -284,7 +300,7 @@
         vorher: liste.map(function (x) { return LW.story.anteil(doc, x.rahmen).map(function (b) { return b.id; }).join(','); }) };
     }
     var eintraege = st.bloecke.map(function (b) { return { liste: b.typ === 'absatz' ? b.liste : null }; });
-    var kontext = { doc: doc, bearbeitbar: false }, gemessen = [], t0 = Date.now(), fertig = false, uebersatz = null;
+    var kontext = { doc: doc, bearbeitbar: false }, gemessen = [], t0 = Date.now(), fertig = false, uebersatz = null, extra = 0;
     try {
       for (; L.i < liste.length; L.i++) {
         var i = L.i, x = liste[i], rid = x.rahmen.id;
@@ -296,7 +312,8 @@
           var rl = liste[liste.length - 1].rahmen.id;
           if (summe > n) { L.voll = true; L.pos = 0; L.anzahl = {}; L.start = {}; L.teile = {}; L.vorlauf = null; L.i = -1; continue; }   // passt nicht zusammen: doch alles messen (L.i++ setzt auf 0)
           L.anzahl[rl] = n - summe; L.start[rl] = alt.start[rl];
-          uebersatz = Math.min(alt.uebersatz || 0, L.anzahl[rl]); L.sichtbar = L.anzahl[rl] - uebersatz;
+          extra = alt.extra || 0;
+          uebersatz = Math.min(alt.uebersatz || 0, L.anzahl[rl] + extra); L.sichtbar = L.anzahl[rl] - Math.max(0, uebersatz - extra);
           fertig = true; break;
         }
         var sEl = E.seiteEl(x.seite.id), rEl = rahmenEl(sEl, rid);
@@ -304,7 +321,7 @@
         if (sEl.classList.contains('lw-fern') && gemessen.indexOf(sEl) < 0) { sEl.classList.add('lw-misst'); gemessen.push(sEl); }
         L.start[rid] = startKey(st, L.pos, L.vorlauf);
         var letzter = i === liste.length - 1, vl = L.vorlauf;
-        var m = L.pos < n || vl ? messe(rEl, st.bloecke, L.pos, eintraege, kontext, vl, !letzter) : { k: 0, teil: null, weiter: null };
+        var m = L.pos < n || vl ? messe(rEl, st.bloecke, L.pos, eintraege, kontext, vl, !letzter) : { k: 0, teil: null, weiter: null, ueberlauf: 0 };
         var t = vl ? { vorlauf: { id: st.bloecke[vl.idx].id, versatz: vl.versatz } } : null;
         if (m.weiter) {   // die Fortsetzung füllt diesen Rahmen und geht im nächsten weiter
           t.klemme = m.weiter.versatz; L.teile[rid] = t; L.anzahl[rid] = 0;
@@ -314,6 +331,10 @@
         var k = m.k;
         if (L.pos < n) { var kg = F.grenze(doc, st.bloecke, L.pos, k); if (kg < k) { k = kg; m.teil = null; } }
         if (m.teil) { t = t || {}; t.schnitt = m.teil.schnitt; }
+        if (letzter && m.ueberlauf) {   // K-02: abgeschnitten und als Übersatz gezählt (rotes Plus)
+          extra = 1; t = t || {};
+          if (vl) t.klemme = m.ueberlauf; else t.schnitt = m.ueberlauf;
+        }
         if (t) L.teile[rid] = t; else delete L.teile[rid];
         L.vorlauf = m.teil ? { idx: m.teil.idx, versatz: m.teil.schnitt } : null;
         if (letzter) { L.anzahl[rid] = n - L.pos; L.sichtbar = k; }
@@ -326,8 +347,8 @@
     } finally { gemessen.forEach(function (s2) { s2.classList.remove('lw-misst'); }); }
     delete laeufe[id];
     var rl2 = liste[liste.length - 1].rahmen.id;
-    if (uebersatz === null) uebersatz = Math.max(0, (L.anzahl[rl2] || 0) - L.sichtbar);
-    F.setze(id, L.anzahl, uebersatz, L.start, L.teile);
+    if (uebersatz === null) uebersatz = F.rechneUebersatz(L.anzahl[rl2], L.sichtbar, extra);
+    F.setze(id, L.anzahl, uebersatz, L.start, L.teile, extra);
     F.letzterLauf = { story: id, ab: L.ab, gemessen: L.i - L.ab, rahmen: liste.length };   // für Prüfungen
     var neuZeichnen = [];
     liste.forEach(function (x, j) {
@@ -409,9 +430,8 @@
         if (!grenzeGemeldet) { grenzeGemeldet = true; LW.ui.toast('Der Text braucht mehr als 50 neue Seiten. Es geht weiter, sobald du wieder tippst.', 'hinweis'); }
         return;
       }
-      neuZaehler++;
       var letzt = liste[liste.length - 1];
-      aendernAngehaengt(function (d) {
+      var angelegt = aendernAngehaengt(function (d) {
         var s2 = d.stories[id], nach = d.seiten.map(function (x) { return x.id; }).indexOf(letzt.seite.id);
         var neu = LW.neueSeite(d, 'text'), h = neu.rahmen.filter(function (r) { return r.rolle === 'haupt'; })[0];
         if (!s2 || !h || nach < 0) return;
@@ -421,12 +441,13 @@
         if (LW.raenderFuerSeite) LW.raenderFuerSeite(d, neu);   // K-13c: Ränder des Abschnitts, zu dem die neue Seite gehört
         s2.rahmen.push(h.id);
       });
+      if (angelegt !== false) neuZaehler++;   // nur gelungene Anlagen zählen: ein abgelehnter Versuch (Wiederholen-Schritte offen) ist keine neue Seite
       return;
     }
     var weg = [], anz = F.stand[id] ? F.stand[id].anzahl : {};
     for (var i = liste.length - 1; i > 0; i--) {
       var x = liste[i];
-      if ((anz[x.rahmen.id] || 0) > 0 || !leerBar(x.seite)) break;
+      if (F.rahmenBelegt(id, x.rahmen.id) || (anz[x.rahmen.id] || 0) > 0 || !leerBar(x.seite)) break;   // auch eine Fortsetzung (anzahl 0) belegt die Seite, sonst entstünde und verschwände die Seite im Wechsel (K-03)
       weg.push(x);
     }
     if (!weg.length) return;
