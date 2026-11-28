@@ -46,6 +46,11 @@ body{margin:0;background:#f3f0ec;color:#2a1a12;font-family:Inter,system-ui,-appl
 .warn{background:var(--warnfl);color:var(--warntext);border-left:4px solid var(--warnrand)}
 .status{height:32px;background:var(--aussen);display:flex;align-items:center;gap:24px;padding:0 14px;border-top:1px solid rgba(255,255,255,.1);font-size:12px}
 .status .zoom{margin-left:auto;display:flex;align-items:center;gap:6px}.zoom u{display:inline-block;width:80px;height:4px;border-radius:2px;background:var(--ak);text-decoration:none}
+.kn .haupt{background:var(--hf);color:var(--ht)!important}
+.kn .knoepfe button{background:var(--kf);color:var(--kt);border:1px solid var(--kr)}
+.kn .knoepfe button:disabled{opacity:.45;border-style:dashed}
+.kn .seg span:not(.on),.kn .reiter span:not(.on){background:var(--kf);color:var(--kt);box-shadow:inset 0 0 0 1px var(--kr)}
+.kn .neu{background:var(--kf);color:var(--kt);border:1px solid var(--kr)}
 .chips{display:flex;gap:10px;margin:12px 0 8px}
 .chip{flex:1;background:#fff;border:1px solid #d9d2ca;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;font-size:12px}
 .chip i{height:34px}.chip b{padding:5px 8px 0}.chip span{padding:0 8px 6px;font-family:ui-monospace,Menlo,monospace;color:#555}
@@ -73,6 +78,12 @@ body.nur .muster>h2,body.nur .muster>p.b,body.nur .chips,body.nur .kontr,body.nu
 .m7{--aussen:#35302D;--innen:#443C38;--text:#E8DFD2;--ak:#B9B8F2;--link:#4543B0;--auf:#242028;--feld:#352c28;--auswahl:#5e5761;--infobg:#544d52;--infotext:#E8DFD2;--warnfl:#6a3b1d;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#B9B8F2;--rand:#B9B8F2}.m7{--auswahl-blatt:#d9d8f8}
 
 .m8{--aussen:#3A2218;--innen:#48302A;--text:#E6D3B5;--ak:#5DCDD0;--link:#0B6A74;--auf:#1E0F09;--feld:#38241e;--auswahl:#4d534f;--infobg:#4b4641;--infotext:#E6D3B5;--warnfl:#6b3819;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#5DCDD0;--rand:#5DCDD0}.m8{--auswahl-blatt:#a6e4e5}
+
+.m9{--aussen:#35302D;--innen:#443C38;--text:#E8DFD2;--ak:#B9B8F2;--link:#4543B0;--auf:#242028;--feld:#352c28;--auswahl:#5e5761;--infobg:#544d52;--infotext:#E8DFD2;--warnfl:#6a3b1d;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#B9B8F2;--rand:#B9B8F2;--hf:#E0976B;--ht:#2A1810;--kf:#8A5236;--kt:#F6EBDD;--kr:#CF8F65}.m9{--auswahl-blatt:#d9d8f8}
+
+.m10{--aussen:#35302D;--innen:#443C38;--text:#E8DFD2;--ak:#B9B8F2;--link:#4543B0;--auf:#242028;--feld:#352c28;--auswahl:#5e5761;--infobg:#544d52;--infotext:#E8DFD2;--warnfl:#6a3b1d;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#B9B8F2;--rand:#B9B8F2;--hf:#C8935F;--ht:#2A1810;--kf:#8C5E36;--kt:#F6EBDD;--kr:#C8935F}.m10{--auswahl-blatt:#d9d8f8}
+
+.m11{--aussen:#35302D;--innen:#443C38;--text:#E8DFD2;--ak:#E8A27A;--link:#8A3F14;--auf:#2A1810;--feld:#352c28;--auswahl:#685247;--infobg:#5b4a41;--infotext:#E8DFD2;--warnfl:#6a3b1d;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#E8A27A;--rand:#E8A27A;--hf:#E8A27A;--ht:#2A1810;--kf:#8C5832;--kt:#F6EBDD;--kr:#D39A68}.m11{--auswahl-blatt:#f2ccb6}
 </style></head><body><section class="muster m0" id="m0"><h2>Vergleich: Heute (Braun-Sand)</h2><p class="b">Der heutige Stand: dunkles Braun-Glas, Sand als Schrift und als Akzent, Bordeaux auf Sandflächen.</p>
 <div class="mock">
  <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
@@ -280,7 +291,76 @@ body.nur .muster>h2,body.nur .muster>p.b,body.nur .chips,body.nur .kontr,body.nu
    <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
  </div>
  <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
-</div><div class="chips"><div class="chip"><i style="background:#3A2218"></i><b>Fläche aussen</b><span>#3A2218</span></div><div class="chip"><i style="background:#48302A"></i><b>Fläche innen</b><span>#48302A</span></div><div class="chip"><i style="background:#E6D3B5"></i><b>Text</b><span>#E6D3B5</span></div><div class="chip"><i style="background:#5DCDD0"></i><b>Akzent</b><span>#5DCDD0</span></div><div class="chip"><i style="background:#0B6A74"></i><b>Link auf Papier</b><span>#0B6A74</span></div><div class="chip"><i style="background:#1E0F09"></i><b>Auf Akzent</b><span>#1E0F09</span></div><div class="chip"><i style="background:#7A3B12"></i><b>Warnung</b><span>#7A3B12</span></div></div><p class="kontr">Text auf Braun <b>8,3 : 1</b> · Akzent auf Braun <b>6,4 : 1</b> · Fokusring <b>6,4 : 1</b> · Link auf Papier <b>6,3 : 1</b> · Schrift auf gewähltem Reiter <b>9,9 : 1</b> · Info <b>6,4 : 1</b> · Warnung <b>7,4 : 1</b></p><p class="warum">Klarer Kontrast Warm/Kalt; Türkis ist lebendig.</p></section><script>
+</div><div class="chips"><div class="chip"><i style="background:#3A2218"></i><b>Fläche aussen</b><span>#3A2218</span></div><div class="chip"><i style="background:#48302A"></i><b>Fläche innen</b><span>#48302A</span></div><div class="chip"><i style="background:#E6D3B5"></i><b>Text</b><span>#E6D3B5</span></div><div class="chip"><i style="background:#5DCDD0"></i><b>Akzent</b><span>#5DCDD0</span></div><div class="chip"><i style="background:#0B6A74"></i><b>Link auf Papier</b><span>#0B6A74</span></div><div class="chip"><i style="background:#1E0F09"></i><b>Auf Akzent</b><span>#1E0F09</span></div><div class="chip"><i style="background:#7A3B12"></i><b>Warnung</b><span>#7A3B12</span></div></div><p class="kontr">Text auf Braun <b>8,3 : 1</b> · Akzent auf Braun <b>6,4 : 1</b> · Fokusring <b>6,4 : 1</b> · Link auf Papier <b>6,3 : 1</b> · Schrift auf gewähltem Reiter <b>9,9 : 1</b> · Info <b>6,4 : 1</b> · Warnung <b>7,4 : 1</b></p><p class="warum">Klarer Kontrast Warm/Kalt; Türkis ist lebendig.</p></section><section class="muster m9 kn" id="m9"><h2>9. Warmgrau + Kupfer-Knöpfe, Lavendel-Akzent</h2><p class="b">Grund wie Muster 7; alle Knöpfe in Kupfer und Cognac, Auswahl und Fokus in Lavendel.</p>
+<div class="mock">
+ <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
+  <div class="seg mitte"><span class="on">Bearbeiten</span><span>Vorschau Lernende</span></div>
+  <button class="haupt">Exportieren</button></header>
+ <div class="band"><div class="reiter"><span class="on">Start</span><span>Einfügen</span><span>Layout</span></div>
+  <div class="knoepfe"><button><b>F</b> Fett</button><button><i>K</i> Kursiv</button><button>Link einfügen</button><button>Bild</button><button disabled>Zeichen</button></div></div>
+ <div class="mitte-zeile">
+  <aside class="links"><div class="kopf">Seiten</div>
+   <div class="karte on"><em>1</em><div class="mini"></div><span>Einstieg</span></div>
+   <div class="karte"><em>2</em><div class="mini"></div><span>Aufgaben</span></div>
+   <button class="neu">+ Neue Seite</button></aside>
+  <main class="tisch"><div class="blatt"><h1>Die vier Jahreszeiten</h1>
+   <p>Im Frühling wird es wärmer. Die Tage werden länger und die Pflanzen wachsen wieder. <mark>Diese Stelle ist markiert.</mark> Lies danach den Text noch einmal.</p>
+   <p><a href="#">Mehr über den Frühling lesen</a></p></div></main>
+  <aside class="rechts"><div class="kopf">Eigenschaften</div>
+   <label>Formatvorlage<div class="sel">Standard <u>⌄</u></div></label>
+   <label>Ausrichtung<div class="seg"><span class="on">Links</span><span>Mitte</span><span>Rechts</span></div></label>
+   <label>Titel<div class="feld fokus">Die vier Jahreszeiten</div></label>
+   <div class="hinweis info"><b>Info</b> Änderungen werden sofort gespeichert.</div>
+   <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
+ </div>
+ <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
+</div><div class="chips"><div class="chip"><i style="background:#35302D"></i><b>Grund aussen</b><span>#35302D</span></div><div class="chip"><i style="background:#443C38"></i><b>Grund innen</b><span>#443C38</span></div><div class="chip"><i style="background:#E8DFD2"></i><b>Text</b><span>#E8DFD2</span></div><div class="chip"><i style="background:#E0976B"></i><b>Knopf Haupt</b><span>#E0976B</span></div><div class="chip"><i style="background:#2A1810"></i><b>Schrift Haupt</b><span>#2A1810</span></div><div class="chip"><i style="background:#8A5236"></i><b>Knopf normal</b><span>#8A5236</span></div><div class="chip"><i style="background:#F6EBDD"></i><b>Schrift Knopf</b><span>#F6EBDD</span></div><div class="chip"><i style="background:#CF8F65"></i><b>Knopfrand</b><span>#CF8F65</span></div><div class="chip"><i style="background:#B9B8F2"></i><b>Akzent</b><span>#B9B8F2</span></div><div class="chip"><i style="background:#4543B0"></i><b>Link auf Papier</b><span>#4543B0</span></div></div><p class="kontr">Schrift auf Hauptknopf <b>7,1 : 1</b> · Schrift auf Knopf <b>5,3 : 1</b> · Knopfrand gegen Grund <b>4,0 : 1</b> · Hauptknopf gegen Grund <b>5,5 : 1</b> · Knopffläche gegen Grund <b>1,7 : 1</b> (Rand trägt) · Akzent auf Grund <b>5,7 : 1</b> · Fokusring <b>5,7 : 1</b> · Link auf Papier <b>7,8 : 1</b> · Text auf Grund <b>8,2 : 1</b></p><p class="warum">Dunkler Grund wie 7, die Knöpfe leuchten als warmes Kupfer, Lavendel markiert nur, was gewählt ist.</p></section><section class="muster m10 kn" id="m10"><h2>10. Warmgrau + Karamell-Knöpfe, Lavendel-Akzent</h2><p class="b">Wie 9, aber die Knöpfe in Karamell: heller, gelblicher und weicher als Kupfer.</p>
+<div class="mock">
+ <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
+  <div class="seg mitte"><span class="on">Bearbeiten</span><span>Vorschau Lernende</span></div>
+  <button class="haupt">Exportieren</button></header>
+ <div class="band"><div class="reiter"><span class="on">Start</span><span>Einfügen</span><span>Layout</span></div>
+  <div class="knoepfe"><button><b>F</b> Fett</button><button><i>K</i> Kursiv</button><button>Link einfügen</button><button>Bild</button><button disabled>Zeichen</button></div></div>
+ <div class="mitte-zeile">
+  <aside class="links"><div class="kopf">Seiten</div>
+   <div class="karte on"><em>1</em><div class="mini"></div><span>Einstieg</span></div>
+   <div class="karte"><em>2</em><div class="mini"></div><span>Aufgaben</span></div>
+   <button class="neu">+ Neue Seite</button></aside>
+  <main class="tisch"><div class="blatt"><h1>Die vier Jahreszeiten</h1>
+   <p>Im Frühling wird es wärmer. Die Tage werden länger und die Pflanzen wachsen wieder. <mark>Diese Stelle ist markiert.</mark> Lies danach den Text noch einmal.</p>
+   <p><a href="#">Mehr über den Frühling lesen</a></p></div></main>
+  <aside class="rechts"><div class="kopf">Eigenschaften</div>
+   <label>Formatvorlage<div class="sel">Standard <u>⌄</u></div></label>
+   <label>Ausrichtung<div class="seg"><span class="on">Links</span><span>Mitte</span><span>Rechts</span></div></label>
+   <label>Titel<div class="feld fokus">Die vier Jahreszeiten</div></label>
+   <div class="hinweis info"><b>Info</b> Änderungen werden sofort gespeichert.</div>
+   <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
+ </div>
+ <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
+</div><div class="chips"><div class="chip"><i style="background:#35302D"></i><b>Grund aussen</b><span>#35302D</span></div><div class="chip"><i style="background:#443C38"></i><b>Grund innen</b><span>#443C38</span></div><div class="chip"><i style="background:#E8DFD2"></i><b>Text</b><span>#E8DFD2</span></div><div class="chip"><i style="background:#C8935F"></i><b>Knopf Haupt</b><span>#C8935F</span></div><div class="chip"><i style="background:#2A1810"></i><b>Schrift Haupt</b><span>#2A1810</span></div><div class="chip"><i style="background:#8C5E36"></i><b>Knopf normal</b><span>#8C5E36</span></div><div class="chip"><i style="background:#F6EBDD"></i><b>Schrift Knopf</b><span>#F6EBDD</span></div><div class="chip"><i style="background:#C8935F"></i><b>Knopfrand</b><span>#C8935F</span></div><div class="chip"><i style="background:#B9B8F2"></i><b>Akzent</b><span>#B9B8F2</span></div><div class="chip"><i style="background:#4543B0"></i><b>Link auf Papier</b><span>#4543B0</span></div></div><p class="kontr">Schrift auf Hauptknopf <b>6,3 : 1</b> · Schrift auf Knopf <b>4,7 : 1</b> · Knopfrand gegen Grund <b>4,0 : 1</b> · Hauptknopf gegen Grund <b>4,8 : 1</b> · Knopffläche gegen Grund <b>1,9 : 1</b> (Rand trägt) · Akzent auf Grund <b>5,7 : 1</b> · Fokusring <b>5,7 : 1</b> · Link auf Papier <b>7,8 : 1</b> · Text auf Grund <b>8,2 : 1</b></p><p class="warum">Wie 9, aber sanfter: Karamell wirkt gelber und weniger rötlich als Kupfer.</p></section><section class="muster m11 kn" id="m11"><h2>11. Warmgrau ganz warm (Cognac, Kupfer)</h2><p class="b">Kein Blau: Knöpfe in Cognac, Auswahl und Fokus in Kupfer, Links in dunklem Kupferbraun.</p>
+<div class="mock">
+ <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
+  <div class="seg mitte"><span class="on">Bearbeiten</span><span>Vorschau Lernende</span></div>
+  <button class="haupt">Exportieren</button></header>
+ <div class="band"><div class="reiter"><span class="on">Start</span><span>Einfügen</span><span>Layout</span></div>
+  <div class="knoepfe"><button><b>F</b> Fett</button><button><i>K</i> Kursiv</button><button>Link einfügen</button><button>Bild</button><button disabled>Zeichen</button></div></div>
+ <div class="mitte-zeile">
+  <aside class="links"><div class="kopf">Seiten</div>
+   <div class="karte on"><em>1</em><div class="mini"></div><span>Einstieg</span></div>
+   <div class="karte"><em>2</em><div class="mini"></div><span>Aufgaben</span></div>
+   <button class="neu">+ Neue Seite</button></aside>
+  <main class="tisch"><div class="blatt"><h1>Die vier Jahreszeiten</h1>
+   <p>Im Frühling wird es wärmer. Die Tage werden länger und die Pflanzen wachsen wieder. <mark>Diese Stelle ist markiert.</mark> Lies danach den Text noch einmal.</p>
+   <p><a href="#">Mehr über den Frühling lesen</a></p></div></main>
+  <aside class="rechts"><div class="kopf">Eigenschaften</div>
+   <label>Formatvorlage<div class="sel">Standard <u>⌄</u></div></label>
+   <label>Ausrichtung<div class="seg"><span class="on">Links</span><span>Mitte</span><span>Rechts</span></div></label>
+   <label>Titel<div class="feld fokus">Die vier Jahreszeiten</div></label>
+   <div class="hinweis info"><b>Info</b> Änderungen werden sofort gespeichert.</div>
+   <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
+ </div>
+ <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
+</div><div class="chips"><div class="chip"><i style="background:#35302D"></i><b>Grund aussen</b><span>#35302D</span></div><div class="chip"><i style="background:#443C38"></i><b>Grund innen</b><span>#443C38</span></div><div class="chip"><i style="background:#E8DFD2"></i><b>Text</b><span>#E8DFD2</span></div><div class="chip"><i style="background:#E8A27A"></i><b>Knopf Haupt</b><span>#E8A27A</span></div><div class="chip"><i style="background:#2A1810"></i><b>Schrift Haupt</b><span>#2A1810</span></div><div class="chip"><i style="background:#8C5832"></i><b>Knopf normal</b><span>#8C5832</span></div><div class="chip"><i style="background:#F6EBDD"></i><b>Schrift Knopf</b><span>#F6EBDD</span></div><div class="chip"><i style="background:#D39A68"></i><b>Knopfrand</b><span>#D39A68</span></div><div class="chip"><i style="background:#E8A27A"></i><b>Akzent</b><span>#E8A27A</span></div><div class="chip"><i style="background:#8A3F14"></i><b>Link auf Papier</b><span>#8A3F14</span></div></div><p class="kontr">Schrift auf Hauptknopf <b>8,0 : 1</b> · Schrift auf Knopf <b>5,0 : 1</b> · Knopfrand gegen Grund <b>4,4 : 1</b> · Hauptknopf gegen Grund <b>6,1 : 1</b> · Knopffläche gegen Grund <b>1,8 : 1</b> (Rand trägt) · Akzent auf Grund <b>5,1 : 1</b> · Fokusring <b>5,1 : 1</b> · Link auf Papier <b>7,5 : 1</b> · Text auf Grund <b>8,2 : 1</b></p><p class="warum">Rein warm und ohne Blau: die Knöpfe in Cognac, die Auswahl in Kupfer, am nächsten bei Espresso und Kupfer.</p></section><script>
 var q=new URLSearchParams(location.search).get('nur');
 if(q!==null){document.body.classList.add('nur');document.getElementById('m'+q).classList.add('zeige')}
 else if(innerWidth<1480){document.querySelector('body').style.zoom=innerWidth/1480}
