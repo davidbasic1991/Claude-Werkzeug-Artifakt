@@ -28,7 +28,8 @@ LW.boegen = function (doc) {
 };
 function dok(n, bogen) { var d = { art: 'dokument', seiten: [] }; for (var i = 0; i < n; i++) d.seiten.push({ id: 's' + i }); if (bogen) d.bogen = bogen; return d; }
 function runde(plan) { return plan.map(function (b) { return { teile: b.teile.map(function (t) { return [t.index, t.lage, Math.round(t.x * 100) / 100]; }), breite: Math.round(b.breite * 100) / 100 }; }); }
-var A4 = 210 * MM, steg = 5 * MM, r2 = function (v) { return Math.round(v * 100) / 100; };
+var A4 = 210 * MM, steg = 0,   // Entscheid David: im PDF kein Bundsteg, auch wenn er gesetzt ist
+    r2 = function (v) { return Math.round(v * 100) / 100; };
 
 // 1. Erste rechts, 5 Seiten, Bundsteg 5 mm
 gleich('erste rechts: Blätter', runde(PDF.doppelPlan(dok(5, { an: true, erste: 'rechts', bundsteg: 5 }), [A4, A4, A4, A4, A4])), [

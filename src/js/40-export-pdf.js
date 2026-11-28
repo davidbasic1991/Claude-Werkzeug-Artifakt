@@ -1829,11 +1829,11 @@
 
   /* ======================= Doppelseiten (NF-04, EX-NF04, M2-F) =======================
      Druckbogen (doc.bogen, 11b-bogen.js von M1-5) als Seitenpaare: Je Bogen ein PDF-Blatt mit linker und rechter Seite nebeneinander in
-     Originalgrösse, dazwischen der Bundsteg (wie in der Ansicht). Eine Seite ohne Gegenüber (erste rechte, letzte linke) steht allein auf einem
+     Originalgrösse, direkt aneinander (Entscheid David: kein Bundsteg im PDF). Eine Seite ohne Gegenüber (erste rechte, letzte linke) steht allein auf einem
      Blatt in Seitengrösse. Seiten verschiedener Höhe (Abschnitt quer) stehen oben bündig. Gebaut wie die Broschüre: erst das normale PDF, dann
      die Seiten als eingebettete Seiten platzieren (darum ohne Links, Lesezeichen und Formularfelder; Meldung). */
   PDF.doppelPlan = function (doc, breiten) {
-    var b = LW.bogenAktiv ? LW.bogenAktiv(doc) : null, steg = b ? b.bundsteg * MM : 0;
+    var steg = 0;   // Entscheid David 28.11.: im PDF liegen die Seiten direkt aneinander (Druckbogen), der Bundsteg gilt nur in der Ansicht
     return (LW.boegen ? LW.boegen(doc) : []).map(function (paar) {
       var x = 0, teile = paar.map(function (e, k) { var t = { index: e.index, lage: e.lage, x: x }; x += breiten[e.index] + (k === 0 && paar.length > 1 ? steg : 0); return t; });
       return { teile: teile, breite: x };
