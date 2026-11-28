@@ -324,17 +324,36 @@
     }
     return null;
   }
+  /* Abbild: Kopf, Seiten und (K-01c) Stories als eigene Einheit. Eine Story gehört nicht in den Kopf, sonst wäre jeder Tippschritt
+     in einem verketteten Rahmen eine Kopfänderung (keine Tipp-Zusammenfassung, grosses Abbild). Mit nurSeiten: nur die Stories,
+     die einen Rahmen auf diesen Seiten haben. */
   function aufnahme(doc, nurSeiten) {
     var kopf = {};
-    Object.keys(doc).forEach(function (k) { if (k !== 'seiten' && k !== 'geaendert') kopf[k] = doc[k]; });
+    Object.keys(doc).forEach(function (k) { if (k !== 'seiten' && k !== 'stories' && k !== 'geaendert') kopf[k] = doc[k]; });
     kopf.reihenfolge = doc.seiten.map(function (s) { return s.id; });
-    var seiten = {};
+    var seiten = {}, stories = {}, alle = doc.stories ? Object.keys(doc.stories) : [];
     doc.seiten.forEach(function (s) {
       if (!nurSeiten || nurSeiten.indexOf(s.id) >= 0) seiten[s.id] = JSON.stringify(s);
     });
-    return { kopf: JSON.stringify(kopf), seiten: seiten };
+    var nurSt = nurSeiten && alle.length && LW.story ? LW.story.aufSeiten(doc, nurSeiten) : null;
+    alle.forEach(function (id) { if (!nurSt || nurSt[id]) stories[id] = JSON.stringify(doc.stories[id]); });
+    return { kopf: JSON.stringify(kopf), seiten: seiten, stories: stories, storyIds: alle };
   }
-  function setze(doc, kopfJson, seitenAenderungen, richtung) {
+  function setzeStories(doc, storyAenderungen, richtung) {
+    if (!storyAenderungen) return;
+    Object.keys(storyAenderungen).forEach(function (id) {
+      var ziel = storyAenderungen[id][richtung];
+      if (ziel == null) { if (doc.stories) delete doc.stories[id]; }
+      else { if (!doc.stories) doc.stories = {}; doc.stories[id] = JSON.parse(ziel); }
+    });
+    if (doc.stories && !Object.keys(doc.stories).length) delete doc.stories;
+  }
+  function setze(doc, kopfJson, seitenAenderungen, richtung, storyAenderungen) {
+    setzeSeiten(doc, kopfJson, seitenAenderungen, richtung);
+    setzeStories(doc, storyAenderungen, richtung);
+    if (LW.story) LW.story.ansichtAnbringen(doc);   // K-01b: nach dem Zurückholen aus JSON fehlt die Ansicht rahmen.bloecke
+  }
+  function setzeSeiten(doc, kopfJson, seitenAenderungen, richtung) {
     var karte = {};
     doc.seiten.forEach(function (s) { karte[s.id] = s; });
     Object.keys(seitenAenderungen).forEach(function (id) {
@@ -343,7 +362,7 @@
     });
     if (kopfJson) {
       var kopf = JSON.parse(kopfJson);
-      Object.keys(doc).forEach(function (k) { if (k !== 'seiten' && k !== 'geaendert') delete doc[k]; });
+      Object.keys(doc).forEach(function (k) { if (k !== 'seiten' && k !== 'stories' && k !== 'geaendert') delete doc[k]; });
       var folge = kopf.reihenfolge; delete kopf.reihenfolge;
       Object.keys(kopf).forEach(function (k) { doc[k] = kopf[k]; });
       doc.seiten = folge.map(function (id) { return karte[id]; }).filter(Boolean);
@@ -363,10 +382,13 @@
     if (opt.anhaengen && (verlauf.vor.length || !verlauf.rueck.length)) return false;
     if (!opt.ausSync && LW.editor.syncAusDom) LW.editor.syncAusDom();
     var vor = aufnahme(doc, opt.seiten);
-    try { fn(doc); }
+    try { fn(doc); if (LW.story) LW.story.ansichtAnbringen(doc); }
     catch (e) {
       console.error('LW.aendern ' + titel, e);
-      setze(doc, vor.kopf, Object.keys(vor.seiten).reduce(function (m, id) { m[id] = [vor.seiten[id]]; return m; }, {}), 0);
+      var stZurueck = {};   // Stories auf den Vorher-Stand; danach entstandene entfernen
+      Object.keys(vor.stories).forEach(function (id) { stZurueck[id] = [vor.stories[id]]; });
+      Object.keys(doc.stories || {}).forEach(function (id) { if (vor.storyIds.indexOf(id) < 0) stZurueck[id] = [null]; });
+      setze(doc, vor.kopf, Object.keys(vor.seiten).reduce(function (m, id) { m[id] = [vor.seiten[id]]; return m; }, {}), 0, stZurueck);
       LW.ui.toast(LW.fehlerText(e, '«' + titel + '» ging nicht'), 'fehler');
       LW.melde('doc-geaendert', { seitenIds: null, kopf: true, titel: titel });
       return false;
@@ -375,6 +397,8 @@
     if (opt.seiten) {   // neu entstandene Seiten gehören immer zum Schritt
       var alteIds = JSON.parse(vor.kopf).reihenfolge;
       doc.seiten.forEach(function (s) { if (alteIds.indexOf(s.id) < 0 && nach.seiten[s.id] == null) nach.seiten[s.id] = JSON.stringify(s); });
+      nach.storyIds.forEach(function (id) { if (vor.storyIds.indexOf(id) < 0 && nach.stories[id] == null) nach.stories[id] = JSON.stringify(doc.stories[id]); });
+      vor.storyIds.forEach(function (id) { if (vor.stories[id] != null && nach.stories[id] == null && nach.storyIds.indexOf(id) < 0) nach.stories[id] = null; });
     }
     var seiten = {}, ids = {}, k;
     for (k in vor.seiten) ids[k] = 1;
@@ -384,17 +408,30 @@
       var a = vor.seiten[id], b = nach.seiten[id];
       if (a !== b) { seiten[id] = [a == null ? null : a, b == null ? null : b]; geaendert.push(id); }
     });
+    var stories = {}, stGeaendert = [], sIds = {};
+    for (k in vor.stories) sIds[k] = 1;
+    for (k in nach.stories) sIds[k] = 1;
+    Object.keys(sIds).forEach(function (id) {
+      var a = vor.stories[id], b = nach.stories[id];
+      if (a !== b) { stories[id] = [a == null ? null : a, b == null ? null : b]; stGeaendert.push(id); }
+    });
     var kopfAnders = vor.kopf !== nach.kopf;
-    if (!geaendert.length && !kopfAnders) return false;
-    var schritt = { titel: titel, seiten: seiten, kopf: kopfAnders ? [vor.kopf, nach.kopf] : null, zeit: Date.now(), beginn: Date.now(), tippen: !!opt.tippen };
+    if (!geaendert.length && !stGeaendert.length && !kopfAnders) return false;
+    var schritt = { titel: titel, seiten: seiten, stories: stories, kopf: kopfAnders ? [vor.kopf, nach.kopf] : null, zeit: Date.now(), beginn: Date.now(), tippen: !!opt.tippen };
     var letzter = verlauf.rueck[verlauf.rueck.length - 1];
-    // Tippen wird nur kurz zusammengefasst: Pause unter 1 s und der Schritt ist höchstens 3 s alt (etwa ein paar Wörter)
+    // Tippen wird nur kurz zusammengefasst: Pause unter 1 s und der Schritt ist höchstens 3 s alt (etwa ein paar Wörter).
+    // Zusammengefasst wird nur, wenn genau eine Einheit (eine Seite oder eine Story) geändert ist, dieselbe wie im letzten Schritt.
+    var einheit = geaendert.length + stGeaendert.length === 1 ? (geaendert.length ? ['seiten', geaendert[0]] : ['stories', stGeaendert[0]]) : null;
+    var lStories = letzter && letzter.stories || {};
+    var lZahl = letzter ? Object.keys(letzter.seiten).length + Object.keys(lStories).length : 0;
     if (opt.tippen && letzter && letzter.tippen && !kopfAnders && !letzter.kopf && schritt.zeit - letzter.zeit < LW.TIPP_PAUSE && schritt.zeit - letzter.beginn < LW.TIPP_DAUER &&
-        geaendert.length === 1 && Object.keys(letzter.seiten).length === 1 && letzter.seiten[geaendert[0]]) {
-      letzter.seiten[geaendert[0]][1] = seiten[geaendert[0]][1];
+        einheit && lZahl === 1 && (einheit[0] === 'seiten' ? letzter.seiten : lStories)[einheit[1]]) {
+      (einheit[0] === 'seiten' ? letzter.seiten : lStories)[einheit[1]][1] = schritt[einheit[0]][einheit[1]][1];
       letzter.zeit = schritt.zeit;
     } else if (opt.anhaengen && letzter) {
       geaendert.forEach(function (id) { letzter.seiten[id] = [letzter.seiten[id] ? letzter.seiten[id][0] : seiten[id][0], seiten[id][1]]; });
+      if (stGeaendert.length && !letzter.stories) letzter.stories = {};
+      stGeaendert.forEach(function (id) { letzter.stories[id] = [letzter.stories[id] ? letzter.stories[id][0] : stories[id][0], stories[id][1]]; });
       if (kopfAnders) letzter.kopf = [letzter.kopf ? letzter.kopf[0] : vor.kopf, nach.kopf];
       letzter.zeit = schritt.zeit; letzter.tippen = false;
     } else {
@@ -403,7 +440,9 @@
     }
     verlauf.vor = [];
     doc.geaendert = LW.jetzt();
-    LW.melde('doc-geaendert', { seitenIds: geaendert, kopf: kopfAnders, titel: titel, ohneRendern: !!opt.ohneRendern });
+    var zeichnen = geaendert.slice();   // Seiten mit Rahmen einer geänderten Story neu zeichnen
+    if (stGeaendert.length && LW.story) LW.story.seitenVon(doc, stGeaendert).forEach(function (id) { if (zeichnen.indexOf(id) < 0) zeichnen.push(id); });
+    LW.melde('doc-geaendert', { seitenIds: zeichnen, kopf: kopfAnders, titel: titel, ohneRendern: !!opt.ohneRendern });
     return true;
   };
   function schritt(von, nach, richtung) {
@@ -421,11 +460,12 @@
     }
     var s = von.pop();
     if (!s) return false;
-    setze(doc, s.kopf ? s.kopf[richtung] : null, s.seiten, richtung);
+    setze(doc, s.kopf ? s.kopf[richtung] : null, s.seiten, richtung, s.stories);
     nach.push(s);
     doc.geaendert = LW.jetzt();
-    var sids = Object.keys(s.seiten), marke = null;
-    if (sids.length === 1 && !s.kopf) { var o = markeAusUnterschied(s.seiten[sids[0]][1 - richtung], s.seiten[sids[0]][richtung]); if (o) marke = { a: o, b: o }; }
+    var sids = Object.keys(s.seiten), marke = null, stIds = s.stories ? Object.keys(s.stories) : [];
+    if (stIds.length && LW.story) LW.story.seitenVon(doc, stIds).forEach(function (id) { if (sids.indexOf(id) < 0) sids.push(id); });
+    if (sids.length === 1 && !s.kopf && !stIds.length) { var o = markeAusUnterschied(s.seiten[sids[0]][1 - richtung], s.seiten[sids[0]][richtung]); if (o) marke = { a: o, b: o }; }
     LW.melde('doc-geaendert', { seitenIds: sids, kopf: !!s.kopf, titel: s.titel, verlauf: true, marke: marke });
     return s.titel;
   }
