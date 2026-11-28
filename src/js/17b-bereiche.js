@@ -84,6 +84,10 @@
     var s = LW.ablage ? LW.ablage.gemerkt('bereiche2', null) : null;
     if (s && s.version === 1 && s.rechts) {
       var r = s.rechts;
+      var b = rechtsSteuerung();
+      if (b && typeof r.breite === 'number' && r.breite >= 190 && r.breite <= 420 && !(r.breite === 230 || r.breite === 240)) {
+        b.breite(r.breite);
+      }
       if (typeof r.teilerAnteil === 'number' && r.teilerAnteil >= 0.25 && r.teilerAnteil <= 0.75) {
         teilerAnteil = r.teilerAnteil;
       }

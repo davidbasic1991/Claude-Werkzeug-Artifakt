@@ -157,6 +157,8 @@
           return;
         }
         LW.fuehreAus('vorlage.setzen', v.id);
+        if (LW.panelSofort) LW.panelSofort();
+        if (LW.bereiche && LW.bereiche.zeichneUnten) LW.bereiche.zeichneUnten();
       });
       listeEl.appendChild(k);
     });

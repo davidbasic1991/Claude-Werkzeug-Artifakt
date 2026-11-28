@@ -17,26 +17,36 @@
     if (!F || !F.pfad || !F.def) return ui.sym('formen');
     var d = F.def(formId);
     if (!d) return ui.sym('formen');
-    var b = d.b || 40, h = d.h || 30, lw = Math.max(b, h) * 0.08;
+    var b = d.b || 40, h = d.h || 30, lw = F.istLinie(formId) ? 2.5 : 1.8;
     var g = F.pfad(formId, b, h, lw);
+    var teile = g && Array.isArray(g.teile) ? g.teile : [];
+    if (!teile.length) return ui.sym('formen');
+    var sw = Math.max(b, h) * 0.085;
     var s = document.createElementNS(NS, 'svg');
     s.setAttribute('class', 'lw-sym lw-wl-flyout-form');
     s.setAttribute('viewBox', '0 0 ' + b + ' ' + h);
+    s.setAttribute('preserveAspectRatio', 'xMidYMid meet');
     s.setAttribute('aria-hidden', 'true');
-    (g.pfade || []).forEach(function (p) {
+    teile.forEach(function (t) {
       var pe = document.createElementNS(NS, 'path');
-      pe.setAttribute('d', p.d);
-      if (p.art === 'linie' || F.istLinie(formId)) {
-        pe.setAttribute('fill', 'none');
+      pe.setAttribute('d', t.d);
+      if (t.regel) pe.setAttribute('fill-rule', t.regel);
+      if (t.art === 'spitze') {
+        pe.setAttribute('fill', 'currentColor');
         pe.setAttribute('stroke', 'currentColor');
-        pe.setAttribute('stroke-width', String(lw * 1.4));
-        pe.setAttribute('stroke-linecap', 'round');
+        pe.setAttribute('stroke-width', String(sw * 0.6));
+        pe.setAttribute('stroke-linejoin', 'round');
+      } else if (t.art === 'form' && !F.istLinie(formId)) {
+        pe.setAttribute('fill', 'currentColor');
+        pe.setAttribute('fill-opacity', '0.22');
+        pe.setAttribute('stroke', 'currentColor');
+        pe.setAttribute('stroke-width', String(sw));
         pe.setAttribute('stroke-linejoin', 'round');
       } else {
-        pe.setAttribute('fill', 'currentColor');
-        pe.setAttribute('fill-opacity', '0.2');
+        pe.setAttribute('fill', 'none');
         pe.setAttribute('stroke', 'currentColor');
-        pe.setAttribute('stroke-width', String(lw));
+        pe.setAttribute('stroke-width', String(sw * 1.25));
+        pe.setAttribute('stroke-linecap', 'round');
         pe.setAttribute('stroke-linejoin', 'round');
       }
       s.appendChild(pe);

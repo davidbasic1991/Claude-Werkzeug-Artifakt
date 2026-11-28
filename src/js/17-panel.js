@@ -307,6 +307,7 @@
     if (!still) { zeichnePanel(); LW.melde('panel-reiter', { id: reiter }); }
   };
   LW.panelZeichneIn = zeichneInhalt;
+  LW.panelSofort = function () { clearTimeout(panelTimer); panelTimer = null; if (panelSichtbar()) zeichnePanel(); };
   LW.panelNeu = function () { planePanel(); };
 
   /* ---------- «Export»: Ansicht (linke Leiste) und Vordergrundfenster (Kopfknopf) ----------

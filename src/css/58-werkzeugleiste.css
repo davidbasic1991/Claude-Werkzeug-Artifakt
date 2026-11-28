@@ -45,7 +45,7 @@ body[data-lw-zieht="zeichnen"],body[data-lw-zieht="zeichnen"] *{cursor:crosshair
 #lw-werkzeugleiste::-webkit-scrollbar{display:none}
 #lw-werkzeugleiste .lw-wl-kopf,#lw-werkzeugleiste .lw-wl-material{display:flex;flex-direction:column;align-items:center;gap:2px}
 #lw-werkzeugleiste .lw-wl-knopf{width:28px;height:28px;flex:none}
-#lw-werkzeugleiste .lw-wl-mat{display:grid;place-items:center;flex:none;width:28px;height:28px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text);cursor:pointer}
+#lw-werkzeugleiste .lw-wl-mat{position:relative;display:grid;place-items:center;flex:none;width:28px;height:28px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text);cursor:pointer}
 #lw-werkzeugleiste .lw-wl-mat .lw-sym{width:18px;height:18px}
 #lw-werkzeugleiste .lw-wl-mat .lw-wl-wort{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #lw-werkzeugleiste .lw-wl-mat:hover{background-color:var(--flaeche-erhoeht)}
