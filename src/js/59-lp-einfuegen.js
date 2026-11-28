@@ -319,7 +319,7 @@
      Ein Griff ausserhalb des Textes (ein Element im body, nicht im bearbeitbaren Dokument) erscheint am Rand des Bausteins unter der Maus. Nur der Griff ist ziehbar,
      darum bleiben Tippen und Markieren im Text unberührt. Beim Ziehen zeigt eine Linie die Einfügestelle; verschoben wird nur innerhalb des Rahmens einer
      Seite (nicht zwischen Seiten). Der Weg ist derselbe wie bei «nach oben/unten»: LW.aendern, ein Rückgängig-Schritt «Baustein verschieben». */
-  /* Lesen über LW.rahmenBloecke (Prüfregel NX-03 in ma-objekte); auf Ständen ohne diese Funktion direkt. Schreiben nur «Kopie ändern, dann r.bloecke = n». */
+  /* Lesen über LW.rahmenBloecke (Prüfregel NX-03 in ma-objekte); auf Ständen ohne diese Funktion direkt. Schreiben nur so: Kopie ändern, dann die ganze Liste zuweisen. */
   function bloeckeLesen(r) { return LW.rahmenBloecke ? LW.rahmenBloecke(r) : r.bloecke || []; }
   H.verschiebeZu = function (id, zielId, davor) {
     var g = lpAktiv(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
