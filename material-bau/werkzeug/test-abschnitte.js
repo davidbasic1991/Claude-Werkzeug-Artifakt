@@ -14,7 +14,7 @@ var kontext = { console: { log: console.log, warn: function () {}, error: functi
   setTimeout: function () { return 0; }, clearTimeout: function () {} };
 kontext.window = kontext;
 vm.createContext(kontext);
-['00-kern.js', '06-modell.js', '07-dossier.js', '07b-abschnitte.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
+['00-kern.js', '06-modell.js', '06b-story.js', '07-dossier.js', '07b-abschnitte.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
 var LW = kontext.LW, D = LW.dossier;
 
 function abs(id, ab) { var b = { id: id, typ: 'absatz', vorlage: 'standard', html: id }; if (ab) b.abschnitt = ab; return b; }

@@ -10,7 +10,7 @@
   D.jederBlock = function (doc, fn) {   // fn(block, { seite, si, rahmen })
     (doc.seiten || []).forEach(function (s, si) {
       (s.rahmen || []).forEach(function (r) {
-        (r.bloecke || []).forEach(function (b) { fn(b, { seite: s, si: si, rahmen: r }); });
+        LW.rahmenBloecke(r, doc).forEach(function (b) { fn(b, { seite: s, si: si, rahmen: r }); });
       });
     });
   };
@@ -22,7 +22,7 @@
     (doc.seiten || []).forEach(function (s, si) {
       (s.rahmen || []).forEach(function (r) {
         if (LW.story && LW.story.ist(doc, r)) return;
-        (r.bloecke || []).forEach(function (b) { fn(b, { seite: s, si: si, rahmen: r }); });
+        LW.rahmenBloecke(r, doc).forEach(function (b) { fn(b, { seite: s, si: si, rahmen: r }); });
       });
     });
   };
@@ -96,7 +96,7 @@
       var snr = si - start + 1;
       ix.nr.push(snr); ix.ab.push(ab);
       (s.rahmen || []).forEach(function (r) {
-        (r.bloecke || []).forEach(function (b) {
+        LW.rahmenBloecke(r, doc).forEach(function (b) {
           ix.seiteVon[b.id] = snr; ix.abVon[b.id] = ab;
           if (b.typ === 'verzeichnis') ix.bezuege[b.id] = 1;   // Verzeichnis zeigt nur den eigenen Abschnitt (abVon)
           if (b.typ === 'absatz' || !b.typ) {
@@ -372,8 +372,8 @@
       s.rahmen = (s.rahmen || []).filter(function (r) { return r.fassung !== weg; });   // ganze Rahmen und Objekte (Etappe 4)
       (s.rahmen || []).forEach(function (r) {
         if (!Array.isArray(r.bloecke)) return;
-        r.bloecke = r.bloecke.filter(function (b) { return b.fassung !== weg; });
-        r.bloecke.forEach(function (b) {
+        var bl = LW.rahmenBloecke(r, k).filter(function (b) { return b.fassung !== weg; });   // Kopie ändern, dann r.bloecke = bl (NX-03)
+        bl.forEach(function (b) {
           D.htmlStellen(b).forEach(function (st) {
             if (st.html.indexOf('data-lw-fassung') < 0) return;
             var huelle = document.createElement('div'); huelle.appendChild(tpl(st.html));
@@ -387,9 +387,10 @@
             st.setze(huelle.innerHTML);
           });
         });
-        if (!r.bloecke.length && r.rolle !== 'frei') r.bloecke.push(LW.neuerBlock(LW.rahmenVorlage ? LW.rahmenVorlage(r) : 'standard'));
+        if (!bl.length && r.rolle !== 'frei') bl.push(LW.neuerBlock(LW.rahmenVorlage ? LW.rahmenVorlage(r) : 'standard'));
+        r.bloecke = bl;
       });
-      s.rahmen = (s.rahmen || []).filter(function (r) { return !(r.rolle === 'frei' && (!r.typ || r.typ === 'text') && Array.isArray(r.bloecke) && !r.bloecke.length); });
+      s.rahmen = (s.rahmen || []).filter(function (r) { return !(r.rolle === 'frei' && (!r.typ || r.typ === 'text') && Array.isArray(r.bloecke) && !LW.rahmenBloecke(r, k).length); });
     });
     D.storiesAusRahmen(k);   // X-06c: Stories der Kopie folgen den gefilterten Rahmen (sonst widersprechen sie ihnen und führten Lösungen weiter)
     if (welche === 'lern') k.seiten.forEach(function (s) { delete s.notizen; });
@@ -480,7 +481,7 @@
     });
     // Verzeichnisse und Abbildungsnummern
     var feste = {};
-    (seite.rahmen || []).forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (b.typ === 'verzeichnis' || b.typ === 'bild') feste[b.id] = b; }); });
+    (seite.rahmen || []).forEach(function (r) { LW.rahmenBloecke(r, doc).forEach(function (b) { if (b.typ === 'verzeichnis' || b.typ === 'bild') feste[b.id] = b; }); });
     Array.prototype.forEach.call(sEl.querySelectorAll('.lw-fest[data-typ="verzeichnis"]'), function (v) {
       var b = feste[v.getAttribute('data-block')]; if (!b) return;
       var probe = document.createElement('div'); fuelleVerzeichnis(probe, b, doc);
