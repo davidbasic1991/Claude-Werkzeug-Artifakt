@@ -435,7 +435,7 @@
     });
     var kopfAnders = vor.kopf !== nach.kopf;
     if (!geaendert.length && !stGeaendert.length && !kopfAnders) return false;
-    var schritt = { titel: titel, seiten: seiten, stories: stories, kopf: kopfAnders ? [vor.kopf, nach.kopf] : null, zeit: Date.now(), beginn: Date.now(), tippen: !!opt.tippen };
+    var schritt = { titel: titel || 'Änderung', seiten: seiten, stories: stories, kopf: kopfAnders ? [vor.kopf, nach.kopf] : null, zeit: Date.now(), beginn: Date.now(), tippen: !!opt.tippen };
     var letzter = verlauf.rueck[verlauf.rueck.length - 1];
     // Tippen wird nur kurz zusammengefasst: Pause unter 1 s und der Schritt ist höchstens 3 s alt (etwa ein paar Wörter).
     // Zusammengefasst wird nur, wenn genau eine Einheit (eine Seite oder eine Story) geändert ist, dieselbe wie im letzten Schritt.
@@ -465,6 +465,7 @@
     var zeichnen = geaendert.slice();   // Seiten mit Rahmen einer geänderten Story neu zeichnen
     if (stGeaendert.length && LW.story) LW.story.seitenVon(doc, stGeaendert).forEach(function (id) { if (zeichnen.indexOf(id) < 0) zeichnen.push(id); });
     LW.melde('doc-geaendert', { seitenIds: zeichnen, kopf: kopfAnders, titel: titel, ohneRendern: !!opt.ohneRendern, seitenGeaendert: geaendert, storiesGeaendert: stGeaendert });
+    meldeVerlauf();
     return true;
   };
   function schritt(von, nach, richtung) {
@@ -495,17 +496,49 @@
     LW.melde('doc-geaendert', { seitenIds: sids, kopf: !!s.kopf, titel: s.titel, verlauf: true, marke: marke });
     return s.titel;
   }
+  /* NK-03: Meldung «verlauf» nach jeder Änderung des Verlaufs (Bereich «Verlauf» zeichnet neu). Beim Springen nur einmal am Ende. */
+  var verlaufStumm = false;
+  function meldeVerlauf() { if (!verlaufStumm) LW.melde('verlauf', LW.verlaufStand()); }
   LW.rueckgaengig = function () {
     var t = schritt(verlauf.rueck, verlauf.vor, 0);
     if (t === false) LW.ui.toast('Nichts mehr rückgängig zu machen.', 'hinweis');
+    else if (t) meldeVerlauf();
     return t;
   };
   LW.wiederholen = function () {
     var t = schritt(verlauf.vor, verlauf.rueck, 1);
     if (t === false) LW.ui.toast('Nichts zu wiederholen.', 'hinweis');
+    else if (t) meldeVerlauf();
     return t;
   };
-  LW.verlaufLeeren = function () { verlauf.rueck = []; verlauf.vor = []; };
+  LW.verlaufLeeren = function () { verlauf.rueck = []; verlauf.vor = []; meldeVerlauf(); };
+  /* NK-03: Schritte in zeitlicher Reihenfolge (ältester zuerst): erst die gültigen («rueck»), danach die rückgängig gemachten («vor»,
+     der nächste Wiederholen-Schritt zuerst). stand = Zahl der gültigen Schritte (0 = Ursprung, vor dem ersten Schritt). nr zählt ab 1. */
+  LW.verlaufListe = function () {
+    var schritte = [];
+    function auf(s, art) { schritte.push({ nr: schritte.length + 1, titel: s.titel || 'Änderung', zeit: s.zeit || null, art: art }); }
+    verlauf.rueck.forEach(function (s) { auf(s, 'rueck'); });
+    for (var i = verlauf.vor.length - 1; i >= 0; i--) auf(verlauf.vor[i], 'vor');
+    return { schritte: schritte, stand: verlauf.rueck.length };
+  };
+  /* Springt durch wiederholtes Rückgängig/Wiederholen zu Stand n (0 = Ursprung). Ausserhalb 0..Anzahl, keine ganze Zahl oder ein
+     gesperrter Schritt: nichts oder nur bis dorthin. Rückgabe true, wenn Stand n erreicht ist (auch wenn schon dort), sonst false. */
+  LW.verlaufSpringe = function (n) {
+    var gesamt = verlauf.rueck.length + verlauf.vor.length;
+    if (typeof n !== 'number' || n !== Math.floor(n) || n < 0 || n > gesamt) return false;
+    if (n === verlauf.rueck.length) return true;
+    var bewegt = false;
+    verlaufStumm = true;
+    try {
+      while (verlauf.rueck.length !== n) {
+        var t = verlauf.rueck.length > n ? schritt(verlauf.rueck, verlauf.vor, 0) : schritt(verlauf.vor, verlauf.rueck, 1);
+        if (!t) break;
+        bewegt = true;
+      }
+    } finally { verlaufStumm = false; }
+    if (bewegt) meldeVerlauf();
+    return verlauf.rueck.length === n;
+  };
   LW.verlaufStand = function () { return { rueck: verlauf.rueck.length, vor: verlauf.vor.length, letzter: verlauf.rueck.length ? verlauf.rueck[verlauf.rueck.length - 1].titel : null }; };
 
   /* ---------- Befehle ---------- */
