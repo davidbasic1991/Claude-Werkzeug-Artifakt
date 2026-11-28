@@ -179,7 +179,7 @@
     return s;
   };
 
-  /* ---------- Befehl (Wortlaut ENTWURF) ---------- */
+  /* ---------- Befehle ---------- */
   function aktuellerRahmen() {
     var O = LW.objekte, w = O && O.gewaehlt ? O.gewaehlt() : [];
     if (w.length === 1) return O.finde(w[0]);
@@ -197,9 +197,9 @@
     return true;
   }
   var TITEL = { text: 'Text bei Überlauf verkleinern', form: 'Form an Text anpassen', aus: 'Nicht automatisch anpassen' };
-  A.TITEL = TITEL;   // ENTWURF
+  A.TITEL = TITEL;
   LW.befehl('rahmen.autofit', {
-    titel: 'Textanpassung (Entwurf)',
+    titel: 'Textanpassung umschalten', versteckt: true,   // sichtbar sind die drei Einzelbefehle unten
     aktiv: aktivGrund,
     ausfuehren: function (arg) {
       var f = aktuellerRahmen(), g = aktivGrund();
@@ -214,6 +214,27 @@
       return ok !== false;
     }
   });
+  /* K-12b (Befund Q-01): jede Anpassung einzeln erreichbar, im Befehlsfeld und im Rechtsklick-Menü des Textrahmens */
+  ['text', 'form', 'aus'].forEach(function (m) {
+    LW.befehl('rahmen.autofit-' + m, { titel: TITEL[m], aktiv: aktivGrund,
+      gedrueckt: function () { var f = aktuellerRahmen(); return !!(f && A.modus(f.rahmen) === m); },
+      ausfuehren: function () { return LW.fuehreAus('rahmen.autofit', m); } });
+  });
+  if (LW.objekte && LW.objekte.kontext) LW.objekte.kontext(function (liste) {
+    if (!liste || liste.length !== 1 || liste[0].typ !== 'text') return [];
+    var g = aktivGrund(), jetzt = A.modus(liste[0]);
+    return ['text', 'form', 'aus'].map(function (m) {   // das Menü kennt keine Untermenüs: drei Einträge, der gewählte mit Häkchen
+      return { text: (jetzt === m ? '✓ ' : '') + TITEL[m], gesperrt: g === true ? false : g, aktion: function () { LW.fuehreAus('rahmen.autofit', m); } };
+    }).concat(['trenner']);
+  });
+  /* Band: Menü «Textanpassung» im Kontextreiter Objekt (Eintrag in 14c-band-daten.js); wie PowerPoint, der gewählte Modus ist markiert */
+  A.menuEintraege = function () {
+    var f = aktuellerRahmen(), g = aktivGrund(), jetzt = f ? A.modus(f.rahmen) : 'aus';
+    return ['aus', 'text', 'form'].map(function (m) {
+      return { text: TITEL[m], gewaehlt: jetzt === m, gesperrt: g === true ? false : g, aktion: function () { LW.fuehreAus('rahmen.autofit-' + m); } };
+    });
+  };
+  A.imBand = function () { var f = aktuellerRahmen(); return !!(f && f.rahmen.typ === 'text'); };
   A.zustand = function (rahmenId) {
     var f = LW.objekte && LW.objekte.finde ? LW.objekte.finde(rahmenId) : null;
     return f ? { modus: A.modus(f.rahmen), faktor: A.faktor(rahmenId), grund: A.grund(f) } : null;

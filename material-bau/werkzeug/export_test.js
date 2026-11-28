@@ -248,7 +248,7 @@ var VJL = (function () {
     var r = (/<a:rPr [^>]*>/.exec(sp) || [''])[0], off = /<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(sp);
     var f = (/<a:solidFill><a:srgbClr val="([0-9A-F]{6})"\/>/.exec(sp.slice(sp.indexOf('<a:rPr'))) || [])[1];
     return { sz: (/ sz="(\d+)"/.exec(r) || [])[1], b: (/ b="(\d)"/.exec(r) || [])[1] || '0', cap: (/ cap="(\w+)"/.exec(r) || [])[1] || null, spc: (/ spc="(-?\d+)"/.exec(r) || [])[1] || null,
-      farbe: f, schrift: (/<a:latin typeface="([^"]+)"/.exec(sp) || [])[1], titelPh: /<p:ph[^>]*type="title"/.test(sp), lage: off ? off.slice(1).map(Number) : null };
+      farbe: f, schrift: (/<a:latin typeface="([^"]+)"/.exec(sp) || [])[1], titelPh: /<p:ph[^>]*type="(?:title|ctrTitle)"/.test(sp), lage: off ? off.slice(1).map(Number) : null };
   }
   return xmlVon('ls101-praesentation').then(function (t) {
     var t1 = rpr(t[0], 'Titel'), t3 = rpr(t[1], 'Abschnitt'), k3 = rpr(t[1], 'Teil 2');

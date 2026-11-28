@@ -70,6 +70,7 @@
     var d = LW.zustand.doc;
     if (!d) return 'Öffne zuerst ein Dokument.';
     if (d.art !== 'dokument') return 'Seitenfarbe und Wasserzeichen gibt es nur in Dokumenten. Folien bekommen ihren Hintergrund über das Muster.';
+    if (LW.lernpfad && LW.lernpfad.istLernpfadDoc && LW.lernpfad.istLernpfadDoc(d)) return 'Im Lernpfad-Dossier bestimmt das Design die Seite.';
     if (LW.zustand.modus && LW.zustand.modus !== 'bearbeiten') return 'Nur im Modus «Bearbeiten» möglich.';
     return true;
   }

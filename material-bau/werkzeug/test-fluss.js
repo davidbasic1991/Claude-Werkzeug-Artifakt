@@ -196,6 +196,23 @@ pruefe('Ansicht ist eingefroren (push wirft)', einge);
   gleich('Fluss: ohne Schreibmarke am Ende des Anteils der Seite', ids(LW.story.hauptstory(dn).bloecke).slice(-2), ['x4', n2]);
   pruefe('Fluss: kein Fluss-Dokument gibt null', LW.flussNeueSeite({ art: 'dokument', seiten: [] }, null, 'x') === null);
 })();
+/* --- K-03b: Seite mit nur einer Fortsetzung zählt als belegt (sonst Anlegen/Entfernen im Wechsel); K-02: Übersatz mit abgeschnittenem Rest --- */
+pruefe('rahmenBelegt vorhanden', typeof LW.fluss.rahmenBelegt === 'function');
+LW.fluss.setze('st_b', { r1: 20, r2: 0 }, 0, null, { r2: { vorlauf: { id: 'b9', versatz: 80 } } });
+pruefe('rahmenBelegt: Rahmen mit nur Fortsetzung (anzahl 0) ist belegt', LW.fluss.rahmenBelegt && LW.fluss.rahmenBelegt('st_b', 'r2') === true);
+pruefe('rahmenBelegt: Rahmen mit Blöcken ist belegt', LW.fluss.rahmenBelegt && LW.fluss.rahmenBelegt('st_b', 'r1') === true);
+LW.fluss.setze('st_b', { r1: 20, r2: 0 }, 0, null, {});
+pruefe('rahmenBelegt: Rahmen ohne Blöcke und ohne Fortsetzung ist leer', LW.fluss.rahmenBelegt && LW.fluss.rahmenBelegt('st_b', 'r2') === false);
+pruefe('rahmenBelegt: unbekannte Story ist leer', LW.fluss.rahmenBelegt && LW.fluss.rahmenBelegt('gibtsnicht', 'r2') === false);
+pruefe('rechneUebersatz vorhanden', typeof LW.fluss.rechneUebersatz === 'function');
+if (LW.fluss.rechneUebersatz) {
+  gleich('Übersatz: nichts übrig', LW.fluss.rechneUebersatz(5, 5, 0), 0);
+  gleich('Übersatz: zwei Blöcke passen nicht', LW.fluss.rechneUebersatz(5, 3, 0), 2);
+  gleich('Übersatz: Rest eines langen Absatzes (anzahl 0, abgeschnitten) zählt 1', LW.fluss.rechneUebersatz(0, 0, 1), 1);
+  gleich('Übersatz: abgeschnittener Absatz plus ein weiterer Block', LW.fluss.rechneUebersatz(1, 0, 1), 2);
+}
+LW.fluss.setze('st_b', { r1: 3 }, 1, null, {}, 1);
+gleich('setze merkt extra', LW.fluss.stand.st_b.extra, 1);
 
 console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' ok' : 'GRUEN: ' + ok + ' Prüfungen ok');
 process.exitCode = fehler ? 1 : 0;

@@ -103,7 +103,7 @@
     doc.geaendert = LW.jetzt();
     staendig('Speichert …');
     function ende() { laeuft = null; }
-    laeuft = LW.ablage.speichern(doc).then(function () { ende(); if (offen === h) { offen.geaendert = false; zeigeStand(); } ui.toast('Gespeichert.', 'ok'); return true; },
+    laeuft = LW.ablage.speichern(doc).then(function () { ende(); if (offen === h) { offen.geaendert = false; zeigeStand(); LW.melde('htmldossier-stand', false); } ui.toast('Gespeichert.', 'ok'); return true; },
       function (e) { ende(); if (offen === h) zeigeStand(); fehl('Das Dossier liess sich nicht speichern', e); return false; });
     return laeuft;
   };
@@ -173,7 +173,7 @@
     D.setzeBearbeiten = setzeBearbeiten;
     frame.addEventListener('load', function () {
       var fd = frame.contentDocument; if (!fd) return;
-      var merke = function () { if (offen && !offen.geaendert) { offen.geaendert = true; zeigeStand(); } };
+      var merke = function () { if (offen && !offen.geaendert) { offen.geaendert = true; zeigeStand(); LW.melde('htmldossier-stand', true); } };   // Statuszeile (16-rahmen.js): «Nicht gespeichert»
       fd.addEventListener('input', merke, true); fd.addEventListener('change', merke, true);
       fd.addEventListener('click', function (e) {
         var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;

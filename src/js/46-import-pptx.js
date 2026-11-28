@@ -64,13 +64,38 @@
       return pfade;
     });
   }
+  /* Textanpassung je Form aus dem XML der Folie (pptxtojson liefert sie nicht): <a:normAutofit> im bodyPr = «Text verkleinern» ('text', der Faktor fontScale wird
+     im Lernwerkzeug selbst gemessen), <a:spAutoFit> = «Form an Text» ('form'), noAutofit oder nichts = keine Angabe. Ergebnis: { formId: 'text' | 'form' }.
+     Ein bodyPr ohne Angabe erbt in PowerPoint vom Layout und Master; diese Vererbung wird nicht gelesen. */
+  function autofitAusXml(text) {
+    var aus = {}, re = /<p:sp\b[^>]*>[\s\S]*?<\/p:sp>/g, x;
+    while ((x = re.exec(String(text || '')))) {
+      var id = /<p:cNvPr\b[^>]*?\bid="(\d+)"/.exec(x[0]), bp = /<a:bodyPr\b[^>]*?(?:\/>|>([\s\S]*?)<\/a:bodyPr>)/.exec(x[0]);
+      if (!id || !bp || !bp[1]) continue;
+      if (/<a:normAutofit\b/.test(bp[1])) aus[id[1]] = 'text';
+      else if (/<a:spAutoFit\b/.test(bp[1])) aus[id[1]] = 'form';
+    }
+    return aus;
+  }
+  /* Füllung und Kontur eines Textrahmens aus dem Element von pptxtojson (fill, borderColor, borderWidth in pt, borderType) -> rahmen.stil oder null.
+     Nur einfarbige Füllung und sichtbare Kontur; Verläufe, Bildfüllungen und Deckkraft fallen weg. */
+  function stilAus(e) {
+    if (!e || typeof e !== 'object') return null;
+    var st = {}, f = e.fill, hex = function (v) { return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : null; };
+    if (f && f.type === 'color' && hex(f.value)) st.fuellung = hex(f.value);
+    var bw = +e.borderWidth, bc = hex(e.borderColor);
+    if (bw > 0 && bc) st.kontur = { farbe: bc, breite: Math.round(bw * 100) / 100, art: e.borderType === 'dotted' ? 'gepunktet' : /dash/i.test(String(e.borderType || '')) ? 'gestrichelt' : 'voll' };
+    return Object.keys(st).length ? st : null;
+  }
+  P._autofitAusXml = autofitAusXml; P._stilAus = stilAus;
   function folienInfo(zip, pfad) {
-    var info = { ph: {}, alt: {}, zuschnitt: {}, uebergang: false, animation: false, ausgeblendet: false, hintergrund: false, verknuepft: 0 };
+    var info = { ph: {}, alt: {}, zuschnitt: {}, autofit: {}, uebergang: false, animation: false, ausgeblendet: false, hintergrund: false, verknuepft: 0 };
     var f = pfad ? zip.file(pfad) : null;
     if (!f) return Promise.resolve(info);
     return f.async('string').then(function (text) {
       var d = xmlAus(text); if (!d) return info;
       var wurzel = d.documentElement;
+      info.autofit = autofitAusXml(text);
       info.ausgeblendet = wurzel.getAttribute('show') === '0';
       info.uebergang = alle(d, 'transition').length > 0;
       info.animation = alle(d, 'timing').length > 0;
@@ -253,7 +278,7 @@
     var doc = LW.neuesDokument('x', 'praesentation');
     doc.id = docId; doc.seiten = [];
     doc.format = { b: mm(gw), h: mm(gh) };
-    var b = { folien: 0, textrahmen: 0, bilder: 0, bilderMitAlt: 0, tabellen: 0, notizen: 0, ohneTitel: [], bilderOhneAlt: [], nichtUebernommen: [], allgemein: [], hinweise: [] };
+    var b = { folien: 0, autofit: 0, stil: 0, textrahmen: 0, bilder: 0, bilderMitAlt: 0, tabellen: 0, notizen: 0, ohneTitel: [], bilderOhneAlt: [], nichtUebernommen: [], allgemein: [], hinweise: [] };
     var cache = {}, hatLayoutKram = false, hatDesign = false, ausgeblendet = [];
     function nicht(folie, text) { b.nichtUebernommen.push({ folie: folie, text: text }); }
     var kette = Promise.resolve();
@@ -287,6 +312,9 @@
               return;
             }
             var r = LW.neuerRahmen(x, y, w, h, bl);
+            var af = (inf.autofit || {})[id], stil = stilAus(e);
+            if (af) { r.autofit = af; b.autofit += 1; }
+            if (stil) { r.stil = stil; b.stil += 1; }
             if (istTitel && !titel) { r.platzhalter = 'titel'; r.rolle = 'titel'; titel = r; titelTyp = phTyp; return; }
             if (/^(body|subTitle|obj)$/.test(phTyp) && !inhalt) { r.platzhalter = 'inhalt'; r.rolle = 'inhalt'; inhalt = r; rest.push({ order: k.order, r: r }); return; }
             lage(r);
@@ -358,6 +386,14 @@
     });
     return kette.then(function () {
       b.folien = doc.seiten.length;
+      if (b.autofit) {
+        b.hinweise.push('Textanpassung: «Text verkleinern» bzw. «Form an Text» ist bei ' + (b.autofit === 1 ? 'einem Textrahmen' : b.autofit + ' Textrahmen') + ' übernommen. ' +
+          'Wie stark die Schrift verkleinert wird, rechnet das Lernwerkzeug neu; PowerPoint kann es anders gerechnet haben.');
+      }
+      if (b.stil) {
+        b.hinweise.push('Füllung und Kontur von ' + (b.stil === 1 ? 'einem Textrahmen' : b.stil + ' Textrahmen') + ' sind übernommen ' +
+          '(einfarbige Füllung, Kontur durchgezogen, gestrichelt oder gepunktet; Verläufe, Deckkraft und Schatten fallen weg).');
+      }
       if (ausgeblendet.length) b.hinweise.push('Ausgeblendete Folien (' + ausgeblendet.join(', ') + ') sind jetzt sichtbar.');
       b.allgemein.push('Design, Masterfolien' + (hatLayoutKram ? ' (mit Elementen wie Logos oder Fusszeilen)' : '') + (hatDesign ? ' und Folienhintergründe' : '') + ': Die Folien verwenden die Formatvorlagen des Lernwerkzeugs.');
       b.allgemein.push('Schriftgrössen, Schriftarten und Farben einzelner Textstellen: Es gelten die Formatvorlagen. Fett, kursiv, unterstrichen, hochgestellt und Links bleiben.');

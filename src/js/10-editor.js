@@ -345,11 +345,33 @@
     var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
     return true;
   };
+  /* M-06: Setzt man die Schreibmarke in ein Feld des Bands (z. B. Schriftgrösse in Punkt), nimmt der Browser die Markierung aus dem Text.
+     Darum merkt sich der Editor die letzte Markierung im Text. Liegt die echte Auswahl ausserhalb des Texts, gilt die gemerkte weiter (E.auswahl),
+     und E.stelleAuswahlWieder setzt sie vor dem Ausführen eines Befehls wieder ein. Ein Mausklick ausserhalb des Bands und ein neues Dokument vergessen sie. */
+  var bandMerk = null;
+  document.addEventListener('selectionchange', function () {
+    var m = E.merkeAuswahl();
+    if (m) bandMerk = m;   // sonst bleibt sie stehen: Der Browser verschiebt die Auswahl schon beim Klick ins Feld, bevor der Fokus dort ist
+  });
+  document.addEventListener('mousedown', function (e) { if (!(e.target && e.target.closest && e.target.closest('#lw-band'))) bandMerk = null; }, true);
+  LW.an('doc-geladen', function () { bandMerk = null; });
+  E.stelleAuswahlWieder = function () {
+    var s0 = window.getSelection();
+    if (!bandMerk || (s0.rangeCount && rahmenElVon(s0.getRangeAt(0).startContainer))) return false;
+    var m = bandMerk, ok = E.setzeAuswahl(m);
+    bandMerk = m;
+    return ok;
+  };
   /* Auswahl für Module */
   E.auswahl = function () {
     var sel = window.getSelection(), leer = { seitenId: LW.zustand.seitenId, rahmenId: null, blockIds: [], range: null, text: '', inTabelle: null };
-    if (!sel.rangeCount) return leer;
-    var r = sel.getRangeAt(0), rEl = rahmenElVon(r.startContainer);
+    var r = sel.rangeCount ? sel.getRangeAt(0) : null;
+    if (bandMerk && !(r && rahmenElVon(r.startContainer))) {   // M-06: Auswahl ausserhalb des Texts (Feld im Band): die gemerkte Markierung gilt weiter
+      var pa = punktAus(bandMerk.a), pb = punktAus(bandMerk.b), rm = pa && pb ? document.createRange() : null;
+      try { if (rm) { rm.setStart(pa[0], pa[1]); rm.setEnd(pb[0], pb[1]); r = rm; } } catch (e) { /* Markierung nicht mehr im Text */ }
+    }
+    if (!r) return leer;
+    var rEl = rahmenElVon(r.startContainer);
     if (!rEl || !seitenBehaelter() || !seitenBehaelter().contains(rEl)) return leer;
     var ids = [];
     Array.prototype.forEach.call(rEl.children, function (c) {
@@ -366,7 +388,7 @@
       var c = (r.startContainer.nodeType === 3 ? r.startContainer.parentNode : r.startContainer).closest('td,th');
       if (c) inTab = { blockId: bEl.getAttribute('data-block'), zeile: c.parentNode.rowIndex, spalte: c.cellIndex, zelle: c };
     }
-    return { seitenId: rEl.parentNode.getAttribute('data-seite'), rahmenId: rEl.getAttribute('data-rahmen'), blockIds: ids, range: r, text: r.collapsed ? '' : sel.toString(), inTabelle: inTab, rahmenEl: rEl };
+    return { seitenId: rEl.parentNode.getAttribute('data-seite'), rahmenId: rEl.getAttribute('data-rahmen'), blockIds: ids, range: r, text: r.collapsed ? '' : r.toString(), inTabelle: inTab, rahmenEl: rEl };
   };
 
   /* ---------- DOM -> Modell ---------- */
@@ -454,6 +476,7 @@
       if (!id || gesehen[id]) {            // neu getippt oder vom Browser verdoppelt (Enter)
         b = quelle ? JSON.parse(JSON.stringify(quelle)) : {};
         delete b.abschnitt;   // K-13: die Abschnittsmarke bleibt beim ersten Teil, der neue Absatz beginnt keinen Abschnitt
+        if (b.umbruch && b.umbruch.seiteVorher) { b.umbruch = Object.assign({}, b.umbruch); delete b.umbruch.seiteVorher; if (!Object.keys(b.umbruch).length) delete b.umbruch; }   // «Seitenumbruch davor» bleibt ebenso beim ersten Teil (Word)
         if (b.liste) delete b.liste.neu;   // Nummerierung «Neu beginnen» bleibt ebenso beim ersten Teil (Wunsch Mitarbeiter 2)
         id = LW.neueId('b'); k.setAttribute('data-block', id);
       } else { b = {}; if (quelle) Object.keys(quelle).forEach(function (f) { b[f] = quelle[f]; }); }

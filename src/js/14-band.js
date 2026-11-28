@@ -83,6 +83,7 @@
   function mitFokus(fn) {
     var vor = document.activeElement, band = document.getElementById('lw-band');
     var merk = vor && band && band.contains(vor) && vor.matches(':focus-visible') ? vor : null;
+    if (LW.editor && LW.editor.stelleAuswahlWieder) LW.editor.stelleAuswahlWieder();   // M-06: Feld im Band hat die Markierung aus dem Text genommen
     var erg = fn();
     if (merk) {
       var zurueck = function () {
