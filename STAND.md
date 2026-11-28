@@ -14,7 +14,7 @@ Zuerst lesen: `AUFTRAG.md` (Davids Wünsche im Wortlaut, Stand je Punkt), `MATER
 - Mitarbeiter (claude.ai/code, ab 28.11.), Bauplan Hybrid-Editor:
   - Zweig `ma-lernpfad` (M-04, M-06, M-07, NM-01): Nachtrag zum Befund «Mehr Wissen» gepusht (9b2f605), wieder zur Abnahme. Belegt bis zur Zusammenführung: 59-lernpfad.js, 59-lp-zeichner.js, 59-lp-einfuegen.js, 47-direktformat.js, 12-text.js, werkzeuge/lp-vorlagen-pruefen.js.
   - Zweig `ma-erhalt`: in main (e2fb65b).
-  - **Belegt: Zweig `ma-austausch` (ab 28.11. abends)**: 59-lp-export.js, 59-lernpfad.js (einziger Besitzer), 06d-migrationen.js, 04-ablage.js, werkzeuge/gold/*; Exporte auf `LW.story.kopie` (je Datei vor dem Ändern hier gemeldet). Enthält `ma-lernpfad` (hineingeführt, weil X-04 darauf aufbaut).
+  - **Belegt: Zweig `ma-austausch` (ab 28.11. abends)**: 59-lp-export.js, 59-lernpfad.js (einziger Besitzer), 06d-migrationen.js, 04-ablage.js, werkzeuge/gold/*; Exporte auf `LW.story.kopie`, je nur die eine Kopierzeile: 07-dossier.js (213, 275), 37-serie.js (218), 40-export-pdf.js (450), 42-export-pptx.js (1653), 45-export-word.js (1184), 55-verweise.js (523), 80-pruefregeln-lp.js (481), 93-vergleich.js (688). Enthält `ma-lernpfad` (hineingeführt, weil X-04 darauf aufbaut).
 - Erledigt (Sitzung «Hybrid-Vorschläge», 28.11.): Auswahlrechteck und Kontextreiter Objekt, Bild, Tabelle, gegengeprüft, von David getestet, in main (2bfa611), nicht gepusht. Frei: 13-objekte.js, 14-band.js, 31-band.css, 60-bilder.js.
 
 ## Regeln, die David in dieser Runde gesetzt hat
