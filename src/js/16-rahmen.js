@@ -305,6 +305,8 @@
       /* Runde 3: mit einer Vorlage aus «Vorlagen und Designsysteme» (68b-vorlagenpakete.js); ein neues Dokument übernimmt auch die Seitenränder */
       var paket = paketId && LW.vorlagenpakete && LW.vorlagenpakete.finde ? LW.vorlagenpakete.finde(paketId) : null;
       if (paket && paket.fuer === doc.art) LW.vorlagenpakete.aufDoc(doc, paket, { raender: true });
+      /* K-12a (Entscheid David): Platzhalter neuer Folien mit «Text verkleinern», auch auf der ersten Folie einer neuen Präsentation */
+      if (doc.art === 'praesentation' && LW.autofit && LW.autofit.neueFolie) doc.seiten.forEach(function (s) { LW.autofit.neueFolie(s, doc); });
       /* E5 (Entscheid David): Neue Dokumente haben den Textfluss an. Präsentationen und Lernpfade nicht. Ausschalten: Befehl «Textfluss ausschalten». */
       if (doc.art === 'dokument' && !doc.lernpfad && LW.story && LW.story.hauptstoryBilden) {
         try { LW.story.hauptstoryBilden(doc); } catch (e) { console.error('Textfluss beim Anlegen', e); }
