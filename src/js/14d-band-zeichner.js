@@ -418,6 +418,7 @@
       var grund = grundVon(t);
       if (grund) setzeAttr(b, 'aria-disabled', 'true'); else entferneAttr(b, 'aria-disabled');
       setzeAttr(b, 'data-tipp', tippVon(t, grund));
+      if (grund) setzeAttr(b, 'aria-description', grund); else entferneAttr(b, 'aria-description');
       var gFn = t.gedrueckt || (def && def.gedrueckt);
       var an = gFn ? !!gFn() : false;
       setzeAttr(b, 'aria-checked', an ? 'true' : 'false');
@@ -606,9 +607,11 @@
       var grund = (!id || !LW.befehle[id]) ? null : grundVon(t);
       if (grund) {
         setzeAttr(haupt, 'aria-disabled', 'true');
+        setzeAttr(haupt, 'aria-description', grund);
         if (pfeil && !t.f) setzeAttr(pfeil, 'aria-disabled', 'true');
       } else {
         entferneAttr(haupt, 'aria-disabled');
+        entferneAttr(haupt, 'aria-description');
         if (pfeil) entferneAttr(pfeil, 'aria-disabled');
       }
       var tipp = tippVon(t, grund);
@@ -639,6 +642,56 @@
       elB.classList.toggle('lw-band-tipp--ab-rechts', mitte - halb >= 6 && mitte + halb > window.innerWidth - 6);
     });
   }
+
+  /* ---------- Namensschild (V2/B2): ein einziges Element im body, nie vom Band abgeschnitten ---------- */
+  var tippEl = null, tippZiel = null, tippUhr = 0;
+  function tippElement() {
+    if (tippEl && tippEl.parentNode) return tippEl;
+    tippEl = document.getElementById('lw-tipp');
+    if (!tippEl) {
+      tippEl = document.createElement('div');
+      tippEl.id = 'lw-tipp'; tippEl.setAttribute('role', 'tooltip'); tippEl.hidden = true;
+      document.body.appendChild(tippEl);
+    }
+    return tippEl;
+  }
+  function tippZu() {
+    clearTimeout(tippUhr); tippZiel = null;
+    if (tippEl && !tippEl.hidden) tippEl.hidden = true;
+  }
+  function tippZeige(ziel) {
+    if (!ziel || !ziel.isConnected || !ziel.offsetWidth) return;
+    var text = ziel.getAttribute('data-tipp'); if (!text) return;
+    var grund = ziel.getAttribute('aria-disabled') === 'true' && ziel.getAttribute('aria-description');
+    var e = tippElement();
+    e.textContent = grund ? 'Geht hier nicht: ' + grund : text;
+    e.hidden = false;
+    var r = ziel.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight, b = window.innerWidth, hh = window.innerHeight;
+    var x = Math.max(6, Math.min(r.left + r.width / 2 - w / 2, b - w - 6));
+    var y = r.bottom + 3;
+    if (y + h > hh - 6) y = Math.max(6, r.top - h - 3);
+    e.style.left = Math.round(x) + 'px'; e.style.top = Math.round(y) + 'px';
+  }
+  function tippPlane(ziel) {
+    if (ziel === tippZiel) return;
+    tippZu(); tippZiel = ziel;
+    if (ziel) tippUhr = setTimeout(function () { tippZeige(ziel); }, 300);
+  }
+  function tippHerkunft(t) { return t && t.closest ? t.closest('#lw-band-o-inhalt [data-tipp]') : null; }
+  document.addEventListener('mouseover', function (ev) {
+    if (ev.target.closest && ev.target.closest('#lw-tipp')) return;   // Zeiger darf auf das Namensschild wechseln (lesbar, WCAG 1.4.13)
+    var z = tippHerkunft(ev.target); if (z || tippZiel) tippPlane(z); });
+  document.addEventListener('focusin', function (ev) {
+    var z = tippHerkunft(ev.target);
+    if (z && (z.matches(':focus-visible') || ev.target.matches(':focus-visible'))) tippPlane(z); else if (tippZiel) tippZu();
+  });
+  document.addEventListener('focusout', function () { tippZu(); });
+  document.addEventListener('mousedown', function () { tippZu(); }, true);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && tippEl && !tippEl.hidden) { tippZu(); }
+  }, true);
+  window.addEventListener('scroll', tippZu, true);
+  window.addEventListener('resize', tippZu);
 
   /* ---------- Start: Menueband aktivieren (NO-01: immer Office-Anordnung) ---------- */
   function starteBand() {

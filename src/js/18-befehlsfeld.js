@@ -161,7 +161,21 @@
         if (e.kuerzel) rechts.appendChild(el('kbd', { text: e.kuerzel }));
         var z = el('div', { class: 'lw-bf-eintrag', role: 'option', id: 'lw-bf-o' + i, 'aria-selected': i === gewaehlt ? 'true' : 'false', data: { i: String(i) } },
           [el('span', { class: 'lw-bf-titel' }, [e.titel, e.unter ? el('small', { class: 'lw-text-leise', text: '  ' + e.unter }) : null]), rechts]);
-        if (e.gesperrt && e.gesperrt !== true) { z.setAttribute('aria-disabled', 'true'); z.title = String(e.gesperrt); z.setAttribute('aria-description', String(e.gesperrt)); }
+        if (e.gesperrt && e.gesperrt !== true) {
+          z.setAttribute('aria-disabled', 'true'); z.title = String(e.gesperrt); z.setAttribute('aria-description', String(e.gesperrt));
+          var tz = z.querySelector('.lw-bf-titel');
+          if (tz) {   // B2: Grund sichtbar unter dem Titel (Stil inline: 20-teile.css gehört nicht zu diesem Auftrag)
+            var gz = el('small', { class: 'lw-bf-grund', text: 'Geht hier nicht: ' + String(e.gesperrt) });
+            if (!document.getElementById('lw-bf-grund-stil')) {
+              var st = document.createElement('style'); st.id = 'lw-bf-grund-stil';
+              st.textContent = '.lw-bf-grund{display:block;font-size:12px;font-weight:500;line-height:1.3;white-space:normal;color:var(--text)}' +
+                '.lw-bf-eintrag[aria-selected="true"] .lw-bf-grund{color:var(--auf-sand)}' +
+                '.lw-bf-eintrag[aria-disabled="true"] .lw-bf-titel{white-space:normal}';
+              document.head.appendChild(st);
+            }
+            tz.appendChild(gz);
+          }
+        }
         z.addEventListener('mousemove', function () { if (gewaehlt !== i) { gewaehlt = i; markiere(); } });
         z.addEventListener('click', function () { waehle(i); });
         liste.appendChild(z);

@@ -32,6 +32,12 @@
 /* B3: overflow:hidden schnitt den Fokusring ab; der Ring liegt jetzt innen */
 #lw-band-o-inhalt :focus-visible{outline-offset:-2px}
 /* Lange Namensschilder umbrechen, damit sie die Bandbreite (scrollWidth) nicht aufblaehen */
+/* B2: das Namensschild im Band ist ein einziges Element im body (#lw-tipp), nicht mehr das abgeschnittene Pseudoelement */
+#lw-band-o-inhalt [data-tipp]::after{display:none}
+#lw-tipp{position:fixed;z-index:400;left:0;top:0;max-width:280px;box-sizing:border-box;padding:4px 12px;border-radius:13px;
+  background:rgb(var(--sand));color:var(--auf-sand);border:1px solid rgba(92,32,40,.45);
+  font:500 var(--fs-mini,12px)/1.4 var(--schrift);text-align:center;white-space:normal}
+#lw-tipp[hidden]{display:none}
 #lw-band-o-inhalt [data-tipp]::after{width:max-content;max-width:240px;white-space:normal;text-align:center;border-radius:13px}
 #lw-band-o-inhalt>.lw-bo-gruppe:last-of-type [data-tipp]::after{left:auto;right:0;transform:translate(0,-4px)}
 #lw-band-o-inhalt>.lw-bo-gruppe:last-of-type [data-tipp]:hover::after,#lw-band-o-inhalt>.lw-bo-gruppe:last-of-type [data-tipp]:focus-visible::after{transform:translate(0,0)}

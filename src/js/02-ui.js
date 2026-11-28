@@ -481,7 +481,7 @@
       if (e === 'trenner') { m.appendChild(el('div', { class: 'lw-menu-trenner', role: 'separator' })); return; }
       var b = el('button', { type: 'button', class: 'lw-menu-eintrag', role: 'menuitem' },
         [el('span', { text: e.text }), e.kuerzel ? el('kbd', { text: e.kuerzel }) : null]);
-      if (e.gesperrt) { b.setAttribute('aria-disabled', 'true'); b.title = e.gesperrt === true ? '' : e.gesperrt; }
+      if (e.gesperrt) { b.setAttribute('aria-disabled', 'true'); b.title = e.gesperrt === true ? '' : e.gesperrt; if (typeof e.gesperrt === 'string' && e.gesperrt) b.setAttribute('aria-description', e.gesperrt); }
       b.addEventListener('click', function () {
         if (e.gesperrt) { if (typeof e.gesperrt === 'string') ui.toast(e.gesperrt, 'hinweis'); return; }
         ui.menuZu(true); if (typeof e.aktion === 'function') e.aktion();
