@@ -13,7 +13,7 @@
 .lw-auswahl-liste .lw-auswahl-zeile.ist-aus .lw-auswahl-name,.lw-auswahl-liste .lw-auswahl-zeile.ist-aus>.lw-auswahl-wahl>.lw-sym{opacity:.45}
 .lw-auswahl-aktion.lw-auswahl-auge.ist-aus,.lw-auswahl-aktion.lw-auswahl-druck.ist-aus{position:relative;opacity:.55}
 .lw-auswahl-aktion.lw-auswahl-auge.ist-aus::after,.lw-auswahl-aktion.lw-auswahl-druck.ist-aus::after{content:"";position:absolute;left:5px;right:5px;top:50%;height:1.5px;background:currentColor;transform:rotate(-45deg)}
-.lw-auswahl-eingabe{flex:1 1 auto;min-width:0;height:24px;padding:0 6px;border:1px solid var(--linie);border-radius:var(--r1);background:var(--flaeche);color:var(--text);font:inherit;font-size:var(--fs-mini,12px)}
+.lw-auswahl-eingabe{flex:1 1 auto;min-width:0;height:24px;padding:0 6px;border:1px solid var(--linie);border-radius:var(--r1);background:var(--flaeche-erhoeht);color:var(--text);font:inherit;font-size:var(--fs-mini,12px)}
 .lw-auswahl-eingabe:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
 .lw-auswahl-liste .lw-auswahl-ebene{flex-wrap:wrap}
 .lw-auswahl-liste .lw-auswahl-ebene>.lw-auswahl-wahl{flex:1 1 60px}

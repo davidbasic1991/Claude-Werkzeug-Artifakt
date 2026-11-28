@@ -29,6 +29,8 @@
 #lw-band-o-inhalt{display:flex;align-items:center;gap:0;height:84px;padding:6px 10px;min-width:0;overflow:hidden;
   transition:height var(--t-mittel) var(--gleit),padding var(--t-mittel) var(--gleit),opacity var(--t-schnell) var(--gleit),visibility 0s}
 #lw-band-o-inhalt:empty{height:0;padding:0}
+/* B3: overflow:hidden schnitt den Fokusring ab; der Ring liegt jetzt innen */
+#lw-band-o-inhalt :focus-visible{outline-offset:-2px}
 /* Lange Namensschilder umbrechen, damit sie die Bandbreite (scrollWidth) nicht aufblaehen */
 #lw-band-o-inhalt [data-tipp]::after{width:max-content;max-width:240px;white-space:normal;text-align:center;border-radius:13px}
 #lw-band-o-inhalt>.lw-bo-gruppe:last-of-type [data-tipp]::after{left:auto;right:0;transform:translate(0,-4px)}

@@ -29,7 +29,7 @@
   --auf-sand:#3D1F12;       /* Schrift auf Sandflächen */
   --bordeaux:#5C2028;       /* zweiter Akzent, nur auf oder an Sandflächen */
   --auf-bordeaux:#F2E6D0;
-  --deck-aussen:.50; --deck-innen:.60; --deck-tisch:.38; --deck-vorn-innen:.84; --deck-vorn-aussen:.76; --deck-fenster:.90;
+  --deck-aussen:.50; --deck-innen:.60; --deck-tisch:.38; --deck-vorn-innen:.94; --deck-vorn-aussen:.76; --deck-fenster:.90;
   --sand-knopf:rgba(var(--sand),.86);   /* «Prüfen und exportieren», Hauptknöpfe */
   --sand-leiste:rgba(var(--sand),.90);  /* untere Leiste */
   --sand-aktiv:rgba(var(--sand),.92);   /* aktive Einträge, gleitende Markierung */
@@ -46,8 +46,8 @@
   --buehne:rgba(var(--innen),.38);
   --flaeche-erhoeht:rgba(255,255,255,.07);
   --linie-leise:rgba(255,255,255,.10);
-  --linie:rgba(230,211,181,.46);         /* Ränder von Bedienelementen: mindestens 3 : 1 auf Braun */
-  --text:#E6D3B5; --text-2:#E6D3B5; --text-3:#D6C2A3;
+  --linie:rgba(230,211,181,.60);         /* Ränder von Bedienelementen: mindestens 3 : 1 auf Braun */
+  --text:#E6D3B5; --text-2:#E6D3B5; --text-3:var(--text);
   --akzent:rgba(var(--sand),.86); --akzent-hover:rgba(var(--sand),.96); --auf-akzent:#3D1F12;
   --auswahl:rgba(var(--sand),.16);       /* leise Hervorhebung, Schrift bleibt Sand. Deutliche Sandfläche: --sand-aktiv mit color:var(--auf-sand) */
   --auswahl-strich:#E6D3B5; --akzent-rahmen:#E6D3B5;
@@ -107,7 +107,7 @@
   --t-mittel:320ms;         /* Einblenden, Fortschritt */
   --t-lang:450ms;           /* grössere Flächen */
   /* ---------- Zustand «aus» (D5) ---------- */
-  --aus:.5;                 /* Deckkraft für ausgeschaltete Teile, wo nicht die Schriftfarbe --t-aus (20-teile.css) gilt */
+  --aus:.62;                /* Deckkraft für ausgeschaltete Teile, wo nicht die Schriftfarbe --t-aus (20-teile.css) gilt */
   /* ---------- Ebenen (D6), Werte wie bisher in 10-rahmen.css und 05-glas.css ---------- */
   --z-seite:2; --z-platte:30; --z-schwebe:40; --z-dialog:50; --z-fenster:50; --z-menue:70; --z-toast:80; --z-sprung:90;
 

@@ -21,6 +21,10 @@ body.lw-status-neu .lw-status-rechts{flex:0 0 auto;gap:8px}
 .lw-st-btn .lw-sym{width:var(--sym-s);height:var(--sym-s)}
 .lw-st-btn:hover{background-color:var(--flaeche-erhoeht)}
 .lw-st-btn[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring)}
+/* B3: «#lw-status button{color:var(--text)}» (11-kopf.css) schlägt die Regel oben; der aktive Ansicht-Knopf bekäme Sandschrift auf Sand (1,15 : 1) */
+#lw-status .lw-st-btn[aria-pressed="true"]{color:var(--auf-sand)}
+/* B3: overflow:hidden der Leiste schnitt den Fokusring ab; der Ring liegt jetzt innen */
+#lw-status :focus-visible{outline-offset:-2px}
 .lw-st-btn[aria-disabled="true"]{opacity:var(--aus);cursor:not-allowed}
 
 .lw-st-regler{width:84px;height:18px;margin:0 2px;accent-color:var(--sand-farbe);cursor:pointer}
