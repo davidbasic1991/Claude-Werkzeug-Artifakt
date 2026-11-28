@@ -898,6 +898,7 @@
       if (!titelRahmen && r.typ === 'text' && r.rolle === 'titel' && !(r.bloecke || []).some(function (b) { return !b || b.typ !== 'absatz'; })) titelRahmen = r;
     });
     var folie = markiert(pptx.addSlide({ masterName: layoutFuer(pptx, doc, seite, masterNr - 1, titelRahmen) }));
+    if (WZ_BILD) folie.addImage({ data: WZ_BILD, x: 0, y: 0, w: mmZuIn(+doc.format.b || 210), h: mmZuIn(+doc.format.h || 297), altText: 'Wasserzeichen', objectName: 'Wasserzeichen' });   // NO-05, hinter allem
 
     // Dossier: Kopf- und Fusszeile, Fussnoten der Seite (der Haupttext bekommt entsprechend weniger Höhe, wie auf der Seite)
     var si = doc.seiten.indexOf(seite), haupt = null, fnHoehe = 0, noten = [];
@@ -1111,7 +1112,7 @@
      Je Kombination aus Titelplatzhalter, «ohne Masterelemente» und «mit/ohne Foliennummer» ein Layout. Hintergrund und Foliennummer
      stehen im Layout; die Masterelemente stehen im Folienmaster selbst (masterNachziehen). Ein Layout für Folien mit seite.ohneMaster
      blendet sie aus (showMasterSp="0", in PowerPoint «Hintergrundgrafiken ausblenden"). */
-  var LAY = null, MU_FOLIE = [], UMFLUSS_FOLIE = [];
+  var LAY = null, MU_FOLIE = [], UMFLUSS_FOLIE = [], WZ_BILD = null;
   function nummerOptionen(doc) {
     var f = doc.foliennummer;
     if (!f || !f.an || doc.art !== 'praesentation') return null;
@@ -1845,6 +1846,9 @@
     ZAEHL = { ersetzt: {}, nErsetzt: 0, absatzGanz: 0, aus: 0, medienAus: 0 };
     var elemente = ((doc.master && doc.master.elemente) || []).filter(Boolean);
     var hg = LW.hintergrund(doc), nachInfo = null;
+    // NO-05: Seitenfarbe eines Dokuments als Folienhintergrund (wo kein eigener Hintergrund ist); Wasserzeichen als Bild auf jeder Folie, hinter allem
+    if ((!hg || String(hg).toUpperCase() === '#FFFFFF') && LW.seitengestalt && LW.seitengestalt.farbe(doc)) hg = LW.seitengestalt.farbe(doc);
+    WZ_BILD = LW.seitengestalt && LW.seitengestalt.wasserzeichenPng ? LW.seitengestalt.wasserzeichenPng(doc, fb.b, fb.h, 150) : null;
     // Runde 3: Aufzählung (Zeichen, Farbe) aus doc.stil.liste, Nummern gezählter Überschriften
     var LS = stilTeil(doc, 'liste');
     LISTE_ZEICHEN = LS && Array.isArray(LS.zeichen) ? LS.zeichen : [];
@@ -1883,6 +1887,11 @@
       if (nachInfo.layouts.length) nachInfo.master = true;
       if (LAY.nummer && doc.foliennummer.form === 'n/N') meldungen.push('Foliennummer «n / N»: Die Nummer n rechnet PowerPoint selbst, die Gesamtzahl N steht als fester Text und passt nach Einfügen oder Löschen von Folien nicht mehr.');
       dossierMeldungen(doc);
+      // K-13d: Abschnitte hoch/quer – eine PowerPoint-Datei hat eine Foliengrösse für alle Folien (die des Dokuments)
+      if (doc.art === 'dokument' && LW.dossier && LW.dossier.seitenFormat) {
+        var anders = []; (doc.seiten || []).forEach(function (sx, i) { var f = LW.dossier.seitenFormat(doc, i); if (f && (f.b !== fb.b || f.h !== fb.h)) anders.push(i + 1); });
+        if (anders.length) meldungen.push('PowerPoint kennt nur eine Foliengrösse: ' + (anders.length === 1 ? 'Seite ' : 'Die Seiten ') + anders.join(', ') + (anders.length === 1 ? ' steht' : ' stehen') + ' im Lernwerkzeug quer bzw. hoch, in der Datei im Format des Dokuments; der Inhalt kann dort über den Rand ragen.');
+      }
       if (weg) meldungen.push(weg === 1 ? 'Ein Objekt auf einer ausgeblendeten oder nicht druckbaren Ebene (oder einzeln ausgeblendet) ist nicht in der Datei.' : weg + ' Objekte auf ausgeblendeten oder nicht druckbaren Ebenen (oder einzeln ausgeblendet) sind nicht in der Datei.');
       if (UMFLUSS_FOLIE.length) meldungen.push('Textumbruch um Objekte gibt es in PowerPoint nicht: Der Text läuft auf ' + (UMFLUSS_FOLIE.length === 1 ? 'Folie ' : 'den Folien ') + UMFLUSS_FOLIE.join(', ') + ' unter dem Objekt durch.');
       if (MU_FOLIE.length) meldungen.push('Auf ' + (MU_FOLIE.length === 1 ? 'Folie ' : 'den Folien ') + MU_FOLIE.join(', ') + ' sind Musterobjekte geändert: Die Musterobjekte stehen dort auf der Folie selbst, nicht im Layout.');
