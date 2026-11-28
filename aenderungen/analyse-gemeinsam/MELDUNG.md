@@ -5,7 +5,7 @@ Stand 28.11.2026, Zweig `ma-vorschau`. Er enthält `ma-analyse-a` (Opus A, Mitar
 ## So siehst du die Vorschau
 **Am einfachsten (Wunsch David, 28.11.):** Opus A hat die Vorschau als neues, privates Artifact «Lernwerkzeug» hochgeladen: https://claude.ai/artifact/A7pyEbDi21TzcYSu1Lfayh
 - Unten links steht eine kleine Leiste «Vorschau» mit «Beispiele laden» (lädt die vier Beispiel-Dokumente) und «Änderungsliste» (Liste zum Ankreuzen).
-- Der Stand entspricht `ma-vorschau` (Bau mit BLOECKE 364). In der Upload-Kopie wurden drei Bibliotheken (fontkit, pdf-lib, pptxtojson, pdfjs-worker) und zwei Material-Dateien gleichwertig umgeschrieben: Steuerzeichen ESC und U+FFFD als `\x1b` bzw. `\ufffd`, weil der Upload rohe Zeichen ablehnt.
+- Der Stand entspricht `ma-vorschau` (Bau mit BLOECKE 364). In der Upload-Kopie wurden vier Bibliotheken (fontkit, pdf-lib, pptxtojson, pdfjs-worker) und zwei Material-Dateien gleichwertig umgeschrieben: Steuerzeichen ESC und U+FFFD als `\x1b` bzw. `\ufffd`, weil der Upload rohe Zeichen ablehnt.
 - Die Fähigkeit «downloads» ist angemeldet (Exporte), die Konto-Datenbank bewusst nicht (die Vorschau speichert im Browser).
 - Das echte Artifact «Lernwerkzeug (Überarbeitung)» und das alte Artifact sind unverändert.
 
