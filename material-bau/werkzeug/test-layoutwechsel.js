@@ -1,6 +1,6 @@
 /* test-layoutwechsel.js: F161, Layoutwechsel einer Folie: kein Inhalt geht verloren, Inhalt kehrt beim Zurückwechseln in seinen Platzhalter zurück.
    Aufruf: node material-bau/werkzeug/test-layoutwechsel.js (aus dem Ordner Lernwerkzeug-Ueberarbeitung).
-   Lädt 00-kern.js und 06-modell.js und aus 66-folien.js nur den Block «F161» (ohne DOM). Anzeige im Browser ist hier NICHT geprüft. */
+   Lädt 00-kern.js, 06-modell.js und 06b-story.js (LW.rahmenBloecke) und aus 66-folien.js nur den Block «F161» (ohne DOM). Anzeige im Browser ist hier NICHT geprüft. */
 'use strict';
 var fs = require('fs'), vm = require('vm'), path = require('path');
 var P = path.resolve(__dirname, '..', '..');
@@ -10,7 +10,7 @@ function gleich(name, a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); 
 var kontext = { console: { log: console.log, warn: function () {}, error: console.error }, Date: Date, Math: Math, JSON: JSON, Object: Object, Array: Array,
   document: { createElement: function () { return { content: { textContent: '' } }; }, head: { appendChild: function () {} } }, navigator: {}, setTimeout: setTimeout };
 kontext.window = kontext; vm.createContext(kontext);
-['00-kern.js', '06-modell.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
+['00-kern.js', '06-modell.js', '06b-story.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
 var LW = kontext.LW;
 LW.textAus = function (h) { return String(h || '').replace(/<[^>]*>/g, ''); };   // im Browser über das DOM, hier ohne
 var q = fs.readFileSync(path.join(P, 'src', 'js', '66-folien.js'), 'utf8'), m = /\(function \(\) \{\n    var kern = LW\.layoutAnwenden;[\s\S]*?\n  \}\)\(\);/.exec(q);

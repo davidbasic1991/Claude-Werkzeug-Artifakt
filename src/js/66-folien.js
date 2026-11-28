@@ -14,7 +14,7 @@
   (function () {
     var kern = LW.layoutAnwenden;
     if (typeof kern !== 'function') return;
-    function leer(r) { return r.typ === 'text' && !(r.bloecke || []).some(function (b) { return b.typ !== 'absatz' || LW.textAus(b.html || '').trim(); }); }
+    function leer(r) { return r.typ === 'text' && !LW.rahmenBloecke(r).some(function (b) { return b.typ !== 'absatz' || LW.textAus(b.html || '').trim(); }); }
     LW.layoutAnwenden = function (doc, seite, layoutId) {
       var vorher = Object.create(null);
       ((seite && seite.rahmen) || []).forEach(function (r) { if (r && r.platzhalter) vorher[r.id] = r.platzhalter; });
