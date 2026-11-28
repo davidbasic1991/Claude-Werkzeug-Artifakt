@@ -144,3 +144,57 @@ Browser-Prüfung: Headless Chrome (1440×900, 2× Skalierung) gegen `http://127.
    - Echter 400-ms-Lang-Klick per gedrückter Maustaste wurde im Browser über `LW.werkzeug.flyout('form')` und Maus-Ziehen geprüft; der `pointerdown`-Timer (400 ms) und die `click`-Sperre sind im Code gelesen (**Flyout gemessen, 400-ms-Haltegeste gelesen**).
    - Andocken rechter Bereiche per Ziehen auf die linke Seitenleiste (in `c-oberflaeche.md` O-07 als optionale Version 2 markiert) wurde zugunsten des stabilen Border-Modells plus senkrechtem Stapeln (oben/unten) weggelassen.
    - Die Folienmaster-Ansicht selbst gehört dem Kern (K-09c); der Knopf «Folienmaster» im Reiter `Ansicht` ruft die bestehende Funktion `P2` auf.
+
+---
+
+## Projekt 1 — Folgerunde NO-01: Altes Band zurückbauen (Zweig `craft-word`)
+
+Stand: 28.11.2026 · Arbeitskopie: `.craft/word` (Zweig `craft-word`, `main` bis `66f10fd` gemergt in `a43de93`, Code-Commit `6c74c1d` «NO-01: Altes Band entfernt») · Gebaut mit `sh pruefen.sh` (`10 546 453 Bytes`, 0 JS-Syntaxfehler, 0 CSS-Klammerfehler, 0 neue Hex-Farbwerte) **[gemessen]**.
+
+### 1. Stand NO-01
+
+| Punkt | Stand | Belegart | Gemessene / geprüfte Ergebnisse |
+|---|---|---|---|
+| **Alter Zeichner & Reiterleiste entfernt** (`14-band.js`) | **erledigt** | gemessen | Alter Band-Zeichner, alte Reiterleiste (`#lw-band-reiter`), `KONTEXT`, `ordne` und `aktualisiere` entfernt (−554 Zeilen netto in `14-band.js`). Im Browser gemessen: `#lw-band-reiter` hat `0` `[role="tab"]`-Elemente (`display: none`), `#lw-band-inhalt` hat `0` Kinder (`display: none`). |
+| **Befehlsdaten & Helfer erhalten** (`14-band.js`) | **erledigt** | gemessen | `LW.FUNKTIONEN`, `LW.auskunft`, `LW.BAND_TEILE` (Datenbasis für `LW.bandO_T`), `KSYMBOLE` (`k-*`), `LW.bandKlappe`, `[data-verlauf]`-Knöpfe für `16b-schnellzugriff.js`, E12-Drehregler (`drehregler`/`fuelleDreh`) und `LW.bandHilfen` (für `14d`, `14e`, `14f`, `14g`, `16b`) beibehalten; `tabelleHier()` liest den aktuellen Tabellenblock aus `LW.bandKontext.stand().blockId`. |
+| **Veraltete Stile entfernt** (`31-band.css`) | **erledigt** | gemessen | Nur noch die aktiv genutzten Stile für `.lw-band-kopf`, `#lw-band-klappe`, `#lw-band-verlauf`, `.lw-band-rund*`, `.lw-band-farbe*`, `.lw-dreh*`, `.lw-band-menu*` und Band-Tipps behalten; alte Reiter-, Zeilen- und Knopfstile entfernt; `#lw-band-reiter, #lw-band-inhalt { display: none; }` gesetzt. |
+| **Schalter `band-gestalt` & `'alt'` entfernt** (`14d-band-zeichner.js`) | **erledigt** | gemessen | `LW.bandO.gestalt === undefined`, `!LW.befehle['band.gestalt']`, `BAND_ALT` und `synceBefehlsfeld()` entfernt. `#lw-band` erhält dauerhaft `lw-band--office`; `LW.bandO.istOffice()` bleibt als Kompatibilitätsfunktion (`return true`) für die nicht bearbeiteten Module `14e`, `14g`, `14h` erhalten. Bei `doc-geladen` wird synchron neu gezeichnet, damit beim Wechsel Dokument ↔ Präsentation keine veralteten Reiter hängenbleiben. |
+| **`LW.BAND` auf neue Struktur umgestellt** (`14c-band-daten.js`, `18-befehlsfeld.js`) | **erledigt** | gemessen | `LW.BAND === LW.BAND_O` (Objekt mit `dokument`, `praesentation`, `kontext`, `verborgen`, kein Array). `LW.bandAbdeckung()` gibt `[]` zurück (**0 fehlende Befehle**). `18-befehlsfeld.js` durchläuft alle vier Bereiche inkl. verschachtelter `gruppen`/`stapel`/`zeilen` sowie `LW.BAND_TEILE` (M21-verborgene Befehle) und zeigt den Reiternamen (`Reiter …`) als Unterzeile. |
+
+### 2. Geänderte Dateien (`git diff --name-status 66f10fd..HEAD`, nur die 5 erlaubten Code-Dateien + Bericht)
+
+- `src/js/14-band.js` — alter Zeichner, Reiterleiste und Kontext-Logik entfernt; Befehlsdaten (`LW.BAND_TEILE`), `LW.FUNKTIONEN`, `LW.auskunft`, `k-*`-Symbole, `LW.bandKlappe`, `[data-verlauf]`, E12-Drehregler und `LW.bandHilfen` erhalten.
+- `src/css/31-band.css` — nicht mehr gebrauchte Altband-Stile entfernt; gemeinsame Basisstile für Kopf, Klappe, Verlauf, Farbfelder, Drehregler, Menüs und Tipps behalten.
+- `src/js/14c-band-daten.js` — liest `LW.BAND_TEILE`, führt `verborgen` in `LW.BAND_O`, setzt `LW.BAND = LW.BAND_O`.
+- `src/js/14d-band-zeichner.js` — `band-gestalt`, `'alt'`, `BAND_ALT` und `synceBefehlsfeld()` entfernt; dauerhaft Office-Band, synchrones Neuzeichnen bei `doc-geladen`.
+- `src/js/18-befehlsfeld.js` — auf die neue Objektstruktur von `LW.BAND` umgestellt (`dokument`, `praesentation`, `kontext`, `verborgen` + Fallback `LW.BAND_TEILE`).
+- `CRAFT-BERICHT.md` — dieser Abschnitt.
+
+Keine weiteren Projektdateien wurden verändert **[gemessen via `git diff --name-status 66f10fd..HEAD`]**.
+
+### 3. Browser-Prüfung (eigener Lauf + 2 unabhängige Subagenten auf eigenen Ports)
+
+Hinweis: Der eingebaute Webview-Browser-Subagent ist weiterhin durch `ISOLATED_WORLD_UNAVAILABLE` blockiert; die Prüfungen liefen daher in Headless-Chrome (isoliertes Profil, ohne Installationen) gegen lokale Testserver auf drei getrennten Ports **[gemessen]**:
+
+1. **Eigener Gesamtlauf (`http://127.0.0.1:8849/neu/index.html`)** **[gemessen]**:
+   - `0` Konsolenfehler, `0` Laufzeitfehler, `LW.bandAbdeckung()` = `[]`.
+   - Dokument (7 Reiter), Präsentation (8 Reiter), Lernpfad (7+1 Reiter), alle 4 Kontextreiter (Tabelle + Stil-Menü, Objekt, Bild, Lernpfad) und `⌘K` (17 Suchbegriffe) bestanden.
+2. **Subagent 1 (`http://127.0.0.1:8851/neu/index.html`, Chrome-Debug-Port `9251`)** **[gemessen durch Subagent 1]**:
+   - `0` Konsolenfehler, `0` Page-Exceptions.
+   - Rückbau bestätigt: `LW.bandAbdeckung()` = `[]`, `LW.bandO.gestalt === undefined`, `!LW.befehle['band.gestalt']`, `#lw-band-reiter` (`0` Tabs, `display: none`), `#lw-band-inhalt` (`0` Kinder, `display: none`), `LW.BAND` hat Schlüssel `dokument`, `praesentation`, `kontext`, `verborgen`.
+   - **Dokument** (7 Reiter durchgeklickt): `Start` (47 Bedienelemente), `Einfügen` (32), `Entwurf` (11), `Layout` (23), `Referenzen` (10), `Überprüfen` (23), `Ansicht` (10). E12-Drehregler-Popover öffnet `.lw-dreh`; `LW.bandKlappe(true/false)` schaltet `lw-band--zu` (Bandhöhe `124 px` ↔ `40.8 px`); Schnellzugriffsleiste `#lw-schnell` sichtbar mit 6 Knöpfen.
+   - **Alle 4 Kontextreiter** geprüft:
+     - **Tabelle**: `k-tabellenentwurf` (3 Knöpfe, Klick auf `Tabellenstil▾` öffnet `#lw-menues .lw-menu` mit 5 Einträgen) und `k-tabellenlayout` (11 Knöpfe).
+     - **Objekt** (Textrahmen gewählt): `k-objekt` sichtbar (20 Knöpfe).
+     - **Bild** (1×1-PNG via `LW.bilder.freiEinfuegen` gewählt): `k-bild` sichtbar (17 Knöpfe).
+     - **Lernpfad** (`doc.lernpfad` gesetzt und wieder entfernt): `k-lernpfad` sichtbar (8 Knöpfe) und danach wieder ausgeblendet.
+3. **Subagent 2 (`http://127.0.0.1:8852/neu/index.html`, Chrome-Debug-Port `9252`)** **[gemessen durch Subagent 2]**:
+   - `0` Konsolenfehler, `0` Page-Exceptions, `0` Log-Fehler.
+   - **Präsentation** (alle 8 Reiter durchgeklickt, `#lw-band-inhalt` überall `0` Kinder): `Start` (37), `Einfügen` (21), `Entwurf` (12), `Übergänge` (1), `Animationen` (1), `Bildschirmpräsentation` (4), `Überprüfen` (23), `Ansicht` (11).
+   - **Lernpfad-Dokument** (alle 7 Dokumentreiter + Kontextreiter `Lernpfad` durchgeklickt): `Start` (44), `Einfügen` (22), `Entwurf` (11), `Layout` (23), `Referenzen` (10), `Überprüfen` (23), `Ansicht` (10), `Lernpfad` (8).
+   - **Befehlsfeld `⌘K`**: alle 17 Suchbegriffe aus Dokument (`Formatvorlagen`, `Ausfüllfelder`, `Designs`, `Silbentrennung`, `Inhaltsverzeichnis`, `Rechtschreibung`, `Lineal`), Präsentation (`Übergänge`, `Animationen`, `Referentenansicht`), Kontext (`Gruppieren`, `Zuschneiden`, `Tabellenstil`, `Tabelle teilen`, `Baustein einfügen`) und M21-verborgen (`Bilder`, `Als Word-Datei speichern`) lieferten passende Treffer mit korrektem Reiternamen.
+   - **Überlauf-Stichprobe bei `760×900 px`**: `document.documentElement` `760/760 px`, `#lw-band-o-inhalt` `738/738 px`, `#lw-band-o-reiter` `688/688 px`, **0 Überlappungen** bei sichtbaren Reitern und Bedienelementen (Hinweis: `.lw-band-kopf` meldet `scrollWidth 801 px` nur wegen des ausgeblendeten CSS-Tipps `::after` an `#lw-band-klappe` am rechten Rand, nicht wegen Überlauf im Band).
+
+### 4. Offene Punkte (unverändert, warten auf Kern)
+
+- Tabstopps (`O-05c`), Absatzschattierung, Absatzrahmen und Absatz sortieren warten unverändert auf den Kern (nicht Teil von NO-01).

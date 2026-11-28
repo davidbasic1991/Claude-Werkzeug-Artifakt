@@ -1,8 +1,6 @@
-/* == 14d-band-zeichner.js: Zeichner fuer das Office-Menueband (O-01, E12, E15). ==
-   Parallelbetrieb neben 14-band.js:
-   - Legt #lw-band-o-reiter und #lw-band-o-inhalt in #lw-band an.
-   - Schalter in LW.ablage: 'band-gestalt' ('office' | 'alt'). Bei 'office' setzt #lw-band die Klasse lw-band--office
-     und blendet die alten Behaelter aus; bei 'alt' arbeitet 14-band.js unveraendert weiter.
+/* == 14d-band-zeichner.js: Zeichner fuer das Menueband (O-01, NO-01, E12, E15). ==
+   NO-01: Das alte Band und der Schalter band-gestalt sind entfernt; dieses Modul ist der einzige Zeichner.
+   - Legt #lw-band-o-reiter und #lw-band-o-inhalt in #lw-band an (Klasse lw-band--office dauerhaft aktiv).
    - Drei Knopfgroessen: g (gross, Karte mit --r-karte, E15), k (klein mit Wort), s (rund, nur Symbol, E15).
    - Gruppen getrennt durch senkrechte Trennlinien (i.lw-strich), keine Gruppennamen ausser Layout (Einzug/Abstand).
    - Geteilte Knoepfe (Hauptklick + Pfeil ▾), Menuepfeile, Grauzustand (bleibt stehen, Grund im Tipp), Schalter (aria-pressed).
@@ -12,21 +10,17 @@
   'use strict';
   var LW = window.LW, ui = LW.ui, el = ui.el;
   var H = LW.bandHilfen || {};
-  var BAND_ALT = (LW.BAND || []).slice();
-  LW.BAND_ALT = BAND_ALT;
 
   var typen = {};
   var aktiv = 'start';
   var zurueck = 'start';
-  var gest = LW.ablage.gemerkt('band-gestalt', 'office') === 'alt' ? 'alt' : 'office';
-  var altBandReiter = LW.bandReiter;
-  var knoepfe = [];     // [{ el, t, haupt, pfeil }]
+  var knoepfe = [];       // [{ el, t, haupt, pfeil }]
   var aktualisierer = []; // [fn] fuer Sonderarten (feld, zahl, haken, katalog)
   var gezeigtSig = '';
   var drehPop = null;
   var tippMass = null;
 
-  function istOffice() { return gest === 'office'; }
+  function istOffice() { return true; }
   function istPraes() { var d = LW.zustand.doc; return !!(d && d.art === 'praesentation'); }
   function seitenWort() { return istPraes() ? 'Folie' : 'Seite'; }
   function komma(z) { return String(z).replace('.', ','); }
@@ -81,30 +75,6 @@
     var alle = sichtbareReiter();
     for (var i = 0; i < alle.length; i++) if (alle[i].id === id) return alle[i];
     return null;
-  }
-
-  /* ---------- LW.BAND fuer 18-befehlsfeld.js synchron halten ---------- */
-  function flacheTeile(r) {
-    var out = [];
-    function geh(x) {
-      if (!x || typeof x !== 'object') return;
-      if (x.f || x.b || x.haken) out.push(x);
-      if (x.stapel) x.stapel.forEach(geh);
-      if (x.zeilen) x.zeilen.forEach(function (z) { (z || []).forEach(geh); });
-    }
-    (r.gruppen || []).forEach(function (g) { (g.teile || []).forEach(geh); });
-    return out;
-  }
-  function synceBefehlsfeld() {
-    if (!istOffice()) { LW.BAND = BAND_ALT; return; }
-    var neu = basisReiter().map(function (r) {
-      return { id: r.id, name: r.name, teile: flacheTeile(r) };
-    });
-    /* Verborgene M21-Reiter (Material, Export) beibehalten, damit «Befehle suchen» sie weiter findet */
-    BAND_ALT.forEach(function (r) {
-      if (r.verborgen) neu.push(r);
-    });
-    LW.BAND = neu;
   }
 
   /* ---------- Aktionen ---------- */
@@ -521,7 +491,6 @@
 
   /* ---------- Reiterzeile zeichnen ---------- */
   function zeichneReiter() {
-    if (!istOffice()) return;
     var b = sichereBehaelter(); if (!b) return;
     var ziel = b.reiter;
     var liste = sichtbareReiter();
@@ -579,7 +548,6 @@
 
   /* ---------- Werkzeugzeile (Gruppen + Trennlinien) zeichnen ---------- */
   function zeichneInhalt(neuerReiter) {
-    if (!istOffice()) return;
     var b = sichereBehaelter(); if (!b) return;
     schliesseDrehPop();
     var ziel = b.inhalt;
@@ -624,9 +592,7 @@
 
   /* ---------- Zustaende aktualisieren (grau, gedrueckt, Farbe, Tipps) ---------- */
   function aktualisiere() {
-    if (!istOffice()) return;
     if (gezeigtSig && aktKontextSig() !== gezeigtSig) {
-      synceBefehlsfeld();
       zeichneReiter();
       zeichneInhalt(false);
       return;
@@ -674,26 +640,18 @@
     });
   }
 
-  /* ---------- Schalter band-gestalt ('office' | 'alt') anwenden ---------- */
-  function wendeGestaltAn() {
+  /* ---------- Start: Menueband aktivieren (NO-01: immer Office-Anordnung) ---------- */
+  function starteBand() {
     var b = sichereBehaelter(); if (!b) return;
-    var off = istOffice();
-    b.band.classList.toggle('lw-band--office', off);
-    if (b.klappe) b.klappe.setAttribute('aria-controls', off ? 'lw-band-o-inhalt' : 'lw-band-inhalt');
-    synceBefehlsfeld();
-    if (off) {
-      zeichneReiter();
-      zeichneInhalt(false);
-    } else {
-      schliesseDrehPop();
-      window.dispatchEvent(new Event('resize'));
-    }
+    b.band.classList.add('lw-band--office');
+    if (b.klappe) b.klappe.setAttribute('aria-controls', 'lw-band-o-inhalt');
+    zeichneReiter();
+    zeichneInhalt(false);
     requestAnimationFrame(function () { if (LW.glas && LW.glas.zonenLage) LW.glas.zonenLage(); });
   }
 
   var timer = null;
   function plane() {
-    if (!istOffice()) return;
     clearTimeout(timer);
     timer = setTimeout(function () {
       if (LW.bandKontext && LW.bandKontext.pruefe) {
@@ -707,7 +665,6 @@
   /* ---------- Oeffentliche API LW.bandO ---------- */
   LW.bandO = {
     reiter: function (id, fokus) {
-      if (!istOffice()) { if (altBandReiter) altBandReiter(id, fokus); return; }
       var r = reiterVon(id); if (!r) return;
       var neu = aktiv !== id;
       aktiv = id;
@@ -725,50 +682,28 @@
     setzeAktivOhneFokus: function (id) { aktiv = id; },
     teilTyp: function (name, fn) {
       typen[name] = fn;
-      if (istOffice() && document.getElementById('lw-band-o-inhalt')) zeichneInhalt(false);
+      if (document.getElementById('lw-band-o-inhalt')) zeichneInhalt(false);
     },
     aktualisiererHinzu: function (fn) { aktualisierer.push(fn); },
     neuZeichnen: function (mitReiter) {
-      if (!istOffice()) return;
-      synceBefehlsfeld();
       if (mitReiter !== false) zeichneReiter();
       zeichneInhalt(false);
     },
     aktualisiere: aktualisiere,
-    gestalt: function (neu) {
-      if (neu === 'office' || neu === 'alt') {
-        gest = neu;
-        LW.ablage.merke('band-gestalt', neu);
-        wendeGestaltAn();
-      }
-      return gest;
-    },
     istOffice: istOffice,
     sichtbareReiter: sichtbareReiter,
     ueberlauf: null
   };
 
-  /* LW.bandReiter leitet bei aktivem Office-Band um */
-  LW.bandReiter = function (id, fokus) {
-    if (istOffice()) return LW.bandO.reiter(id, fokus);
-    if (altBandReiter) return altBandReiter(id, fokus);
-  };
+  LW.bandReiter = LW.bandO.reiter;
 
-  /* Befehl zum Umschalten zwischen Office-Band und altem Band */
-  LW.befehl('band.gestalt', {
-    titel: 'Menüband: Word-Anordnung / Alte Ansicht umschalten', auchGeschuetzt: true,
-    ausfuehren: function (ziel) {
-      var neu = (ziel === 'alt' || ziel === 'office') ? ziel : (istOffice() ? 'alt' : 'office');
-      LW.bandO.gestalt(neu);
-      ui.toast(neu === 'office' ? 'Menüband auf Word-Anordnung umgestellt.' : 'Altes Menüband wieder eingeblendet.', 'ok');
-      return true;
-    }
+  LW.an('start', starteBand);
+  LW.an('doc-geladen', function () {
+    if (LW.bandKontext && LW.bandKontext.pruefe) LW.bandKontext.pruefe();
+    zeichneReiter();
+    zeichneInhalt(false);
   });
-
-  LW.an('start', function () {
-    wendeGestaltAn();
-  });
-  ['auswahl', 'doc-geaendert', 'doc-geladen', 'funktion-echt', 'modus', 'befehl-neu', 'hilfe', 'schutz', 'ansicht', 'lineal'].forEach(function (ev) {
+  ['auswahl', 'doc-geaendert', 'funktion-echt', 'modus', 'befehl-neu', 'hilfe', 'schutz', 'ansicht', 'lineal'].forEach(function (ev) {
     LW.an(ev, plane);
   });
 })();
