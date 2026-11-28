@@ -13,6 +13,12 @@
 #lw-band-reiter>button[role="tab"][aria-selected="true"]::after{content:none}
 #lw-band-reiter>button[role="tab"].lw-angekommen{color:var(--auf-sand)}
 #lw-band-reiter>button[role="tab"]:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+/* Kontextreiter (nur bei passender Auswahl): abgesetzt, mit Sandrand und Punkt davor; gewählt liegt die gleitende Markierung darunter wie bei den anderen */
+#lw-band-reiter>button[role="tab"][hidden]{display:none}
+#lw-band-reiter>button[role="tab"].lw-band-reiter-kontext{display:inline-flex;align-items:center;gap:6px;margin-left:10px;box-shadow:inset 0 0 0 1px var(--fokus-rahmen)}
+#lw-band-reiter>button[role="tab"].lw-band-reiter-kontext::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
+/* Schmales Fenster: Die Reiter rücken zusammen, damit der Kontextreiter noch in die Zeile passt */
+@media (max-width:780px){#lw-band-reiter.lw-mit-kontext>button[role="tab"]{padding:0 7px}#lw-band-reiter.lw-mit-kontext>button[role="tab"].lw-band-reiter-kontext{margin-left:2px}}
 #lw-band-klappe{margin-left:auto;width:32px;height:32px}
 #lw-band-klappe .lw-sym{width:16px;height:16px;transition:transform var(--t-mittel,320ms) var(--feder)}
 #lw-band-klappe[aria-expanded="false"] .lw-sym{transform:rotate(180deg)}

@@ -58,6 +58,74 @@
   function masseVon(z) { return z.art === 'frei' ? { b: z.rahmen.b, h: z.rahmen.h } : { b: z.block.b, h: z.block.b * z.block.v }; }
   function mediumIdVon(z) { return z.art === 'frei' ? z.rahmen.medienId : z.block.medienId; }
 
+  /* ---------- Auswahl halten ----------
+     Ein Bildbefehl (auch Alternativtext und Beschriftung) lässt das Bild gewählt: Beim Neuzeichnen, in einem Dialog oder im Zuschneide-Modus
+     geht die Auswahl verloren, danach wird sie wiederhergestellt. Solange B.haelt() gilt, ändert das Band seinen Kontextreiter nicht.
+     Wählt die Nutzerin inzwischen selbst etwas anderes (Druck oder Tippen auf der Seite), wird nichts wiederhergestellt. */
+  var halt = null;   // { art: 'block' | 'frei', id, laeuft: offene Vorgänge, ruhe, uhr }
+  function halteEnde(wiederherstellen) {
+    var h = halt; if (!h) return;
+    halt = null; clearInterval(h.uhr);
+    if (wiederherstellen) waehleWieder(h);
+    LW.melde('auswahl');
+  }
+  function halte(z) {
+    if (halt && halt.id === z.id && halt.art === z.art) { halt.ruhe = 0; return; }
+    if (halt) { clearInterval(halt.uhr); halt = null; }
+    var h = halt = { art: z.art, id: z.id, doc: LW.zustand.doc && LW.zustand.doc.id, laeuft: 0, ruhe: 0, uhr: 0 };
+    h.uhr = setInterval(function () {
+      if (halt !== h) { clearInterval(h.uhr); return; }
+      /* Anderes Dokument oder andere Ansicht: Der Halt endet, auch wenn die Dateiwahl nie antwortet */
+      if (!LW.zustand.doc || LW.zustand.doc.id !== h.doc || (LW.zustand.ansicht && LW.zustand.ansicht !== 'editor')) { halteEnde(false); return; }
+      if (h.laeuft > 0 || zs || (ui.dialogOffen && ui.dialogOffen())) { h.ruhe = 0; return; }
+      h.ruhe += 1;
+      if (h.ruhe >= 2) halteEnde(true);   // erst wenn Dialog und Zeichnen fertig sind und der Fokus zurück ist
+    }, 30);
+  }
+  /* Offenen Vorgang mitzählen (Medium rechnen, Dateiwahl): vorher wird nicht wiederhergestellt. Gibt das Versprechen unverändert zurück. */
+  function bleibt(p) {
+    var h = halt;
+    if (h) { h.laeuft += 1; var fertig = function () { h.laeuft -= 1; h.ruhe = 0; }; p.then(fertig, fertig); }
+    return p;
+  }
+  function waehleWieder(h) {
+    if (LW.gesperrt() || (LW.zustand.ansicht && LW.zustand.ansicht !== 'editor')) return;
+    if (O.gewaehlt().length) return;   // etwas anderes ist gewählt (z. B. «Vom Text lösen»)
+    if (h.art === 'frei') { if (O.finde(h.id)) O.waehle([h.id]); return; }
+    if (E.festGewaehlt() === h.id) return;
+    var ziel = document.querySelector('#lw-seiten .lw-rahmen[contenteditable] .lw-fest[data-block="' + h.id + '"]');
+    if (!ziel) return;
+    var rEl = ziel.closest('.lw-rahmen'), a = document.activeElement;
+    var anderswo = !!a && a !== document.body && a.id !== 'lw-seiten' && !(a.closest && a.closest('.lw-seite'));   // z. B. Knopf im Band (Tastatur): Fokus bleibt dort
+    if (!anderswo) rEl.focus({ preventScroll: true });
+    var rg = document.createRange(); rg.selectNode(ziel);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+    if (anderswo && document.activeElement !== a && document.body.contains(a)) a.focus({ preventScroll: true });
+  }
+  B.haelt = function () { return !!halt; };
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    if (halt && t && t.closest && t.closest('#lw-seiten') && !t.closest('.lw-zuschnitt, .lw-zuschnitt-leiste')) halteEnde(false);
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (halt && !zs && t && t.closest && t.closest('.lw-rahmen[contenteditable]') && e.key !== 'Escape' && e.key !== 'Enter' && !e.metaKey && !e.ctrlKey) halteEnde(false);
+  }, true);
+  document.addEventListener('paste', function (e) {   // Einfügen ohne Tastendruck (Menü): ebenfalls eine eigene Wahl
+    var t = e.target;
+    if (halt && !zs && t && t.closest && t.closest('.lw-rahmen[contenteditable]')) halteEnde(false);
+  }, true);
+  /* Alternativtext (38) und Beschriftung (55) liegen in anderen Modulen: Ihre Befehle bekommen hier nur das Halten dazu. */
+  ['bild.alt', 'bild.beschriftung'].forEach(function (id) {
+    var def = LW.befehle[id]; if (!def || !def.ausfuehren) return;
+    var vorher = def.ausfuehren;
+    def.ausfuehren = function (arg) {
+      var bid = typeof arg === 'string' ? arg : E.festGewaehlt();
+      if (bid) halte({ art: 'block', id: bid });
+      return vorher.apply(this, arguments);
+    };
+  });
+
   /* ---------- Dateiwahl und Medien ---------- */
   function dateiWaehlen() {
     return new Promise(function (ok) {
@@ -142,7 +210,7 @@
   B.zuschneide = function (z, ab) {
     if (!pruefeBearbeiten() || !meldeZiel(z)) return Promise.resolve(false);
     var l = ab.l / 100, r = ab.r / 100, o = ab.o / 100, u = ab.u / 100, fb = 1 - l - r, fh = 1 - o - u;
-    return LW.medien.hole(mediumIdVon(z)).then(function (m) { return B.zuschneidenMedium(m, l, r, o, u); }).then(speichereNeu).then(function (m2) {
+    return bleibt(LW.medien.hole(mediumIdVon(z)).then(function (m) { return B.zuschneidenMedium(m, l, r, o, u); }).then(speichereNeu).then(function (m2) {
       var ok = aendereBild(z, 'Bild zuschneiden', function (obj) {
         obj.medienId = m2.id;
         if (z.art === 'frei') {
@@ -152,11 +220,11 @@
       });
       if (ok) ui.toast('Bild zugeschnitten. Mit Rückgängig (⌘Z) ist das ganze Bild wieder da.', 'ok');
       return ok;
-    });
+    }));
   };
   B.drehe = function (z, richtung) {
     if (!pruefeBearbeiten() || !meldeZiel(z)) return Promise.resolve(false);
-    return LW.medien.hole(mediumIdVon(z)).then(function (m) { return B.drehenMedium(m, richtung); }).then(speichereNeu).then(function (m2) {
+    return bleibt(LW.medien.hole(mediumIdVon(z)).then(function (m) { return B.drehenMedium(m, richtung); }).then(speichereNeu).then(function (m2) {
       var fmt = LW.zustand.doc.format;
       var ok = aendereBild(z, richtung === 'rechts' ? 'Bild nach rechts drehen' : 'Bild nach links drehen', function (obj, rahmen) {
         obj.medienId = m2.id;
@@ -172,7 +240,7 @@
         }
       });
       return ok;
-    });
+    }));
   };
   B.verhaeltnis = function (z) {
     if (!pruefeBearbeiten() || !meldeZiel(z)) return Promise.resolve(false);
@@ -239,7 +307,7 @@
       var danach = zr.bloecke[Math.min(pos, zr.bloecke.length - 1) + 1];
       if (!danach || !LW.istTextblock(danach)) zr.bloecke.splice(zr.bloecke.indexOf(bl) + 1, 0, LW.neuerBlock(LW.rahmenVorlage(zr)));
     }, { seiten: [seite.id] });
-    if (ok) { O.abwaehlen(); ui.toast('Das Bild steht jetzt im Text und wandert mit ihm.', 'ok'); }
+    if (ok) { halte({ art: 'block', id: bl.id }); O.abwaehlen(); ui.toast('Das Bild steht jetzt im Text und wandert mit ihm.', 'ok'); }
     return ok;
   };
 
@@ -272,7 +340,7 @@
   /* ---------- Zuschneiden: Dialog ---------- */
   function zuschneidenDialog(z) {
     if (!pruefeBearbeiten() || !meldeZiel(z)) return false;
-    LW.medien.hole(mediumIdVon(z)).then(function (m) {
+    bleibt(LW.medien.hole(mediumIdVon(z)).then(function (m) {
       var felder = {}, meld = el('p', { class: 'lw-fehlertext', role: 'alert', hidden: true });
       var ausschnitt = el('div', { class: 'lw-bw-ausschnitt', 'aria-hidden': 'true', data: { feld: 'ausschnitt' } });
       var bild = el('img', { class: 'lw-bw-bild', src: m.dataUrl, alt: '', draggable: 'false' });
@@ -316,7 +384,7 @@
         } }
       ] });
       aktuell();
-    }, function () { ui.toast('Das Bild fehlt in der Ablage und lässt sich nicht zuschneiden.', 'fehler'); });
+    }, function () { ui.toast('Das Bild fehlt in der Ablage und lässt sich nicht zuschneiden.', 'fehler'); }));
     return true;
   }
 
@@ -415,7 +483,7 @@
     var w = zs.w, z = zs.z, p = { l: prz(w.l), r: prz(w.r), o: prz(w.o), u: prz(w.u) };
     if (!p.l && !p.r && !p.o && !p.u) { zsAbbrechen(true); ui.toast('Es ist nichts zu schneiden: Ziehe zuerst einen Griff nach innen.', 'hinweis'); return false; }
     zsRaeume();
-    B.zuschneide(z, p).then(function (ok) {
+    bleibt(B.zuschneide(z, p)).then(function (ok) {
       if (ok && z.art === 'frei') O.waehle([z.id]);
       return ok;
     }, fehler);
@@ -426,6 +494,7 @@
   function zuschneidenMaus(z) {
     if (!pruefeBearbeiten() || !meldeZiel(z)) return false;
     if (zs) zsAbbrechen(true);
+    halte(z);
     var doc = LW.zustand.doc, sEl = E.seiteEl(z.seiteId);
     if (!sEl) { ui.toast('Zeige zuerst die ' + (doc.art === 'praesentation' ? 'Folie' : 'Seite') + ' mit dem Bild.', 'hinweis'); return false; }
     var img = z.art === 'frei' ? sEl.querySelector('.lw-rahmen[data-rahmen="' + z.id + '"] img') : sEl.querySelector('[data-block="' + z.id + '"] img');
@@ -434,7 +503,7 @@
     if (z.art === 'frei') lage = { x: z.rahmen.x, y: z.rahmen.y, b: z.rahmen.b, h: z.rahmen.h };
     else { var ir = img.getBoundingClientRect(); lage = { x: (ir.left - sr.left) / pp, y: (ir.top - sr.top) / pp, b: ir.width / pp, h: ir.height / pp }; }
     if (!(lage.b > 0 && lage.h > 0 && pp > 0)) { ui.toast('Das Bild ist gerade nicht zu sehen.', 'hinweis'); return false; }
-    LW.medien.hole(mediumIdVon(z)).then(function (m) {
+    bleibt(LW.medien.hole(mediumIdVon(z)).then(function (m) {
       if (!m) { ui.toast('Das Bild fehlt in der Ablage und lässt sich nicht zuschneiden.', 'fehler'); return; }
       if (!O.grund || O.grund() !== true) return;
       O.abwaehlen();
@@ -476,7 +545,7 @@
       zsZeichne();
       var erst = fenster.querySelector('.lw-zs-griff'); if (erst) erst.focus({ preventScroll: true });
       zs.aktiv = 'nw';
-    }, function () { ui.toast('Das Bild fehlt in der Ablage und lässt sich nicht zuschneiden.', 'fehler'); });
+    }, function () { ui.toast('Das Bild fehlt in der Ablage und lässt sich nicht zuschneiden.', 'fehler'); }));
     return true;
   }
   /* Ändert sich das Dokument von aussen (Rückgängig, Moduswechsel, anderes Dokument), endet der Modus ohne Zuschnitt. */
@@ -487,7 +556,7 @@
   /* ---------- Das Werkzeug «Bilder» ---------- */
   function ersetzenWaehlen(z) {
     if (!pruefeBearbeiten() || !meldeZiel(z)) return false;
-    dateiWaehlen().then(function (f) { if (f) return B.ersetze(z, f, f.name); }).then(null, fehler);
+    bleibt(dateiWaehlen().then(function (f) { if (f) return B.ersetze(z, f, f.name); })).then(null, fehler);
     return true;
   }
   function freiWaehlen() {
@@ -509,6 +578,7 @@
       });
       return b;
     }
+    if (z && z.art === 'block' && !z.fremd) halte(z);
     var gew = el('div', { class: 'lw-bw-knoepfe' }, [
       knopf('ersetzen', 'Bild ersetzen …', function () { ersetzenWaehlen(z); }, sperre),
       knopf('zuschneiden', 'Zuschneiden mit der Maus', function () { zuschneidenMaus(z); }, sperre),
@@ -524,8 +594,8 @@
     var inhalt = el('div', { class: 'lw-feldgruppe lw-bw' }, [
       el('h3', { text: 'Bild aus einer Datei einfügen' }),
       el('div', { class: 'lw-bw-knoepfe' }, [
-        knopf('im-text', 'Im Text', function () { LW.fuehreAus('bild.einfuegen'); }),
-        knopf('frei', 'Frei auf der ' + ort, function () { LW.fuehreAus('bild.frei'); })
+        knopf('im-text', 'Im Text', function () { halteEnde(false); LW.fuehreAus('bild.einfuegen'); }),
+        knopf('frei', 'Frei auf der ' + ort, function () { halteEnde(false); LW.fuehreAus('bild.frei'); })
       ]),
       el('p', { class: 'lw-text-leise', text: 'Im Text wandert das Bild mit den Wörtern. Frei kannst du es überall auf der ' + ort + ' hinziehen.' }),
       el('h3', { text: 'Gewähltes Bild' }),
@@ -544,7 +614,7 @@
     if (arg && arg.blob) { B.freiEinfuegen(arg.blob, arg.name || 'bild').then(null, fehler); return true; }
     return freiWaehlen();
   } });
-  function mitZiel(f) { return function (arg) { var z = ziel(arg); if (!pruefeBearbeiten() || !meldeZiel(z)) return false; return f(z, arg); }; }
+  function mitZiel(f) { return function (arg) { var z = ziel(arg); if (!pruefeBearbeiten() || !meldeZiel(z)) return false; if (z.art === 'block') halte(z); return f(z, arg); }; }
   LW.befehl('bild.ersetzen', { titel: 'Bild ersetzen', versteckt: true, aktiv: AKTIV, ausfuehren: mitZiel(function (z) { return ersetzenWaehlen(z); }) });
   LW.befehl('bild.zuschneiden', { titel: 'Bild zuschneiden: mit der Maus', aktiv: AKTIV, ausfuehren: mitZiel(function (z) { return zuschneidenMaus(z); }) });
   LW.befehl('bild.zuschneiden-prozent', { titel: 'Bild zuschneiden: mit Prozentwerten', aktiv: AKTIV, ausfuehren: mitZiel(function (z) { return zuschneidenDialog(z); }) });
