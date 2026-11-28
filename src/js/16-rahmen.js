@@ -543,6 +543,21 @@
         { text: 'Anderen Stand laden', art: 'ghost', aktion: function () { E.syncAusDom(); ungespeichert = false; LW.oeffne(LW.zustand.doc.id, { andererStand: true }); } },
         { text: 'Meinen Stand behalten', art: 'haupt', aktion: function () { jetztSpeichern(true); } }] });
   }
+  /* A8: Band über dem Blatt, wenn ein anderes Fenster dasselbe Dokument gespeichert hat (Ereignis 'ablage-fremd' aus 04-ablage.js; ohne es geschieht nichts) */
+  function fremdBandWeg() { var b = document.getElementById('lw-fremdband'); if (b && b.parentNode) b.parentNode.removeChild(b); }
+  LW.an('ablage-fremd', function (d) {
+    var doc = LW.zustand.doc, mitte = document.querySelector('.lw-ed-mitte'), fl = document.getElementById('lw-arbeitsflaeche');
+    if (!d || !doc || doc.id !== d.id || !mitte || !fl) return;
+    fremdBandWeg();
+    var band = el('div', { id: 'lw-fremdband', class: 'lw-hinweis', role: 'alert', style: 'margin:var(--a2) var(--a2) 0 64px;flex:none;align-items:center' }, [
+      el('span', { class: 'lw-hinweis-text', text: 'Dieses Dokument wurde in einem anderen Fenster geändert.' }),
+      el('button', { type: 'button', class: 'lw-knopf lw-knopf--klein', text: 'Neu laden', on: { click: function () {
+        fremdBandWeg(); E.syncAusDom(); ungespeichert = false; LW.oeffne(doc.id, { andererStand: true }); } } }),
+      el('button', { type: 'button', class: 'lw-knopf lw-knopf--klein lw-knopf--haupt', text: 'Meinen Stand behalten', on: { click: function () {
+        fremdBandWeg(); jetztSpeichern(true); } } })]);
+    mitte.insertBefore(band, fl);
+  });
+  LW.an('doc-geladen', fremdBandWeg);
   /* vonHand: ausdrücklich ausgelöst («Erneut versuchen»); nur für die Fehlermeldung (B4), das Speichern selbst bleibt gleich.
      stumm (M2): vor einem Wechsel; ein Fehler zeigt keine B4-Meldung, weil bleibtOffen gleich danach die eine Meldung zeigt. */
   function jetztSpeichern(erzwingen, vonHand, stumm) {
