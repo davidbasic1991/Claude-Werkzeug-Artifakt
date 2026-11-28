@@ -829,3 +829,16 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Maus mit HTML5-Zieh
   - Dazu 59-lp-einfuegen.js +2 (F477): ein Rückfall für Stände ohne `LW.rahmenBloecke` und ein Schreibzugriff im erlaubten Muster. Den Kommentar habe ich danach bereinigt, die Zahl ist jetzt +2.
 - Dazu kommen 2 Konflikte: `browser-rundgang.js` (neu erzeugen) und STAND.md.
 - **Vorschlag:** Nach dem Zusammenführen die Lesestellen in 45-export-word.js auf `LW.rahmenBloecke` umstellen (Wunsch an M2). Danach den Grundwert mit `BLOECKE_GRUNDWERT_SCHREIBEN=1 sh pruefen.sh` neu schreiben (+2 für F477).
+
+## Mitarbeiter 1, Wünsche Mitarbeiter 2 an 10-editor.js (Nummerierung) und Nachbesserung Verlaufstitel (`ma-objekte`, d7eac71) — **bereit**
+Stand: **im Browser geprüft** (echte Tasten; die Nummerierung mit 12c im Wegwerf-Stand ma-objekte + ma-export, verglichen mit ma-export allein). Von mir selbst gebaut.
+- **(1) `liste.neu` beim Abspalten weg** (wie die Abschnittsmarke): Enter in einem Absatz mit «Neu beginnen» ergibt einen neuen Absatz ohne `neu`.
+  - Gemessen: ma-export allein braucht danach den Folgeschritt «Neu beginnen» aus 12c (Protokoll `LW.aendern`: «Tippen», «Neu beginnen»). Mit der Änderung braucht es ihn nicht mehr («Absatz», «Tippen»). Ergebnis in beiden Fällen gleich.
+- **(2) Listenebene nach der Definition:** Mit `data-def` gilt die Ebenenzahl aus `doc.nummerierungen[def].ebenen`, höchstens 9; ohne Definition wie bisher 0 bis 3. Das gilt für leseRahmen, listeAendern und Tab.
+  - Gemessen: Definition mit 6 Ebenen, 6× Tab. Vorher war bei Ebene 3 Schluss, nachher geht es bis Ebene 5 (Zeichen «1)» aus der Definition).
+- **(3) Zeichen über `LW.nummerierungDom`:** `setzeListenAttr` und `nummeriereDom` rufen es auf, wenn `data-def` da ist und 12c geladen ist. Ohne 12c läuft alles wie bisher.
+  - Damit stimmt das Zeichen schon beim Tippen, nicht erst nach dem Übernehmen. Gelesen; der Endstand ist in beiden Ständen gleich (gemessen).
+- **Nachbesserung Verlaufstitel (eigener Fehler, gefunden beim Messen):** Wer nach Enter sofort weitertippte, verlor den Schritt «Absatz» (Enter und Text kamen in ein «Tippen»). Jetzt ist ein wartendes Enter immer der nächste übernommene Schritt «Absatz».
+  - Gemessen: «Hallo» Enter «Welt» ohne Pause ergibt Tippen, Absatz, Tippen. Zweimal schnell Enter ergibt zwei Schritte «Absatz». Strg+Z nimmt jeden Schritt einzeln zurück. Enter und dann Strg+B ergibt Tippen, Absatz, Tippen, Tippen. Die langsamen Fälle (mit und ohne Fluss) sind unverändert 5 Schritte.
+- `alle-tests.sh` GRÜN, 25 Reihen. 0 Konsolenfehler.
+- **Hinweis Leitung:** Im Wegwerf-Stand ma-objekte + ma-export meldet die Prüfregel `.bloecke` 384 statt 369 (06c +2, 12c +4, 44-import-word +6, 45-export-word +3). Das betrifft Code von M2; er ist informiert.
