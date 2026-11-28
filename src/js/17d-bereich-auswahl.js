@@ -236,7 +236,7 @@
     /* Kopfinfo mit «Alle ein-/ausblenden» */
     var alleAus = rahmen.filter(istBeweglich).length > 0 && rahmen.filter(istBeweglich).every(function (x) { return x.verborgen; });
     ziel.appendChild(el('div', { class: 'lw-auswahl-kopf' }, [
-      el('span', { class: 'lw-text-leise', text: wort + ' ' + (LW.seitenNr(seite.id) + 1) + ' · ' + anzahl + (anzahl === 1 ? ' Objekt' : ' Objekte') }),
+      el('span', { class: 'lw-text-leise', text: (seite.musterSeite ? 'Muster «' + (LW.muster ? LW.muster.name(LW.zustand.doc, seite.musterSeite) : seite.musterSeite) + '»' : wort + ' ' + (LW.seitenNr(seite.id) + 1)) + ' · ' + anzahl + (anzahl === 1 ? ' Objekt' : ' Objekte') }),
       el('button', {
         type: 'button', class: 'lw-auswahl-auge-alle lw-w' + (alleAus ? ' ist-aus' : ''),
         'aria-label': 'Alle ein- oder ausblenden', 'aria-disabled': gesperrtDoc || !anzahl ? 'true' : null,
