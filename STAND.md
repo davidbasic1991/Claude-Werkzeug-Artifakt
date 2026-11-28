@@ -3,6 +3,20 @@
 Zuerst lesen: `AUFTRAG.md` (Davids Wünsche im Wortlaut, Stand je Punkt), `MATERIAL-REGELN.md`, `VORLAGEN-REGELN.md`, Berichte in `aenderungen/runde2-*.md` und `runde3-*.md`.
 
 ## Belegt (wer arbeitet gerade an welchen Dateien)
+- **Entscheide David (28.11. spät, im Chat):**
+  - K-07c Kontur: **bauen** (Text folgt der Form / freigestelltem Bild).
+  - K-13d Format hoch/quer je Abschnitt: **ja, nach den Exporten** (X-01/X-02), je Datei einzeln.
+  - K-10d Grundlinienraster: **Näherung reicht**, bauen.
+  - Seiten im Textfluss ziehen: **gesperrt lassen** (Sperre ist nicht mehr vorläufig).
+  - Ebene löschen: **nachfragen, dann Objekte mitlöschen** (⌘Z holt alles zurück).
+  - Ebenen: Schalter **«Druckbar»** je Ebene bauen.
+  - Raster: **getrennt wie PowerPoint** («Raster anzeigen» und «Am Raster ausrichten»).
+  - Schalter «Führungslinien» (Einrasten an Objektkanten) umbenennen in **«Intelligente Führungslinien»**.
+  - Kopf/Fuss stehen **an den Rändern ihres Abschnitts**.
+  - «Erste Seite anders» wird **nicht vererbt** (je Abschnitt wie Word; Inhalte erben weiter).
+  - Hilfslinien gehören **keiner Ebene** (Ansicht).
+  - Neue Wörter: Leitung stellt eine **Liste als Seite zum Abhaken** bereit.
+- **Leitung belegt (Umsetzung der Entscheide, 4 Sonnet-Subagenten):** A w2-ent-ebenen: 13f-ebenen.js, 17d-bereich-auswahl.js, 13f-ebenen.css; B w2-ent-raster: 13g-hilfslinien.*, 14c-band-daten.js, 06-modell.js (K-10d), 12-text.js; C w2-ent-kopffuss: 07-dossier.js, 51-kopffuss.js, 07b-abschnitte.js; D w2-k07c: 13e-umfluss.*.
 - **Für den Mitarbeiter (Leitung, 28.11. spät): Wartepunkte frei.** In main sind jetzt K-03 (Fluss), K-04 (Umbruchregeln, Zeilenteilung, Witwen/Waisen), K-05 (Vorlagen-Kaskade), K-07 (Umfluss), K-08 (Ebenen, `LW.ebenen.ausgabe`), K-09 (Muster), K-10 (Hilfslinien), K-11, K-12, K-13a–c (Abschnitte, Kopf/Fuss, Ränder). Damit können starten: **X-01a–c** (Word: Story, Umbruchregeln, Vorlagen-Vererbung inkl. Zeichenvorlagen `art: zeichen` → rStyle, Abschnitte je sectPr mit Kopf/Fuss und Rändern), **X-02a–c** (PowerPoint: Gruppen, AutoFit, Ebenenfolge, Muster), **X-05-Rest** (Teile mit K-09/K-11). Hinweise aus den Abnahmen: 42-export-pptx.js:407 nimmt für den Seitenzahl-Kasten noch doc.kopfzeile statt D.kopfFuss(...).rohKopf; Exporte kennen spiegelH/V, Muster, Ebenen, Umfluss noch nicht. X-06f (Probe auf Davids Ablage) macht die Leitung mit David.
 - **K-10a–c und K-13c (Sonnet-Subagenten, von der Leitung geprüft), in main:**
   - K-10: neu 13g-hilfslinien.js/.css; Hilfslinien aus dem Lineal ziehen (waagrecht und neu senkrechtes Lineal), einrasten über `O.rastQuellen` (13-objekte.js +3 Zeilen), verschieben, ins Lineal zurück = löschen; Raster (`doc.raster`, 10 mm) mit Einrasten; Reiter Ansicht: Hilfslinien, Raster, Hilfslinien sperren. Nicht in Vorschau Lernende, PDF, Druck. Leitung gemessen: Ansicht → Lineal ein → echtes Ziehen aus dem Lineal → Hilfslinie y = 79 mm, Schritt «Hilfslinie anlegen». K-10d (Grundlinienraster) wartet auf Entscheid. Fragen an David: Hilfslinien an Ebenen binden? «Führungslinien» (Einrasten) umbenennen? Raster nur zeigen oder auch einrasten (PowerPoint trennt das)?
