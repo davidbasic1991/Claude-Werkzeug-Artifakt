@@ -789,7 +789,10 @@
     if (!d || !f) return { x: zx, y: zy };
     if (kantenAn) {
       zx.push(0, d.format.b / 2, d.format.b); zy.push(0, d.format.h / 2, d.format.h);
-      if (d.art === 'dokument' && d.raender) { zx.push(d.raender.l, d.format.b - d.raender.r); zy.push(d.raender.o, d.format.h - d.raender.u); }
+      if (d.art === 'dokument' && d.raender) {
+        var ra = LW.bogenRaender ? LW.bogenRaender(d, d.seiten.indexOf(f.seite), d.raender) : d.raender;   // NF-04: gespiegelte Ränder auf linken Seiten
+        zx.push(ra.l, d.format.b - ra.r); zy.push(ra.o, d.format.h - ra.u);
+      }
       f.seite.rahmen.forEach(function (r) {
         if (wahl.indexOf(r.id) >= 0 || !O.beweglich(r)) return;
         var h = huelle(r, r);

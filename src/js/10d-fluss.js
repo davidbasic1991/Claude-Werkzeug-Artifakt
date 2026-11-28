@@ -390,12 +390,14 @@
   /* ---------- K-03b: Seiten anlegen und leere Seiten entfernen (nur Hauptstory mit doc.fluss 'an') ----------
      Bleibt Übersatz, kommt hinter die letzte Seite der Kette eine neue Textseite (höchstens 50 je Tippschritt, dann Hinweis).
      Zeigt der letzte Rahmen nichts mehr und trägt seine Seite sonst nichts (keine weiteren Rahmen, keine Notizen), verschwindet sie.
-     Die Änderung hängt sich an den letzten Schritt (⌘Z nimmt Text und Seite zusammen zurück); geht das nicht (z. B. nach Rückgängig),
-     wird sie ein eigener Schritt «Seiten nachgeführt». */
+     Die Änderung hängt sich an den letzten Schritt (⌘Z nimmt Text und Seite zusammen zurück). Geht das nicht, weil noch «Wiederholen»-Schritte
+     da sind (nach Rückgängig), unterbleibt sie: ein eigener Schritt würde «Wiederholen» löschen, und das nächste Rückgängig brächte die Seite
+     wieder (Runde 7, gemessen: 140 statt 90 Schritte). Eine leere Seite bleibt dann bis zur nächsten Änderung stehen. Ohne Verlauf (frisch
+     geöffnet) wird sie ein eigener Schritt «Seiten nachgeführt». */
   var neuZaehler = 0, grenzeGemeldet = false;
   function aendernAngehaengt(fn) {
     var ok = LW.aendern('Seiten nachgeführt', fn, { anhaengen: true, flussAnhang: true });
-    if (ok === false) ok = LW.aendern('Seiten nachgeführt', fn);
+    if (ok === false && !LW.verlaufStand().vor) ok = LW.aendern('Seiten nachgeführt', fn);
     return ok;
   }
   function leerBar(seite) { return (seite.rahmen || []).length === 1 && !String(seite.notizen || '').trim() && !(seite.animationen && seite.animationen.length); }

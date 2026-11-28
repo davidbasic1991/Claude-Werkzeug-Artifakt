@@ -23,7 +23,7 @@
      sonst wie bisher 0 bis 3 (Wunsch Mitarbeiter 2, Runde 7) */
   function maxEbene(p) {
     var def = p && p.getAttribute && p.getAttribute('data-def'), d = LW.zustand && LW.zustand.doc;
-    var n = def && d && d.nummerierungen && d.nummerierungen[def] && d.nummerierungen[def].ebenen ? d.nummerierungen[def].ebenen.length : 0;
+    var nd = def && d && LW.nummerierung ? LW.nummerierung(d, def) : null, n = nd && nd.ebenen ? nd.ebenen.length : 0;   // bereinigte Definition wie im Export (06-modell.js)
     return n ? Math.max(0, Math.min(8, n - 1)) : 3;
   }
   /* Nummerierung mit Definition: Zeichen aus 12c-nummerierung.js (zählt über das ganze Dokument); ohne 12c oder ohne data-def bleibt es beim bisherigen Zeichen */
@@ -809,15 +809,16 @@
   }
   function stoppeZoomLauf() { if (zoomLauf) { cancelAnimationFrame(zoomLauf); zoomLauf = 0; } zoomZiel = null; }
   function merkeZoom() { clearTimeout(zoomMerkTimer); zoomMerkTimer = null; LW.ablage.merke('zoom', LW.zustand.zoom); }
+  function blattBreite(doc) { return LW.bogenBreiteMm ? LW.bogenBreiteMm(doc) : doc.format.b; }   // NF-04: mit Doppelseiten beide Seiten und der Bundsteg (11b-bogen.js)
   function zoomFuerBreite() {
     var fl = flaeche(), doc = LW.zustand.doc;
     if (!fl || !doc || !fl.clientWidth) return null;
-    return zoomGrenze(Math.min(ZOOM_START_MAX, (fl.clientWidth - RAND_QUER) / (doc.format.b * LW.MM)));
+    return zoomGrenze(Math.min(ZOOM_START_MAX, (fl.clientWidth - RAND_QUER) / (blattBreite(doc) * LW.MM)));
   }
   function zoomFuerBlatt() {
     var fl = flaeche(), doc = LW.zustand.doc;
     if (!fl || !doc || !fl.clientWidth || !fl.clientHeight) return null;
-    return zoomGrenze(Math.min((fl.clientWidth - RAND_QUER) / (doc.format.b * LW.MM), (fl.clientHeight - RAND_HOCH) / (doc.format.h * LW.MM)));
+    return zoomGrenze(Math.min((fl.clientWidth - RAND_QUER) / (blattBreite(doc) * LW.MM), (fl.clientHeight - RAND_HOCH) / (doc.format.h * LW.MM)));
   }
   /* Folgt der Breite, solange niemand selbst gezoomt hat. Wer LW.zustand.zoom von Hand setzt, hat auch selbst gezoomt. */
   function folgeBreite() {
