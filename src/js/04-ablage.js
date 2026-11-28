@@ -264,7 +264,6 @@
     });
   };
 
-  /* X-06a: Rohtext eines Dokuments (ohne Migration), für den Trockenlauf (06d-migrationen.js). Speichert nichts. */
   /* NX-04: Speicherbedarf der Ablage messen (nur lesen). Zählt die Zeichen der gespeicherten Teile je Art: Dokumente (aktueller Stand), Fassungen
      (davon Sicherungen vor einer Umstellung) und Medien (Grösse aus dem Kopf; Videos in der Datei-Ablage gesondert). Liest jedes Teil einmal:
      bei vielen Dokumenten dauert das. -> Promise<{ dokumente, fassungen, sicherungen, medienDb, medienDatei, eintraege, je: [{ id, titel, dok, fass, sich }] }> */
@@ -293,6 +292,7 @@
       }).then(function () { return r; });
     });
   };
+  /* X-06a: Rohtext eines Dokuments (ohne Migration), für den Trockenlauf (06d-migrationen.js). Speichert nichts. */
   A.rohLaden = function (id) {
     return A.bereit.then(function () { return kv.get('d-' + id); }).then(function (kopf) {
       if (!kopf) throw new Error('Dieses Dokument gibt es in der Ablage nicht mehr.');
