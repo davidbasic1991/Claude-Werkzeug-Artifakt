@@ -140,5 +140,36 @@ var d5 = hdok(); d5.art = 'praesentation'; var praes = false; try { LW.story.hau
 pruefe('Präsentation: kein Textfluss', praes);
 pruefe('Befehle Textfluss vorhanden', !!(LW.befehle['fluss.einschalten'] && LW.befehle['fluss.ausschalten']));
 
+/* --- NX-01: fluss.verbinden (Sperren und Vorbedingungen; Vorschau und Klick nur im Browser geprüft) --- */
+pruefe('Befehl fluss.verbinden vorhanden', !!LW.befehle['fluss.verbinden']);
+var BV = LW.befehle['fluss.verbinden'];
+function grundMit(doc, modus) { LW.zustand.doc = doc; LW.zustand.modus = modus || 'bearbeiten'; var g = BV.aktiv(); return g; }
+pruefe('verbinden: altes Dokument ohne Fluss ist erlaubt', grundMit(hdok()) === true);
+var dl = hdok(); dl.lernpfad = { x: 1 };
+pruefe('verbinden: Lernpfad gesperrt mit Grund', /Lernpfad/.test(String(grundMit(dl))));
+var dp = hdok(); dp.art = 'praesentation';
+pruefe('verbinden: Präsentation gesperrt mit Grund', /Präsentation/.test(String(grundMit(dp))));
+var dh = hdok(); LW.story.hauptstoryBilden(dh);
+pruefe('verbinden: schon verbunden gesperrt mit Grund', /schon/.test(String(grundMit(dh))));
+pruefe('verbinden: Modus Lernende gesperrt', typeof grundMit(hdok(), 'lernende') === 'string');
+var dk = hdok(); dk.seiten.forEach(function (s) { s.lp = { art: 'x' }; });
+pruefe('verbinden: ohne Haupttext gesperrt mit Grund', /Haupttext/.test(String(grundMit(dk))));
+LW.zustand.modus = 'bearbeiten';
+
+/* --- NX-03: LW.rahmenBloecke --- */
+var dr = hdok(); LW.zustand.doc = dr;
+gleich('rahmenBloecke: einzelner Rahmen', ids(LW.rahmenBloecke(dr.seiten[0].rahmen[0])), ['a1', 'a2']);
+LW.story.hauptstoryBilden(dr); LW.fluss.setze(LW.story.hauptstory(dr).id, { h1: 1, h3: 3 }, 0);
+gleich('rahmenBloecke: Kette, Anteil des ersten Rahmens', ids(LW.rahmenBloecke(dr.seiten[0].rahmen[0], dr)), ['a1']);
+gleich('rahmenBloecke: Kette, letzter Rahmen zeigt den Rest', ids(LW.rahmenBloecke(dr.seiten[2].rahmen[0])), ['a2', 'c1', 'c2']);
+var ko = LW.story.kopie(dr);
+gleich('rahmenBloecke: Kopie liest das echte Feld', ids(LW.rahmenBloecke(ko.seiten[0].rahmen[0], ko)), ['a1']);
+gleich('rahmenBloecke: null und Rahmen ohne Blöcke', [LW.rahmenBloecke(null), LW.rahmenBloecke({ id: 'x', typ: 'form' })], [[], []]);
+var kopieSchreiben = dr.seiten[0].rahmen[0], nb = LW.rahmenBloecke(kopieSchreiben).slice(); nb.push(abs('neu'));
+kopieSchreiben.bloecke = nb;
+gleich('Schreibmuster: Kopie ändern, dann r.bloecke = n (Story bekommt den Block)', ids(LW.story.hauptstory(dr).bloecke), ['a1', 'neu', 'a2', 'c1', 'c2']);
+var einge = false; try { 'use strict'; LW.rahmenBloecke(dr.seiten[0].rahmen[0]).push(abs('x')); } catch (e) { einge = true; }
+pruefe('Ansicht ist eingefroren (push wirft)', einge);
+
 console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' ok' : 'GRUEN: ' + ok + ' Prüfungen ok');
 process.exitCode = fehler ? 1 : 0;
