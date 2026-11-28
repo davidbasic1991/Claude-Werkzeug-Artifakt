@@ -570,8 +570,8 @@
     var s = document.getElementById('lw-status-auswahl'); if (!s) return;
     var doc = LW.zustand.doc;
     if (!doc || LW.zustand.ansicht !== 'editor') { s.textContent = ''; return; }
-    var a = E.auswahl(), nr = LW.seitenNr(LW.zustand.seitenId) + 1, wort = doc.art === 'praesentation' ? 'Folie' : 'Seite';
-    var t = wort + ' ' + (nr || 1) + ' von ' + doc.seiten.length;
+    var a = E.auswahl(), z = LW.seitenZaehlung(doc, LW.zustand.seitenId), nr = z.nr, wort = doc.art === 'praesentation' ? 'Folie' : 'Seite';
+    var t = z.muster ? 'Muster ' + z.mnr + ' von ' + z.mn : wort + ' ' + (nr || 1) + ' von ' + z.n;
     if (a.rahmenId && a.blockIds.length) {
       var f = LW.block(a.blockIds[0]);
       if (f) t += ' · ' + (f.block.typ === 'tabelle' ? 'Tabelle' : (doc.vorlagen[f.block.vorlage] ? doc.vorlagen[f.block.vorlage].name : 'Absatz'));
@@ -671,6 +671,9 @@
   });
   LW.an('auswahl', function () { zeichneAuswahlStatus(); zeichnePfadSeite(); });
   LW.an('seiten-wahl', zeichnePfadSeite);
+  // K-09: Musteransicht öffnen/schliessen ändert die Seitenzahl, ohne dass sich die Auswahl ändert; nur dann neu zeichnen (nicht bei jedem Tastendruck)
+  var statusN = -1;
+  LW.an('doc-geaendert', function () { var d = LW.zustand.doc, n = d ? d.seiten.length : 0; if (n !== statusN) { statusN = n; zeichneAuswahlStatus(); } });
   LW.an('befehl-neu', function (d) { if (d && d.id === 'hilfe.fenster') zeichneWerkzeug(); });
   LW.an('doc-geladen', function () { zeichneSchiene(); zeichneKopf(); zeichneAuswahlStatus(); });
   var passeEin = false;

@@ -128,15 +128,20 @@
       });
       return p;
     }).then(function () {
-      return { zeilen: zeilen, i10: i10, geschrieben: A.stat ? A.stat.geschrieben - vorStat : null, modell: LW.MODELL_V };
+      /* NX-04: Speicherbedarf mitmessen (nur lesen); scheitert die Messung, fehlt nur diese Zeile */
+      return (A.speicherbedarf ? A.speicherbedarf().catch(function () { return null; }) : Promise.resolve(null)).then(function (bedarf) {
+        return { zeilen: zeilen, i10: i10, geschrieben: A.stat ? A.stat.geschrieben - vorStat : null, modell: LW.MODELL_V, bedarf: bedarf };
+      });
     });
   };
+  function mb(z) { return (Math.round((z || 0) / 104857.6) / 10).toString().replace('.', ',') + ' MB'; }
   if (LW.befehl) LW.befehl('ablage.migration-pruefen', {   // ohne LW.befehl (Node-Tests in werkzeuge/gold) nur die Funktionen titel: 'Umstellung der Dokumente prüfen (nichts wird gespeichert)', versteckt: false,
     ausfuehren: function () {
       LW.ui.toast('Die Dokumente werden geprüft …', 'hinweis');
       return LW.migrationPruefen().then(function (r) {
         var gut = r.zeilen.filter(function (z) { return z.ok; }).length;
         var zeilen = [{ art: r.i10 ? 'ok' : 'fehler', text: 'Modell ' + r.modell + '. Dokumente aus einer neueren Fassung werden nur gelesen: ' + (r.i10 ? 'ja' : 'NEIN') }]
+          .concat(r.bedarf ? [{ art: 'hinweis', text: 'Speicherbedarf: Dokumente ' + mb(r.bedarf.dokumente) + ', Fassungen ' + mb(r.bedarf.fassungen) + ' (davon Sicherungen ' + mb(r.bedarf.sicherungen) + '), Bilder ' + mb(r.bedarf.medienDb) + (r.bedarf.medienDatei ? ', Videos in der Datei-Ablage ' + mb(r.bedarf.medienDatei) : '') + '.' }] : [])
           .concat([{ art: gut === r.zeilen.length ? 'ok' : 'fehler', text: gut + ' von ' + r.zeilen.length + ' Dokumenten in Ordnung. Gespeichert wurde nichts (' + (r.geschrieben || 0) + ' Schreibvorgänge).' }])
           .concat(r.zeilen.map(function (z) {
             return { art: z.ok ? 'ok' : 'fehler', text: z.titel + (z.korb ? ' (Papierkorb)' : '') + ': Modell ' + (z.vVorher || '?') + ' → ' + (z.vNachher || '?') + (z.ok ? '' : ', ' + (z.nurLesen ? 'nur lesbar' : z.abweichung)) };

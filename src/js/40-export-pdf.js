@@ -648,6 +648,9 @@
         inf.box = lage(kr);
         var kcs = getComputedStyle(k), dk = parseFloat(kcs.opacity);
         if (isFinite(dk) && dk < 0.999) inf.deck = Math.max(0, dk);   // Runde 6: Deckkraft des ganzen Rahmens (ExtGState beim Zeichnen)
+        // Ebenen: ausgeblendeter oder nicht druckbarer Rahmen (visibility:hidden, display:none) kommt nicht ins PDF. Seine Füllung, sein Bild und seine Kontur
+        // würden sonst trotzdem gemessen und gezeichnet (Text und SVG fehlten schon, weil dort die Kinder die Sichtbarkeit erben).
+        if (kcs.visibility === 'hidden' || kcs.display === 'none') { inf.objekt = false; inf.verborgen = true; }
         if (inf.objekt) objektMasse(k, kcs, kr, inf);
       }
       if (inf.objekt && inf.rahmen.link) inf.link = String(inf.rahmen.link);

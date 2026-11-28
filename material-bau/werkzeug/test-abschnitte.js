@@ -1,6 +1,6 @@
 /* test-abschnitte.js: Test von Abschnitten und Kopf-/Fusszeile je Abschnitt (K-13a, K-13b), ohne Browser.
    Aufruf: node material-bau/werkzeug/test-abschnitte.js   (aus dem Ordner Lernwerkzeug-Ueberarbeitung)
-   Geprüft: LW.abschnitte, LW.abschnittAngaben, D.kopfFuss (Vererbung, erste Seite, gerade Seiten, Platzhalter), D.zeileLeer, D.stand.
+   Geprüft (auch K-13c Ränder, K-13d Format hoch/quer): LW.abschnitte, LW.abschnittAngaben, D.kopfFuss (Vererbung, erste Seite, gerade Seiten, Platzhalter), D.zeileLeer, D.stand.
    Der Dialog (51-kopffuss.js) und das Zeichnen sind hier NICHT geprüft, nur im Browser. */
 'use strict';
 var fs = require('fs'), vm = require('vm'), path = require('path');
@@ -140,6 +140,52 @@ var dn = dok(4, { 2: {} }); LW.raenderAnwenden(dn);
 gleich('ohne eigene Ränder: überall doc.raender', [0, 1, 2, 3].map(function (i) { return hr(dn, i); }), [0, 1, 2, 3].map(function () { return [20, 25, 170, 247]; }));
 var dk = dok(2); dk.fluss = 'aus'; dk.stories = undefined; dk.seiten.forEach(function (s) { s.rahmen[0].story = undefined; });
 LW.raenderAnwenden(dk); gleich('ohne Story: doc.raender', hr(dk, 1), [20, 25, 170, 247]);
+
+/* --- K-13d: Seitenformat hoch/quer je Abschnitt --- */
+var df = dok(6, { 2: { ausrichtung: 'quer' }, 4: {} });
+gleich('Format: Abschnitt 1 = doc.format', LW.abschnittFormat(df, 0), { b: 210, h: 297 });
+gleich('Format: Abschnitt 2 quer', LW.abschnittFormat(df, 1), { b: 297, h: 210 });
+gleich('Format: Abschnitt 3 erbt quer', LW.abschnittFormat(df, 2), { b: 297, h: 210 });
+pruefe('Format: hatAusrichtung', !LW.abschnittHatAusrichtung(df, 0) && LW.abschnittHatAusrichtung(df, 1) && !LW.abschnittHatAusrichtung(df, 2));
+gleich('Ausrichtung je Abschnitt', [0, 1, 2].map(function (n) { return LW.abschnittAusrichtung(df, n); }), ['hoch', 'quer', 'quer']);
+gleich('Format je Seite', LW.formatJeSeite(df).map(function (f) { return f.b + 'x' + f.h; }), ['210x297', '210x297', '297x210', '297x210', '297x210', '297x210']);
+gleich('seitenFormat per Seitenobjekt und Index', [LW.seitenFormat(df, df.seiten[3]), LW.seitenFormat(df, 0)], [{ b: 297, h: 210 }, { b: 210, h: 297 }]);
+gleich('D.seitenFormat', [D.seitenFormat(df, 1), D.seitenFormat(df, 2)], [{ b: 210, h: 297 }, { b: 297, h: 210 }]);
+/* zurück auf hoch im Abschnitt 3 */
+var dh = dok(6, { 2: { ausrichtung: 'quer' }, 4: { ausrichtung: 'hoch' } });
+gleich('hoch nach quer', LW.formatJeSeite(dh).map(function (f) { return f.b; }), [210, 210, 297, 297, 210, 210]);
+/* Dokument selbst ist quer: ohne Angabe bleibt es, hoch dreht */
+var dq = dok(4, { 2: { ausrichtung: 'hoch' } }, { format: { b: 297, h: 210 } });
+gleich('Dokumentformat quer bleibt ohne Angabe', [LW.seitenFormat(dq, 0), LW.seitenFormat(dq, 3)], [{ b: 297, h: 210 }, { b: 210, h: 297 }]);
+gleich('formatAusrichtung', [LW.formatAusrichtung({ b: 297, h: 210 }), LW.formatAusrichtung({ b: 210, h: 297 }), LW.abschnittAusrichtung(dq, 0)], ['quer', 'hoch', 'quer']);
+/* ungültige Angabe zählt nicht */
+gleich('ungültige Ausrichtung wird ignoriert', LW.abschnittFormat(dok(4, { 2: { ausrichtung: 'schräg' } }), 1), { b: 210, h: 297 });
+/* Haupttextrahmen: Ränder und Format zusammen */
+var dfr = dok(6, { 2: { ausrichtung: 'quer' }, 4: { raender: { o: 30, r: 10, u: 30, l: 40 } } });
+LW.raenderAnwenden(dfr);
+gleich('raenderAnwenden S1 hoch', hr(dfr, 0), [20, 25, 170, 247]);
+gleich('raenderAnwenden S3 quer (Breite und Höhe vertauscht)', hr(dfr, 2), [20, 25, 257, 160]);
+gleich('raenderAnwenden S5 quer mit eigenen Rändern', hr(dfr, 4), [40, 30, 247, 150]);
+/* neue Fluss-Seite im quer-Abschnitt */
+var nq = { id: 'sq', rahmen: [{ id: 'rq', typ: 'text', rolle: 'haupt', x: 20, y: 25, b: 170, h: 247 }] };
+dfr.seiten.splice(4, 0, nq);
+pruefe('raenderFuerSeite meldet Änderung (Format)', LW.raenderFuerSeite(dfr, nq) === true);
+gleich('neue Seite im quer-Abschnitt', [nq.rahmen[0].x, nq.rahmen[0].y, nq.rahmen[0].b, nq.rahmen[0].h], [20, 25, 257, 160]);
+pruefe('raenderFuerSeite zweites Mal: nichts', LW.raenderFuerSeite(dfr, nq) === false);
+/* Kopf/Fuss: Fusszeile sitzt an der Höhe der Seite */
+gleich('fussOben mit Seitenformat', [D.fussOben(df, R0), D.fussOben(df, R0, { b: 297, h: 210 })], [276, 189]);
+/* Stand ändert sich mit der Ausrichtung */
+var st0 = D.stand(dok(4, { 2: {} })), st1 = D.stand(dok(4, { 2: { ausrichtung: 'quer' } }));
+pruefe('Stand ändert sich mit der Ausrichtung', st0 !== st1);
+/* Dokumente ohne Angabe: Format überall doc.format, Rahmen wie bisher */
+var dz = dok(4, { 2: {} }); LW.raenderAnwenden(dz);
+gleich('ohne Ausrichtung: alles doc.format', LW.formatJeSeite(dz).map(function (f) { return f.b + 'x' + f.h; }), ['210x297', '210x297', '210x297', '210x297']);
+gleich('ohne Ausrichtung: Rahmen wie bisher', [0, 1, 2, 3].map(function (i) { return hr(dz, i); }), [0, 1, 2, 3].map(function () { return [20, 25, 170, 247]; }));
+/* Migration erhält das Feld */
+var dm = JSON.parse(JSON.stringify(df)); LW.migriere(dm);
+gleich('migriere erhält ausrichtung', dm.stories.st.bloecke[2].abschnitt.ausrichtung, 'quer');
+/* Seriendruck-Abschnitt ohne Angabe: Format bleibt */
+gleich('Seriendruck-Abschnitt: Format bleibt', LW.seitenFormat(ser, 2), { b: 210, h: 297 });
 
 console.log(fehler ? fehler + ' Fehler, ' + ok + ' ok' : 'alle ' + ok + ' Prüfungen ok');
 process.exit(fehler ? 1 : 0);

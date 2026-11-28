@@ -100,7 +100,7 @@
     var titel = el('input', { class: 'lw-eingabe', type: 'text', value: doc.titel, id: 'lw-panel-titel' });
     titel.addEventListener('change', function () { if (titel.value.trim()) LW.aendern('Titel ändern', function (d) { d.titel = titel.value.trim(); }, { seiten: [] }); });
     var gruppe = [paar('Titel', titel),
-      paar(praes ? 'Folien' : 'Seiten', el('span', { id: 'lw-panel-seitenzahl', text: String(doc.seiten.length) }), 'div'),
+      paar(praes ? 'Folien' : 'Seiten', el('span', { id: 'lw-panel-seitenzahl', text: String(LW.seitenZaehlung(doc).n) }), 'div'),
       el('p', { class: 'lw-text-leise', text: (praes ? 'Präsentation' + (Math.abs(doc.format.b / doc.format.h - 16 / 9) < 0.01 ? ' 16:9' : Math.abs(doc.format.b / doc.format.h - 4 / 3) < 0.01 ? ' 4:3' : '') : 'Dokument A4') + ', ' + Math.round(doc.format.b) + ' × ' + Math.round(doc.format.h) + ' mm' })];
     if (doc.art === 'dokument') {
       /* K-13c: Ränder je Abschnitt (Auswahl nur, wenn der Text mehr als einen änderbaren Abschnitt hat; gleich gelöst wie in 51-kopffuss.js) */
@@ -148,6 +148,40 @@
       }
       randKinder.push(reihe);
       gruppe.push(el('div', { class: 'lw-feld' }, randKinder));
+      /* K-13d: Seitenformat hoch/quer je Abschnitt (nur bei mehreren Abschnitten; Abschnitt 1 zeigt das Dokumentformat) */
+      if (mehr) {
+        var wirkAus = LW.abschnittAusrichtung(doc, cur, abl), erbtAus = cur > 0 && !LW.abschnittHatAusrichtung(doc, cur);
+        var fKinder = [el('span', { text: 'Seitenformat' })];
+        var segF = el('div', { class: 'lw-segment', role: 'group', 'aria-label': 'Seitenformat', 'data-feld': 'format-ausrichtung' });
+        [['hoch', 'Hoch'], ['quer', 'Quer']].forEach(function (x) {
+          var kb = el('button', { type: 'button', text: x[1], 'data-ausrichtung': x[0], 'aria-pressed': wirkAus === x[0] ? 'true' : 'false' });
+          if (cur === 0 || erbtAus) kb.disabled = true;
+          kb.addEventListener('click', function () {
+            if (x[0] === wirkAus) return;
+            LW.aendern('Seitenformat ' + (x[0] === 'quer' ? 'quer' : 'hoch'), function (d) {
+              var an = LW.abschnittAngaben(d, cur); if (!an) return;
+              an.ausrichtung = x[0];
+              LW.raenderAnwenden(d);
+            });
+            kb.blur(); planePanel();
+          });
+          segF.appendChild(kb);
+        });
+        fKinder.push(segF);
+        if (cur > 0) {
+          var vf = el('input', { type: 'checkbox', class: 'lw-schalter', 'data-feld': 'format-verknuepft' }); vf.checked = erbtAus;
+          vf.addEventListener('change', function () {
+            LW.aendern(vf.checked ? 'Seitenformat wie vorheriger Abschnitt' : 'Eigenes Seitenformat im Abschnitt', function (d) {
+              var an = LW.abschnittAngaben(d, cur); if (!an) return;
+              if (vf.checked) delete an.ausrichtung; else an.ausrichtung = LW.abschnittAusrichtung(d, cur);
+              LW.raenderAnwenden(d);
+            });
+            vf.blur(); planePanel();
+          });
+          fKinder.push(el('label', { class: 'lw-schalter-zeile' }, [vf, 'Wie vorheriger Abschnitt']));
+        }
+        gruppe.push(el('div', { class: 'lw-feld' }, fKinder));
+      }
     }
     ziel.appendChild(kachel('Dokument', gruppe));
   }

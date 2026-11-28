@@ -5,6 +5,16 @@
 (function () {
   'use strict';
   var LW = window.LW, E = LW.editor, el = LW.ui.el, ui = LW.ui;
+  /* Seitenzahlen fuer Anzeigen (K-09; steht hier statt in 00-kern.js, das die Leitung für K-01 behält): ohne die Musterseiten der offenen Musteransicht.
+     -> { n: Anzahl echter Seiten, nr: Nummer der Seite id unter den echten (1-basiert, 0 = fehlt oder Musterseite), muster: id ist eine Musterseite, mn: Anzahl Musterseiten, mnr: Nummer unter ihnen } */
+  LW.seitenZaehlung = function (d, id) {
+    var z = { n: 0, nr: 0, muster: false, mn: 0, mnr: 0 }; if (!d) return z;
+    for (var i = 0; i < d.seiten.length; i++) {
+      var s = d.seiten[i];
+      if (s.musterSeite) { z.mn++; if (s.id === id) { z.muster = true; z.mnr = z.mn; } } else { z.n++; if (s.id === id) z.nr = z.n; }
+    }
+    return z;
+  };
   function wort() { return LW.zustand.doc && LW.zustand.doc.art === 'praesentation' ? 'Folie' : 'Seite'; }
   function nurBearbeiten() { return LW.zustand.modus === 'bearbeiten' ? true : 'Nur im Modus «Bearbeiten» möglich.'; }
 
@@ -140,12 +150,16 @@
     wahl = wahl || LW.seitenWahl(); var viele = !!mehr[s.id] && wahl.length > 1;
     var voll = !!(hinweisSeiten || hinweiseJeSeite())[s.id];
     var titel = seitenTitel(s, ersteUeberschrift), art = seitenArt(s, doc), folie = doc.art === 'praesentation';
+    /* K-09: Musterseiten der offenen Musteransicht zählen nicht mit: Nummer unter den echten Seiten, Musterseiten heissen «Muster» */
+    var z = LW.seitenZaehlung ? LW.seitenZaehlung(doc, s.id) : { nr: i + 1 };
+    var nrText = z.muster ? 'M' : String(z.nr || i + 1), nrWort = z.muster ? 'Muster «' + (LW.muster ? LW.muster.name(doc, s.musterSeite) : s.musterSeite) + '»' : wort() + ' ' + (z.nr || i + 1);
+    if (z.muster) art = 'Musterseite';
     var e = el('button', {
       type: 'button', class: 'lw-sl-eintrag', draggable: 'true', data: { seite: s.id },
       'aria-current': LW.zustand.seitenId === s.id ? 'true' : null,
       'data-gewaehlt': viele ? 'true' : null,
-      'aria-label': wort() + ' ' + (i + 1) + (titel ? ': ' + titel : '') + ', ' + art + (voll ? ', mit Hinweis' : '') + (viele ? ', gewählt' : '')
-    }, [el('span', { class: 'lw-sl-nr', text: String(i + 1) }), listenMini(s, folie ? 128 : 42),
+      'aria-label': nrWort + (titel ? ': ' + titel : '') + ', ' + art + (voll ? ', mit Hinweis' : '') + (viele ? ', gewählt' : '')
+    }, [el('span', { class: 'lw-sl-nr', text: nrText }), listenMini(s, folie ? 128 : 42),
       el('span', { class: 'lw-sl-text' }, [
         el('strong', { class: 'lw-sl-titel' + (titel ? '' : ' lw-sl-titel--leer'), text: titel || 'Ohne Titel' }),
         el('small', { class: 'lw-sl-name', text: art })]),

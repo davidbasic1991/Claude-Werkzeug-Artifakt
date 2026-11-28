@@ -437,6 +437,7 @@
       if (quelle && !LW.istTextblock(quelle)) quelle = null;
       if (!id || gesehen[id]) {            // neu getippt oder vom Browser verdoppelt (Enter)
         b = quelle ? JSON.parse(JSON.stringify(quelle)) : {};
+        delete b.abschnitt;   // K-13: die Abschnittsmarke bleibt beim ersten Teil, der neue Absatz beginnt keinen Abschnitt
         id = LW.neueId('b'); k.setAttribute('data-block', id);
       } else { b = {}; if (quelle) Object.keys(quelle).forEach(function (f) { b[f] = quelle[f]; }); }
       gesehen[id] = true; b.id = id;

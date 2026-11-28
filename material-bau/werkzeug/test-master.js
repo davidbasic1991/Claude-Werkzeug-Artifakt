@@ -10,6 +10,8 @@ var kontext = { console: { log: console.log, warn: function () {}, error: consol
   document: { createElement: function () { return { content: { textContent: '' } }; }, head: { appendChild: function () {} } }, navigator: {}, setTimeout: setTimeout };
 kontext.window = kontext; vm.createContext(kontext);
 ['00-kern.js', '06-modell.js', '06b-story.js', '67b-muster.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
+// K-09-Rest: LW.seitenZaehlung steht in 11-seiten.js (braucht sonst das DOM): nur diese Funktion aus der Datei holen
+(function () { var q = fs.readFileSync(path.join(P, 'src', 'js', '11-seiten.js'), 'utf8'), m = /  LW\.seitenZaehlung = function[\s\S]*?\n  \};\n/.exec(q); if (!m) throw new Error('LW.seitenZaehlung in 11-seiten.js nicht gefunden'); vm.runInContext('(function(){var LW=window.LW;' + m[0] + '})();', kontext, { filename: '11-seiten.js (Auszug)' }); })();
 var LW = kontext.LW, M = LW.muster;
 LW.ui.toast = function () {};
 function el(id, x) { return { id: id, typ: 'form', rolle: 'frei', x: x || 0, y: 0, b: 10, h: 10, farbe: '#111111' }; }
@@ -63,5 +65,9 @@ var d2 = LW.migriere(neuDok()); d2.seiten[0].rahmen.push({ id: 'x', typ: 'form',
 var d3 = LW.migriere(neuDok()); var m3 = M.neu(d3, 'X'); d3.muster[m3].elemente.push({ id: 'i', typ: 'bild', x: 10, y: 10, b: 20, h: 20, medienId: 'med_1' });
 pruefe('medienIds zählt Muster', LW.medienIds(d3).indexOf('med_1') >= 0);
 LW.formatSetzen(d3, 420, 594); pruefe('Format skaliert Muster', d3.muster[m3].elemente[0].x === 20 && d3.muster[m3].elemente[0].b === 40);
+var d4 = LW.migriere(neuDok()); d4.seiten.push({ id: 'ms1', notizen: '', rahmen: [], musterSeite: 'standard' }, { id: 'ms2', notizen: '', rahmen: [], musterSeite: 'x' });
+var z1 = LW.seitenZaehlung(d4, 's2'), z2 = LW.seitenZaehlung(d4, 'ms2');
+gleich('Zählung echte Seite (Musterseiten nicht mitgezählt)', [z1.n, z1.nr, z1.muster, z1.mn], [3, 2, false, 2]);
+gleich('Zählung Musterseite', [z2.n, z2.nr, z2.muster, z2.mnr], [3, 0, true, 2]);
 console.log((fehler ? 'FEHLER ' + fehler + ', ' : '') + ok + ' Prüfungen ok' + (fehler ? '' : ', 0 Fehler'));
 process.exit(fehler ? 1 : 0);

@@ -201,6 +201,13 @@
     ];
   }
 
+  /* ---------- Abschnittsumbruch und Textfluss (Layout): Schalterzustand ---------- */
+  function abschnittAn() {
+    var f = LW.zustand.doc && LW.block && LW.editor && LW.editor.auswahl && LW.editor.auswahl() && LW.editor.auswahl().blockIds && LW.editor.auswahl().blockIds[0] ? LW.block(LW.editor.auswahl().blockIds[0]) : null;
+    return !!(f && f.block && f.block.abschnitt);
+  }
+  function flussAn() { return !!(LW.zustand.doc && LW.zustand.doc.fluss === 'an'); }
+
   /* ---------- Umbruchregeln (Layout): Schalterzustand des ersten gewählten Absatzes ---------- */
   function umbruchAn(feld) {
     var E = LW.editor, a = E && E.auswahl ? E.auswahl() : null, f = a && a.blockIds && a.blockIds.length ? LW.block(a.blockIds[0]) : null;
@@ -441,8 +448,14 @@
 
         G('umbruch', [
           T({ b: 'absatz.seitenumbruch', gr: 'g', kurz: 'Seitenumbruch davor', sym: 'k-seitenumbruch', gedrueckt: function () { return umbruchAn('seiteVorher'); }, taste: 'SU' }),
+          T({ b: 'absatz.abschnitt', gr: 'g', kurz: 'Abschnitt davor', tipp: 'Abschnittsumbruch davor (neuer Abschnitt im Textfluss)', sym: 'trennung', gedrueckt: function () { return abschnittAn(); }, taste: 'SN' }),
           T({ b: 'absatz.zusammenhalten', gr: 'g', kurz: 'Nicht vom nächsten Absatz trennen', sym: 'k-absaetze-halten', gedrueckt: function () { return umbruchAn('keepNext'); }, taste: 'ZH' })
         ], { name: 'Umbrüche', sym: 'k-seitenumbruch', prio: 5 }),
+
+        G('textfluss', [
+          T({ b: 'fluss.einschalten', gr: 'g', kurz: 'Textfluss ein', tipp: 'Textfluss einschalten: Text läuft über die Seiten weiter', sym: 'k-rahmen-verkettet', gedrueckt: function () { return flussAn(); }, taste: 'FE' }),
+          T({ b: 'fluss.ausschalten', gr: 'g', kurz: 'Textfluss aus', tipp: 'Textfluss ausschalten: jede Seite behält ihren Text', sym: 'k-rahmen-getrennt', gedrueckt: function () { return !flussAn(); }, taste: 'FA' })
+        ], { name: 'Textfluss', sym: 'k-rahmen-verkettet', prio: 6 }),
 
         G('anordnen', [
           T({ b: 'objekt.vorn', gr: 'g', kurz: 'Nach vorn', sym: 'k-ebene-vor', geteilt: true, menu: menuEbeneVorn, taste: 'AF' }),
