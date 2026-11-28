@@ -521,3 +521,11 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Klicks); in PowerPo
 - Subagent (gemessen): ohne Gruppen PPTX-Teile von gold-alles gleich wie vorher; gold-praesentation nur Folie 8 (die Gruppenfolie) anders; LibreOffice wandelt ohne Fehler.
 - Nicht gebaut: Stufe 2 (Gruppendrehung/-spiegelung/-skalierung, verschachtelt; braucht K-11b), Gruppen im Master/Layout.
 - Alle Tests grün: fluss 52, story 97, kaskade 29, objekte 83, lpfrei 99, kern 24, import-pptx-gruppen 38, export-spiegeln 14, export_test 72, pptx-gruppen 18, Invarianten-Selbsttest.
+
+## Mitarbeiter 2, Runde 3 (28.11.), Zweig `ma-export`: X-02a Stufe 2, verschachtelte und gedrehte Gruppen — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Maus) und mit LibreOffice angezeigt; in PowerPoint selbst **ungeprüft**. main (K-11b) ist hineingeführt (ce720c1).
+- 42-export-pptx.js `gruppenNachziehen`: Gruppenpfad aus `seite.gruppen[g].eltern` (oberste … unmittelbare), innere `<p:grpSp>` in äusseren; Gruppe mit Drehung: `rot` am grpSp, Kinder um die Gruppenmitte zurückgedreht (Kind-rot = Kinddrehung − Gruppendrehung), off/ext = Umhüllende im Gruppenraum; verschachtelt relativ zur umgebenden Gruppe. Kein flip am grpSp (die Kinder tragen die Spiegelung schon). Rückfall nur bei gedrehter Gruppe mit Tabelle: ohne Gruppendrehung, mit Meldung. Sperre wegen Animation/Medium gilt für die ganze Gruppenkette.
+- test-pptx-gruppen.js: 62 Prüfungen (45°, 90°, 30°, 180°, verschachtelt mit/ohne Drehung, Tabelle, Vorwärtsrechnung aller Kindlagen ±1,5 EMU); gegen den alten Code 21 rot.
+- Browser (Leitung selbst): zwei Formen per Shift-Klick + ⌘G gruppiert, am Drehgriff mit der Maus gedreht (Gruppe 350,5°, Kinder 351°), «Exportieren» › «Als PowerPoint speichern»: `<a:xfrm rot="21030000">` an «Gruppe 1», Kinder ohne rot an der Ausgangslage; LibreOffice-PDF (pdftoppm) gleich wie Editor; 0 Konsolenfehler. Subagent (gemessen): verschachtelt 90°/45° wie Editor, Rundreise über den Import auf 0,01 mm/0,0°, gold-alles/gold-praesentation gleich wie Stufe 1.
+- Nicht im Browser gemessen: gespiegelte Gruppe, Tabellen-Rückfall (nur Node-Test/gelesen).
+- Alle Tests grün: fluss 52, story 103, kaskade 96, objekte 129, lpfrei 99, kern 24, import-pptx-gruppen 38, export-spiegeln 14, export_test 72, pptx-gruppen 62, Invarianten-Selbsttest.

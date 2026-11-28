@@ -1474,47 +1474,127 @@
     return xml;
   }
 
-  /* X-02a Stufe 1: Formen mit gleicher Gruppe in <p:grpSp> einhüllen (nur Verschiebung: off = chOff, ext = chExt = Umhüllende der Kinder in EMU).
-     t: Folien-XML nach der Id-Neunummerierung; gruppeVon(formXml) liefert den Schlüssel der Gruppe oder null (ein Pfad aus mehreren Ids wäre später
-     ein Schlüssel für verschachtelte Hüllen); naechsteId: erste freie cNvPr-Id. Die Gruppe steht an der Stelle ihres untersten Kinds, die Kinder
-     behalten ihre Reihenfolge; Ungruppiertes dazwischen bleibt, wo es war (obere Kinder rücken damit unter das Ungruppierte). Eine Gruppe mit nur
-     einer Form und Platzhalter (<p:ph>) werden nicht eingehüllt. Ohne Gruppe bleibt t unverändert. */
-  function gruppenNachziehen(t, gruppeVon, naechsteId) {
+  /* X-02a Stufe 1 und 2: Formen mit gleicher Gruppe in <p:grpSp> einhüllen, auch verschachtelt, mit Gruppendrehung.
+     t: Folien-XML nach der Id-Neunummerierung; pfadVon(formXml) liefert den Pfad der Gruppen (Feld, oberste ... unmittelbare Gruppe; ein einzelner Text gilt
+     als Pfad mit einer Gruppe) oder null; naechsteId: erste freie cNvPr-Id; drehungVon(gruppe) = Drehung der Gruppe als Ganzes in Grad (absolut, in den Kindern
+     enthalten; fehlt die Funktion: 0); meld(text) nimmt die Meldung beim Rückfall entgegen. Die Gruppe steht an der Stelle ihres untersten Kinds, die Kinder
+     behalten ihre Reihenfolge; Ungruppiertes dazwischen bleibt, wo es war. Eine Gruppe mit nur einer Form und Platzhalter (<p:ph>) werden nicht eingehüllt.
+     Gruppe ohne Drehung: off = chOff, ext = chExt = Umhüllende der Kinder in EMU, Kinder unverändert (Stufe 1).
+     Gruppe mit Drehung rel (gegenüber der umgebenden Gruppe): Kinder um die Mitte der Gruppe um -rel zurückdrehen (Lage per a:off, rot = Kinddrehung - rel), off/ext =
+     Umhüllende der zurückgedrehten Kinder, rot an a:xfrm der Gruppe. Die Mitte c ist der Fixpunkt, um den PowerPoint wieder dreht (Mitte dieser Umhüllenden);
+     sie fällt mit der Mitte des Gruppenrahmens von K-11b zusammen (gleiche Formel), die Lage der Kinder stimmt ohnehin für jede Wahl von c. Enthält eine gedrehte
+     Gruppe eine Tabelle (graphicFrame, in PowerPoint nicht drehbar), bleibt rot weg (Rückfall, Kinder absolut) und meld() meldet es. Spiegelung: kein flip an der
+     Gruppe, die Kinder tragen flipH/flipV schon. Ohne Gruppe bleibt t unverändert. */
+  function gruppenNachziehen(t, pfadVon, naechsteId, drehungVon, meld) {
     var baum = /<p:spTree>[\s\S]*<\/p:spTree>/.exec(t);
     if (!baum) return t;
-    var re = /<p:(sp|pic|cxnSp|graphicFrame)>[\s\S]*?<\/p:\1>/g, x, teile = [], pos = 0, gruppen = {}, ordnung = [];
+    var re = /<p:(sp|pic|cxnSp|graphicFrame)>[\s\S]*?<\/p:\1>/g, x, teile = [], pos = 0, anzahl = {}, PI = Math.PI;
+    var GEO = /<(a|p):xfrm\b([^>]*)>(\s*)<a:off x="(-?\d+)" y="(-?\d+)"(\s*)\/>(\s*)<a:ext cx="(\d+)" cy="(\d+)"/;
     while ((x = re.exec(baum[0]))) {
-      var key = /<p:ph\b/.test(x[0]) ? null : gruppeVon(x[0]), it = { von: x.index, bis: x.index + x[0].length, xml: x[0], key: key };
+      var pf = /<p:ph\b/.test(x[0]) ? null : pfadVon(x[0]);
+      if (pf != null && typeof pf === 'string') pf = [pf];
+      var it = { von: x.index, bis: x.index + x[0].length, xml: x[0], tag: x[1], pfad: pf || [], geo: null };
+      var m = GEO.exec(x[0]);
+      if (m) { var d = /\brot="(-?\d+)"/.exec(m[2]); it.geo = { x: +m[4], y: +m[5], w: +m[8], h: +m[9], rot: d ? +d[1] : 0, neu: false }; }
       teile.push(it);
-      if (key != null) { if (!gruppen[key]) { gruppen[key] = []; ordnung.push(key); } gruppen[key].push(it); }
+      it.pfad.forEach(function (k) { anzahl[k] = (anzahl[k] || 0) + 1; });
     }
-    var echt = ordnung.filter(function (k) { return gruppen[k].length > 1; });
-    if (!echt.length) return t;
-    var id = naechsteId, nr = 0, huelle = {};
-    echt.forEach(function (k) {
-      var l = null, o = null, r = null, u = null;
-      gruppen[k].forEach(function (it) {
-        var m = /<(?:a|p):xfrm\b([^>]*)>\s*<a:off x="(-?\d+)" y="(-?\d+)"\s*\/>\s*<a:ext cx="(\d+)" cy="(\d+)"/.exec(it.xml);
-        if (!m) return;
-        var x0 = +m[2], y0 = +m[3], w = +m[4], h = +m[5], d = /\brot="(-?\d+)"/.exec(m[1]);
-        if (d && +d[1] % 21600000) {   // gedrehtes Kind: Umhüllende der gedrehten Fläche (um die Mitte)
-          var a = (+d[1] / 60000) * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), mx = x0 + w / 2, my = y0 + h / 2, w2 = w * c + h * s, h2 = w * s + h * c;
-          w = Math.round(w2); h = Math.round(h2); x0 = Math.round(mx - w2 / 2); y0 = Math.round(my - h2 / 2);
-        }
-        l = l === null ? x0 : Math.min(l, x0); o = o === null ? y0 : Math.min(o, y0);
-        r = r === null ? x0 + w : Math.max(r, x0 + w); u = u === null ? y0 + h : Math.max(u, y0 + h);
+    teile.forEach(function (it) { it.pfad = it.pfad.filter(function (k) { return anzahl[k] > 1; }); });
+    // Knoten der Gruppen in Reihenfolge des ersten Auftretens (Nummer und Id wie Stufe 1)
+    var knoten = {}, wurzeln = [], nr = 0;
+    teile.forEach(function (it) {
+      it.pfad.forEach(function (k, i) {
+        if (knoten[k]) return;
+        knoten[k] = { key: k, nr: ++nr, id: naechsteId + nr - 1, kinder: [], items: [], env: null, rel: 0 };
+        if (i) knoten[it.pfad[i - 1]].kinder.push(knoten[k]); else wurzeln.push(knoten[k]);
       });
-      if (l === null) return;
-      nr++;
-      var off = '<a:off x="' + l + '" y="' + o + '"/>', ext = '<a:ext cx="' + (r - l) + '" cy="' + (u - o) + '"/>';
-      huelle[k] = '<p:grpSp><p:nvGrpSpPr><p:cNvPr id="' + (id++) + '" name="Gruppe ' + nr + '"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm>' +
-        off + ext + off.replace('a:off', 'a:chOff') + ext.replace('a:ext', 'a:chExt') + '</a:xfrm></p:grpSpPr>' + gruppen[k].map(function (it) { return it.xml; }).join('') + '</p:grpSp>';
+      it.pfad.forEach(function (k) { knoten[k].items.push(it); });
     });
+    if (!nr) return t;
+    function huelleVon(g) {   // Umhüllende der (gedrehten) Fläche in EMU: [links, oben, rechts, unten]
+      var x0 = g.x, y0 = g.y, w = g.w, h = g.h;
+      if (g.rot % 21600000) {
+        var a = (g.rot / 60000) * PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), mx = x0 + w / 2, my = y0 + h / 2, w2 = w * c + h * s, h2 = w * s + h * c;
+        w = Math.round(w2); h = Math.round(h2); x0 = Math.round(mx - w2 / 2); y0 = Math.round(my - h2 / 2);
+      }
+      return [x0, y0, x0 + w, y0 + h];
+    }
+    function umhuelle(items) {
+      var l = null, o = null, r = null, u = null;
+      items.forEach(function (it) {
+        if (!it.geo) return;
+        var b = huelleVon(it.geo);
+        l = l === null ? b[0] : Math.min(l, b[0]); o = o === null ? b[1] : Math.min(o, b[1]);
+        r = r === null ? b[2] : Math.max(r, b[2]); u = u === null ? b[3] : Math.max(u, b[3]);
+      });
+      return l === null ? null : [l, o, r, u];
+    }
+    function drehe(px, py, cx, cy, a) { var c = Math.cos(a), s = Math.sin(a), dx = px - cx, dy = py - cy; return [cx + dx * c - dy * s, cy + dx * s + dy * c]; }
+    // Geometrie von oben nach unten: erst die Kinder in den Raum dieser Gruppe zurückdrehen, dann die inneren Gruppen
+    function rechne(k, eff) {
+      var rel = (((((drehungVon ? +drehungVon(k.key) || 0 : 0) - eff) % 360) + 360) % 360);
+      if (rel < 0.005 || rel > 359.995) rel = 0;
+      if (rel && k.items.some(function (it) { return it.tag === 'graphicFrame'; })) {
+        rel = 0; if (meld) meld('Gruppe mit Drehung in PowerPoint ohne Gruppendrehung geschrieben (enthält eine Tabelle, die PowerPoint nicht drehen kann)');
+      }
+      if (rel) {
+        var a = rel * PI / 180, l = null, o = null, r = null, u = null;
+        k.items.forEach(function (it) {   // Mitte B der Umhüllenden, in Achsen der Gruppe gemessen; c = B zurück in den Raum der umgebenden Gruppe gedreht
+          if (!it.geo) return;
+          var g = it.geo, w = g.w, h = g.h, mx = g.x + w / 2, my = g.y + h / 2, dd = g.rot / 60000 * PI / 180;
+          [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) {
+            var p = drehe(mx + e[0] * w / 2, my + e[1] * h / 2, mx, my, dd), q = drehe(p[0], p[1], 0, 0, -a);
+            l = l === null ? q[0] : Math.min(l, q[0]); r = r === null ? q[0] : Math.max(r, q[0]); o = o === null ? q[1] : Math.min(o, q[1]); u = u === null ? q[1] : Math.max(u, q[1]);
+          });
+        });
+        if (l !== null) {
+          var c = drehe((l + r) / 2, (o + u) / 2, 0, 0, a), un = Math.round(rel * 60000);
+          k.items.forEach(function (it) {
+            if (!it.geo) return;
+            var g = it.geo, p = drehe(g.x + g.w / 2, g.y + g.h / 2, c[0], c[1], -a);
+            g.x = Math.round(p[0] - g.w / 2); g.y = Math.round(p[1] - g.h / 2); g.rot = (((g.rot - un) % 21600000) + 21600000) % 21600000; g.neu = true;
+          });
+        }
+      }
+      k.rel = rel; k.env = umhuelle(k.items);
+      k.kinder.forEach(function (kk) { rechne(kk, (eff + rel) % 360); });
+    }
+    wurzeln.forEach(function (k) { rechne(k, 0); });
+    Object.keys(knoten).forEach(function (key) { if (!knoten[key].env) knoten[key].leer = true; });
+    teile.forEach(function (it) {
+      it.pfad = it.pfad.filter(function (k) { return !knoten[k].leer; });
+      it.aus = it.xml;
+      if (it.geo && it.geo.neu) {
+        var g = it.geo;
+        it.aus = it.xml.replace(GEO, function (all, pre, attr, s1, ox, oy, s2, s3, cx, cy) {
+          attr = attr.replace(/\s*\brot="-?\d+"/, '');
+          if (g.rot) attr = ' rot="' + g.rot + '"' + attr;
+          return '<' + pre + ':xfrm' + attr + '>' + s1 + '<a:off x="' + g.x + '" y="' + g.y + '"' + s2 + '/>' + s3 + '<a:ext cx="' + cx + '" cy="' + cy + '"';
+        });
+      }
+    });
+    function huelle(k, inhalt) {
+      var e = k.env, off = '<a:off x="' + e[0] + '" y="' + e[1] + '"/>', ext = '<a:ext cx="' + (e[2] - e[0]) + '" cy="' + (e[3] - e[1]) + '"/>';
+      return '<p:grpSp><p:nvGrpSpPr><p:cNvPr id="' + k.id + '" name="Gruppe ' + k.nr + '"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm' +
+        (k.rel ? ' rot="' + Math.round(k.rel * 60000) + '"' : '') + '>' + off + ext + off.replace('a:off', 'a:chOff') + ext.replace('a:ext', 'a:chExt') + '</a:xfrm></p:grpSpPr>' + inhalt + '</p:grpSp>';
+    }
+    function ausgabe(liste, tiefe) {
+      var s = '', gesehen = {};
+      liste.forEach(function (it) {
+        if (it.pfad.length <= tiefe) { s += it.aus; return; }
+        var k = it.pfad[tiefe];
+        if (gesehen[k]) return; gesehen[k] = 1;
+        s += huelle(knoten[k], ausgabe(liste.filter(function (y) { return y.pfad.length > tiefe && y.pfad[tiefe] === k; }), tiefe + 1));
+      });
+      return s;
+    }
     var aus = '', gesehen = {};
     teile.forEach(function (it) {
       aus += baum[0].slice(pos, it.von); pos = it.bis;
-      if (it.key != null && huelle[it.key]) { if (!gesehen[it.key]) { gesehen[it.key] = 1; aus += huelle[it.key]; } }
-      else aus += it.xml;
+      if (!it.pfad.length) { aus += it.aus; return; }
+      var k = it.pfad[0];
+      if (gesehen[k]) return; gesehen[k] = 1;
+      aus += huelle(knoten[k], ausgabe(teile.filter(function (y) { return y.pfad[0] === k; }), 1));
     });
     aus += baum[0].slice(pos);
     return t.slice(0, baum.index) + aus + t.slice(baum.index + baum[0].length);
@@ -1554,10 +1634,17 @@
       var sperr = {}, gr = {}, gesperrt = 0;
       (seite.rahmen || []).forEach(function (r) { if (r) { gr[r.id] = r; if (r.gruppe && r.typ === 'medium') sperr[r.gruppe] = 1; } });
       if (LW.pptx.animationenSchreiben !== false) (seite.animationen || []).forEach(function (a) { var r = a && gr[a.ziel]; if (r && r.gruppe) sperr[r.gruppe] = 1; });
+      var kette = function (g) {   // Gruppenpfad oberste ... unmittelbare Gruppe (Eintrag fehlt: oberste)
+        var p = [], n2 = 0, i;
+        while (g && n2++ < 50) { p.unshift(g); i = seite.gruppen && seite.gruppen[g]; g = i && i.eltern; }
+        return p;
+      };
+      (seite.rahmen || []).forEach(function (r) { if (r && r.gruppe && sperr[r.gruppe]) kette(r.gruppe).forEach(function (g) { sperr[g] = 1; }); });
       t = gruppenNachziehen(t, function (xml) {
         var m = /<p:cNvPr id="\d+" name="LWOBJ_(\d+)"/.exec(xml), o = m && objNamen[+m[1]];
-        return o && o.gruppe && !sperr[o.gruppe] ? o.gruppe : null;
-      }, n + 1);
+        return o && o.gruppe ? kette(o.gruppe).filter(function (g) { return !sperr[g]; }) : null;
+      }, n + 1, function (g) { var i = seite.gruppen && seite.gruppen[g]; return i ? +i.drehung || 0 : 0; },
+      function (text) { meldungen.push('Auf Folie ' + (si + 1) + ': ' + text + '.'); });
       Object.keys(sperr).forEach(function (k) { if ((seite.rahmen || []).filter(function (r) { return r && r.gruppe === k; }).length > 1) gesperrt++; });
       if (gesperrt) meldungen.push('Auf Folie ' + (si + 1) + ' ' + (gesperrt === 1 ? 'bleibt eine Gruppe' : 'bleiben ' + gesperrt + ' Gruppen') + ' in PowerPoint einzelne Formen, weil ein Mitglied animiert ist oder ein Video oder Ton ist.');
     }
