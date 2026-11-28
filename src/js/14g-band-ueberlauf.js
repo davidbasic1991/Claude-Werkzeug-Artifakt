@@ -123,6 +123,11 @@
     if (!ziel || !LW.bandO.istOffice() || !ziel.clientWidth) return;
     schliessePop();
     stufen = {};
+    var altMehr = ziel.querySelector(':scope > .lw-bo-mehr-btn');
+    if (altMehr) altMehr.remove();
+    Array.prototype.forEach.call(ziel.querySelectorAll(':scope > [data-mehr-weg]'), function (e) {
+      e.hidden = false; e.removeAttribute('data-mehr-weg');
+    });
 
     var gruppen = Array.prototype.slice.call(ziel.querySelectorAll(':scope > .lw-bo-gruppe'));
     var kataloge = Array.prototype.slice.call(ziel.querySelectorAll('.lw-katalog'));
@@ -163,11 +168,61 @@
     }
     if (passt()) return;
 
-    /* Notfall bei extrem schmalem Fenster (< 600 px): auch feste Gruppen ausser der ersten einklappen */
+    /* Notfall bei sehr schmalem Fenster: auch feste Gruppen ausser der ersten einklappen */
     for (var k = 0; k < sortiert.length && !passt(); k++) {
       if (k === sortiert.length - 1) continue;
       setzeStufe(sortiert[k], 2);
     }
+    if (passt()) return;
+
+    /* Schritt 4 (wie Word): passt es auch eingeklappt nicht, wandern die Gruppen von rechts
+       in den Sammelknopf «Mehr»; die erste Gruppe bleibt immer im Band. */
+    var inDom = gruppen.slice();
+    var weg = [];
+    var mehrBtn = el('button', {
+      type: 'button',
+      class: 'lw-bo-knopf lw-bo-knopf--g lw-bo-mehr-btn lw-w',
+      'aria-label': 'Weitere Gruppen', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+      'data-tipp': 'Weitere Gruppen', 'data-tipp-lage': 'links'
+    }, [
+      ui.sym('mehr'),
+      el('span', { class: 'lw-bo-wort-mit-pfeil' }, [
+        el('span', { class: 'lw-bo-wort', text: 'Mehr' }),
+        el('span', { class: 'lw-bo-pfeil', 'aria-hidden': 'true', text: '▾' })
+      ])
+    ]);
+    mehrBtn.style.marginLeft = 'auto';
+    mehrBtn.style.flex = 'none';
+    ziel.appendChild(mehrBtn);
+    /* Hier zaehlt nur, was sichtbar ueber den rechten Rand ragt: die langen Namensschilder (::after)
+       vergroessern scrollWidth, ohne dass etwas abgeschnitten waere. */
+    function sichtbarPasst() {
+      var zr = ziel.getBoundingClientRect();
+      var rand = zr.right - (parseFloat(getComputedStyle(ziel).paddingRight) || 0) + 1;
+      var kinder = Array.prototype.slice.call(ziel.children).filter(function (c) { return !c.hidden; });
+      return kinder.every(function (c) { return c.getBoundingClientRect().right <= rand; });
+    }
+    while (!sichtbarPasst() && inDom.length > 1) {
+      var g = inDom.pop();
+      var vor = g.previousElementSibling;
+      if (vor && vor.classList.contains('lw-bo-trenner')) { vor.hidden = true; vor.setAttribute('data-mehr-weg', '1'); }
+      g.hidden = true; g.setAttribute('data-mehr-weg', '1');
+      weg.unshift(g);
+    }
+    /* Bleibt nur die erste Gruppe und passt auch sie nicht, wird sie selbst zum Menüknopf. */
+    if (!sichtbarPasst() && inDom.length === 1) setzeStufe(inDom[0], 2);
+    mehrBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    mehrBtn.addEventListener('click', function () {
+      var r = mehrBtn.getBoundingClientRect();
+      var eintraege = weg.map(function (g) {
+        return {
+          text: g.getAttribute('data-name') || g.getAttribute('aria-label') || 'Gruppe',
+          aktion: function () { oeffneGruppenPop(g, mehrBtn); }
+        };
+      });
+      if (LW.bandHilfen && LW.bandHilfen.menuAn) LW.bandHilfen.menuAn(mehrBtn, r.left, r.bottom + 6, eintraege);
+      else ui.menu(r.left, r.bottom + 6, eintraege);
+    });
   }
 
   /* ---------- Reiterzeile: bei Platzmangel kompakte Polsterung, dann «⋯»-Menue ---------- */
