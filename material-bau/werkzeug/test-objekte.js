@@ -320,6 +320,28 @@ gleich('Gummiband berücksichtigt Drehung (90°: 40x10 bei Mitte 50/50 ist senkr
   var s2 = LW.seite('s2'); pruefe('Einfügen auf anderer Seite: Gruppen-Einträge dort angelegt, verschachtelt', s2.rahmen.length === 3 && Object.keys(s2.gruppen).length === 2 && s2.rahmen.every(function (x) { return s2.gruppen[x.gruppe]; }));
 })();
 
+/* ---------- 6c. Auftrag 2: Klon eines verketteten Textrahmens ---------- */
+(function () {
+  frisch();
+  var seite = LW.seite('s1'), kette = r('k1', 20, 150, 80, 30, { typ: 'text', story: 'st1' });
+  var block = { id: 'blk1', typ: 'absatz', html: 'Sichtbarer Text' };
+  Object.defineProperty(kette, 'bloecke', { configurable: true, enumerable: false, get: function () { return Object.freeze([block]); }, set: function () {} });
+  seite.rahmen.push(kette);
+  pruefe('Ausgang: JSON verliert die Ansicht (nicht aufzählbar)', JSON.parse(JSON.stringify(kette)).bloecke === undefined && JSON.parse(JSON.stringify(kette)).story === 'st1');
+  var k = L.klone([kette], { dx: 5, dy: 5, neueId: LW.neueId, bloecke: function (bl) { bl.forEach(function (b) { b.id = 'neu_' + b.id; }); } })[0];
+  pruefe('Klon eines verketteten Rahmens: ohne story, eigener Text mit neuen Block-Ids', !k.story && Array.isArray(k.bloecke) && k.bloecke.length === 1 && k.bloecke[0].html === 'Sichtbarer Text' && k.bloecke[0].id === 'neu_blk1');
+  pruefe('Original unverändert (Text, Block-Id, story)', kette.story === 'st1' && kette.bloecke[0].id === 'blk1' && block.id === 'blk1');
+  pruefe('Klon-Block ist eine tiefe Kopie', k.bloecke[0] !== block);
+  O.waehle(['k1']); O.duplizieren();
+  var d = LW.seite('s1').rahmen.slice(-1)[0];
+  pruefe('Duplizieren: Kopie mit Text, ohne Kette', d.id !== 'k1' && !d.story && d.bloecke.length === 1 && d.bloecke[0].html === 'Sichtbarer Text');
+  O.waehle(['k1']); O.kopieren(false);
+  pruefe('Ablage: Rahmen ohne story, mit Text', !O.ablage().rahmen[0].story && O.ablage().rahmen[0].bloecke[0].html === 'Sichtbarer Text');
+  LW.zustand.seitenId = 's2'; O.einfuegenAblage(false);
+  var e = LW.seite('s2').rahmen.slice(-1)[0];
+  pruefe('Einfügen: Einzelrahmen mit Text', e && !e.story && e.bloecke.length === 1 && e.bloecke[0].html === 'Sichtbarer Text');
+})();
+
 /* ---------- 7. Befehle angemeldet ---------- */
 ['objekt.gruppieren', 'objekt.gruppe-aufheben', 'objekt.sperren', 'objekt.entsperren', 'objekt.alle-entsperren', 'objekt.kopieren', 'objekt.ausschneiden', 'objekt.einfuegen', 'objekt.einfuegen-original', 'objekt.alles-waehlen'].forEach(function (id) {
   pruefe('Befehl ' + id + ' mit Titel angemeldet', !!befehle[id] && !!befehle[id].titel && typeof befehle[id].ausfuehren === 'function');

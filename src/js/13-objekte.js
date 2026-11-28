@@ -296,6 +296,11 @@
      doc: nur nötig, wenn die Ansicht fehlt (dann LW.story.anteil(doc, r)). */
   L.kopieRahmen = function (r, doc) {
     var k = JSON.parse(JSON.stringify(r));
+    if (r.story) {
+      var bl = r.bloecke;
+      if (!Array.isArray(bl) && LW.story && LW.story.anteil) { var d = doc || LW.zustand.doc; try { bl = d && d.stories ? LW.story.anteil(d, r) : []; } catch (e) { bl = []; } }
+      delete k.story; k.bloecke = JSON.parse(JSON.stringify(Array.isArray(bl) ? bl : []));
+    }
     return k;
   };
   /* Kopien von Rahmen mit neuen Ids (Gruppen bekommen neue Gruppen-Ids, Medien-Ids über opt.medien umgehängt).
