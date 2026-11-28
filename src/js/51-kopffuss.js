@@ -59,7 +59,7 @@
       });
     });
     var start = JSON.stringify(state);
-    function gilt(nr, t) {   // die Zeile, die im Abschnitt nr gilt (Vererbung über die Angaben im Dialog)
+    function gilt(nr, t) {   // die Zeile, deren Inhalte im Abschnitt nr gelten (Vererbung über die Angaben im Dialog); «erste Seite anders» erbt nicht, das steht je Abschnitt in state[nr][t].z
       for (var k = nr; k > 0; k--) if (state[k] && !state[k][t].verk) return state[k][t].z;
       return state[0][t].z;
     }
@@ -113,24 +113,30 @@
       z.ersteAnders = !!schalter[t].erste.checked; z.geradeAnders = !!schalter[t].gerade.checked;
       return z;
     }
-    function speichere() { ['kopf', 'fuss'].forEach(function (t) { if (!state[cur][t].verk) state[cur][t].z = lies(t); }); }
+    function speichere() {
+      ['kopf', 'fuss'].forEach(function (t) {
+        var st = state[cur][t], z = lies(t);
+        if (!st.verk) st.z = z;
+        else { st.z.ersteAnders = z.ersteAnders; st.z.erste = z.erste; }   // erbender Abschnitt: nur «erste Seite anders» ist eigen
+      });
+    }
     function lade() {
       ['kopf', 'fuss'].forEach(function (t) {
-        var st = state[cur][t], z = st.verk ? gilt(cur, t) : st.z, f = felder[t];
-        z = zeileKopie(z);
-        DREI.forEach(function (p) { f[p[0]].value = z[p[0]]; f.erste[p[0]].value = z.erste[p[0]]; f.gerade[p[0]].value = z.gerade[p[0]]; f[p[0]].disabled = f.erste[p[0]].disabled = f.gerade[p[0]].disabled = st.verk; });
+        var st = state[cur][t], z = zeileKopie(st.verk ? gilt(cur, t) : st.z), f = felder[t];
+        if (st.verk) { z.ersteAnders = !!st.z.ersteAnders; z.erste = drei(st.z.erste); }   // «erste Seite anders» gilt nur in diesem Abschnitt
+        DREI.forEach(function (p) { f[p[0]].value = z[p[0]]; f.erste[p[0]].value = z.erste[p[0]]; f.gerade[p[0]].value = z.gerade[p[0]]; f[p[0]].disabled = f.gerade[p[0]].disabled = st.verk; f.erste[p[0]].disabled = false; });
         schalter[t].erste.checked = z.ersteAnders; schalter[t].gerade.checked = z.geradeAnders;
-        schalter[t].erste.disabled = schalter[t].gerade.disabled = st.verk;
+        schalter[t].gerade.disabled = st.verk; schalter[t].erste.disabled = false;
         verkSchalter[t].checked = st.verk;
         gruppen[t].hidden = cur === 0;
       });
       zeigeReihen();
     }
     function verknuepfen(t, an) {
-      var st = state[cur][t];
-      if (!st.verk) st.z = lies(t);
+      var st = state[cur][t], ez = lies(t);
+      if (!st.verk) st.z = ez; else { st.z.ersteAnders = ez.ersteAnders; st.z.erste = ez.erste; }
       var vorher = st.verk; st.verk = an;
-      if (vorher && !an) st.z = zeileKopie(gilt(cur, t));   // lösen: der geerbte Stand wird zur eigenen Zeile
+      if (vorher && !an) { var eig = st.z; st.z = zeileKopie(gilt(cur, t)); st.z.ersteAnders = !!eig.ersteAnders; st.z.erste = drei(eig.erste); }   // lösen: der geerbte Inhalt wird zur eigenen Zeile, «erste Seite anders» bleibt
       lade(); vorschau();
     }
 
@@ -162,7 +168,7 @@
     var vorBox = el('div', { class: 'lw-kfd-vorschau', 'data-vorschau': '' });
     function lesenAlle() {
       var out = {};
-      ['kopf', 'fuss'].forEach(function (t) { out[t] = zeileSpeichern(state[cur][t].verk ? gilt(cur, t) : lies(t)); });
+      ['kopf', 'fuss'].forEach(function (t) { out[t] = zeileSpeichern(lies(t)); });   // die Felder zeigen schon, was im Abschnitt gilt
       return out;
     }
     function vorschau() {
@@ -232,7 +238,11 @@
                 } else {
                   var an = l[nr] && l[nr].imText ? l[nr].angaben : null;
                   if (!an) return;
-                  if (st.verk) delete an[t]; else an[t] = z;   // leere eigene Zeile bleibt als Objekt: «hier keine Zeile»
+                  if (st.verk) {   // erbt die Inhalte; «erste Seite anders» gilt nur hier (kopfErste / fussErste)
+                    delete an[t];
+                    var ez = zeileKopie(st.z);
+                    if (ez.ersteAnders) an[t + 'Erste'] = { ersteAnders: true, erste: drei(ez.erste) }; else delete an[t + 'Erste'];
+                  } else { an[t] = z; delete an[t + 'Erste']; }   // leere eigene Zeile bleibt als Objekt: «hier keine Zeile»
                 }
               });
             });

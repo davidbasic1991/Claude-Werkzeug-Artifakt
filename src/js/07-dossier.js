@@ -189,13 +189,31 @@
     return textLeer(r) ? null : r;
   };
   /* Die Zeile, die im Abschnitt ab (ab 0) gilt: eigene, sonst die des nächsten vorigen Abschnitts mit eigener, sonst doc.kopfzeile / doc.fusszeile.
+     «Erste Seite anders» wird nicht vererbt (wie Word): Ein erbender Abschnitt übernimmt die Inhalte (links/mitte/rechts, gerade Seiten), aber nicht ersteAnders/erste
+     des vorigen; sein eigenes «erste Seite anders» steht in den Angaben als kopfErste / fussErste { ersteAnders, erste }.
      teil: 'kopf' | 'fuss'. liste = LW.abschnitte(doc) (nur nötig für ab > 0). */
+  function ohneErste(z) {
+    var o = { links: String((z && z.links) || ''), mitte: String((z && z.mitte) || ''), rechts: String((z && z.rechts) || '') };
+    if (z && z.geradeAnders) { o.geradeAnders = true; o.gerade = z.gerade; }
+    return o;
+  }
   D.abschnittZeile = function (doc, liste, ab, teil) {
-    for (var k = Math.min(ab || 0, (liste ? liste.length : 0) - 1); k > 0; k--) {
+    ab = ab || 0;
+    var wurzel = teil === 'kopf' ? doc.kopfzeile : doc.fusszeile, erbt = wurzel;
+    for (var k = Math.min(ab, (liste ? liste.length : 0) - 1); k > 0; k--) {
       var a = liste[k] && liste[k].angaben;
-      if (a && a[teil] && typeof a[teil] === 'object') return a[teil];
+      if (a && a[teil] && typeof a[teil] === 'object') { if (k === ab) return a[teil]; erbt = a[teil]; break; }
     }
-    return teil === 'kopf' ? doc.kopfzeile : doc.fusszeile;
+    if (ab === 0) return wurzel;
+    var o = ohneErste(erbt), eig = liste && liste[ab] && liste[ab].angaben && liste[ab].angaben[teil + 'Erste'];
+    if (eig && typeof eig === 'object' && eig.ersteAnders) { o.ersteAnders = true; if (eig.erste) o.erste = eig.erste; }
+    return erbt || o.ersteAnders ? o : erbt;
+  };
+  /* Ränder der Seite si: die ihres Abschnitts (K-13c), sonst doc.raender. Kopf und Fuss stehen an diesen Rändern. */
+  D.seitenRaender = function (doc, si) {
+    var ix = D.index(doc), ab = ix.ab[si] || 0;
+    if (ab > 0 && LW.abschnittRaender) return LW.abschnittRaender(doc, ab, ix.abschnitte || (ix.abschnitte = LW.abschnitte(doc)));
+    return doc.raender;
   };
   function ersetze(doc, t, si, ix) {
     return String(t || '').replace(/\{seite\}/g, String(ix.nr[si] || si + 1)).replace(/\{seiten\}/g, String(ix.anzahl[si] || doc.seiten.length))
@@ -229,7 +247,7 @@
   /* Stand der Zeilen aller Abschnitte (für D.stand: eine Änderung der Angaben eines Abschnitts muss alle Seiten neu schmücken) */
   function kopfFussStand(doc) {
     var l = LW.abschnitte && doc.art === 'dokument' && doc.seiten && doc.seiten.length ? LW.abschnitte(doc) : [];
-    return [doc.kopfzeile || null, doc.fusszeile || null, l.map(function (a) { return a.angaben ? [a.angaben.kopf || null, a.angaben.fuss || null] : null; })];
+    return [doc.kopfzeile || null, doc.fusszeile || null, l.map(function (a) { return a.angaben ? [a.angaben.kopf || null, a.angaben.fuss || null, a.angaben.kopfErste || null, a.angaben.fussErste || null, a.angaben.raender || null] : null; }), doc.raender || null];
   }
 
   /* ---------- Verzeichnis-Block ----------
@@ -403,10 +421,11 @@
     return m;
   }
   function setzeText(e, t) { if (e.textContent !== t) e.textContent = t; }
-  function zeileEl(klasse, z, doc, obenMm, roh, si) {
+  function zeileEl(klasse, z, doc, obenMm, roh, si, r) {
+    r = r || doc.raender;
     var e = document.createElement('div');
     e.className = 'lw-zusatz ' + klasse; e.setAttribute('contenteditable', 'false');
-    e.style.left = doc.raender.l + 'mm'; e.style.width = (doc.format.b - doc.raender.l - doc.raender.r) + 'mm'; e.style.top = obenMm + 'mm';
+    e.style.left = r.l + 'mm'; e.style.width = (doc.format.b - r.l - r.r) + 'mm'; e.style.top = obenMm + 'mm';
     var kfStil = LW.stil && LW.stil(doc, 'kopfFuss'), kasten = !!(kfStil && kfStil.seitenzahl && typeof kfStil.seitenzahl === 'object');
     ['links', 'mitte', 'rechts'].forEach(function (k) {
       var s = document.createElement('span'); s.className = 'lw-kf-' + k;
@@ -421,8 +440,8 @@
     return e;
   }
   D.KF_HOEHE = 5;   // mm, eine Zeile 9 pt
-  D.kopfOben = function (doc) { return Math.max(3, doc.raender.o - D.KF_HOEHE - 4); };
-  D.fussOben = function (doc) { return Math.min(doc.format.h - D.KF_HOEHE - 3, doc.format.h - doc.raender.u + 4); };
+  D.kopfOben = function (doc, r) { r = r || doc.raender; return Math.max(3, r.o - D.KF_HOEHE - 4); };
+  D.fussOben = function (doc, r) { r = r || doc.raender; return Math.min(doc.format.h - D.KF_HOEHE - 3, doc.format.h - r.u + 4); };
   D.schmuecke = function (sEl, seite, opt) {
     opt = opt || {};
     var doc = opt.doc || LW.zustand.doc; if (!doc || !sEl) return;
@@ -431,9 +450,9 @@
     if (si < 0) return;
     Array.prototype.forEach.call(sEl.querySelectorAll(':scope > .lw-zusatz'), function (z) { z.remove(); });
     // Kopf- und Fusszeile
-    var kf = D.kopfFuss(doc, si);
-    if (kf.kopf) sEl.appendChild(zeileEl('lw-kopfzeile', kf.kopf, doc, D.kopfOben(doc), kf.rohKopf, si));
-    if (kf.fuss) sEl.appendChild(zeileEl('lw-fusszeile', kf.fuss, doc, D.fussOben(doc), kf.rohFuss, si));
+    var kf = D.kopfFuss(doc, si), rd = D.seitenRaender(doc, si);
+    if (kf.kopf) sEl.appendChild(zeileEl('lw-kopfzeile', kf.kopf, doc, D.kopfOben(doc, rd), kf.rohKopf, si, rd));
+    if (kf.fuss) sEl.appendChild(zeileEl('lw-fusszeile', kf.fuss, doc, D.fussOben(doc, rd), kf.rohFuss, si, rd));
     // Ziffern der Fussnoten
     var noten = ix.fussnoten.filter(function (f) { return f.seitenId === seite.id; });
     var spans = sEl.querySelectorAll('.lw-rahmen span[data-lw-fn]');

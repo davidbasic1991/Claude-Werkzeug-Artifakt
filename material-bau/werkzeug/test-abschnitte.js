@@ -67,9 +67,29 @@ var d4 = dok(4, { 2: { kopf: z('B', '', '', { ersteAnders: true, erste: { mitte:
 gleich('Abschnitt 2, erste Seite: eigener Inhalt', kf(d4, 2)[0], { links: '', mitte: 'Kapitelanfang', rechts: '' });
 gleich('Abschnitt 2, zweite Seite: normal', kf(d4, 3)[0], { links: 'B', mitte: '', rechts: '' });
 gleich('Abschnitt 1, erste Seite: normal', kf(d4, 0)[0], { links: 'Kopf A', mitte: '', rechts: '1' });
-/* Abschnitt 1 mit erste Seite anders, Abschnitt 2 erbt: dessen erste Seite zählt auch als erste */
+/* Abschnitt 1 mit erste Seite anders, Abschnitt 2 erbt: «Erste Seite anders» wird NICHT vererbt (wie Word), die Inhalte schon */
 var d5 = dok(4, { 2: {} }, { kopfzeile: z('K', '', '', { ersteAnders: true, erste: { rechts: 'Titel' } }) });
-gleich('erbt samt erste Seite', [kf(d5, 0)[0].rechts, kf(d5, 1)[0].links, kf(d5, 2)[0].rechts, kf(d5, 3)[0].links], ['Titel', 'K', 'Titel', 'K']);
+gleich('erste Seite anders erbt nicht', [kf(d5, 0)[0].rechts, kf(d5, 1)[0].links, kf(d5, 2)[0].links, kf(d5, 2)[0].rechts, kf(d5, 3)[0].links], ['Titel', 'K', 'K', '', 'K']);
+/* Abschnitt 2 erbt, setzt aber selbst «erste Seite anders» (kopfErste): gilt nur dort */
+var d5b = dok(5, { 2: { kopfErste: { ersteAnders: true, erste: { mitte: 'Kap 2' } } } }, { kopfzeile: z('K', '', '') });
+gleich('erbender Abschnitt mit eigener erster Seite', [0, 1, 2, 3, 4].map(function (i) { var k = kf(d5b, i)[0]; return k.links + '|' + k.mitte; }), ['K|', 'K|', '|Kap 2', 'K|', 'K|']);
+gleich('Abschnitt 1 ohne ersteAnders bleibt unberührt', kf(d5b, 0)[0], { links: 'K', mitte: '', rechts: '' });
+/* ersteAnders ohne Text im erbenden Abschnitt: erste Seite leer */
+var d5c = dok(4, { 2: { kopfErste: { ersteAnders: true } } }, { kopfzeile: z('K', '', '') });
+gleich('erbend, erste anders ohne Text: leer', [kf(d5c, 2)[0], kf(d5c, 3)[0].links], [null, 'K']);
+/* gerade Seiten werden vererbt */
+var d5d = dok(5, { 2: {} }, { kopfzeile: z('n', '', '', { geradeAnders: true, gerade: { links: 'g' } }) });
+gleich('gerade Seiten erben', [2, 3, 4].map(function (i) { return kf(d5d, i)[0].links; }), ['n', 'g', 'n']);
+/* eigenes Objekt im Abschnitt 3 erbt nichts weiter; Abschnitt 4 erbt vom Abschnitt 3, nicht dessen erste Seite */
+var d5e = dok(8, { 2: { kopf: z('B', '', '', { ersteAnders: true, erste: { links: 'B-erste' } }) }, 4: {}, 6: { kopfErste: { ersteAnders: true, erste: { links: 'C-erste' } } } }, { kopfzeile: z('A', '', '') });
+gleich('Kette: B erste, C erbt B (keine erste), D mit eigener erster', [0, 2, 3, 4, 5, 6, 7].map(function (i) { return kf(d5e, i)[0].links; }), ['A', 'B-erste', 'B', 'B', 'B', 'C-erste', 'B']);
+pruefe('Stand ändert sich bei kopfErste', D.stand(d5b) !== D.stand(dok(5, { 2: {} }, { kopfzeile: z('K', '', '') })));
+/* Kopf/Fuss an den Rändern des Abschnitts (K-13b/c) */
+var dk2 = dok(4, { 2: { raender: { o: 40, r: 10, u: 30, l: 40 } } });
+gleich('seitenRaender S1 = doc.raender', D.seitenRaender(dk2, 1), { o: 25, r: 20, u: 25, l: 20 });
+gleich('seitenRaender S3 = Abschnitt 2', D.seitenRaender(dk2, 3), { o: 40, r: 10, u: 30, l: 40 });
+gleich('kopfOben ohne Ränder wie bisher', [D.kopfOben(dk2), D.fussOben(dk2)], [16, 276]);
+gleich('kopfOben mit Rändern des Abschnitts', [D.kopfOben(dk2, D.seitenRaender(dk2, 3)), D.fussOben(dk2, D.seitenRaender(dk2, 3))], [31, 271]);
 
 /* --- gerade und ungerade --- */
 var d6 = dok(5, null, { fusszeile: z('', '', 'ungerade {seite}', { geradeAnders: true, gerade: { links: 'gerade {seite}' } }) });
