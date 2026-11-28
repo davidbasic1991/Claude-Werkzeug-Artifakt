@@ -25,3 +25,15 @@ Stand: nicht gebaut, Entscheid David (28.11.: «Glas bleibt, nur das Kontrast-Pa
 Dateien: –
 Commits: –
 STRITTIG: nein
+
+### B9 · GEÄNDERT · Hilfe-Knopf «?» immer am gleichen Ort
+Was du merkst: Das «?» steht in jeder Ansicht oben rechts an derselben Stelle. Die Knöpfe der Ansicht (zum Beispiel «Exportieren») stehen links davon.
+Wo ansehen: Zwischen Bibliothek, Dokument, Präsentation und Lernpfad-Dossier wechseln und auf das «?» oben rechts achten.
+Vorher / nachher: bilder/B9-vorher-dokument.png · bilder/B9-nachher-dokument.png (dazu B9-vorher-praesentation.png · B9-nachher-praesentation.png)
+Herkunft: B (Etappe 1, WCAG 3.2.6 Konsistente Hilfe)
+Hängt ab von: – (Streichprobe: ohne B9 pruefen.sh und alle-tests GRÜN, gemessen)
+Risiko: klein. Nur CSS; «Exportieren» und «Neues Dokument» rücken in der Kopfleiste nach links.
+Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (gemessen von Opus B: «?» bei 1390/15 px in Bibliothek, Dokument, Präsentation und Lernpfad bei 1440 px Breite, bei 850/15 px bei 900 px Breite, 32 × 32 px, Konsole leer)
+Dateien: src/css/11-kopf.css
+Commits: be1a743
+STRITTIG: nein
