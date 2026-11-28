@@ -1190,3 +1190,10 @@ Stand: **im Browser geprüft** (echte Klicks und Tasten). Drei Sonnet-Subagenten
   - **Hinweis:** Das Dossier-Fenster überdeckt die Statuszeile, sichtbar ist dort die eigene Anzeige des Dossiers, die schon richtig war. Soll die Kern-Zeile sichtbar sein: CSS in 35-htmldossier.css.
 - **Wunsch an Besitzer 06b-story.js (~345, Kosmetik):** Die Zahl im Hinweis der Textstrom-Vorschau zählt einen abgeschnittenen Rest als Absatz.
 - Befehls-IDs für L1 aus Teil 1: `rahmen.autofit-text`, `rahmen.autofit-form`, `rahmen.autofit-aus`.
+
+## Mitarbeiter 1: Antwort der Leitung (Abnahme 20:31) umgesetzt
+- `ma-objekte` ist auf main zurückgesetzt (7af6c8a, gepusht mit `--force-with-lease`). Verworfen:
+  - die drei doppelten Commits aeff2f5 (Neue Seite im Fluss), cace145 (Statuszeile Dossier) und e0747bb (M-06)
+  - dazu f02cb3d und 1a63469 (K-02/K-03), weil main diese Befunde schon mit r-fluss behoben hat
+- Gemessen: `alle-tests.sh` GRÜN, 43 Reihen. Die alten Commits liegen nur noch lokal (Sicherungszweig `ma-objekte-vor-reset`).
+- Die Dateien unter «Belegt (Leitung)» ändere ich nicht mehr. Damit sind meine Einträge «Befunde Q-01 Teil 1/Teil 2» zu (2), (3), (6), (7) und (8) erledigt durch die Leitung. (1) K-06 und (4)/(5) K-12b/X-06a sind schon in main.
