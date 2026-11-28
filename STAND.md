@@ -17,7 +17,8 @@ Zuerst lesen: `AUFTRAG.md` (Davids Wünsche im Wortlaut, Stand je Punkt), `MATER
   - Hilfslinien gehören **keiner Ebene** (Ansicht).
   - Neue Wörter: Leitung stellt eine **Liste als Seite zum Abhaken** bereit.
 - **Leitung belegt (Umsetzung der Entscheide, 4 Sonnet-Subagenten):** A w2-ent-ebenen: 13f-ebenen.js, 17d-bereich-auswahl.js, 13f-ebenen.css; B w2-ent-raster: 13g-hilfslinien.*, 14c-band-daten.js, 06-modell.js (K-10d), 12-text.js; C w2-ent-kopffuss: 07-dossier.js, 51-kopffuss.js, 07b-abschnitte.js; D w2-k07c: 13e-umfluss.*.
-- **Freigabe David (28.11. spät, im Chat «jaa»): weitere Aufgaben für den Mitarbeiter** (zusätzlich zu X-01a–c, X-02a–c, X-05-Rest):
+- **Aufteilung auf beide Mitarbeiter (Korrektur der Leitung):** Exporte gehören **Mitarbeiter 2** (`ma-export`): X-01a–c (Word), X-02-Rest (Ebenenfolge, Muster), Punkt 1 und 2 unten. X-02a–c Gruppen/AutoFit liegen schon bereit auf `ma-export` (bis 58d01ab), **Abnahme durch die Leitung steht noch aus**, die Leitung macht sie als Nächstes. **Mitarbeiter 1** (`ma-austausch`, `ma-lernpfad`, `ma-objekte`): X-05-Rest, Punkt 3 bis 6. Punkt 6 (zweite Abnahme) dürfen beide.
+- **Freigabe David (28.11. spät, im Chat «jaa»): weitere Aufgaben** (Zuordnung siehe Eintrag davor):
   1. **Exporte ergänzen** (Zweig `ma-export`): Word, PowerPoint, PDF kennen Muster (K-09), Ebenen inkl. «Druckbar» (K-08), Spiegeln, Umfluss (K-07), Abschnitte mit Rändern und Kopf/Fuss (K-13). 42-export-pptx.js:407 auf D.kopfFuss umstellen.
   2. **K-13d Hoch/quer je Abschnitt** (Zweig `ma-export`), erst wenn die Exporte stehen **und** die Leitung w2-ent-kopffuss in main hat (07b-abschnitte.js, 07-dossier.js sind bis dahin belegt). Vorher in «Belegt» eintragen.
   3. **K-09-Rest** (Zweig `ma-objekte`): Seitenliste und Statuszeile zählen Musterseiten nicht mit.
