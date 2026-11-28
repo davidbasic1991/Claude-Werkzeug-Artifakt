@@ -85,3 +85,75 @@ Stand: gebaut, Tests grün (43 Reihen), im Browser gemessen. Kontrastmessung (we
 Dateien: src/css/00-werte.css, src/css/11c-statusleiste.css, src/css/13f-ebenen.css, src/css/31b-band-office.css, neu werkzeuge/q01/kontrast.js, neu werkzeuge/q01/css-variablen.js
 Commits: 0be9136
 STRITTIG: nein
+
+### B2 · NEU · Sperrgrund sichtbar und vorlesbar
+Was du merkst: Fährst du mit der Maus oder der Tab-Taste auf einen gesperrten Knopf im Band, erscheint ein Schild «Geht hier nicht: …» mit dem Grund. Es wird nicht mehr abgeschnitten. Im Befehlsfeld (⌘K) steht der Grund als zweite Zeile unter dem Befehl.
+Wo ansehen: Lernpfad-Dossier öffnen, Reiter «Layout», Maus auf «Doppelseiten». Dann ⌘K und «Doppelseiten» tippen.
+Vorher / nachher: bilder/B2-vorher.png · bilder/B2-nachher.png (dazu -2: Befehlsfeld)
+Herkunft: B (Etappe 1, Sperrgrund nur im abgeschnittenen Tooltip); Grundlage von A gemessen: jeder gesperrte Befehl liefert einen Grund
+Hängt ab von: – (Streichprobe grün, gemessen)
+Risiko: mittel. Das Schild im Band ist neu gebaut (ein Element für alle Knöpfe). Windows-Kontrastmodus ungeprüft.
+Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen; Opus B: werkzeuge/test-b2.js selbst laufen lassen, GRÜN, Text «Geht hier nicht: Im Lernpfad-Dossier bleiben die Seiten einzeln.», Kontrast etwa 10:1, Konsole leer)
+Dateien: src/js/14d-band-zeichner.js, src/css/31b-band-office.css, src/js/18-befehlsfeld.js, src/js/02-ui.js, neu werkzeuge/test-b2.js
+Commits: a624941
+STRITTIG: nein
+
+### B4 · STUFE 1 VON 2 · Tastatur: F6-Bereichssprung, Tab verlässt Objekte
+Was du merkst: Mit F6 springst du wie in Word von Bereich zu Bereich (Kopf, Band, Seiten, Blatt, Bereich rechts, Statusleiste), mit Umschalt+F6 zurück. Ein feiner Ring zeigt kurz, wo du bist. Im Blatt steht die Schreibmarke wieder dort, wo sie war. Sind Objekte gewählt, kommst du mit Tab wieder aus dem Blatt heraus.
+Wo ansehen: Dokument öffnen, in den Text klicken, F6 mehrmals drücken. Zwei Textrahmen einfügen, einen wählen, Tab drücken.
+Vorher / nachher: bilder/B4-vorher.png · bilder/B4-nachher.png (dazu -2: Seitenleiste)
+Herkunft: B (Etappe 1, 72 Tab-Drücke bis zum Blatt; Tab-Falle bei Objekten, von A bestätigt)
+Hängt ab von: – (Streichprobe grün, gemessen)
+Risiko: mittel. F6 war vorher nicht belegt (gelesen). In der Liste der Tastenkürzel steht F6 noch nicht.
+Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen: 4 × F6 statt 72 × Tab bis zum Blatt; Opus B: werkzeuge/test-b4.js selbst laufen lassen, GRÜN, Konsole leer). Fehlt (Stufe 2, läuft): Band als Werkzeugleiste mit Pfeiltasten.
+Dateien: neu src/js/19c-bereichssprung.js, src/js/13-objekte.js (nur Tab), src/REIHENFOLGE.json (eine Zeile), neu werkzeuge/test-b4.js
+Commits: 475a880
+STRITTIG: nein
+
+### B5 · GEÄNDERT · Ein Wort für eine Sache, Klartext, Prüfung vor dem Export (mit K1)
+Was du merkst: Ein neues leeres Dokument warnt nicht mehr sofort wegen «Ohne Titel». Das kommt erst im Export. Der Export zeigt die Hinweise in Gruppen («Prüfregeln», «Barrierefreiheit», «Geht verloren»). Die Meldungen der Prüfregeln sind in ganzen Sätzen ohne Kürzel, zum Beispiel «Auftrag 1, Schritt 2: Der Schritt beginnt mit «Die». Beginne mit einem Verb aus der Liste in der Grundform …». Im Band steht «und» statt «&», gleiche Befehle heissen gleich («Ganz nach vorn», «Eine Ebene nach vorn»). Im Rückgängig-Verlauf eines Lernpfads steht «Tippen: «die ersten Wörter»».
+Wo ansehen: Neues Dokument, rechts «Hinweise» (leer); dann «Exportieren». Lernpfad-Dossier: Überprüfen > Prüfregeln und «Exportieren».
+Vorher / nachher: bilder/B5-vorher.png · bilder/B5-nachher.png (dazu -2 Export, -3 Prüfregeln-Dialog, -4 Band Objekt)
+Herkunft: B (Etappe 3, Regel 2; Etappe 2, Titel-Warnung zur falschen Zeit) und A (K1: «Geht verloren»; A liefert die Daten über LW.exportVerluste)
+Hängt ab von: – (Streichprobe grün, gemessen)
+Risiko: mittel. Viele Texte sind neu. Die Gruppe «Prüfregeln» erscheint nur im Lernpfad-Dossier oder wenn du die Prüfregeln beim Schreiben eingeschaltet hast. Offen für dich: «Schriftgrad» oder «Schriftgrösse»; Verben auch in Befehlsform («Zeichne») erlauben? Nicht gebaut.
+Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (Opus B: werkzeuge/test-b5.js selbst laufen lassen, GRÜN 13 Prüfungen, Konsole leer; einen falschen Satz bei «Zeichne» selbst korrigiert)
+Dateien: src/js/14c-band-daten.js, 14e-band-kontext.js, 17-panel.js, 38-barrierefrei.js, 59-lernpfad.js, 80-pruefregeln.js, 80-pruefregeln-daten.js, 80-pruefregeln-lp.js, neu werkzeuge/test-b5.js
+Commits: bc591c2
+STRITTIG: nein
+
+### B8 · GEÄNDERT · Klickziele mindestens 24 px
+Was du merkst: Kleine Knöpfe und Griffe lassen sich leichter treffen. Sie sehen gleich aus, nur die Trefferfläche ist grösser. Bei niedrigem Fenster sind die Werkzeugknöpfe links 24 statt 22 px.
+Wo ansehen: Fenster niedrig machen (unter 740 px Höhe), Werkzeugleiste links. Textrahmen wählen und an einer Ecke ziehen.
+Vorher / nachher: bilder/B8-vorher-werkzeugleiste-niedrig.png · bilder/B8-nachher-werkzeugleiste-niedrig.png (dazu Objekt, Kette)
+Herkunft: B (Etappe 1, WCAG 2.5.8)
+Hängt ab von: – (Streichprobe grün, gemessen)
+Risiko: klein. Die grössere Trefferfläche der Griffe kann den Kettenport überdecken (war schon vorher so).
+Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen: Griffe 5 → 23 px, Kettenport 11 → 24 px; Opus B gemessen: Werkzeugknöpfe bei 700 px Höhe 24 × 24, Konsole leer). Die kleinen Bandknöpfe sind schon 24 × 24 (gemessen in der Analyse), dort war nichts nötig.
+Dateien: src/css/58-werkzeugleiste.css, src/css/13d-ketten.css, src/css/13d-objekte-plus.css
+Commits: a016b65
+STRITTIG: nein
+
+### B10 · GEÄNDERT · Leeres Dokument ruhiger
+Was du merkst: Unten in der Seitenleiste steht der Hinweis «Seite verschieben …» nur noch, wenn du mit der Maus darüber fährst. Unten rechts steht kurz «Nur Browser» statt «Nur in diesem Browser gespeichert» (der volle Text bleibt im Tooltip und für Vorleseprogramme).
+Wo ansehen: Neues Dokument; Seitenleiste links unten, Statusleiste rechts unten.
+Vorher / nachher: bilder/B10-vorher.png · bilder/B10-nachher.png (dazu -hover, -900)
+Herkunft: B (Etappe 2, Rundgang müde Lehrperson)
+Hängt ab von: – (Streichprobe grün, gemessen)
+Risiko: klein, nur CSS. Auf Geräten ohne Maus erscheint der Seitenleisten-Hinweis nicht (vermutet).
+Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen; Opus B Bild angesehen)
+Dateien: src/css/32-seitenleiste.css, src/css/11c-statusleiste.css
+Commits: 
+STRITTIG: nein
+
+### B13 · STUFE 1 VON 2 · Hoch/Quer im Bereich rechts wie im Band
+Was du merkst: Der Knopf «Hoch / Quer» rechts macht dasselbe wie Layout > Ausrichtung im Band, mit demselben Namen beim Rückgängig («Querformat (Abschnitt)») und derselben Meldung.
+Wo ansehen: Dokument mit zwei Abschnitten, Seite 2 wählen, rechts «Wie vorheriger Abschnitt» ausschalten, «Quer».
+Vorher / nachher: bilder/B13-vorher.png · bilder/B13-nachher.png (dazu -quer)
+Herkunft: A (Befund 1.1 Nr. 2, zwei Wege mit getrennter Logik), gebaut von B
+Hängt ab von: – (Streichprobe grün, gemessen)
+Risiko: klein. Fehlt (Stufe 2): Ist rechts ein anderer Abschnitt gewählt als der der aktuellen Seite, gilt noch der alte Weg. Dafür bräuchte der Befehl eine Abschnittsnummer (Datei 69-seitenvorlagen.js, Bitte an A).
+Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (Opus B: werkzeuge/test-b13.js selbst laufen lassen, beide Wege gleich, Konsole leer)
+Dateien: src/js/17-panel.js, neu werkzeuge/test-b13.js
+Commits: 18fe0b5
+STRITTIG: nein
