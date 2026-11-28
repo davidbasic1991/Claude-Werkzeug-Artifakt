@@ -1148,3 +1148,20 @@ Stand: **im Browser geprüft** an einer Probe-Zusammenführung ma-export + ma-ob
   - erste links: left 850, right 1701.
   - In beiden Fällen steht `w:mirrorMargins` nach displayBackgroundShape. Keine Konsolenfehler.
 - Neu: test-word-gespiegelt (6). alle-tests: grün ausser «rundgang-liste» (erwartet).
+
+## Mitarbeiter 1, Befunde Q-01 (Teil 1 von 8) (`ma-objekte`, 345ef45 + aeff2f5) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, Befehlsfeld mit Strg+K, echte Klicks und Tasten). Von mir selbst gebaut.
+- **(1) K-06** (⌘Z kommt nicht hinter «Seiten nachgeführt» zurück): behoben mit 6ef88bd (STAND-Eintrag «Rückgängig über viele kleine Schritte»; Abnahme Runde 15 der Leitung: «Befund K-06 behoben»). Von mir gemessen: 90× Rückgängig und 90× Wiederholen, keine fremden Schritte.
+- **(4) K-12b** «Form an Text anpassen» nicht erreichbar (12b-autofit.js):
+  - Neue Befehle `rahmen.autofit-text` «Text bei Überlauf verkleinern», `rahmen.autofit-form` «Form an Text anpassen» und `rahmen.autofit-aus` «Nicht automatisch anpassen», mit Zustand `gedrueckt`.
+  - Bei freien Textfeldern stehen alle drei zusätzlich im Rechtsklick-Menü, der gewählte mit Häkchen.
+  - **Gemessen:** ⌘K «Form an Text» findet den Befehl. Enter setzt `autofit = form` (Schritt «Form an Text anpassen»), Strg+Z nimmt es zurück.
+  - **Grenze:** Rechtsklick in einen Folien-Platzhalter öffnet das Seitenmenü (Platzhalter sind keine Objekte), dort helfen ⌘K oder das Band. **Band-Wunsch an L1:** die drei IDs als Auswahl, z. B. Start > Absatz oder Kontext «Textfeld».
+- **(5) X-06a:** Der Titel stand im Kommentar (06d-migrationen.js:150); jetzt eine eigene Zeile. **Gemessen:** ⌘K «Umstellung der Dokumente» liefert 1 Treffer, «Umstellung der Dokumente prüfen (nichts wird gespeichert)».
+- **(7) «Neue Seite» im Fluss ohne Story** war nicht gewollt (keine Begründung im Code; «Seite duplizieren» hängt die Kopie seit K-03d ein). Jetzt hängt sich die neue Seite hinter der aktuellen in die Kette, wie Word «leere Seite».
+  - Sie bekommt einen leeren Absatz mit «Seitenumbruch davor». Der folgende Absatz beginnt ebenfalls eine Seite, damit der Text danach bleibt, wo er ist.
+  - Ränder des Abschnitts über `LW.raenderFuerSeite`; der Weg ist derselbe wie bei «Duplizieren» (11-seiten.js `flussAnteilKopieren(…, leer)`).
+  - **Gemessen:** 3 Seiten im Fluss, Klick in Seite 1, Knopf «Neue Seite»: 4 Seiten, 4 Rahmen in der Kette, kein Rahmen ohne Story, Übersatz 0. Die neue Seite 2 ist leer, die alte Seite 2 beginnt weiter mit «Zeile 35». Getippter Text landet auf der neuen Seite. 2× Strg+Z gibt wieder 3 Seiten. 0 Fehler.
+- **Kleinigkeiten:** 04-ablage.js: Der Kommentar X-06a steht jetzt über `A.rohLaden`. 16-rahmen.js: `statusN` wird beim Dokumentwechsel zurückgesetzt.
+- `alle-tests.sh` GRÜN, 41 Reihen.
+- **In Arbeit (Subagenten):** (2) K-03 und (3) K-02 in 10d-fluss.js, (6) M-06 Schriftgrösse im Lernpfad, (8) «Gespeichert» im HTML-Dossier.
