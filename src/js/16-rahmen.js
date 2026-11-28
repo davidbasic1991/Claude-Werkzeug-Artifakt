@@ -343,36 +343,54 @@
     var name = el('input', { class: 'lw-eingabe', type: 'text', value: '', placeholder: 'z. B. Arbeitsblatt Hygiene', id: 'lw-neu-titel' });
     var art = 'dokument';
     var seg = el('div', { class: 'lw-segment', role: 'group', 'aria-label': 'Art' });
-    [['dokument', 'Dokument (A4)'], ['praesentation', 'Präsentation (16:9)']].forEach(function (x) {
+    var arten = [['dokument', 'Dokument (A4)'], ['praesentation', 'Präsentation (16:9)']];
+    if (LW.befehle['import.html']) arten.push(['lernpfad', 'Lernpfad-Dossier']);
+    arten.forEach(function (x) {
       var b = el('button', { type: 'button', text: x[1], 'aria-pressed': x[0] === art ? 'true' : 'false', data: { art: x[0] } });
       b.addEventListener('click', function () { art = x[0]; Array.prototype.forEach.call(seg.children, function (k) { k.setAttribute('aria-pressed', k === b ? 'true' : 'false'); }); });
       seg.appendChild(b);
     });
     /* Runde 3: Zeile «Vorlage» (Vorgabe «Ohne Vorlage» wie bisher). Die Liste zeigt nur Vorlagen, die zur gewählten Art passen. */
-    var VP = LW.vorlagenpakete, paketId = '';
+    var VP = LW.vorlagenpakete, paketId = '', vorlageZeile = null, titelFeld = null, lpHinweis = null;
     var vorlageSel = el('select', { class: 'lw-auswahl', id: 'lw-neu-vorlage', 'aria-label': 'Vorlage' });
     function fuelleVorlagen() {
       vorlageSel.textContent = '';
       vorlageSel.appendChild(el('option', { value: '', text: 'Ohne Vorlage' }));
       var liste = VP && VP.liste ? VP.liste().filter(function (p) { return p.fuer === art; }) : [];
       if (!liste.some(function (p) { return p.id === paketId; })) paketId = '';
+      /* B11: nach Herkunft gruppiert (optgroup); die Herkunft steht nicht mehr im Text jedes Eintrags */
+      var gruppen = [['original', 'Original'], ['aehnlich', 'Ähnlich'], ['kontrast', 'Kontrastierend']], gz = {};
       liste.forEach(function (p) {
-        var kenn = { original: 'Original', aehnlich: 'Ähnlich', kontrast: 'Kontrastierend' }[p.herkunft] || '';
-        var o = el('option', { value: p.id, text: p.name + (kenn ? ' (' + kenn + (p.zusatz ? ', ' + p.zusatz : '') + ')' : '') }); if (p.id === paketId) o.selected = true;
-        vorlageSel.appendChild(o);
+        var h = gruppen.some(function (g) { return g[0] === p.herkunft; }) ? p.herkunft : '';
+        var o = el('option', { value: p.id, text: p.name + (p.zusatz ? ' (' + p.zusatz + ')' : '') }); if (p.id === paketId) o.selected = true;
+        if (!h) { vorlageSel.appendChild(o); return; }
+        if (!gz[h]) gz[h] = el('optgroup', { label: gruppen.filter(function (g) { return g[0] === h; })[0][1] });
+        gz[h].appendChild(o);
       });
+      gruppen.forEach(function (g) { if (gz[g[0]]) vorlageSel.appendChild(gz[g[0]]); });
+      /* Lernpfad-Dossier (B11): kein leeres Dossier; das Design kommt aus der HTML-Datei. Vorlage und Titel ausgeblendet, Hinweis, Knopf «Datei wählen …» */
+      var lp = art === 'lernpfad';
+      if (vorlageZeile) vorlageZeile.hidden = lp;
+      if (titelFeld) titelFeld.hidden = lp;
+      if (lpHinweis) lpHinweis.hidden = !lp;
+      var ak = document.querySelector('.lw-dialog [data-knopf="anlegen"]');
+      if (ak) ak.textContent = lp ? 'Datei wählen …' : 'Anlegen';
     }
     vorlageSel.addEventListener('change', function () { paketId = vorlageSel.value; });
     Array.prototype.forEach.call(seg.children, function (k) { k.addEventListener('click', fuelleVorlagen); });
-    fuelleVorlagen();
     var mitBild = VP && VP.waehlen ? ui.knopf('Mit Vorschau wählen …', 'ghost', function () {
       VP.waehlen(art, paketId || null).then(function (p) { if (p === undefined) return; paketId = p ? p.id : ''; fuelleVorlagen(); vorlageSel.focus(); });
     }) : null;
     if (mitBild) mitBild.setAttribute('data-knopf', 'vorlage-vorschau');
-    var vorlageZeile = el('div', { class: 'lw-feld' }, [el('label', { for: 'lw-neu-vorlage', text: 'Vorlage' }), el('div', { class: 'lw-neu-vorlage-reihe', style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [vorlageSel, mitBild])]);
+    vorlageZeile = el('div', { class: 'lw-feld' }, [el('label', { for: 'lw-neu-vorlage', text: 'Vorlage' }), el('div', { class: 'lw-neu-vorlage-reihe', style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [vorlageSel, mitBild])]);
+    fuelleVorlagen();
+    titelFeld = el('label', { class: 'lw-feld' }, [el('span', { text: 'Titel' }), name]);
+    lpHinweis = el('p', { class: 'lw-text-leise', id: 'lw-neu-lp-hinweis', text: 'Wähle die HTML-Datei deines Dossiers. Sie bringt das Design mit.' }); lpHinweis.hidden = true;
     ui.dialog({ titel: 'Neues Dokument', breite: 520,
-      inhalt: el('div', { class: 'lw-feldgruppe' }, [el('label', { class: 'lw-feld' }, [el('span', { text: 'Titel' }), name]), el('div', { class: 'lw-feld' }, [el('span', { text: 'Art' }), seg]), vorlageZeile]),
-      knoepfe: [{ text: 'Abbrechen', art: 'ghost' }, { text: 'Anlegen', art: 'haupt', id: 'anlegen', aktion: function () { LW.neu(name.value.trim() || 'Ohne Titel', art, paketId || null); } }] });
+      inhalt: el('div', { class: 'lw-feldgruppe' }, [titelFeld, el('div', { class: 'lw-feld' }, [el('span', { text: 'Art' }), seg]), vorlageZeile, lpHinweis]),
+      knoepfe: [{ text: 'Abbrechen', art: 'ghost' }, { text: 'Anlegen', art: 'haupt', id: 'anlegen', aktion: function () {
+        if (art === 'lernpfad') { LW.fuehreAus('import.html'); return; }
+        LW.neu(name.value.trim() || 'Ohne Titel', art, paketId || null); } }] });
   } });
 
   /* ---------- Bibliothek ---------- */
