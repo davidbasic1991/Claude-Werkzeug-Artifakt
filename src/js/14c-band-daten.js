@@ -571,6 +571,7 @@
       id: 'ansicht', name: 'Ansicht', taste: 'W', gruppen: [
         G('ansichten', [
           T({ f: 'P6', gr: 'g', kurz: 'Seiten sortieren', taste: 'SO' }),
+          T({ b: 'muster.ansicht', gr: 'g', kurz: 'Musteransicht', sym: 'master', taste: 'MA' }),
           T({ b: 'pdfwerkstatt.zeigen', gr: 'g', kurz: 'PDF-Werkstatt', taste: 'PW' })
         ], { name: 'Ansichten', sym: 'sortieren', prio: 3 }),
 
