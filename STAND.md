@@ -356,3 +356,9 @@ Hinweis zur Sonde: Stub für LW.herunterladen muss ein Promise zurückgeben, son
 - F8 Teil B von Hand in `src/js/10-editor.js` und `src/css/40-seite.css` eingebaut (Teil A war mit F1 schon da). `sh pruefen.sh` läuft durch.
 - In headless Chromium mit Playwright gegen main verglichen (80 und 115 Seiten, mit fernen Seiten): Hinweise und Streifen gleich. Die Blockade sinkt von 63–198 ms am Stück auf höchstens 24 ms je Scheibe; bis alle Seiten gemessen sind 2,8–3,1 s. Nicht geprüft im echten Fenster, im Artifact und in der Mac-App. Einzelheiten in `aenderungen/bremse-fehlerliste.md` (Zeile F8).
 - Aufgabe 1 (Prüfung 16-rahmen.js) liegt auf Zweig `pruefung-16-rahmen`, PR davidbasic91-coder/lernwerkzeug#2.
+
+## Leitung, 28.11. Mittag: zusammengeführt und hochgeladen (GitHub)
+- Commit 343e7b8: F2 behoben (17-panel.js), Feldwerte ins PDF (E10 neu), Claude-Knopf oben (E4 neu, 16-rahmen.js), Mulberry 1 Nachkommastelle (E13 neu, 10 Teile, 27,3 MB), Feldhinweis nicht mehr unter der Werkzeugleiste (88-schutz.css). Alle in der Testkopie im Browser geprüft.
+- Die alten Befunde (Werkzeugleiste 900 px, Editor 800 px, Platzhalter, «+4 mm», Präsentations-Karten, PDF-Register/Radio, Meldung «Öffne zuerst») sind behoben (im Browser geprüft). Gepunktete Kontur im PDF: in LS 1.05 nicht vorhanden, ungeprüft.
+- PR #2 (Prüfung 16-rahmen.js) und PR #3 (F8) zusammengeführt. M1 im Browser bestätigt: geändertes HTML-Dossier geht bei «Neu» ohne Meldung verloren (0-mal gespeichert). M2–M4 im Code bestätigt. Noch nicht behoben.
+- Offen: ausgefüllte Auswahlknöpfe (Radio) werden im Werkzeug wie Textfelder geschrieben und kommen nicht ins PDF. Nichts davon ist im Artifact (Live weiter 1795851925-2e58).
