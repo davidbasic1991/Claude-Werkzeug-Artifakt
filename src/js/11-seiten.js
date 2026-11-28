@@ -31,12 +31,32 @@
   function mini(seite, breitePx) { return miniFuelle(miniHuelle(seite, breitePx), seite, breitePx); }
   LW.seitenMini = mini;
 
+  /* ---------- K-03d: Seiten im Textfluss ----------
+     Im Dokument mit Textfluss (doc.fluss 'an', Hauptstory) folgt jede Seite dem Text: Der Anteil einer Seite ist, was ihr Hauptrahmen zeigt
+     (rahmen.bloecke des verketteten Rahmens). Seiten ziehen ist dort gesperrt, Duplizieren und Löschen arbeiten am Anteil in der Story. */
+  var FLUSS_SPERRE = 'Im Textfluss folgt die Seite dem Text. Verschiebe Absätze in der Gliederung.';   /* vorläufig, Entscheid David offen */
+  function flussStory(doc) {
+    var st = doc && doc.art === 'dokument' && doc.fluss === 'an' && LW.story && LW.story.hauptstory ? LW.story.hauptstory(doc) : null;
+    return st || null;
+  }
+  function imFluss() { return !!flussStory(LW.zustand.doc); }
+  function flussGrund() { return imFluss() ? FLUSS_SPERRE : null; }   /* vorläufig, Entscheid David offen */
+  /* Hauptrahmen der Seite in der Hauptstory: { st, r } oder null (Seite ohne verketteten Haupttext) */
+  function flussRahmen(doc, seite) {
+    var st = flussStory(doc);
+    if (!st || !seite) return null;
+    var r = (seite.rahmen || []).filter(function (x) { return x.story === st.id && LW.story.ist(doc, x); })[0];
+    return r ? { st: st, r: r } : null;
+  }
+  LW.seitenFluss = { sperre: FLUSS_SPERRE, imFluss: imFluss, rahmen: flussRahmen };
+
   /* ---------- Sortieren per Ziehen (für Liste und Sortier-Dialog) ---------- */
   function ziehbar(behaelter, selektor, beiAblage) {
     var gezogen = null;
     behaelter.addEventListener('dragstart', function (e) {
       var k = e.target.closest(selektor); if (!k) return;
       if (nurBearbeiten() !== true) { e.preventDefault(); ui.toast('Nur im Modus «Bearbeiten» möglich.', 'hinweis'); return; }
+      if (imFluss()) { e.preventDefault(); ui.toast(FLUSS_SPERRE, 'hinweis'); return; }   /* vorläufig, Entscheid David offen */
       gezogen = k.getAttribute('data-seite');
       e.dataTransfer.effectAllowed = 'move';
       try { e.dataTransfer.setData('text/plain', gezogen); } catch (err) { /* egal */ }
@@ -63,6 +83,7 @@
   }
   /* verschiebt Seite quelle an die Stelle von ziel */
   LW.seiteVerschieben = function (quelleId, zielIndex) {
+    if (imFluss()) { ui.toast(FLUSS_SPERRE, 'hinweis'); return false; }   /* vorläufig, Entscheid David offen */
     return LW.aendern(wort() + ' verschieben', function (doc) {
       var von = LW.seitenNr(quelleId); if (von < 0) return;
       var s = doc.seiten.splice(von, 1)[0];
@@ -262,8 +283,8 @@
       { text: 'Neue ' + wort() + ' danach', aktion: function () { LW.zustand.seitenId = id; LW.fuehreAus('seite.neu'); }, gesperrt: g === true ? null : g },
       { text: 'Duplizieren', aktion: function () { LW.zustand.seitenId = id; LW.fuehreAus('seite.duplizieren'); }, gesperrt: g === true ? null : g },
       'trenner',
-      { text: 'Nach oben', kuerzel: '⌥↑', aktion: function () { LW.seiteVerschieben(id, i - 1); }, gesperrt: g !== true ? g : i === 0 ? 'Ist schon die erste.' : null },
-      { text: 'Nach unten', kuerzel: '⌥↓', aktion: function () { LW.seiteVerschieben(id, i + 1); }, gesperrt: g !== true ? g : i === n - 1 ? 'Ist schon die letzte.' : null },
+      { text: 'Nach oben', kuerzel: '⌥↑', aktion: function () { LW.seiteVerschieben(id, i - 1); }, gesperrt: g !== true ? g : flussGrund() || (i === 0 ? 'Ist schon die erste.' : null) },
+      { text: 'Nach unten', kuerzel: '⌥↓', aktion: function () { LW.seiteVerschieben(id, i + 1); }, gesperrt: g !== true ? g : flussGrund() || (i === n - 1 ? 'Ist schon die letzte.' : null) },
       'trenner',
       { text: 'Löschen', aktion: function () { LW.zustand.seitenId = id; LW.fuehreAus('seite.loeschen'); }, gesperrt: g !== true ? g : n === 1 ? 'Die letzte ' + wort() + ' kann nicht gelöscht werden.' : null }
     ]);
@@ -280,6 +301,53 @@
     LW.animationenNachfuehren(s, rk, bk);
     return s;
   }
+  /* K-03d: Seite im Textfluss duplizieren. Die Kopie s (kopieMitNeuenIds) bekommt einen Hauptrahmen in der Kette direkt hinter dem
+     der Quelle; der Anteil der Quelle wird als neue Blöcke (neue Ids) direkt hinter ihrem Anteil in die Story eingefügt, der erste mit
+     Seitenumbruch davor. Nur in LW.aendern aufrufen. */
+  function flussAnteilKopieren(doc, quelle, s, fl) {
+    var st = fl.st, an = fl.r.bloecke.slice(), pos = quelle.rahmen.indexOf(fl.r), h = s.rahmen[pos];
+    var t = LW.fluss && LW.fluss.teil ? LW.fluss.teil(st.id, fl.r.id, st) : null;
+    var von = an.length ? st.bloecke.indexOf(an[0]) : -1;
+    if (von < 0) von = t ? t[0] : st.bloecke.length;
+    var kopie = an.map(function (b) { return JSON.parse(JSON.stringify(b)); });
+    if (LW.dossier) LW.dossier.neueIds(kopie, doc);
+    if (kopie.length && !LW.umbruch(doc, kopie[0]).seiteVorher) {
+      var u = {}; Object.keys(kopie[0].umbruch || {}).forEach(function (k) { u[k] = kopie[0].umbruch[k]; });
+      u.seiteVorher = true; u.ausFluss = true; kopie[0].umbruch = u;
+    }
+    Array.prototype.splice.apply(st.bloecke, [von + an.length, 0].concat(kopie));
+    delete h.bloecke; h.story = st.id;
+    st.rahmen.splice(st.rahmen.indexOf(fl.r.id) + 1, 0, h.id);
+    if (LW.fluss && LW.fluss.ungueltig) LW.fluss.ungueltig(st.id, h.id, kopie.length);   // die Kopie zeigt diese Blöcke; neu verteilen
+  }
+  /* K-03d: Seiten im Textfluss löschen = ihren Anteil aus der Story nehmen (nach Rückfrage); andere Objekte gehen mit der Seite wie bisher.
+     ids: gewählte Seiten. Gibt true zurück, wenn gefragt wird. */
+  function flussLoeschen(ids) {
+    var doc = LW.zustand.doc, st = flussStory(doc), rahmenIds = [];
+    ids.forEach(function (sid) { var f = flussRahmen(doc, doc.seiten[LW.seitenNr(sid)]); if (f) rahmenIds.push(f.r.id); });
+    if (!st.rahmen.some(function (rid) { return rahmenIds.indexOf(rid) < 0; })) { ui.toast('Mindestens eine ' + wort() + ' mit Text muss bleiben.', 'hinweis'); return false; }
+    var erste = Math.min.apply(null, ids.map(function (x) { return LW.seitenNr(x); }));
+    var text = (ids.length > 1 ? ids.length + ' ' + wort() + 'n werden' : 'Diese ' + wort() + ' wird') + ' mit ihrem Text gelöscht. Der Text der folgenden ' + wort() + 'n rückt nach. Mit ⌘Z holst du alles zurück.';
+    ui.frage(ids.length > 1 ? ids.length + ' ' + wort() + 'n löschen?' : wort() + ' löschen?', text, 'Löschen', 'sperre').then(function (ja) {
+      if (!ja || LW.zustand.doc !== doc) return;
+      var ok = LW.aendern(ids.length > 1 ? ids.length + ' ' + wort() + 'n löschen' : wort() + ' löschen', function (d) {
+        var weg = {}, fl = [];
+        ids.forEach(function (sid) {
+          var f = flussRahmen(d, d.seiten[LW.seitenNr(sid)]); if (!f) return;
+          fl.push(f.r.id); f.r.bloecke.slice().forEach(function (b) { weg[b.id] = 1; });
+        });
+        var hs = flussStory(d);
+        hs.bloecke = hs.bloecke.filter(function (b) { return !weg[b.id]; });
+        fl.forEach(function (rid) { LW.story.rahmenEntfernt(d, rid); });   // raus aus der Kette (die Blöcke sind schon aus der Story)
+        d.seiten = d.seiten.filter(function (s) { return ids.indexOf(s.id) < 0; });
+        if (LW.dossier) LW.dossier.raeumeFussnoten(d);
+      }, { seiten: ids });
+      var dd = LW.zustand.doc; LW.zustand.seitenId = dd.seiten[Math.min(erste, dd.seiten.length - 1)].id;
+      LW.seitenWaehlen([]); E.zeige(LW.zustand.seitenId);
+      if (ok) geloescht(ids.length > 1 ? ids.length + ' ' + wort() + 'n gelöscht.' : wort() + ' gelöscht.');
+    });
+    return true;
+  }
   LW.befehl('seite.neu', { titel: 'Neue Seite oder Folie', aktiv: nurBearbeiten, ausfuehren: function (layout) {
     var neuId = null;
     LW.aendern('Neue ' + wort(), function (doc) {
@@ -293,8 +361,10 @@
     var id = LW.zustand.seitenId, neuId = null;
     LW.aendern(wort() + ' duplizieren', function (doc) {
       var i = LW.seitenNr(id); if (i < 0) return;
-      var s = kopieMitNeuenIds(doc.seiten[i], doc); doc.seiten.splice(i + 1, 0, s); neuId = s.id;
-    });
+      var s = kopieMitNeuenIds(doc.seiten[i], doc), fl = flussRahmen(doc, doc.seiten[i]);
+      if (fl) flussAnteilKopieren(doc, doc.seiten[i], s, fl);   // K-03d: Textfluss: der Text der Seite wird mit kopiert und folgt ihr
+      doc.seiten.splice(i + 1, 0, s); neuId = s.id;
+    }, { seiten: [id] });
     if (neuId) E.zeige(neuId);
     return neuId;
   } });
@@ -307,6 +377,10 @@
     var id = LW.zustand.seitenId, i = LW.seitenNr(id);
     if (i < 0) return false;
     var viele = LW.seitenWahl();
+    if (imFluss() && viele.some(function (x) { return flussRahmen(LW.zustand.doc, LW.zustand.doc.seiten[LW.seitenNr(x)]); })) {
+      if (viele.length >= LW.zustand.doc.seiten.length) { ui.toast('Mindestens eine ' + wort() + ' muss bleiben. Hebe die Auswahl für eine auf.', 'hinweis'); return false; }
+      return flussLoeschen(viele);   // K-03d
+    }
     if (viele.length > 1) {   // mehrere gewählt: alle in einem Schritt
       if (viele.length >= LW.zustand.doc.seiten.length) { ui.toast('Mindestens eine ' + wort() + ' muss bleiben. Hebe die Auswahl für eine auf.', 'hinweis'); return false; }
       var erste = Math.min.apply(null, viele.map(function (x) { return LW.seitenNr(x); }));
@@ -322,11 +396,11 @@
     if (okE) geloescht(wort() + ' gelöscht.');
     return true;
   } });
-  LW.befehl('seite.hoch', { titel: 'Seite nach oben', kuerzel: '⌥↑', aktiv: nurBearbeiten, ausfuehren: function () { var i = LW.seitenNr(LW.zustand.seitenId); if (i > 0) LW.seiteVerschieben(LW.zustand.seitenId, i - 1); } });
-  LW.befehl('seite.runter', { titel: 'Seite nach unten', kuerzel: '⌥↓', aktiv: nurBearbeiten, ausfuehren: function () { var i = LW.seitenNr(LW.zustand.seitenId); if (i >= 0 && i < LW.zustand.doc.seiten.length - 1) LW.seiteVerschieben(LW.zustand.seitenId, i + 1); } });
+  LW.befehl('seite.hoch', { titel: 'Seite nach oben', kuerzel: '⌥↑', aktiv: function () { var g = nurBearbeiten(); return g !== true ? g : flussGrund() || true; }, ausfuehren: function () { var i = LW.seitenNr(LW.zustand.seitenId); if (i > 0) LW.seiteVerschieben(LW.zustand.seitenId, i - 1); } });
+  LW.befehl('seite.runter', { titel: 'Seite nach unten', kuerzel: '⌥↓', aktiv: function () { var g = nurBearbeiten(); return g !== true ? g : flussGrund() || true; }, ausfuehren: function () { var i = LW.seitenNr(LW.zustand.seitenId); if (i >= 0 && i < LW.zustand.doc.seiten.length - 1) LW.seiteVerschieben(LW.zustand.seitenId, i + 1); } });
 
   /* P6: Sortier-Übersicht */
-  LW.befehl('seiten.sortieren', { titel: 'Seiten sortieren', funktion: 'P6', aktiv: function () { return LW.zustand.doc ? nurBearbeiten() : 'Öffne zuerst ein Dokument.'; }, ausfuehren: function () {
+  LW.befehl('seiten.sortieren', { titel: 'Seiten sortieren', funktion: 'P6', aktiv: function () { if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.'; var g = nurBearbeiten(); return g !== true ? g : flussGrund() || true; }, ausfuehren: function () {
     var raster = el('div', { class: 'lw-sortier-raster' });
     function fuelle() {
       raster.textContent = '';
@@ -488,6 +562,7 @@
       var id = k.getAttribute('data-seite'), i = LW.seitenNr(id);
       function fokus(j) { setTimeout(function () { var x = karteVon(listeEl.children[j]); if (x) x.focus(); }, 300); }
       if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.stopPropagation();   // sonst verschiebt der allgemeine Tastengriff (16-rahmen) ein zweites Mal
+      if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && imFluss()) { e.preventDefault(); ui.toast(FLUSS_SPERRE, 'hinweis'); return; }   /* vorläufig, Entscheid David offen */
       if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); if (i > 0) { LW.seiteVerschieben(id, i - 1); fokus(i - 1); } }
       else if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); if (i < LW.zustand.doc.seiten.length - 1) { LW.seiteVerschieben(id, i + 1); fokus(i + 1); } }
       else if (e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {   // Bereich erweitern
@@ -545,6 +620,8 @@
     }
     meldeListe(ids, !d.ohneRendern);
   });
+  /* K-03d: Im Textfluss ändert das Neuverteilen (nach Löschen, Duplizieren, Rückgängig) den Text der Seiten erst nach dem Ereignis «doc-geaendert»: Karten der betroffenen Seiten neu */
+  LW.an('fluss-fertig', function (d) { if (d && Array.isArray(d.seitenIds) && d.seitenIds.length) meldeListe(d.seitenIds, false); });
   LW.an('hinweise', planeListe);
   LW.an('auswahl', function () {   // wandert die aktuelle Seite aus der Mehrfachauswahl hinaus (Klick in eine andere Seite), gilt wieder nur sie
     if (Object.keys(mehr).length && !mehr[LW.zustand.seitenId]) { mehr = {}; LW.melde('seiten-wahl', { ids: LW.seitenWahl() }); }
