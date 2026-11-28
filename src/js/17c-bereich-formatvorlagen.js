@@ -185,6 +185,7 @@
       alle[zielIdx].focus();
     });
     ziel.appendChild(listeEl);
+    if (LW.nummerierungAbschnitt) ziel.appendChild(LW.nummerierungAbschnitt(doc, !!gesperrt));   /* Runde 7, M2-B (NF-01): Abschnitt «Listen» (12c-nummerierung.js) */
   }
 
   /* Bereich in O-07 registrieren */

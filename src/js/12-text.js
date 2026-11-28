@@ -143,7 +143,7 @@
         var aus = !!(erster && erster.block.liste && erster.block.liste.art === art);
         return aendereBloecke(aus ? 'Liste entfernen' : titel, function (b) {
           if (aus) b.liste = null;
-          else { var l = b.liste || { ebene: 0 }; l.art = art; b.liste = l; }
+          else { var l = b.liste || { ebene: 0 }; if (l.def && l.art !== art) { delete l.def; delete l.neu; } l.art = art; b.liste = l; }   // Runde 7, M2-B: andere Listenart verlässt die Definition
         });
       }
     });
