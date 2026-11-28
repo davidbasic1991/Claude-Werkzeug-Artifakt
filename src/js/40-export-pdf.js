@@ -1358,7 +1358,7 @@
   }
   /* Echte Formularfelder aus den gemessenen Flächen. Aussehen: Rand in der Farbe des Feldrahmens im Editor (sonst hellgrau), Füllung wie dort.
      Arten: text, mehrzeilig, ankreuz, auswahl (Radiogruppe: Blöcke mit gleicher «gruppe» gehören zusammen, «wert» ist der Wert der Option).
-     Vorbelegung: «vorgabe» (Text; bei Ankreuzfeldern true; bei «auswahl» gewaehlt: true). Was beim Ausfüllen im Werkzeug in «wert» steht,
+     Vorbelegung: «vorgabe» (Text; bei Ankreuzfeldern true; bei «auswahl» gewaehlt: true; «angekreuzt» ist die im Werkzeug gewählte Option). Was beim Ausfüllen im Werkzeug in «wert» steht,
      kommt mit opt.mitWerten ins PDF («Als PDF speichern» und «Ausfüllbares PDF» setzen es; der Satz in 97-schutz.js sagt das den Lernenden). */
   function setzeFelder(pdf, seitenPdf, messungen, karte, ff, opt) {
     opt = opt || {};
@@ -1382,12 +1382,13 @@
           backgroundColor: f.fuell ? L.rgb(f.fuell.r, f.fuell.g, f.fuell.b) : undefined, textColor: L.rgb(DUNKEL[0], DUNKEL[1], DUNKEL[2]) };
         if (art === 'auswahl') {
           var gn = String(b.gruppe || b.name || 'auswahl'), g = gruppen[gn];
-          if (!g) { g = gruppen[gn] = { feld: form.createRadioGroup(eindeutig(gn)), optionen: {}, pflicht: false }; tu(g.feld, gn); }
+          if (!g) { g = gruppen[gn] = { feld: form.createRadioGroup(eindeutig(gn)), optionen: {}, pflicht: false, vorgabe: null, gewaehlt: null }; tu(g.feld, gn); }
           var o = String(b.wert == null || b.wert === '' ? 'option' : b.wert).replace(/[^A-Za-z0-9_-]+/g, '_') || 'option', o0 = o, i = 2;
           while (g.optionen[o]) o = o0 + '_' + (i++);
           g.optionen[o] = 1;
           g.feld.addOptionToPage(o, page, lage);
-          if (b.gewaehlt === true) g.feld.select(o);
+          if (b.gewaehlt === true) g.vorgabe = o;                              // Vorgabe des Autors
+          if (opt.mitWerten && b.angekreuzt === true) g.gewaehlt = o;          // M-02: im Werkzeug Ausgefülltes
           if (b.pflicht) g.pflicht = true;
           anzahl++; hatFeld = true;
           return;
@@ -1412,7 +1413,11 @@
       });
       if (hatFeld) page.node.set(L.PDFName.of('Tabs'), L.PDFName.of('S'));   // Tab-Taste folgt der Reihenfolge der Felder auf der Seite
     });
-    Object.keys(gruppen).forEach(function (k) { if (gruppen[k].pflicht) gruppen[k].feld.enableRequired(); });
+    Object.keys(gruppen).forEach(function (k) {
+      var g = gruppen[k], w = g.gewaehlt || g.vorgabe;
+      if (w) g.feld.select(w);
+      if (g.pflicht) g.feld.enableRequired();
+    });
     if (ohneZeichen && opt.hinweise) opt.hinweise.push(ohneZeichen === 1 ? 'Der Vorgabetext eines Feldes enthält Zeichen, die die Schrift nicht hat; das Feld bleibt leer.' : ohneZeichen + ' Vorgabetexte enthalten Zeichen, die die Schrift nicht hat; die Felder bleiben leer.');
     if (!anzahl) return 0;
     // Standard-Aussehen des Formulars: eingebettete Inter, 11 pt, dunkle Schrift. Programme, die das Feldbild beim Ausfüllen
