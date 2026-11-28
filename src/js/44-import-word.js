@@ -1029,7 +1029,7 @@
       var sid = ankerBlock[r.k] && seiteVon[ankerBlock[r.k]], seite = null;
       d.seiten.forEach(function (s) { if (s.id === sid) seite = s; });
       if (!seite) { seite = d.seiten[0]; aus.fallback++; }
-      var bl = r.bloecke && r.bloecke.length ? r.bloecke : [LW.neuerBlock('standard')];
+      var bl = r.inhalt && r.inhalt.length ? r.inhalt : [LW.neuerBlock('standard')];   // r = Textfeld-Plan aus Word (kein Rahmen)
       var fr = LW.neuerRahmen(Math.round(r.x * 10) / 10, Math.round(r.y * 10) / 10, Math.round(r.b * 10) / 10, Math.round(r.h * 10) / 10, bl);
       seite.rahmen.push(fr); angelegt[r.k] = fr; aus.gesetzt++;
     });
@@ -1051,7 +1051,7 @@
     var benutztP = {}, plan = zip.plan, rahmen = plan ? plan.rahmen.filter(function (r) { return r.ok; }) : [];
     fertig.forEach(function (b) { if (b.typ === 'absatz') benutztP[b.vorlage] = 1; });
     rahmen.forEach(function (r) {
-      r.bloecke = r.absaetze.map(function (a) { benutztP[a.ziel] = 1; return LW.neuerBlock(a.ziel, a.html); });
+      r.inhalt = r.absaetze.map(function (a) { benutztP[a.ziel] = 1; return LW.neuerBlock(a.ziel, a.html); });
     });
     var benutztZ = Object.assign({}, ctx.benutztZ, zip.rahmenZeichen);
     var vl = zip.stile ? vorlagenBauen(d, zip.stile, benutztP, benutztZ) : { absatz: [], zeichen: [] };
@@ -1169,7 +1169,7 @@
         if (!v.seiten.length) throw fehler('Das Dokument ist leer: Es enthält weder Text noch Tabellen noch Bilder.');
         d.seiten = v.seiten.map(function (bl) { var s = LW.neueSeite(d, 'text'); s.rahmen[0].bloecke = bl; return s; });
         var z = { seiten: d.seiten.length, absaetze: 0, ueberschriften: 0, listenpunkte: 0, tabellen: 0, bilder: 0, noten: ctx.noten };
-        d.seiten.forEach(function (s) { s.rahmen[0].bloecke.forEach(function (b) {
+        d.seiten.forEach(function (s) { LW.rahmenBloecke(s.rahmen[0], d).forEach(function (b) {
           if (b.typ === 'tabelle') z.tabellen++;
           else if (b.typ === 'bild') z.bilder++;
           else if (b.typ === 'absatz') {

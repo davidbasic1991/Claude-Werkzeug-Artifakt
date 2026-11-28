@@ -340,7 +340,7 @@
     var n = 0;
     ((doc && doc.seiten) || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) {
       if (r && r.objektformat === id) n += 1;
-      (r && r.bloecke || []).forEach(function (b) {
+      LW.rahmenBloecke(r, doc).forEach(function (b) {
         if (!b || b.typ !== 'tabelle') return;
         if (b.format === id) n += 1;
         (b.zeilen || []).forEach(function (z) { (z || []).forEach(function (c) { if (c && c.format === id) n += 1; }); });
@@ -355,7 +355,7 @@
       var da = false;
       (s.rahmen || []).forEach(function (r) {
         if (r && r.objektformat === id) da = true;
-        (r && r.bloecke || []).forEach(function (b) {
+        LW.rahmenBloecke(r, doc).forEach(function (b) {
           if (!b || b.typ !== 'tabelle') return;
           if (b.format === id) da = true;
           (b.zeilen || []).forEach(function (z) { (z || []).forEach(function (c) { if (c && c.format === id) da = true; }); });

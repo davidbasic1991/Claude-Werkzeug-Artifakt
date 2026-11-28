@@ -1,4 +1,4 @@
-SUMME 376
+SUMME 375
 00-kern.js 19
 06-modell.js 10
 06d-migrationen.js 5
@@ -21,9 +21,9 @@ SUMME 376
 36-felder.js 8
 37-serie.js 12
 38-barrierefrei.js 2
-40-export-pdf.js 13
+40-export-pdf.js 11
 42-export-pptx.js 8
-44-import-word.js 3
+44-import-word.js 4
 45-export-word.js 8
 46-import-pptx.js 1
 48-import-html.js 15
