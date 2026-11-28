@@ -47,6 +47,7 @@
     if (block.ausrichtung) p.setAttribute('data-aus', block.ausrichtung);
     if (block.zeilenhoehe) { p.setAttribute('data-zh', String(block.zeilenhoehe)); p.style.lineHeight = String(block.zeilenhoehe); }   // direkter Zeilenabstand dieses Absatzes
     setzeFassung(p, block);
+    if (LW.verankerung) LW.verankerung.blockAnwenden(p, block, kontext);   // Runde 7 (13i-anker.js): Platz für verankerte Objekte «über dem Text» und «in der Zeile»
     return p;
   }
   function zeichneTabelle(block) {

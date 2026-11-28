@@ -547,6 +547,8 @@
     });
     meldeHinweise(doc);
   };
+  /* Runde 7 (13i-anker.js): Ist noch eine Verteilung geplant oder angefangen? Dann stimmt die Lage der Absätze im DOM noch nicht. */
+  F.beschaeftigt = function () { return !!timer || alle || Object.keys(offen).length > 0 || Object.keys(laeufe).length > 0; };
   /* Rahmen der Stories auf diesen Seiten: { storyId: [rahmenIds] } */
   function rahmenAuf(seitenIds) {
     var doc = LW.zustand.doc, m = {};
