@@ -265,6 +265,34 @@
   };
 
   /* X-06a: Rohtext eines Dokuments (ohne Migration), für den Trockenlauf (06d-migrationen.js). Speichert nichts. */
+  /* NX-04: Speicherbedarf der Ablage messen (nur lesen). Zählt die Zeichen der gespeicherten Teile je Art: Dokumente (aktueller Stand), Fassungen
+     (davon Sicherungen vor einer Umstellung) und Medien (Grösse aus dem Kopf; Videos in der Datei-Ablage gesondert). Liest jedes Teil einmal:
+     bei vielen Dokumenten dauert das. -> Promise<{ dokumente, fassungen, sicherungen, medienDb, medienDatei, eintraege, je: [{ id, titel, dok, fass, sich }] }> */
+  A.speicherbedarf = function () {
+    var r = { dokumente: 0, fassungen: 0, sicherungen: 0, medienDb: 0, medienDatei: 0, eintraege: 0, je: [] };
+    function laenge(keys) { return leseSchluessel(keys).then(function (ts) { r.eintraege += ts.length; return ts.reduce(function (n, t) { return n + groesse(t); }, 0); }); }
+    function fassTeile(id, f) { var l = []; for (var i = 0; i < (f.teile || 0); i++) l.push('f-' + id + '-' + f.fid + '-t' + i); return l; }
+    return A.bereit.then(function () { return A.liste({ alle: true }); }).then(function (liste) {
+      var p = Promise.resolve();
+      liste.forEach(function (e) {
+        var z = { id: e.id, titel: e.titel || '', dok: 0, fass: 0, sich: 0 };
+        p = p.then(function () { return kv.get('d-' + e.id); }).then(function (kopf) { return kopf ? laenge(teilSchluesselAlle(e.id, kopf)) : 0; })
+          .then(function (n) { z.dok = n; return kv.get('fl-' + e.id); })
+          .then(function (fl) {
+            var q = Promise.resolve();
+            ((fl && fl.fassungen) || []).forEach(function (f) { q = q.then(function () { return laenge(fassTeile(e.id, f)); }).then(function (n) { z.fass += n; if (f.sicherung) z.sich += n; }); });
+            return q;
+          }).then(function () { r.dokumente += z.dok; r.fassungen += z.fass; r.sicherungen += z.sich; r.je.push(z); }, function () { r.je.push(z); });
+      });
+      return p.then(leseMi).then(function (mi) {
+        var q = Promise.resolve();
+        Object.keys(mi).forEach(function (mid) {
+          q = q.then(function () { return kv.get('m-' + mid); }).then(function (k) { if (!k) return; r.eintraege += 1 + (k.teile || 0); if (k.ablage) r.medienDatei += +k.groesse || 0; else r.medienDb += Math.ceil((+k.groesse || 0) * 4 / 3); });
+        });
+        return q;
+      }).then(function () { return r; });
+    });
+  };
   A.rohLaden = function (id) {
     return A.bereit.then(function () { return kv.get('d-' + id); }).then(function (kopf) {
       if (!kopf) throw new Error('Dieses Dokument gibt es in der Ablage nicht mehr.');

@@ -2,6 +2,9 @@
    Daten: LW.vorlagenpakete.daten (Vertrag 3, Modul 68c-vorlagenpakete-daten.js, Paket «daten»). Dieses Modul liest sie nur.
    Anwenden (ein Rückgängig-Schritt): Farben, Formatvorlagen (überschreiben, fehlende anlegen mit fest:false), doc.stil, Ränder (nur mit Schalter),
    Master und Layout-Elemente bei Präsentationen, doc.vorlagenpaket. Direktformatierungen im Text bleiben.
+   Muster (K-09, 67b-muster.js): Das Paket ersetzt nur das Muster «standard» (doc.master). Weitere Muster (doc.muster) und seite.muster bleiben; was auf «standard» beruht, zeigt danach das neue
+   Standardmuster. Überschriebene Musterobjekte (rahmen.vonMuster), die auf ein ersetztes Standardobjekt zeigten, werden gewöhnliche Rahmen (Text und Lage bleiben): LW.muster.nachfuehren, im selben Schritt.
+   Anwenden ist gesperrt, solange die Musteransicht offen ist (sie würde beim Schliessen das alte Standardmuster zurückschreiben). seite.gruppen und rahmen.gruppe rührt das Anwenden nicht an.
    Kaskade (K-05, 06c-kaskade.js): Paketformate setzen alle Felder selbst und die Basis ausdrücklich auf null («keine»); neue Formate bekommen folge = sich selbst (Überschriften: «standard»).
    Zeichenvorlagen (art 'zeichen') kommen in Paketen nicht vor und werden vom Anwenden nicht berührt.
    Miniatur: zeichnet eine Probeseite mit LW.editor.rendereSeite und dem CSS aus LW.vorlagenCss(doc, wurzel): dieselben Regeln wie der Editor.
@@ -100,10 +103,19 @@
       raender: !!(opt.raender && p.raender && doc.art === 'dokument'),
       master: doc.art === 'praesentation' && p.master ? { alt: ((doc.master && doc.master.elemente) || []).length, neu: (p.master.elemente || []).length } : null
     };
+    if (aus.master && LW.muster && doc.muster) aus.master.muster = musterPlan(doc);
     var lvt = doc.art === 'praesentation' ? layoutVorlagenText(p) : null;   // Vorlage je Layout (Nachtrag): nur, wenn das Paket sie hat
     if (lvt) aus.layoutVorlagen = lvt;
     return aus;
   };
+  /* Was das Ersetzen des Standardmusters für weitere Muster und überschriebene Musterobjekte heisst: { weitere: [Name], ohneBasis: [Name], seiten: n, geloest: n, geloestSeiten: n } */
+  function musterPlan(doc) {
+    var M = LW.muster, weitere = [], ohneBasis = [], geloest = 0, seiten = {}, mitMuster = 0;
+    Object.keys(doc.muster || {}).forEach(function (k) { (M.kette(doc, k).indexOf('standard') >= 0 ? weitere : ohneBasis).push(M.name(doc, k)); });
+    (doc.seiten || []).forEach(function (s) { if (s.muster && !s.musterSeite) mitMuster++; });
+    M.kopien(doc).forEach(function (k) { var f = M.finde(doc, k.rahmen.vonMuster); if (f && f.muster === 'standard') { geloest++; seiten[k.seite.id] = 1; } });
+    return { weitere: weitere, ohneBasis: ohneBasis, seiten: mitMuster, geloest: geloest, geloestSeiten: Object.keys(seiten).length };
+  }
   /* Paket auf doc legen. Nur das Modell; wer im Editor arbeitet, ruft das innerhalb von LW.aendern auf (VP.anwenden). */
   VP.aufDoc = function (doc, p, opt) {
     opt = opt || {};
@@ -157,6 +169,9 @@
     /* 4. Master (nur Präsentationen): ersetzt Hintergrund und feste Elemente */
     if (doc.art === 'praesentation' && p.master && typeof p.master === 'object') {
       doc.master = { hintergrund: p.master.hintergrund == null ? null : p.master.hintergrund, elemente: (p.master.elemente || []).map(function (r) { return rahmenAusPaket(doc, r); }).filter(Boolean) };
+      /* K-09: Die Standardobjekte haben neue Ids. Rahmen auf Folien, die ein altes Standardobjekt überschrieben hatten, werden gewöhnlich (vonMuster, eigen, geloest fallen weg; Text und Lage bleiben).
+         Weitere Muster (doc.muster) und seite.muster bleiben; ihre Basis «standard» zeigt jetzt auf das neue Standardmuster. */
+      if (LW.muster && LW.muster.nachfuehren) LW.muster.nachfuehren(doc);
     }
     /* 5. Lage der Platzhalter je Layout (Paketfeld layouts, Format von doc.layouts; Bitte von Paket «daten»).
        Platzhalter auf vorhandenen Folien, die noch an der alten Layout-Stelle stehen, ziehen mit; von Hand verschobene bleiben. */
@@ -225,6 +240,7 @@
     if (LW.zustand.modus && LW.zustand.modus !== 'bearbeiten') return 'Eine Vorlage wendest du im Modus «Bearbeiten» an.';
     if (LW.gesperrt && LW.gesperrt()) return 'Das Dokument ist gerade gesperrt. Darum lässt sich keine Vorlage anwenden.';
     if (!passt(p, d)) return passtNichtText(p);
+    if ((d.seiten || []).some(function (s) { return s && s.musterSeite; })) return 'Die Musteransicht ist offen. Schliesse sie zuerst mit «Musteransicht schliessen», dann lässt sich die Vorlage anwenden.';
     return true;
   }
   function planText(p, pl) {
@@ -236,7 +252,13 @@
     if (pl.raender) t.push('Die Seitenränder werden die der Vorlage.');
     if (p.fuer === 'praesentation' && p.layouts) t.push('Titel- und Textfelder rücken an die Stellen der Vorlage; was du von Hand verschoben hast, bleibt.');
     if (p.fuer === 'praesentation' && pl.layoutVorlagen) t.push(pl.layoutVorlagen);
-    if (pl.master) t.push('Der Folienmaster wird ersetzt' + (pl.master.alt ? ' (' + pl.master.alt + (pl.master.alt === 1 ? ' festes Element fällt' : ' feste Elemente fallen') + ' weg)' : '') + '.');
+    if (pl.master) {
+      var mu = pl.master.muster;
+      t.push('Der Folienmaster (das Muster «Standard») wird ersetzt' + (pl.master.alt ? ' (' + pl.master.alt + (pl.master.alt === 1 ? ' festes Element fällt' : ' feste Elemente fallen') + ' weg)' : '') + '.');
+      if (mu && mu.weitere.length) { var ein = mu.weitere.length === 1; t.push((ein ? 'Das weitere Muster ' : 'Die weiteren Muster ') + mu.weitere.map(function (x) { return '«' + x + '»'; }).join(', ') + (ein ? ' bleibt' : ' bleiben') + ' mit den eigenen Objekten und ' + (ein ? 'beruht' : 'beruhen') + ' weiter auf «Standard»; Folien mit ' + (ein ? 'diesem Muster zeigen' : 'diesen Mustern zeigen') + ' danach das neue Standardmuster dazu.'); }
+      if (mu && mu.ohneBasis.length) t.push((mu.ohneBasis.length === 1 ? 'Das Muster ' : 'Die Muster ') + mu.ohneBasis.map(function (n) { return '«' + n + '»'; }).join(', ') + (mu.ohneBasis.length === 1 ? ' beruht' : ' beruhen') + ' nicht auf «Standard» und ' + (mu.ohneBasis.length === 1 ? 'bleibt' : 'bleiben') + ' unverändert.');
+      if (mu && mu.geloest) t.push(mu.geloest + (mu.geloest === 1 ? ' überschriebenes Musterobjekt' : ' überschriebene Musterobjekte') + ' auf ' + mu.geloestSeiten + (mu.geloestSeiten === 1 ? ' Folie' : ' Folien') + (mu.geloest === 1 ? ' wird ein gewöhnliches Objekt' : ' werden gewöhnliche Objekte') + ': Die Verbindung zum alten Standardmuster fällt weg, Text und Lage bleiben.');
+    }
     t.push('Was du direkt im Text formatiert hast (Schrift, Farbe, Textmarker), bleibt. Du kannst alles mit «Rückgängig» zurücknehmen.');
     return t.join(' ');
   }
