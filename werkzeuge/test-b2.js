@@ -1,7 +1,7 @@
 /* Test B2: Sperrgrund sichtbar und vorlesbar. Aufruf: node werkzeuge/test-b2.js [Port] [Bildpraefix] */
 'use strict';
 var path = require('path'), P = path.resolve(__dirname, '..');
-var lp = require('/tmp/claude-0/-home-user-lernwerkzeug/ac233f00-4b45-5b64-8058-5daf20483b27/scratchpad/vb/lpdoss.js');
+var lp = require('./lp-probe-dossier.js');
 var pw = require('playwright');
 var port = process.argv[2] || '8871', bild = process.argv[3] || '';
 var fehler = [];
