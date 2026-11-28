@@ -388,7 +388,7 @@
       var opt = { frist: o && o.frist };
       var w = ids && auf[id];
       if (w && w !== true) {   // ab dem frühesten geänderten Rahmen
-        var st = doc.stories[id], idx = w.rahmen.map(function (r) { return st ? st.rahmen.indexOf(r) : -1; }).filter(function (k) { return k >= 0; });
+        var st = doc.stories && doc.stories[id], idx = w.rahmen.map(function (r) { return st ? st.rahmen.indexOf(r) : -1; }).filter(function (k) { return k >= 0; });
         if (idx.length) { opt.ab = Math.min.apply(null, idx); opt.schmutzAb = Math.max.apply(null, idx); } else opt.voll = true;
       } else opt.voll = true;
       delete laeufe[id];
