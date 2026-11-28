@@ -51,6 +51,11 @@ gleich('⌘Z holt die Linie zurück', H.ziele(d.seiten[0], d).y, [20]);
 
 /* Raster */
 gleich('Rasterabstand Vorgabe', H.rasterAbstand(d), 10);
+/* K-10 Entscheid: «Raster anzeigen» und «Am Raster ausrichten» sind getrennt (wie PowerPoint) */
+H.setzeRaster(true); H.setzeRasterFang(false);
+gleich('Raster nur angezeigt: keine Rasterziele (rastet nicht ein)', H.ziele(d.seiten[0], d).x.filter(function (v) { return v === 10 || v === 200; }), []);
+H.setzeRaster(false); H.setzeRasterFang(true);
+pruefe('Ausrichten ohne Anzeige: Rasterziele da', H.ziele(d.seiten[0], d).x.indexOf(10) >= 0);
 H.setzeRaster(true);
 var z = H.ziele(d.seiten[0], d);
 pruefe('Raster: x-Ziele enthalten 0, 10, 200', z.x.indexOf(0) >= 0 && z.x.indexOf(10) >= 0 && z.x.indexOf(200) >= 0);
@@ -62,7 +67,7 @@ pruefe('Abstand 0 abgelehnt', H.setzeRasterAbstand(0) === false);
 pruefe('Raster-Abstand: Dokument bleibt v2', !LW.braucheV3(LW.zustand.doc));
 H.setzeRasterAbstand(10);
 pruefe('Vorgabe wieder: Feld entfernt', LW.zustand.doc.raster === undefined);
-H.setzeRaster(false);
+H.setzeRaster(false); H.setzeRasterFang(false);
 H.setzeZeigen(false);
 gleich('ausgeblendet: keine Ziele (rastet nichts)', H.ziele(d.seiten[0], d), { x: [], y: [] });
 H.setzeZeigen(true);

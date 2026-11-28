@@ -36,7 +36,9 @@
     'kette.trennen': 'verketten verkettung textfluss textrahmen',
     'kette.zeigen': 'verketten verkettung textfluss textrahmen',
     'absatz.seitenumbruch': 'seitenumbruch textfluss umbruch',
-    'absatz.zusammenhalten': 'zusammenhalten textfluss umbruch'
+    'absatz.zusammenhalten': 'zusammenhalten textfluss umbruch',
+    'raster.zeigen': 'raster anzeigen gitter',
+    'raster.ausrichten': 'am raster ausrichten einrasten gitter'
   };
 
   function eintraege() {

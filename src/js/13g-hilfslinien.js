@@ -2,14 +2,14 @@
    Daten: seite.hilfslinien = [ { id, achse: 'x' | 'y', pos } ] (pos in mm von links bzw. von oben; 'x' = senkrechte Linie, 'y' = waagrechte Linie).
    doc.raster = { abstand } in mm; es wird erst geschrieben, wenn jemand den Abstand ändert (Vorgabe 10 mm). Ohne diese Felder ist das Dokument unverändert
    und bleibt v2: ältere Programme ignorieren die Felder, die Linien erscheinen dort nur nicht (LW.braucheV3 bleibt darum unberührt).
-   Ein/Aus, Sperren und «Raster an» sind Ansicht, nicht Inhalt: sie stehen in der Ablage des Geräts (LW.ablage), nicht im Dokument.
+   Ein/Aus, Sperren, «Raster anzeigen» und «Am Raster ausrichten» sind Ansicht, nicht Inhalt: sie stehen in der Ablage des Geräts (LW.ablage), nicht im Dokument.
    Anzeige: nur Bildschirm im Modus «Bearbeiten». Die Linien und das Raster sind Beigaben (lw-beigabe) und stehen nur im Editor-DOM; die Exporte lesen das Modell
    beziehungsweise rendern die Seiten frisch (E.rendereSeite), @media print blendet sie aus.
-   Einrasten: LW.objekte.rastQuellen (13-objekte.js) ruft H.ziele(seite): Hilfslinien (wenn sichtbar) und Rasterlinien (wenn «Raster» an). Alt hebt das Einrasten auf wie bisher.
+   Einrasten: LW.objekte.rastQuellen (13-objekte.js) ruft H.ziele(seite): Hilfslinien (wenn sichtbar) und Rasterlinien (wenn «Am Raster ausrichten» an ist, unabhängig von «Raster anzeigen»). Alt hebt das Einrasten auf wie bisher.
    Ziehen: aus dem Lineal (79-lineal.js ruft H.zieheNeu), bestehende Linie anfassen und verschieben; zurück ins Lineal oder von der Seite ziehen = löschen.
    Hilfslinien gehören keiner Ebene (K-08a bewusst nicht angebunden).
-   Schnittstelle: LW.hilfslinien = { liste, ziele, neu, setze, loesche, alleLoeschen, zeigen, setzeZeigen, gesperrt, setzeGesperrt, rasterAn, setzeRaster, rasterAbstand,
-   setzeRasterAbstand, zieheNeu, seiteUnter, zeichne }. Befehle: hilfslinie.neu, hilfslinien.zeigen, hilfslinien.sperren, hilfslinien.loeschen, raster.zeigen, raster.einstellen. == */
+   Schnittstelle: LW.hilfslinien = { liste, ziele, neu, setze, loesche, alleLoeschen, zeigen, setzeZeigen, gesperrt, setzeGesperrt, rasterAn, setzeRaster, rasterFang, setzeRasterFang, rasterAbstand,
+   setzeRasterAbstand, zieheNeu, seiteUnter, zeichne }. Befehle: hilfslinie.neu, hilfslinien.zeigen, hilfslinien.sperren, hilfslinien.loeschen, raster.zeigen, raster.ausrichten, raster.einstellen. == */
 (function () {
   'use strict';
   var LW = window.LW, H = LW.hilfslinien = {};
@@ -30,6 +30,9 @@
   H.setzeZeigen = function (b) { ablageSchreiben('hilfslinien-zeigen', !!b); H.zeichne(); LW.melde('hilfslinien'); return !!b; };
   H.setzeGesperrt = function (b) { ablageSchreiben('hilfslinien-gesperrt', !!b); H.zeichne(); LW.melde('hilfslinien'); return !!b; };
   H.setzeRaster = function (b) { ablageSchreiben('raster-an', !!b); H.zeichne(); LW.melde('hilfslinien'); return !!b; };
+  /* «Am Raster ausrichten» (wie PowerPoint, getrennt von «Raster anzeigen»): nur dann rasten Objekte an den Rasterlinien ein, sichtbar oder nicht. */
+  H.rasterFang = function () { return ablageLesen('raster-ausrichten', false) === true; };
+  H.setzeRasterFang = function (b) { ablageSchreiben('raster-ausrichten', !!b); LW.melde('hilfslinien'); return !!b; };
   H.rasterAbstand = function (doc) {
     var a = doc && doc.raster ? +doc.raster.abstand : NaN;
     return a >= RASTER_MIN && a <= RASTER_MAX ? a : RASTER_VORGABE;
@@ -37,13 +40,13 @@
 
   /* ---------- Lesen ---------- */
   H.liste = function (seite) { return seite && Array.isArray(seite.hilfslinien) ? seite.hilfslinien.slice() : []; };
-  /* Ziele für das Einrasten (13-objekte.js): Hilfslinien dieser Seite und, wenn das Raster an ist, die Rasterlinien. -> { x: [mm], y: [mm] } */
+  /* Ziele für das Einrasten (13-objekte.js): Hilfslinien dieser Seite und, wenn «Am Raster ausrichten» an ist, die Rasterlinien. -> { x: [mm], y: [mm] } */
   H.ziele = function (seite, doc) {
     var z = { x: [], y: [] };
     doc = doc || LW.zustand.doc;
     if (!seite || !doc) return z;
     if (H.zeigen()) H.liste(seite).forEach(function (l) { if (l.achse === 'x') z.x.push(+l.pos); else if (l.achse === 'y') z.y.push(+l.pos); });
-    if (H.rasterAn() && doc.format) {
+    if (H.rasterFang() && doc.format) {
       var a = H.rasterAbstand(doc), i;
       for (i = 0; i * a <= doc.format.b + 1e-6; i++) z.x.push(Math.round(i * a * 1000) / 1000);
       for (i = 0; i * a <= doc.format.h + 1e-6; i++) z.y.push(Math.round(i * a * 1000) / 1000);
@@ -298,12 +301,19 @@
       var s = LW.seite(LW.zustand.seitenId);
       return s && H.liste(s).length ? true : 'Diese Seite hat keine Hilfslinien.';
     }, ausfuehren: function () { return H.alleLoeschen(LW.zustand.seitenId); } });
-  LW.befehl('raster.zeigen', { titel: 'Raster ein- oder ausblenden', auchGeschuetzt: true,
+  LW.befehl('raster.zeigen', { titel: 'Raster anzeigen oder ausblenden', auchGeschuetzt: true,
     gedrueckt: function () { return H.rasterAn(); },
     aktiv: function () { return LW.zustand.doc ? (LW.zustand.modus === 'bearbeiten' ? true : 'Das Raster gibt es nur im Modus «Bearbeiten».') : 'Öffne zuerst ein Dokument.'; },
     ausfuehren: function () {
       var an = H.setzeRaster(!H.rasterAn());
-      LW.ui.toast(an ? 'Raster eingeblendet (' + mmText(H.rasterAbstand(LW.zustand.doc)).replace(',0', '') + ' mm). Objekte rasten daran ein; mit gedrückter Alt-Taste ziehst du frei.' : 'Raster ausgeblendet.', 'ok'); return true;
+      LW.ui.toast(an ? 'Raster eingeblendet (' + mmText(H.rasterAbstand(LW.zustand.doc)).replace(',0', '') + ' mm). Eingerastet wird nur mit «Am Raster ausrichten».' : 'Raster ausgeblendet.', 'ok'); return true;
+    } });
+  LW.befehl('raster.ausrichten', { titel: 'Am Raster ausrichten', auchGeschuetzt: true,
+    gedrueckt: function () { return H.rasterFang(); },
+    aktiv: function () { return LW.zustand.doc ? (LW.zustand.modus === 'bearbeiten' ? true : 'Das Raster gibt es nur im Modus «Bearbeiten».') : 'Öffne zuerst ein Dokument.'; },
+    ausfuehren: function () {
+      var an = H.setzeRasterFang(!H.rasterFang());
+      LW.ui.toast(an ? 'Am Raster ausrichten ist an: Objekte rasten beim Ziehen an den Rasterlinien ein (' + mmText(H.rasterAbstand(LW.zustand.doc)).replace(',0', '') + ' mm), auch wenn das Raster nicht angezeigt wird. Mit gedrückter Alt-Taste ziehst du frei.' : 'Am Raster ausrichten ist aus.', 'ok'); return true;
     } });
   LW.befehl('raster.einstellen', { titel: 'Rasterabstand einstellen', aktiv: grund, ausfuehren: function (arg) {
     var doc = LW.zustand.doc;

@@ -585,7 +585,8 @@
           },
           { stapel: [
             { haken: 'hilfslinien.zeigen', kurz: 'Hilfslinien', taste: 'H' },
-            { haken: 'raster.zeigen', kurz: 'Raster', taste: 'RA' },
+            { haken: 'raster.zeigen', kurz: 'Raster anzeigen', taste: 'RA' },
+            { haken: 'raster.ausrichten', kurz: 'Am Raster ausrichten', taste: 'RZ' },
             { haken: 'hilfslinien.sperren', kurz: 'Hilfslinien sperren', taste: 'HS' }
           ] },
           T({ f: 'P19', gr: 'g', kurz: 'Notizen', taste: 'NO' })
