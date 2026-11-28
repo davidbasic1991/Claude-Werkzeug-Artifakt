@@ -67,7 +67,7 @@ button{background:none;border:0;cursor:pointer;padding:0}
 #lw-menues>*{pointer-events:auto}
 #lw-toasts{position:fixed;left:50%;bottom:calc(var(--status-h) + 24px);transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;align-items:center;gap:var(--a2);pointer-events:none;max-width:calc(100vw - 64px)}
 body[data-ansicht="editor"] #lw-toasts{bottom:calc(var(--status-h) + 78px)}
-#lw-toasts>*{pointer-events:auto}
+#lw-toasts>*{pointer-events:auto;flex:none}   /* Meldungen werden nie zusammengedrückt: mehrere stehen untereinander, jede in voller Höhe */
 
 /* ===== Modus Lernende ===== */
 body[data-modus="lernende"] #lw-band,

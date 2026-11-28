@@ -42,13 +42,18 @@
     } catch (err) { console.error(err); }
     return aus;
   }
+  /* «Seite 3» bzw. in der Musteransicht «Muster «Name»» (wie in der Seitenliste, 11-seiten.js) */
+  function seitenName(s, wort) {
+    if (s && s.musterSeite) return 'Muster «' + (LW.muster && LW.muster.name ? LW.muster.name(LW.zustand.doc, s.musterSeite) : s.musterSeite) + '»';
+    return wort + ' ' + (LW.seitenNr(s.id) + 1);
+  }
   function zeichneEigenschaften(ziel) {
     var doc = LW.zustand.doc; if (!doc) return;
     var praes = doc.art === 'praesentation', wort = praes ? 'Folie' : 'Seite', s = LW.seite(LW.zustand.seitenId);
     /* zuerst: was gewählt ist */
     if (s) {
       var wahl = LW.seitenWahl ? LW.seitenWahl() : [], lay0 = LW.LAYOUTS && LW.LAYOUTS[s.layout];
-      var zeile1 = wahl.length > 1 && wahl.indexOf(s.id) >= 0 ? wahl.length + (praes ? ' Folien gewählt' : ' Seiten gewählt') : wort + ' ' + (LW.seitenNr(s.id) + 1) + (lay0 && lay0.name ? ' · ' + lay0.name : '');
+      var zeile1 = wahl.length > 1 && wahl.indexOf(s.id) >= 0 ? wahl.length + (praes ? ' Folien gewählt' : ' Seiten gewählt') : seitenName(s, wort) + (lay0 && lay0.name ? ' · ' + lay0.name : '');
       ziel.appendChild(el('div', { class: 'lw-kachel lw-panel-wahl', id: 'lw-panel-wahl' }, [ui.sym(praes ? 'folie' : 'seite'),
         el('div', {}, [el('b', { text: zeile1 }), el('span', { text: (praes ? 'Präsentation' : 'Dokument') + ' «' + doc.titel + '»' })])]));
     }
@@ -110,7 +115,7 @@
       var lay = el('select', { class: 'lw-auswahl', id: 'lw-panel-layout' }, LW.layoutListe(doc).map(function (k) {
         var o = el('option', { value: k.id, text: k.name }); if (k.id === s.layout) o.selected = true; return o; }));
       lay.addEventListener('change', function () { var w = LW.seitenWahl ? LW.seitenWahl() : []; LW.folienLayout(w.length > 1 && w.indexOf(s.id) >= 0 ? w : s.id, lay.value); });
-      ziel.appendChild(kachel(wort + ' ' + (LW.seitenNr(s.id) + 1), [paar('Layout', lay)]));
+      ziel.appendChild(kachel(seitenName(s, wort), [paar('Layout', lay)]));
     }
     var titel = el('input', { class: 'lw-eingabe', type: 'text', value: doc.titel, id: 'lw-panel-titel' });
     titel.addEventListener('change', function () { if (titel.value.trim()) LW.aendern('Titel ändern', function (d) { d.titel = titel.value.trim(); }, { seiten: [] }); });

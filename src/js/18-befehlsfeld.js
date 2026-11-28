@@ -62,6 +62,7 @@
     'raster.ausrichten': 'am raster ausrichten einrasten gitter',
     'seite.farbe': 'seitenfarbe hintergrund hintergrundfarbe seitenhintergrund papierfarbe entwurf',
     'seite.wasserzeichen': 'wasserzeichen entwurf vertraulich kopie muster stempel hintergrund seitenhintergrund',
+    'form.einfuegen': 'form formen grundform ellipse kreis oval rechteck viereck dreieck linie pfeil stern herz wolke sprechblase',
     'verlauf.zeigen': 'verlauf schritte historie rückgängig änderungen protokoll'
   };
 
@@ -101,6 +102,14 @@
     [['bibliothek', 'Bibliothek'], ['editor', 'Editor'], ['funktionen', 'Funktionsverzeichnis'], ['export', 'Export']].forEach(function (a) {
       out.push({ gruppe: 'Gehe zu', titel: a[1], such: ('gehe zu ' + a[1]).toLowerCase(), aktion: function () { LW.zeigeAnsicht(a[0]); } });
     });
+    /* Jede Form einzeln auffindbar («Ellipse», «Kreis», «Oval»); gezeigt erst, wenn man etwas tippt (sonst wäre die Liste voller Formen) */
+    if (LW.formen && LW.formen.eintraege && LW.befehle['form.einfuegen']) {
+      var formSperre = LW.befehlAktiv('form.einfuegen');
+      LW.formen.eintraege().forEach(function (f) {
+        out.push({ gruppe: 'Formen', titel: f.name + ' einfügen', such: (f.name + ' ' + f.gruppe + ' ' + f.woerter + ' ' + f.id.replace(/-/g, ' ') + ' form').toLowerCase(), nurMitSuche: true,
+          aktion: function () { LW.fuehreAus('form.einfuegen', f.form); }, gesperrt: formSperre });
+      });
+    }
     var d = LW.zustand.doc;
     if (d) d.seiten.forEach(function (s, i) {
       var text = '';
@@ -130,7 +139,7 @@
     function zeichne() {
       var q = eingabe.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
       sichtbar = alle.filter(function (e) { return q.every(function (w) { return e.such.indexOf(w) >= 0; }); });
-      if (!q.length) sichtbar = sichtbar.filter(function (e) { return e.gruppe !== 'Befehle' || !e.gesperrt || e.gesperrt === true; });
+      if (!q.length) sichtbar = sichtbar.filter(function (e) { return !e.nurMitSuche && (e.gruppe !== 'Befehle' || !e.gesperrt || e.gesperrt === true); });
       sichtbar = sichtbar.slice(0, 60);
       gewaehlt = Math.min(gewaehlt, Math.max(0, sichtbar.length - 1));
       liste.textContent = '';

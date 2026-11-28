@@ -69,6 +69,43 @@
   }
   function alles() { zeichneZoom(); zeichneSeite(); zeichneStimmung(); }
 
+
+  /* ---------- Schmales Fenster (wie Word und PowerPoint): Seitenbereiche klappen von selbst zu ----------
+     Unter 900 px klappt der rechte Bereich zu, unter 800 px auch die Seitenleiste. Die Lasche am Rand öffnet sie wieder.
+     Nur was wir selbst zugeklappt haben, kommt beim grossen Fenster zurück; was die Person selbst zugeklappt hat, bleibt zu.
+     Der Zustand, den LW.glas für den nächsten Start merkt, bleibt der gewählte (kein Datenverlust, nur Ansicht). */
+  var SCHMAL = { rechts: 900, seiten: 800 };
+  var selbst = {};     // Name -> true, solange wir den Bereich zugeklappt halten
+  var warSchmal = {};  // Name -> Fenster war beim letzten Prüfen unter der Grenze
+  function gemerktFix() {
+    /* 03-glas.js merkt «fix» nach jedem Zu- und Aufklappen; unser automatisches Zuklappen soll das gewählte Fixieren nicht überschreiben:
+       beim Verlassen der Seite steht für selbst zugeklappte Bereiche wieder «fixiert» im Speicher. */
+    try {
+      var k = 'lw1-ui:bereiche', st = JSON.parse(localStorage.getItem(k) || 'null'), geaendert = false;
+      Object.keys(selbst).forEach(function (name) { if (selbst[name] && st && st[name] && st[name].fix !== true) { st[name].fix = true; geaendert = true; } });
+      if (geaendert) localStorage.setItem(k, JSON.stringify(st));
+    } catch (e) { /* ohne Speicher: gilt nur bis zum Neuladen */ }
+  }
+  window.addEventListener('pagehide', gemerktFix);
+  function pruefeBreite() {
+    var G = LW.glas, w = window.innerWidth;
+    if (!G || !G.bereiche) return;
+    Object.keys(SCHMAL).forEach(function (name) {
+      var b = G.bereiche[name]; if (!b) return;
+      var schmal = w < SCHMAL[name];
+      if (schmal === !!warSchmal[name]) return;
+      warSchmal[name] = schmal;
+      if (schmal) {
+        if (b.istFix()) { selbst[name] = true; b.klappeZu(); }
+      } else if (selbst[name]) {
+        selbst[name] = false;
+        if (!b.istFix()) b.fixiere(true);
+      }
+    });
+  }
+  LW.an('start', function () { setTimeout(pruefeBreite, 50); });
+  window.addEventListener('resize', pruefeBreite);
+
   LW.an('start', alles);
   LW.an('zoom', zeichneZoom);
   LW.an('ansicht', alles);
