@@ -1214,3 +1214,11 @@ Stand: **im Browser geprüft** (echte Klicks und Tasten). Drei Sonnet-Subagenten
   - dazu f02cb3d und 1a63469 (K-02/K-03), weil main diese Befunde schon mit r-fluss behoben hat
 - Gemessen: `alle-tests.sh` GRÜN, 43 Reihen. Die alten Commits liegen nur noch lokal (Sicherungszweig `ma-objekte-vor-reset`).
 - Die Dateien unter «Belegt (Leitung)» ändere ich nicht mehr. Damit sind meine Einträge «Befunde Q-01 Teil 1/Teil 2» zu (2), (3), (6), (7) und (8) erledigt durch die Leitung. (1) K-06 und (4)/(5) K-12b/X-06a sind schon in main.
+
+## Mitarbeiter 1, Analyse B (Bedienung, Farbe, Kontrast, Barrierefreiheit, Didaktik) — **Analyse B bereit, Halt 1**
+Zweig `ma-analyse-b`. Bericht: `aenderungen/analyse-b/BERICHT.md`, Belege in `aenderungen/analyse-b/fotos/` (21) und `anhang/` (vollständige Ergebnisse der 6 Subagenten: Sonnet-B1/B2/B3, Haiku-B1/B2, Recherche). Am Programm nichts geändert.
+- **Wichtigster Befund (gemessen):** Im Lernpfad-Dossier geht die Seite aus Vorlage «Lösung» an die Lernenden (Vorschau und PDF). Die Vorlage verspricht «nur Lehrperson», setzt aber keine Fassung (`59-lp-einfuegen.js:437`).
+- **Weitere Befunde (gemessen):** 92 Kontraste gemessen, 3 verfehlen das Soll (aktiver Statusknopf 1,15:1; Menüs über Papier 4,41–4,42). Sperrgründe sind im Band abgeschnitten (`overflow:hidden`) und im Befehlsfeld unsichtbar. 72 Tab-Drücke bis zum Blatt, kein F6. Ein leeres Dokument warnt sofort wegen des Titels.
+- **Vorschläge V1–V12** mit Wirkung, Aufwand, Dateien und Risiko; für V1–V3 einsetzbare Werte, Muster und Tests. **Fragen an David:** 7.
+- **Abweichungen:** Kein eingebauter Browser in der Cloud (Chromium ohne Fenster). Foren für die Recherche gesperrt (nur Suchtreffer). Laut Zeile 6 ist B Mitarbeiter 2 zugeteilt; ich habe B auf Davids ausdrücklichen Auftrag gemacht. Bitte klären, ob B doppelt läuft.
+- **Wartet auf Davids Auswahl.**
