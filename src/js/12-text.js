@@ -19,6 +19,10 @@
   }
 
   /* ---------- Textstücke der Auswahl einzeln formatieren ---------- */
+  /* Hülle eines Textstücks: Absatz oder Tabellenzelle im Rahmen; im Lernpfad jedes beschreibbare Feld (bs-t[data-lp-edit]), denn dort
+     liegt Text oft nicht in einem <p> (Hinweis, Merken, Merksatz, Liste, Fuss …: M-04/M-06 Nachtrag) */
+  var HUELLE = '.lw-rahmen p, .lw-rahmen td, .lw-rahmen th, [data-lp-edit]';
+  LW.TEXT_HUELLE = HUELLE;
   function textKnoten(range) {
     var sc = range.startContainer, ec = range.endContainer;
     if (ec.nodeType === 3 && range.endOffset < ec.nodeValue.length) ec.splitText(range.endOffset);
@@ -27,7 +31,7 @@
     var w = document.createTreeWalker(wurzel, NodeFilter.SHOW_TEXT, null), n, out = [];
     while ((n = w.nextNode())) {
       if (!n.nodeValue.length) continue;
-      var p = n.parentNode.closest('.lw-rahmen p, .lw-rahmen td, .lw-rahmen th');
+      var p = n.parentNode.closest(HUELLE);
       if (!p) continue;
       var r2 = document.createRange(); r2.selectNodeContents(n);
       if (range.compareBoundaryPoints(Range.START_TO_START, r2) <= 0 && range.compareBoundaryPoints(Range.END_TO_END, r2) >= 0) out.push(n);
@@ -53,7 +57,7 @@
     var knoten = textKnoten(range);
     knoten.forEach(function (k) {
       (opt.entferne || []).forEach(function (tag) {
-        var grenze = k.parentNode.closest('.lw-rahmen p, .lw-rahmen td, .lw-rahmen th'), v;
+        var grenze = k.parentNode.closest(HUELLE), v;
         while ((v = k.parentNode.closest(tag.toLowerCase())) && grenze.contains(v) && v !== grenze) loeseAus(k, v);
       });
       (opt.huellen || []).forEach(function (h) {

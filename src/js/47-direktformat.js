@@ -19,7 +19,7 @@
   var GROESSE = { MIN: 6, MAX: 96 }, ZEILE = { MIN: 1, MAX: 2.5 };
 
   function erster(r) { return r && r.nodeType === 3 ? r.parentNode : r; }
-  function huelleVon(n) { n = erster(n); return n && n.closest ? n.closest('.lw-rahmen p, .lw-rahmen td, .lw-rahmen th') : null; }
+  function huelleVon(n) { n = erster(n); return n && n.closest ? n.closest(LW.TEXT_HUELLE || '.lw-rahmen p, .lw-rahmen td, .lw-rahmen th') : null; }   // 12-text.js: auch Lernpfad-Felder
 
   /* ---------- Werte lesen ---------- */
   function lesePunkt(k) {   // direkte Werte am Knoten: nächster Span gewinnt, fehlende Werte kommen von aussen
