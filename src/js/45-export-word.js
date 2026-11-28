@@ -826,12 +826,14 @@
     Object.keys(ts.ids).forEach(function (k) { if (vorhanden[ts.ids[k]]) neu = neu.replace(new RegExp('<w:style [^>]*w:styleId="' + ts.ids[k] + '"[\\s\\S]*?</w:style>'), ''); });
     return String(xml).replace('</w:styles>', neu + '</w:styles>');
   }
+  /* Datei in einer geladenen .docx ersetzen, ohne Ordnereintrag (JSZip legt sonst beim Schreiben «word/» als leeren Eintrag an; Word kommt damit zurecht, die Datei enthält dann aber einen leeren Zip-Eintrag) */
+  function zipText(zip, name, text) { zip.file(name, text, { createFolders: false }); }
   function stilDatei(ctx, blob) {
     if (!ctx.tabStile || !ctx.tabStile.n) return Promise.resolve(blob);
     var jz = window.JSZip ? Promise.resolve() : LW.ladeSkript('lib/jszip.min.js');
     return jz.then(function () { return window.JSZip.loadAsync(blob); }).then(function (zip) {
       return zip.file('word/styles.xml').async('string').then(function (x) {
-        zip.file('word/styles.xml', stilNachziehen(x, ctx.tabStile));
+        zipText(zip, 'word/styles.xml', stilNachziehen(x, ctx.tabStile));
         return zip.generateAsync({ type: 'blob', mimeType: blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
       });
     }).catch(function (e) {
@@ -1321,6 +1323,17 @@
       return !LW.dossier.htmlStellen(b).some(function (st) { return st.html.indexOf('data-lw-fn') >= 0; });
     });
   }
+  /* Runde 14: Gestaltung eines Textrahmens (r.stil, 13c-rahmenstil.js) -> { solidFill, outline } für das Textfeld (a:solidFill, a:ln mit Breite in EMU und Farbe).
+     Ohne stil, ohne Füllung und ohne Kontur bleibt es beim bisherigen Aufbau (ohne Füllung, ohne Linie), die XML ist dann dieselbe wie vorher. */
+  function textfeldStil(ctx, r) {
+    var st = r && r.stil && typeof r.stil === 'object' ? r.stil : null, aus = { solidFill: null, outline: { type: 'noFill' } };
+    if (!st) return aus;
+    var f = st.fuellung ? farbHex(ctx.doc, st.fuellung, null) : null;
+    if (f) aus.solidFill = { type: 'rgb', value: f };
+    var k = st.kontur && typeof st.kontur === 'object' ? st.kontur : null, kf = k && k.farbe ? farbHex(ctx.doc, k.farbe, null) : null, kb = k ? +k.breite : 0;
+    if (kf && kb > 0) aus.outline = { width: Math.max(1, Math.round(kb * 12700)), type: 'solidFill', solidFillType: 'rgb', value: kf };   // Breite in pt -> EMU (1 pt = 12 700)
+    return aus;
+  }
   function textfeld(D, ctx, r, si, opt) {
     // X-01b Weg A: erstes Feld einer verketteten Kette trägt den ganzen Text der Story, die Folgefelder bleiben leer (die Nachbearbeitung macht daraus linkedTxbx)
     var kf = ctx.ketteFeld && ctx.ketteFeld[r.id];
@@ -1328,10 +1341,11 @@
       if (!kinder.length) kinder = [new D.Paragraph({ style: ctx.ids.standard, children: [] })];
       if (r.link) ctx.meldungen.push('Der Link an einem Textrahmen ' + wo(ctx, si) + ' ist in Word nicht übernommen (der Text selbst steht im Textfeld).');
       ctx.objekte.textfelder += 1;
+      var tfs = textfeldStil(ctx, r);
       return new D.WpsShapeRun({ type: 'wps', children: kinder,
         transformation: { width: px(r.b), height: px(r.h), rotation: drehWinkel(r) || undefined },
         floating: 'lage' in opt ? (opt.lage || undefined) : floating(D, r, opt.hinten, opt.z, ctx, opt.umfluss),
-        outline: { type: 'noFill' },
+        outline: tfs.outline, solidFill: tfs.solidFill || undefined,
         bodyProperties: { margins: { left: 0, right: 0, top: 0, bottom: 0 }, verticalAnchor: D.VerticalAnchor ? D.VerticalAnchor.TOP : 't', noAutoFit: true },
         altText: { name: (opt.marke || '') + (kf ? 'LWK' + kf.kette.n + '-' + kf.k + '~' : '') + 'Textrahmen', description: String(r.alt || '') } });
     });
@@ -1550,7 +1564,7 @@
         var r = gruppenNachziehen(x, { marken: ctx.gruppenMarken, seiten: ctx.gruppenSeiten });
         r.meldungen.forEach(function (m) { ctx.meldungen.push(m); });
         LW.docxExport.gruppen = { gebildet: r.gebildet, aufgeloest: r.aufgeloest };
-        zip.file('word/document.xml', r.xml);
+        zipText(zip, 'word/document.xml', r.xml);
         return zip.generateAsync({ type: 'blob', mimeType: blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
       });
     }).catch(function (e) {
@@ -1585,7 +1599,7 @@
     return jz.then(function () { return window.JSZip.loadAsync(blob); }).then(function (zip) {
       var f = zip.file('word/settings.xml'); if (!f) throw new Error('settings.xml fehlt');
       return f.async('string').then(function (x) {
-        zip.file('word/settings.xml', spiegelSettings(x));
+        zipText(zip, 'word/settings.xml', spiegelSettings(x));
         LW.docxExport.gespiegelt = true;
         return zip.generateAsync({ type: 'blob', mimeType: blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
       });
@@ -1693,7 +1707,7 @@
     return jz.then(function () { return window.JSZip.loadAsync(blob); }).then(function (zip) {
       return zip.file('word/document.xml').async('string').then(function (x) {
         var r = ketteNachziehen(x, { ketten: ctx.ketteListe });
-        zip.file('word/document.xml', r.xml);
+        zipText(zip, 'word/document.xml', r.xml);
         ctx.meldungen.push((r.verkettet === 1 ? 'Eine Kette von Textfeldern ist' : r.verkettet + ' Ketten von Textfeldern sind') + ' in Word verkettet (der Text läuft von Feld zu Feld). Word bricht den Text nach eigenen Regeln um, die Absatzgrenzen zwischen den Feldern können darum von denen im Lernwerkzeug abweichen.');
         return zip.generateAsync({ type: 'blob', mimeType: blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
       });
@@ -1769,6 +1783,7 @@
       }
       anker.push(objektBild(D, ctx, r, si, { anker: true, hinten: hinten, z: z, umfluss: gilt[r.id], marke: gruppenMarke(ctx, r, si) }).then(umgeben(r)));
     });
+    ctx.ankerGebunden += gebunden.length; ctx.ohneAnkerObj += anker.length + ende.length;   // für den Hinweis «Objekte hängen am ersten Absatz» (nur für Objekte ohne Anker)
     // Kommentar an einem Objekt: an dessen Absatz (dem Ankerabsatz der Seite), genau um das Objekt herum
     function umgeben(r) { return function (run) { var kk = mitObjektKommentar(D, ctx, r, run ? [run] : []); return kk.length ? kk : null; }; }
     fluss = fluss.concat(lesefolge(ohneHaupt));
@@ -2030,7 +2045,7 @@
       var r = praes ? { o: 20, r: 20, u: 20, l: 20 } : (doc.raender || { o: 20, r: 20, u: 20, l: 25 });
       var textMm = Math.max(20, seitenBreite - (+r.l || 0) - (+r.r || 0));
       var ctx = { ids: ids, zids: zeichen.ids, zwerte: zeichen.werte, meldungen: [], uebersprungen: {}, felder: { ankreuz: 0, linie: 0 }, numbering: { n: 0, konfig: [], liste: stilTeil(doc, 'liste'), doc: doc }, textBreite: twipMm(textMm), textBreiteMm: textMm,
-        doc: doc, ix: ix, marken: sammleMarken(doc, ix), gesetzt: {}, beschriftungen: 0, verzeichnisse: {}, kf: {}, kfFelder: { seite: 0, seiten: 0, kapitel: 0 }, umfluss: { rechteck: 0, obenUnten: 0, kontur: 0 }, umflussTeils: [], umflussTextfeld: [], gruppenMarken: [], gruppenSeiten: {}, blockLaeufe: {}, ankerRueck: {}, storyAbsaetze: null, tabStile: tabellenStile(doc),
+        doc: doc, ix: ix, marken: sammleMarken(doc, ix), gesetzt: {}, beschriftungen: 0, verzeichnisse: {}, kf: {}, kfFelder: { seite: 0, seiten: 0, kapitel: 0 }, umfluss: { rechteck: 0, obenUnten: 0, kontur: 0 }, umflussTeils: [], umflussTextfeld: [], gruppenMarken: [], gruppenSeiten: {}, blockLaeufe: {}, ankerRueck: {}, ankerGebunden: 0, ohneAnkerObj: 0, storyAbsaetze: null, tabStile: tabellenStile(doc),
         hatZiel: function (id) { return !!ix.seiteVon[id]; } };
       // Name der Formatvorlage «Überschrift 1» in Word (für STYLEREF in der Kopfzeile)
       Object.keys(doc.vorlagen || {}).forEach(function (id) {
@@ -2111,7 +2126,7 @@
             ctx.meldungen.push((s.length === 1 ? 'Ein am Absatz verankertes Objekt (Seite ' + s[0] + ')' : s.length + ' am Absatz verankerte Objekte (Seiten ' + s.join(', ') + ')') + ' bleibt in Word fest auf der Seite: ' + ANKER_GRUND[g] + '.');
           });
           if (story && (ctx.ankerFremd || []).length) ctx.meldungen.push('Auf ' + (ctx.ankerFremd.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.ankerFremd.join(', ') + ' beginnt kein Absatz (nur die Fortsetzung eines geteilten Absatzes oder eine Seite ohne Text): Die Objekte dieser Seiten hängen in Word am Absatz davor und stehen auf dessen Seite.');
-          if (story) ctx.meldungen.push('Der Haupttext fliesst in Word durch: Word bricht die Seiten nach eigenen Regeln um, die Seitenwechsel können darum von denen im Lernwerkzeug abweichen. Objekte hängen am ersten Absatz, der auf ihrer Seite beginnt.');
+          if (story) ctx.meldungen.push('Der Haupttext fliesst in Word durch: Word bricht die Seiten nach eigenen Regeln um, die Seitenwechsel können darum von denen im Lernwerkzeug abweichen.' + (ctx.ankerGebunden > 0 && ctx.ohneAnkerObj === 0 ? '' : ' Objekte hängen am ersten Absatz, der auf ihrer Seite beginnt.'));
           liste.forEach(function (a, k) {
             var kinder = [];
             if (story && k === 0 && story.vorn) kinder.push(story.vorn);
@@ -2233,7 +2248,7 @@
 
   /* Reine Umrechnungen für den Test (material-bau/werkzeug/export_test.js); im Werkzeug nicht benutzt */
   LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, listenZuordnung: listenZuordnung, defFormat: defFormat, defWert: defWert, defEbenen: defEbenen, defSchritt: defSchritt, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen, ketteNachziehen: ketteNachziehen, spiegelSettings: spiegelSettings,
-    formateAufloesen: formateAufloesen, ankerPlan: ankerPlan, ankerLage: ankerLage, ankerZielPruefer: ankerZielPruefer, tabWerte: tabWerte, zellPlan: zellPlan, tabellenStile: tabellenStile, stilNachziehen: stilNachziehen };
+    formateAufloesen: formateAufloesen, ankerPlan: ankerPlan, ankerLage: ankerLage, ankerZielPruefer: ankerZielPruefer, tabWerte: tabWerte, textfeldStil: textfeldStil, zipText: zipText, zellPlan: zellPlan, tabellenStile: tabellenStile, stilNachziehen: stilNachziehen };
 
   LW.docxExport.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;

@@ -1148,3 +1148,12 @@ Stand: **im Browser geprüft** an einer Probe-Zusammenführung ma-export + ma-ob
   - erste links: left 850, right 1701.
   - In beiden Fällen steht `w:mirrorMargins` nach displayBackgroundShape. Keine Konsolenfehler.
 - Neu: test-word-gespiegelt (6). alle-tests: grün ausser «rundgang-liste» (erwartet).
+
+## Runde 14, Word-Import/-Export (Zweig r-word, Leitung)
+- Dateien: 44-import-word.js, 45-export-word.js, material-bau/werkzeug/test-word-runde14.js (neu, 43 Prüfungen; läuft über alle-tests.sh).
+- Leerer Absatz: mammoth liess leere Absätze weg. Jetzt Marker «le» (dokumentPlan) und leerer Block (blockBauen). Browser gemessen: 5 Absätze (einer leer) → 5.
+- Gruppe aus zwei Textfeldern: der Import las nur das erste wps:txbx je Anker. Jetzt je Textfeld ein Rahmen, Lage über off/chOff/ext/chExt (auch verschachtelt). Browser gemessen: beide zurück, Lage 30/100 und 100/120 mm. Die Gruppe selbst entsteht beim Import nicht.
+- Hinweis «Objekte hängen am ersten Absatz»: entfällt, wenn es verankerte und keine freien Objekte gibt.
+- Zip-Eintrag «word/»: kam von JSZip (zip.file legt Ordner an), also aus 45-export-word.js; jetzt zipText mit createFolders:false. Gemessen: keine Ordnereinträge.
+- Textrahmen-Füllung/Kontur nach Word (textfeldStil) und zurück. Ohne rahmen.stil document.xml byte-gleich wie main (Test mit LW_ALT_45).
+- Nur in echtem Word prüfbar: Darstellung von Füllung/Kontur, Gruppe, leere Absätze. Offen: Linienart, Radius, Deckkraft, Innenabstand.

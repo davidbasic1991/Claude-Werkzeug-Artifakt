@@ -41,6 +41,7 @@
   var NS_W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   var NS_WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
   var NS_WPS = 'http://schemas.microsoft.com/office/word/2010/wordprocessingShape';
+  var NS_WPG = 'http://schemas.microsoft.com/office/word/2010/wordprocessingGroup';
   function xmlLesen(xml) { var d = new DOMParser().parseFromString(xml, 'application/xml'); return d && !d.getElementsByTagName('parsererror').length ? d : null; }
   function kinderVon(e, name) { var a = []; if (!e) return a; for (var k = e.firstElementChild; k; k = k.nextElementSibling) if (k.localName === name) a.push(k); return a; }
   function kind1(e, name) { return kinderVon(e, name)[0] || null; }
@@ -378,6 +379,21 @@
     return LW.saeubern(out);
   }
 
+  /* Absatz ohne Inhalt: kein Text (ausser Leerraum), kein Bild, Umbruch, Tabstopp, Feld, Fussnotenverweis usw. */
+  var NICHT_LEER = { drawing: 1, pict: 1, object: 1, br: 1, cr: 1, tab: 1, fldChar: 1, fldSimple: 1, instrText: 1, footnoteReference: 1, endnoteReference: 1, sym: 1, ptab: 1,
+    commentReference: 1, AlternateContent: 1, txbxContent: 1, delText: 1, noBreakHyphen: 1, softHyphen: 1, math: 1, oMath: 1 };
+  function absatzLeer(p) {
+    var ppr = kind1(p, 'pPr'), leer = true;
+    (function geh(n) {
+      Array.prototype.forEach.call(n.children, function (k) {
+        if (!leer || k === ppr) return;
+        if (k.localName === 't') { if (/\S/.test(k.textContent || '')) leer = false; return; }
+        if (NICHT_LEER[k.localName]) { leer = false; return; }
+        geh(k);
+      });
+    })(p);
+    return leer;
+  }
   /* document.xml: Absatzmarker, Abschnitte, Textfelder. Gibt { xml, abschnitte, rahmen } oder null (nichts zu markieren). */
   function dokumentPlan(xml, stile, info) {
     var dom = xmlLesen(xml);
@@ -426,13 +442,40 @@
     var rahmen = [];
     function imFallback(e) { for (var n = e.parentNode; n && n.nodeType === 1; n = n.parentNode) if (n.localName === 'Fallback') return true; return false; }
     function naechsterAbsatz(e) { for (var n = e.parentNode; n && n.nodeType === 1; n = n.parentNode) if (istW(n, 'p')) return n; return null; }
-    Array.prototype.forEach.call(dom.getElementsByTagNameNS(NS_WP, 'anchor'), function (an) {
-      if (imFallback(an)) return;
-      var tx = an.getElementsByTagNameNS(NS_WPS, 'txbx')[0] || null, lk = an.getElementsByTagNameNS(NS_WPS, 'linkedTxbx')[0] || null;
-      if (!tx && !lk) return;
+    /* Lage eines Textfelds (wps:wsp) in einer Gruppe: in den Koordinaten der Gruppe (chOff/chExt) nach oben umrechnen, bis zum Anker (Ergebnis in EMU relativ zum Anker) */
+    function xfrmVon(e, spName) {
+      var sp = kind1(e, spName), xf = sp ? kind1(sp, 'xfrm') : null, off = xf ? kind1(xf, 'off') : null, ext = xf ? kind1(xf, 'ext') : null, co = xf ? kind1(xf, 'chOff') : null, ce = xf ? kind1(xf, 'chExt') : null;
+      function z(el, a) { var v = el ? parseFloat(el.getAttribute(a)) : NaN; return isFinite(v) ? v : null; }
+      return xf && off && ext ? { x: z(off, 'x'), y: z(off, 'y'), b: z(ext, 'cx'), h: z(ext, 'cy'), cx: z(co, 'x'), cy: z(co, 'y'), cb: z(ce, 'cx'), ch: z(ce, 'cy') } : null;
+    }
+    function lageInGruppe(wsp) {
+      var g = xfrmVon(wsp, 'spPr'); if (!g || g.x === null || g.y === null || !(g.b > 0) || !(g.h > 0)) return null;
+      var x = g.x, y = g.y, b = g.b, h = g.h;
+      for (var n = wsp.parentNode; n && n.nodeType === 1; n = n.parentNode) {
+        if (n.localName !== 'grpSp' && n.localName !== 'wgp') continue;
+        var q = xfrmVon(n, 'grpSpPr'); if (!q || q.x === null || q.y === null || !(q.b > 0) || !(q.h > 0)) return null;
+        var sx = q.cb > 0 ? q.b / q.cb : 1, sy = q.ch > 0 ? q.h / q.ch : 1, ox = q.cx || 0, oy = q.cy || 0;
+        x = q.x + (x - ox) * sx; y = q.y + (y - oy) * sy; b *= sx; h *= sy;
+      }
+      return { x: x, y: y, b: b, h: h };
+    }
+    /* Füllung (a:solidFill mit a:srgbClr) und Kontur (a:ln mit Breite in EMU und a:srgbClr) eines Textfelds -> rahmen.stil { fuellung, kontur } oder null (Farben aus dem Design, Verläufe, keine Füllung: nichts) */
+    function farbeAus(fl) { var c = fl ? kind1(fl, 'srgbClr') : null, v = c ? c.getAttribute('val') : null; return v && /^[0-9a-fA-F]{6}$/.test(v) ? '#' + v.toUpperCase() : null; }
+    function stilAusSpPr(wsp) {
+      var sp = kind1(wsp, 'spPr'), st = {}, ln = sp ? kind1(sp, 'ln') : null, f = sp ? farbeAus(kind1(sp, 'solidFill')) : null, kf = ln ? farbeAus(kind1(ln, 'solidFill')) : null, w = ln ? parseFloat(ln.getAttribute('w')) : NaN;
+      if (f) st.fuellung = f;
+      if (kf && isFinite(w) && w > 0) {
+        st.kontur = { breite: Math.round(w / 12700 * 100) / 100, farbe: kf };
+        var da = kind1(ln, 'prstDash'), dv = da ? da.getAttribute('val') : '';
+        if (/^(dash|sysDash|lgDash|dashDot|lgDashDot|sysDashDot)$/.test(dv)) st.kontur.art = 'gestrichelt'; else if (/^(sysDot|dot)$/.test(dv)) st.kontur.art = 'gepunktet';
+      }
+      return st.fuellung || st.kontur ? st : null;
+    }
+    function rahmenEintrag(an, tx, lk, lage, wsp) {
       var p = naechsterAbsatz(an), ph = kind1(an, 'positionH'), pv = kind1(an, 'positionV'), ex = kind1(an, 'extent');
       function emu(pos) { var o = pos ? kind1(pos, 'posOffset') : null, v = o ? parseFloat(o.textContent) : NaN; return pos && pos.getAttribute('relativeFrom') === 'page' && isFinite(v) ? v / 36000 : null; }
       var x = emu(ph), y = emu(pv), b = ex ? parseFloat(ex.getAttribute('cx')) / 36000 : NaN, h = ex ? parseFloat(ex.getAttribute('cy')) / 36000 : NaN;
+      if (lage) { x = x === null ? null : x + lage.x / 36000; y = y === null ? null : y + lage.y / 36000; b = lage.b / 36000; h = lage.h / 36000; }   // Textfeld in einer Gruppe: eigene Lage und Grösse
       var r = { k: rahmen.length, absatz: p && p._top ? p : null, x: x, y: y, b: b, h: h, absaetze: [], kette: null, inhalt: !!tx && !!tx.getElementsByTagNameNS(NS_W, 'txbxContent')[0] };
       r.ok = r.absatz && x !== null && y !== null && isFinite(b) && isFinite(h) && b > 0 && h > 0;
       if (lk) r.kette = { n: lk.getAttribute('id'), seq: parseInt(lk.getAttribute('seq'), 10) || 0 };
@@ -447,7 +490,23 @@
           });
         }
       }
+      var gest = wsp ? stilAusSpPr(wsp) : null; if (gest) r.stil = gest;
       rahmen.push(r);
+    }
+    Array.prototype.forEach.call(dom.getElementsByTagNameNS(NS_WP, 'anchor'), function (an) {
+      if (imFallback(an)) return;
+      var tx = an.getElementsByTagNameNS(NS_WPS, 'txbx')[0] || null, lk = an.getElementsByTagNameNS(NS_WPS, 'linkedTxbx')[0] || null;
+      if (!tx && !lk) return;
+      if (an.getElementsByTagNameNS(NS_WPG, 'wgp').length) {
+        // Gruppe (wpg:wgp): jedes Textfeld darin wird ein eigener freier Rahmen (die Gruppe selbst gibt es beim Import nicht); vorher kam nur das erste zurück
+        Array.prototype.forEach.call(an.getElementsByTagNameNS(NS_WPS, 'wsp'), function (w) {
+          var t1 = kind1(w, 'txbx'), l1 = kind1(w, 'linkedTxbx');
+          if (!t1 && !l1) return;
+          rahmenEintrag(an, t1, l1, lageInGruppe(w) || { x: NaN, y: NaN, b: NaN, h: NaN }, w);
+        });
+        return;
+      }
+      rahmenEintrag(an, tx, lk, null, an.getElementsByTagNameNS(NS_WPS, 'wsp')[0] || null);
     });
     // Teil 2 (M2-E): Listen aus numbering.xml, in Dokumentreihenfolge
     var listen = null;
@@ -471,6 +530,7 @@
       if (a.sekt >= 0 && a.sekt + 1 < sects.length && plan[a.sekt + 1].art !== 'fort') tok.push('sec' + (a.sekt + 1));
       (fehlt[i] || []).forEach(function (k) { tok.push('fr' + k); });
       if (listen && listen.je[i]) tok.push('nl' + i);
+      if (!tok.length && a.sekt < 0 && absatzLeer(a.p)) tok.push('le');   // leerer Absatz: der Marker hält ihn für mammoth am Leben (es lässt leere Absätze sonst weg)
       if (!tok.length) return;
       var run = dom.createElementNS(NS_W, 'w:r'), t = dom.createElementNS(NS_W, 'w:t');
       t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
@@ -775,6 +835,7 @@
         else if ((z = /^sec(\d+)$/.exec(c))) tok.sec = +z[1];
         else if ((z = /^fr(\d+)$/.exec(c))) tok.fr.push(+z[1]);
         else if ((z = /^nl(\d+)$/.exec(c))) tok.nl = +z[1];
+        /* 'le' (leerer Absatz): nur der Marker, nichts zu merken (blockBauen erkennt den leeren Absatz am fehlenden Inhalt) */
       });
       break;
     }
@@ -906,7 +967,13 @@
     if (!ctx.neu || !/^(p|h[1-6])$/i.test(k.tagName)) return blockBauenRoh(k, items, ctx);
     var tok = markerNehmen(k, ctx), vorher = items.length;
     markerVorher(tok, ctx);
-    try { blockBauenRoh(k, items, ctx); } finally { markerNachher(tok, items, vorher, ctx); }
+    // Ein leerer Absatz in Word (nur der Marker, kein Text, kein Bild, kein Umbruch, kein Abschnittswechsel) bleibt ein leerer Absatz (Runde 14)
+    var leerAbsatz = /^p$/i.test(k.tagName) && !tok.sec && !tok.fr.length && !/(^|\s)lw-(toc|toc-titel|beschriftung)(\s|$)/.test(k.getAttribute('class') || '') &&
+      !(k.textContent || '').replace(/[\s\u200B]/g, '') && !k.querySelector('img, hr, br');
+    try { blockBauenRoh(k, items, ctx); } finally {
+      if (leerAbsatz && items.length === vorher) { var le = LW.neuerBlock(tok.vorlage || 'standard', ''); pendingAnwenden(le, ctx); items.push(le); }
+      markerNachher(tok, items, vorher, ctx);
+    }
   }
   function blockBauenRoh(k, items, ctx) {
     var t = k.tagName.toLowerCase();
@@ -1138,9 +1205,9 @@
     // Etappe 6 (abgestimmt): Kommentare aus Word kommen nicht mit; der Bericht nennt die Zahl (Antworten zählen in Word als eigene Kommentare).
     if (z.kommentare) nicht.push(wort(z.kommentare, 'Kommentar', 'Kommentare') + ' aus Word (Antworten mitgezählt): nicht übernommen. Der kommentierte Text ist da.');
     if (N) {
-      var tfN = N.rahmen.filter(function (r) { return r.inhalt; }).length, er = N.ergebnis;
+      var tfN = N.rahmen.filter(function (r) { return r.inhalt; }).length, er = N.ergebnis, tfStil = N.rahmen.filter(function (r) { return r.ok && r.stil; }).length;
       if (tfN && er) {
-        uebernommen.push(wort(tfN, 'Textfeld', 'Textfelder') + ' mit Lage relativ zur Seite: als freier Rahmen übernommen (Text, Lage und Grösse; Linien und Füllung fehlen).' + (er.ketten ? ' ' + wort(er.ketten, 'Kette verknüpfter Textfelder', 'Ketten verknüpfter Textfelder') + ' als Rahmenkette übernommen.' : ''));
+        uebernommen.push(wort(tfN, 'Textfeld', 'Textfelder') + ' mit Lage relativ zur Seite: als freier Rahmen übernommen (' + (tfStil ? 'Text, Lage, Grösse, einfarbige Füllung und Kontur; andere Füllungen und Linien fehlen' : 'Text, Lage und Grösse; Linien und Füllung fehlen') + ').' + (er.ketten ? ' ' + wort(er.ketten, 'Kette verknüpfter Textfelder', 'Ketten verknüpfter Textfelder') + ' als Rahmenkette übernommen.' : ''));
         if (er.kettenNicht) nicht.push(wort(er.kettenNicht, 'Kette verknüpfter Textfelder', 'Ketten verknüpfter Textfelder') + ': nicht verkettet (Glieder fehlen oder liegen nicht relativ zur Seite), die Rahmen stehen einzeln.');
         if (er.fallback) hinweise.push(wort(er.fallback, 'Textfeld', 'Textfelder') + ': Der Absatz, an dem es in Word hängt, wurde nicht gefunden. Es steht auf Seite 1.');
       } else if (tfN) nicht.push(wort(tfN, 'Textfeld', 'Textfelder') + ': nicht als freier Rahmen übernommen.');
@@ -1236,6 +1303,7 @@
       if (!seite) { seite = d.seiten[0]; aus.fallback++; }
       var bl = r.inhalt && r.inhalt.length ? r.inhalt : [LW.neuerBlock('standard')];   // r = Textfeld-Plan aus Word (kein Rahmen)
       var fr = LW.neuerRahmen(Math.round(r.x * 10) / 10, Math.round(r.y * 10) / 10, Math.round(r.b * 10) / 10, Math.round(r.h * 10) / 10, bl);
+      if (r.stil) fr.stil = JSON.parse(JSON.stringify(r.stil));   // Füllung und Kontur des Textfelds
       seite.rahmen.push(fr); angelegt[r.k] = fr; aus.gesetzt++;
     });
     // Ketten (linkedTxbx): nur wenn jedes Glied gesetzt ist, die Folge 0, 1, 2 … lückenlos ist und das erste den Text trägt
@@ -1403,7 +1471,7 @@
     });
   };
 
-  W._t = { nummerierungLesen: nummerierungLesen, listenPlanen: listenPlanen, formatAus: formatAus, ebeneAus: ebeneAus, istStandardListe: istStandardListe, slug: slug, stileZuordnen: stileZuordnen, vorlagenBauen: vorlagenBauen, seitenSchaetzung: seitenSchaetzung };   // für material-bau/werkzeug/test-word-import.js
+  W._t = { dokumentPlan: dokumentPlan, absatzLeer: absatzLeer, nummerierungLesen: nummerierungLesen, listenPlanen: listenPlanen, formatAus: formatAus, ebeneAus: ebeneAus, istStandardListe: istStandardListe, slug: slug, stileZuordnen: stileZuordnen, vorlagenBauen: vorlagenBauen, seitenSchaetzung: seitenSchaetzung };   // für material-bau/werkzeug/test-word-import.js
 
   /* ---------- 7. Oberfläche ---------- */
   function zeigeBericht(r, name) {
