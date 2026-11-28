@@ -1180,7 +1180,7 @@
     var f = O.finde(id); if (!f) { ui.toast('Das Objekt gibt es nicht mehr.', 'hinweis'); return false; }
     E.zeige(f.seite.id); return O.waehle([id]);
   } });
-  LW.befehl('objekt.einrasten', { titel: 'Einrasten und Hilfslinien ein oder aus', ausfuehren: function () {
+  LW.befehl('objekt.einrasten', { titel: 'Intelligente Führungslinien ein oder aus', ausfuehren: function () {
     var an = O.einrasten(!O.einrasten());
     ui.toast(an ? 'Einrasten ist an: Objekte rasten beim Ziehen an Kanten und Mitten ein. Mit gedrückter Alt-Taste ziehst du frei.' : 'Einrasten ist aus.', 'ok'); return an;
   } });

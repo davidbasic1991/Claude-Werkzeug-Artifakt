@@ -669,7 +669,7 @@
             stapel: [
               { haken: 'lineal.zeigen', kurz: 'Lineal', taste: 'R' },
               { haken: 'navigation.zeigen', f: 'W24', kurz: 'Gliederung', taste: 'K' },
-              { haken: 'objekt.einrasten', kurz: 'Führungslinien', taste: 'G', gedrueckt: function () { return !!(LW.objekte && LW.objekte.einrasten && LW.objekte.einrasten()); } }
+              { haken: 'objekt.einrasten', kurz: 'Intelligente Führungslinien', taste: 'G', gedrueckt: function () { return !!(LW.objekte && LW.objekte.einrasten && LW.objekte.einrasten()); } }
             ]
           },
           T({ b: 'auswahlbereich.zeigen', gr: 'g', kurz: 'Auswahl', name: 'Auswahlbereich', sym: 'master', tipp: 'Auswahlbereich rechts öffnen', taste: 'AB' })
