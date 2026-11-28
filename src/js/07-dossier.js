@@ -458,6 +458,7 @@
     Array.prototype.forEach.call(sEl.querySelectorAll(':scope > .lw-zusatz'), function (z) { z.remove(); });
     // Kopf- und Fusszeile
     var kf = D.kopfFuss(doc, si), rd = D.seitenRaender(doc, si), pf = D.seitenFormat(doc, si);
+    if (LW.bogenRaender) rd = LW.bogenRaender(doc, si, rd);   // NF-04: auf linken Seiten innen/aussen gespiegelt (nur Anzeige; Exporte lesen D.seitenRaender)
     /* K-13d: Seitenformat je Abschnitt. Nur wenn ein Abschnitt eine Ausrichtung angibt, wird die Grösse des Seitenelements gesetzt (sonst bleibt es, wie es der Editor gezeichnet hat). */
     if (doc.art === 'dokument' && (pf.b !== doc.format.b || pf.h !== doc.format.h || sEl.getAttribute('data-sformat'))) {
       sEl.style.width = pf.b + 'mm'; sEl.style.height = pf.h + 'mm';

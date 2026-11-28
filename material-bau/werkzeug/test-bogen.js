@@ -110,5 +110,33 @@ pruefe('Befehl frei im Dokument', LW.befehlAktiv('seite.doppelseiten') === true)
 LW.zustand.modus = 'lernende';
 pruefe('Befehl gesperrt im Modus Lernende', typeof LW.befehlAktiv('seite.doppelseiten') === 'string');
 
+/* --- gespiegelte Ränder (doc.bogen.gespiegelt; normBogen behält das Feld ab M2-F, ma-export 243b561) --- */
+LW.zustand.modus = 'bearbeiten';
+if (!(LW.normBogen({ an: true, gespiegelt: true }) || {}).gespiegelt) {   // Stand ohne M2-F: Fassung aus ma-export nur für diesen Test
+  var normAlt = LW.normBogen;
+  LW.normBogen = function (b) { var n = normAlt(b); if (n && b.gespiegelt === true) n.gespiegelt = true; return n; };
+}
+function hauptX(d) { return d.seiten.map(function (s) { return s.rahmen.filter(function (r) { return r.rolle === 'haupt'; })[0].x; }); }
+var g = dok(4, null, { bogen: { an: true, erste: 'rechts', bundsteg: 8, gespiegelt: true }, raender: { o: 25, r: 15, u: 25, l: 30 } });
+gleich('gespiegelt: Lagen', lagen(g), ['rechts', 'links', 'rechts', 'links']);
+gleich('gespiegelt: Ränder je Seite (links: l/r vertauscht)', LW.raenderJeSeite(g).map(function (r) { return r.l + '/' + r.r; }), ['30/15', '15/30', '30/15', '15/30']);
+LW.raenderAnwenden(g);
+gleich('gespiegelt: Hauptrahmen x je Seite', hauptX(g), [30, 15, 30, 15]);
+gleich('gespiegelt: Breite bleibt', g.seiten.map(function (s) { return s.rahmen[0].b; }), [165, 165, 165, 165]);
+pruefe('gespiegelt: Rahmen stimmen danach', !LW.raenderUnstimmig(g));
+gleich('gespiegelt: D.seitenRaender bleibt ungespiegelt (Exporte)', D.seitenRaender(g, 1).l, 30);
+var ng = JSON.parse(JSON.stringify(g)); ng.seiten.splice(1, 0, JSON.parse(JSON.stringify(ng.seiten[3]))); ng.seiten[1].id = 'sneu';
+pruefe('nach Einfügen: Lage gewechselt, Rahmen unstimmig', LW.raenderUnstimmig(ng));
+LW.raenderAnwenden(ng);
+gleich('nach Nachführen: x je Seite', hauptX(ng), [30, 15, 30, 15, 30]);
+var ug = dok(4, null, { bogen: { an: true, erste: 'rechts', bundsteg: 8 }, raender: { o: 25, r: 15, u: 25, l: 30 } });
+LW.raenderAnwenden(ug);
+gleich('ohne gespiegelt: alle x = l', hauptX(ug), [30, 30, 30, 30]);
+LW.zustand.doc = dok(4, null, { raender: { o: 25, r: 15, u: 25, l: 30 } }); LW.raenderAnwenden(LW.zustand.doc);
+pruefe('Setzen mit gespiegelt: ein Schritt', LW.bogenSetzen({ an: true, erste: 'rechts', bundsteg: 8, gespiegelt: true }) !== false);
+gleich('Setzen mit gespiegelt: x je Seite', hauptX(LW.zustand.doc), [30, 15, 30, 15]);
+LW.rueckgaengig();
+gleich('Rückgängig: kein Bogen, alle x = l', [!!LW.zustand.doc.bogen].concat(hauptX(LW.zustand.doc)), [false, 30, 30, 30, 30]);
+
 console.log((fehler ? 'FEHLER: ' : '') + ok + ' Prüfungen bestanden' + (fehler ? ', ' + fehler + ' fehlgeschlagen' : ''));
 process.exit(fehler ? 1 : 0);

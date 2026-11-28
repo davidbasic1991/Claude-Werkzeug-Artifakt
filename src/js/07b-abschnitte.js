@@ -64,8 +64,8 @@
   LW.raenderJeSeite = function (doc) {
     var liste = LW.abschnitte(doc), je = LW.abschnittJeSeite(doc), cache = {};
     return (doc.seiten || []).map(function (s, si) {
-      var nr = je[si] || 0;
-      return cache[nr] || (cache[nr] = LW.abschnittRaender(doc, nr, liste));
+      var nr = je[si] || 0, r = cache[nr] || (cache[nr] = LW.abschnittRaender(doc, nr, liste));
+      return LW.bogenRaender ? LW.bogenRaender(doc, si, r) : r;   // NF-04: gespiegelte Ränder auf linken Seiten (11b-bogen.js); D.seitenRaender bleibt ungespiegelt (Exporte)
     });
   };
 
@@ -131,7 +131,7 @@
     if (si < 0) return false;
     return rahmenSetzen(doc, seite, LW.raenderJeSeite(doc)[si], LW.formatJeSeite(doc)[si]);
   };
-  /* Stimmt irgendein Haupttext-Rahmen nicht mit den Rändern seines Abschnitts überein? */
+  /* Stimmt irgendein Haupttext-Rahmen nicht mit den Rändern seines Abschnitts überein? (auch für 11b-bogen.js: gespiegelte Ränder) */
   function raenderUnstimmig(doc) {
     var je = LW.raenderJeSeite(doc), fj = LW.formatJeSeite(doc), falsch = false;
     doc.seiten.forEach(function (s, si) {
@@ -142,6 +142,7 @@
     });
     return falsch;
   }
+  LW.raenderUnstimmig = raenderUnstimmig;
   /* Nach jeder Neuverteilung des Flusses: Seiten, die durch verschobene Abschnittsgrenzen in einen anderen Abschnitt gerutscht sind, bekommen dessen Ränder.
      Nur wenn irgendein Abschnitt eigene Ränder hat (sonst bleibt alles wie bisher). Hängt sich an den letzten Schritt. */
   var nachZaehler = 0, nachZeit = 0;

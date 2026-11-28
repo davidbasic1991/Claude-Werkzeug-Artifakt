@@ -43,6 +43,15 @@
     }
     return aus;
   };
+  /* Gespiegelte Ränder (doc.bogen.gespiegelt, wie InDesign «gegenüberliegende Seiten»): raender.l ist innen, raender.r aussen.
+     Auf einer linken Seite liegt innen rechts, darum l und r vertauscht. r: die Ränder der Seite (Abschnitt); Rückgabe: dieselben oder eine Kopie. */
+  LW.bogenGespiegelt = function (doc) { var b = LW.bogenAktiv(doc); return !!(b && b.gespiegelt); };
+  LW.bogenRaender = function (doc, si, r) {
+    if (!r || !LW.bogenGespiegelt(doc) || LW.bogenLage(doc, si) !== 'links') return r;
+    return { o: r.o, u: r.u, l: r.r, r: r.l };
+  };
+  /* Kennt 06-modell.js (normBogen) das Feld gespiegelt? Erst dann bietet der Dialog es an. */
+  function spiegelnMoeglich() { var n = LW.normBogen && LW.normBogen({ an: true, gespiegelt: true }); return !!(n && n.gespiegelt); }
   LW.bogenBreiteMm = function (doc) {
     var b = LW.bogenAktiv(doc), f = doc && doc.format && doc.format.b > 0 ? doc.format.b : 210;
     return b ? 2 * f + b.bundsteg : f;
@@ -82,9 +91,12 @@
   LW.bogenSetzen = function (w) {
     var g = grund();
     if (g !== true) { LW.ui.toast(g, 'hinweis'); return false; }
-    var neu = w && w.an ? LW.normBogen({ an: true, erste: w.erste, bundsteg: parseFloat(w.bundsteg) }) : null;
+    var neu = w && w.an ? LW.normBogen({ an: true, erste: w.erste, bundsteg: parseFloat(w.bundsteg), gespiegelt: !!w.gespiegelt }) : null;
     if (JSON.stringify(neu) === JSON.stringify(LW.bogen(LW.zustand.doc))) return true;
-    return LW.aendern('Doppelseiten', function (d) { if (neu) d.bogen = neu; else delete d.bogen; });
+    return LW.aendern('Doppelseiten', function (d) {
+      if (neu) d.bogen = neu; else delete d.bogen;
+      if (LW.raenderAnwenden) LW.raenderAnwenden(d);   // Hauptrahmen nach den (gespiegelten) Rändern, im selben Schritt
+    });
   };
 
   /* ---------- Dialog ---------- */
@@ -97,11 +109,12 @@
     var links = el('input', { type: 'radio', name: 'lw-bogen-erste', value: 'links', 'data-feld': 'bogen-erste-links' });
     (alt && alt.erste === 'links' ? links : rechts).checked = true;
     var steg = el('input', { class: 'lw-eingabe lw-eingabe--zahl', type: 'number', min: '0', max: '50', step: '0.5', value: String(alt ? alt.bundsteg : 0), 'aria-label': 'Bundsteg in mm', 'data-feld': 'bogen-bundsteg', inputmode: 'decimal' });
+    var spiegel = el('input', { type: 'checkbox', class: 'lw-schalter', 'data-feld': 'bogen-gespiegelt' }); spiegel.checked = !!(alt && alt.gespiegelt);
     var hinweis = el('p', { class: 'lw-text-leise lw-bogen-hinweis', 'data-bogen-hinweis': '' });
     function zeige() {
       var r = rechts.checked;
       hinweis.textContent = an.checked ? (r ? 'Seite 1 steht allein rechts, dann 2 | 3, 4 | 5 …' : 'Die Seiten stehen paarweise: 1 | 2, 3 | 4 …') : 'Die Seiten stehen einzeln untereinander.';
-      rechts.disabled = links.disabled = steg.disabled = !an.checked;
+      rechts.disabled = links.disabled = steg.disabled = spiegel.disabled = !an.checked;
     }
     [an, rechts, links].forEach(function (f) { f.addEventListener('change', zeige); });
     var inhalt = el('div', { class: 'lw-bogen-dialog' }, [
@@ -110,6 +123,7 @@
         el('label', { class: 'lw-schalter-zeile' }, [rechts, ' rechts (wie in einem Buch)']),
         el('label', { class: 'lw-schalter-zeile' }, [links, ' links'])]),
       el('label', { class: 'lw-feld' }, [el('span', { text: 'Bundsteg (Abstand zwischen den beiden Seiten, in mm)' }), steg]),
+      spiegelnMoeglich() ? el('label', { class: 'lw-schalter-zeile' }, [spiegel, 'Ränder spiegeln (links = innen, rechts = aussen)']) : null,
       hinweis,
       el('p', { class: 'lw-text-leise', text: 'Kopf- und Fusszeilen richten sich nach der Lage: «Gerade und ungerade Seiten anders» gilt dann für linke und rechte Seiten.' })
     ]);
@@ -117,7 +131,7 @@
     return ui.dialog({ eingabe: true, titel: 'Doppelseiten', breite: 480, klasse: 'lw-dialog--bogen', inhalt: inhalt, knoepfe: [
       { text: 'Abbrechen', art: 'ghost', id: 'abbrechen' },
       { text: 'Übernehmen', art: 'haupt', id: 'ok', aktion: function () {
-        LW.bogenSetzen({ an: an.checked, erste: links.checked ? 'links' : 'rechts', bundsteg: steg.value });
+        LW.bogenSetzen({ an: an.checked, erste: links.checked ? 'links' : 'rechts', bundsteg: steg.value, gespiegelt: spiegel.checked });
         return true;
       } }
     ] });
@@ -159,6 +173,20 @@
     }
     anwenden();
   }
+  /* Gespiegelte Ränder: Nach Seite einfügen, löschen oder verschieben kann eine Seite die Lage wechseln. Dann folgt ihr Hauptrahmen
+     (hängt sich an den letzten Schritt). Nach Rückgängig unterbleibt es (sonst ginge «Wiederholen» verloren); der wiederhergestellte Stand stimmt ohnehin. */
+  var nachN = 0, nachZ = 0;
+  LW.an('doc-geaendert', function (d) {
+    var doc = LW.zustand.doc;
+    if (!doc || (d && d.verlauf) || !LW.bogenGespiegelt(doc) || !LW.raenderUnstimmig || !LW.raenderAnwenden) return;
+    if (LW.zustand.modus !== 'bearbeiten' || LW.gesperrt() || LW.verlaufStand().vor) return;
+    if (!LW.raenderUnstimmig(doc)) return;
+    var jetzt = Date.now(); if (jetzt - nachZ > 3000) nachN = 0; nachZ = jetzt; if (++nachN > 8) return;   // Sicherung gegen Schwingen
+    setTimeout(function () {
+      if (LW.zustand.doc !== doc || LW.verlaufStand().vor || !LW.raenderUnstimmig(doc)) return;
+      LW.aendern('Seitenränder nachgeführt', function (x) { LW.raenderAnwenden(x); }, { anhaengen: true, flussAnhang: true });
+    }, 0);
+  });
   LW.an('start', einrichten);
   LW.an('doc-geladen', einrichten);
   LW.an('doc-geaendert', einrichten);
