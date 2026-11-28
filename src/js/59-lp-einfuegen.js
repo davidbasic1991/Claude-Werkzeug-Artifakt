@@ -315,6 +315,101 @@
     if (weg) LW.fuehreAus('lp.baustein.loeschen'); else if (dup) LW.fuehreAus('lp.baustein.duplizieren'); else LW.fuehreAus(e.key === 'ArrowUp' ? 'lp.baustein.hoch' : 'lp.baustein.runter');
   }, true);
 
+  /* ---------- Bausteine mit der Maus umordnen (F477) ----------
+     Ein Griff ausserhalb des Textes (ein Element im body, nicht im bearbeitbaren Dokument) erscheint am Rand des Bausteins unter der Maus. Nur der Griff ist ziehbar,
+     darum bleiben Tippen und Markieren im Text unberührt. Beim Ziehen zeigt eine Linie die Einfügestelle; verschoben wird nur innerhalb des Rahmens einer
+     Seite (nicht zwischen Seiten). Der Weg ist derselbe wie bei «nach oben/unten»: LW.aendern, ein Rückgängig-Schritt «Baustein verschieben». */
+  /* Lesen über LW.rahmenBloecke (Prüfregel NX-03 in ma-objekte); auf Ständen ohne diese Funktion direkt. Schreiben nur so: Kopie ändern, dann die ganze Liste zuweisen. */
+  function bloeckeLesen(r) { return LW.rahmenBloecke ? LW.rahmenBloecke(r) : r.bloecke || []; }
+  H.verschiebeZu = function (id, zielId, davor) {
+    var g = lpAktiv(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+    var q = LW.block(id), z = LW.block(zielId);
+    if (!q || !z || id === zielId || q.block.typ !== 'lp' || q.rahmen.id !== z.rahmen.id) return false;
+    var ids = bloeckeLesen(q.rahmen).map(function (b) { return b.id; }), von = ids.indexOf(id);
+    ids.splice(von, 1);
+    var nach = ids.indexOf(zielId) + (davor ? 0 : 1);
+    if (nach === von) return false;   // bleibt an derselben Stelle: kein Schritt im Verlauf
+    var ok = LW.aendern('Baustein verschieben', function () {
+      var a = LW.block(id), nb = bloeckeLesen(a.rahmen).slice(), b = nb.splice(a.index, 1)[0], p = -1;
+      nb.forEach(function (x, i) { if (x.id === zielId) p = i; });
+      nb.splice(p + (davor ? 0 : 1), 0, b); a.rahmen.bloecke = nb;
+    });
+    if (ok) waehle(id);
+    return ok;
+  };
+  (function ziehen() {
+    var griff = null, marke = null, ueber = null, ausTimer = 0, zug = null;   // zug: { id, rahmenEl, ziel: { id, davor, el } | null }
+    function kannZiehen() { return lpDoc() && !LW.gesperrt() && LW.zustand.ansicht === 'editor'; }
+    function blockEl(n) {
+      var b = n && n.closest ? n.closest('[data-block][data-typ="lp"]') : null;
+      return b && b.parentNode && b.parentNode.hasAttribute && b.parentNode.hasAttribute('data-rahmen') ? b : null;
+    }
+    function griffEl() {
+      if (griff) return griff;
+      griff = el('div', { class: 'lw-lpd-griff', draggable: 'true', role: 'button', 'aria-label': 'Baustein ziehen', title: 'Baustein ziehen (oder Alt+Umschalt+↑/↓)', text: '⠿', hidden: 'hidden' });
+      griff.addEventListener('mouseenter', function () { clearTimeout(ausTimer); });
+      griff.addEventListener('mouseleave', verberge);
+      griff.addEventListener('dragstart', function (e) {
+        var b = ueber && document.querySelector('#lw-seiten [data-block="' + ueber + '"]');
+        if (!b || !kannZiehen()) { e.preventDefault(); return; }
+        zug = { id: ueber, rahmenEl: b.parentNode, ziel: null };
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', ueber); e.dataTransfer.setDragImage(b, 8, 8); } catch (err) { /* egal */ }
+        document.body.classList.add('lw-lpd-zieht');
+      });
+      griff.addEventListener('dragend', aufraeumen);
+      document.body.appendChild(griff);
+      return griff;
+    }
+    function markeEl() {
+      if (!marke) { marke = el('div', { class: 'lw-lpd-marke', hidden: 'hidden', 'aria-hidden': 'true' }); document.body.appendChild(marke); }
+      return marke;
+    }
+    function verberge() { clearTimeout(ausTimer); ausTimer = setTimeout(function () { if (griff && !zug) griff.hidden = true; }, 200); }
+    function zeigeGriff(b) {
+      if (!kannZiehen()) { if (griff) griff.hidden = true; return; }
+      var r = b.getBoundingClientRect(), g = griffEl();
+      ueber = b.getAttribute('data-block');
+      g.style.left = Math.max(2, r.left - 26) + 'px'; g.style.top = Math.max(2, r.top) + 'px';
+      g.hidden = false;
+    }
+    function aufraeumen() {
+      zug = null; document.body.classList.remove('lw-lpd-zieht');
+      if (marke) marke.hidden = true;
+      if (griff) griff.hidden = true;
+    }
+    function zielFuer(y) {
+      var bs = Array.prototype.filter.call(zug.rahmenEl.children, function (c) { return c.hasAttribute && c.hasAttribute('data-block'); }), z = null;
+      bs.forEach(function (c) { if (!z) { var r = c.getBoundingClientRect(); if (y < r.top + r.height / 2) z = { id: c.getAttribute('data-block'), davor: true, el: c }; } });
+      if (!z && bs.length) { var l = bs[bs.length - 1]; z = { id: l.getAttribute('data-block'), davor: false, el: l }; }
+      return z;
+    }
+    document.addEventListener('mouseover', function (e) {
+      if (zug || !lpDoc() || LW.zustand.ansicht !== 'editor') return;
+      var b = blockEl(e.target);
+      if (b && e.target.closest('#lw-seiten')) { clearTimeout(ausTimer); zeigeGriff(b); }
+      else if (griff && !griff.hidden && e.target !== griff) verberge();
+    });
+    window.addEventListener('scroll', function () { if (griff && !zug) griff.hidden = true; }, true);
+    document.addEventListener('dragover', function (e) {
+      if (!zug) return;
+      var seite = e.target.closest && e.target.closest('.lw-seite');
+      if (!seite || seite !== zug.rahmenEl.closest('.lw-seite')) { zug.ziel = null; if (marke) marke.hidden = true; return; }   // nicht zwischen Seiten
+      var z = zielFuer(e.clientY); zug.ziel = z;
+      if (!z) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+      var r = z.el.getBoundingClientRect(), m = markeEl();
+      m.style.left = r.left + 'px'; m.style.width = r.width + 'px'; m.style.top = (z.davor ? r.top - 2 : r.bottom) + 'px'; m.hidden = false;
+   }, true);
+    document.addEventListener('drop', function (e) {
+      if (!zug) return;
+      var z = zug.ziel, id = zug.id;
+      if (z) e.preventDefault();
+      aufraeumen();
+      if (z) H.verschiebeZu(id, z.id, z.davor);
+   }, true);
+  })();
+
   /* ---------- Fenster «Baustein einfügen» ---------- */
   function bausteinFenster() {
     var g = lpAktiv(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
