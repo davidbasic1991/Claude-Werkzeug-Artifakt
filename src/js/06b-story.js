@@ -99,6 +99,40 @@
     if (doc.stories && !Object.keys(doc.stories).length) delete doc.stories;
   };
 
+  /* ---------- Kopien (K-01d) ---------- */
+  /* Tiefe Kopie, in der jeder Rahmen seine sichtbaren Blöcke als echtes Feld trägt (Stories bleiben erhalten).
+     Für alles, was ein Dokument per JSON kopiert und danach rahmen.bloecke liest (Exporte, Vorschau Lernende):
+     JSON.stringify übergeht die Ansicht (nicht aufzählbar), eine reine JSON-Kopie hätte bei verketteten Rahmen leere Rahmen. */
+  S.kopie = function (doc) {
+    var k = JSON.parse(JSON.stringify(doc));
+    if (!hatStories(doc)) return k;
+    doc.seiten.forEach(function (s, si) { (s.rahmen || []).forEach(function (r, ri) {
+      if (S.ist(doc, r)) k.seiten[si].rahmen[ri].bloecke = JSON.parse(JSON.stringify(S.anteil(doc, r)));
+    }); });
+    return k;
+  };
+  /* Rückweg «als Modell 2»: Kopie ohne Stories. Jeder verkettete Rahmen bekommt seinen sichtbaren Anteil als eigene Blöcke,
+     der Übersatz kommt in den letzten Rahmen der Kette (so zeigt ihn die Ansicht schon). Text einer Story ohne Rahmen
+     kommt auf die erste Seite in einen neuen Rahmen, damit nichts verloren geht. Das Original bleibt unverändert. */
+  LW.alsV2 = function (doc) {
+    var k = S.kopie(doc);
+    (k.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) {
+      if (r.story) { delete r.story; if (!Array.isArray(r.bloecke)) r.bloecke = []; }
+    }); });
+    if (k.stories) {
+      Object.keys(k.stories).forEach(function (id) {
+        var st = doc.stories[id];
+        if (st && !S.rahmenListe(doc, id).length && st.bloecke.length && k.seiten[0]) {
+          k.seiten[0].rahmen.push({ id: (LW.neueId ? LW.neueId('r') : 'r_' + id), typ: 'text', rolle: 'frei', platzhalter: null,
+            x: 20, y: 20, b: 100, h: 60, bloecke: JSON.parse(JSON.stringify(st.bloecke)) });
+        }
+      });
+      delete k.stories;
+    }
+    k.v = 2;
+    return k;
+  };
+
   /* Laden: nach der Migration die Ansicht anbringen (06-modell.js bleibt unverändert; Aufrufer lesen LW.migriere zur Laufzeit) */
   var migriereAlt = LW.migriere;
   if (migriereAlt) LW.migriere = function (doc) {

@@ -114,5 +114,22 @@ LW.rueckgaengig();
 pruefe('Dokument ohne Story: Rückgängig wie bisher, kein stories-Feld', d.seiten[0].rahmen[0].bloecke[0].html === 'x' && !('stories' in d));
 gleich('v bleibt 2', d.v, 2);
 
+/* --- K-01d: Kopie und Rückweg als Modell 2 --- */
+var dk = LW.migriere(neuDok());
+var kk = LW.story.kopie(dk);
+gleich('kopie: verketteter Rahmen hat seine Blöcke als Feld', kk.seiten[0].rahmen[0].bloecke.map(function (b) { return b.id; }), ['b1', 'b2']);
+pruefe('kopie: Stories bleiben', kk.stories && kk.stories.st_1.rahmen.length === 2);
+var v2 = LW.alsV2(dk);
+pruefe('alsV2: keine Stories, v 2', !v2.stories && v2.v === 2);
+pruefe('alsV2: kein Rahmen trägt story', v2.seiten.every(function (s) { return s.rahmen.every(function (r) { return !r.story; }); }));
+gleich('alsV2: erster Rahmen hat den Text', v2.seiten[0].rahmen[0].bloecke.map(function (b) { return b.html; }), ['Eins', 'Zwei']);
+gleich('alsV2: zweiter Rahmen leer (noch keine Verteilung)', v2.seiten[1].rahmen[0].bloecke, []);
+pruefe('alsV2: Original unverändert', dk.stories && dk.seiten[0].rahmen[0].story === 'st_1');
+var waise = LW.migriere(neuDok()); waise.seiten[0].rahmen.splice(0, 1); waise.seiten[1].rahmen.splice(0, 1); LW.story.ansichtAnbringen(waise);
+var v2w = LW.alsV2(waise);
+pruefe('alsV2: Story ohne Rahmen landet als neuer Rahmen auf Seite 1', v2w.seiten[0].rahmen.some(function (r) { return r.bloecke && r.bloecke.length === 2 && r.bloecke[0].html === 'Eins'; }));
+var ohneK = LW.migriere({ v: 2, seiten: [{ id: 's', rahmen: [{ id: 'r', typ: 'text', bloecke: [abs('a', 'x')] }] }] });
+gleich('kopie ohne Stories = JSON-Kopie', LW.story.kopie(ohneK), JSON.parse(JSON.stringify(ohneK)));
+
 console.log(ok + ' Prüfungen bestanden, ' + fehler + ' fehlgeschlagen.');
 process.exit(fehler ? 1 : 0);
