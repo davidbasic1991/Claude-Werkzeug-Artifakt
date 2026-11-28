@@ -236,7 +236,17 @@
     if (doc && doc.nurLesen) ui.toast('Dieses Dokument stammt aus einer neueren Ausgabe des Werkzeugs. Es wird nur angezeigt, nicht gespeichert.', 'hinweis');
   }
   /* Vor einem Wechsel: speichern, bis nichts Ungespeichertes mehr da ist (auch was während des Speicherns dazukam). false = ging nicht. */
+  /* M1 (28.11.2026, Prüfung PR #2): Ein offenes HTML-Dossier (35-htmldossier.js) wurde beim Wechsel ohne Speichern weggenommen
+     (setzeDoc → wegnehmen). Jetzt wird es zuerst gesichert; geht das nicht, bleibt es offen. Die Meldung dazu kommt von D.speichern. */
+  var dossierNichtGespeichert = false;
   function allesGespeichert() {
+    var hd = LW.htmlDossier && LW.htmlDossier.sichern ? LW.htmlDossier.sichern() : Promise.resolve(true);
+    return hd.then(function (ok0) {
+      if (ok0 === false) { dossierNichtGespeichert = true; return false; }
+      return dokumentGespeichert();
+    });
+  }
+  function dokumentGespeichert() {
     return jetztSpeichern().then(function (ok) {
       var doc = LW.zustand.doc;
       if (!ok) return false;
@@ -247,6 +257,7 @@
   }
   /* Ging das Speichern nicht, bleibt das offene Dokument, wie es ist. Die Meldung ersetzt die Speicher-Fehlermeldung (B4), es steht nur eine da. */
   function bleibtOffen(nochmal, knopfText) {
+    if (dossierNichtGespeichert) { dossierNichtGespeichert = false; return null; }   // M1: das Dossier bleibt offen, seine Meldung steht schon (D.speichern)
     if (fehlerMeldung && fehlerMeldung.isConnected) fehlerMeldung.remove();
     fehlerPhase = true;
     var satz = 'Das Dokument bleibt offen, weil es sich nicht speichern liess. Deine Änderungen sind noch da';

@@ -360,5 +360,6 @@ Hinweis zur Sonde: Stub für LW.herunterladen muss ein Promise zurückgeben, son
 ## Leitung, 28.11. Mittag: zusammengeführt und hochgeladen (GitHub)
 - Commit 343e7b8: F2 behoben (17-panel.js), Feldwerte ins PDF (E10 neu), Claude-Knopf oben (E4 neu, 16-rahmen.js), Mulberry 1 Nachkommastelle (E13 neu, 10 Teile, 27,3 MB), Feldhinweis nicht mehr unter der Werkzeugleiste (88-schutz.css). Alle in der Testkopie im Browser geprüft.
 - Die alten Befunde (Werkzeugleiste 900 px, Editor 800 px, Platzhalter, «+4 mm», Präsentations-Karten, PDF-Register/Radio, Meldung «Öffne zuerst») sind behoben (im Browser geprüft). Gepunktete Kontur im PDF: in LS 1.05 nicht vorhanden, ungeprüft.
-- PR #2 (Prüfung 16-rahmen.js) und PR #3 (F8) zusammengeführt. M1 im Browser bestätigt: geändertes HTML-Dossier geht bei «Neu» ohne Meldung verloren (0-mal gespeichert). M2–M4 im Code bestätigt. Noch nicht behoben.
+- PR #2 (Prüfung 16-rahmen.js) und PR #3 (F8) zusammengeführt. M2–M4 im Code bestätigt, noch nicht behoben.
+- M1 behoben: vor «Öffnen» und «Neu» wird ein geändertes HTML-Dossier gespeichert (35-htmldossier.js D.sichern, 16-rahmen.js allesGespeichert). Im Browser geprüft: Speichern gelingt → Dossier mit Änderung gespeichert, dann Wechsel; Speichern scheitert → Dossier bleibt offen mit Text, kein neues Dokument, eine Meldung; Öffnen eines anderen Dokuments ebenso; Wechsel ohne Dossier unverändert.
 - Offen: ausgefüllte Auswahlknöpfe (Radio) werden im Werkzeug wie Textfelder geschrieben und kommen nicht ins PDF. Nichts davon ist im Artifact (Live weiter 1795851925-2e58).

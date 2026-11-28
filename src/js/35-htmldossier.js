@@ -141,6 +141,9 @@
     offen = null; document.documentElement.classList.remove('lw-hd-offen');
   };
   D.offen = function () { return offen ? offen.doc : null; };
+  /* M1 (28.11.2026): vor einem Wechsel (LW.oeffne, LW.neu in 16-rahmen.js) Geändertes sichern, ohne die Ansicht zu wechseln.
+     true = nichts offen, nichts geändert oder gespeichert; false = Speichern ging nicht (Meldung kommt von D.speichern). */
+  D.sichern = function () { return offen && offen.geaendert ? D.speichern() : Promise.resolve(true); };
   D.zeige = function (doc) {
     if (offen) {
       if (offen.geaendert) return D.schliessen(false).then(function (ok) { return ok ? D.zeige(doc) : offen && offen.doc; });
