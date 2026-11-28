@@ -144,6 +144,23 @@
     doc.format.b = rund(b); doc.format.h = rund(h);
     if (doc.art === 'dokument') LW.raenderAnwenden(doc);
   };
+  /* A9 «Papierformat»: Papiergrössen eines Dokuments (kurze Seite × lange Seite in mm). Hoch/quer entscheidet nur, welche Seite die Breite ist.
+     Den Wechsel setzt LW.papierSetzen (66-folien.js, ein Rückgängig-Schritt); hier nur die Daten und die reinen Prüfungen. */
+  LW.PAPIERE = [{ id: 'A4', kurz: 210, lang: 297 }, { id: 'A3', kurz: 297, lang: 420 }, { id: 'A2', kurz: 420, lang: 594 }];
+  /* Klartext, warum das Papierformat nicht gewählt werden kann, sonst true. Reine Prüfung der Dokumentart (Sperre «nur Lesen» prüft der Befehl). */
+  LW.papierGrund = function (doc) {
+    if (!doc) return 'Öffne zuerst ein Dokument.';
+    if (doc.art === 'praesentation') return 'Das Papierformat gibt es nur bei Dokumenten. Bei Präsentationen stellst du das Folienformat ein.';
+    if (doc.art === 'htmldossier') return 'Beim HTML-Dossier bleibt das Original, wie es ist. Das Papierformat lässt sich dort nicht ändern.';
+    if (doc.lernpfad || doc.art === 'lernpfad') return 'Im Lernpfad-Dossier bleibt das Format A4.';
+    return true;
+  };
+  /* { papier: 'A4'|'A3'|'A2'|null, ausrichtung: 'hoch'|'quer' } nach doc.format (papier null = eigenes Mass) */
+  LW.papierAktuell = function (doc) {
+    var f = doc && doc.format || LW.FORMATE.dokument, k = Math.min(f.b, f.h), l = Math.max(f.b, f.h), p = null;
+    LW.PAPIERE.forEach(function (x) { if (Math.abs(x.kurz - k) < 0.05 && Math.abs(x.lang - l) < 0.05) p = x.id; });
+    return { papier: p, ausrichtung: f.b > f.h ? 'quer' : 'hoch' };
+  };
   /* Farben: Ein Wert ist entweder fest ('#RRGGBB') oder eine Rolle des Designs ('@akzent'). doc.farben = { hintergrund, text, ueberschrift, akzent, flaeche, linie }
      (setzt «Designs»). LW.farbe löst auf; ohne Design gelten die Vorgaben. */
   LW.FARBEN_VORGABE = { hintergrund: '#FFFFFF', text: '#2C100E', ueberschrift: '#2C100E', akzent: '#9A4A22', flaeche: '#F3E9E1', linie: '#8A6F63' };
