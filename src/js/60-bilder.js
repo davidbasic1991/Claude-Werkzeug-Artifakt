@@ -72,11 +72,15 @@
   function halte(z) {
     if (halt && halt.id === z.id && halt.art === z.art) { halt.ruhe = 0; return; }
     if (halt) { clearInterval(halt.uhr); halt = null; }
-    var h = halt = { art: z.art, id: z.id, doc: LW.zustand.doc && LW.zustand.doc.id, laeuft: 0, ruhe: 0, uhr: 0 };
+    var h = halt = { art: z.art, id: z.id, doc: LW.zustand.doc && LW.zustand.doc.id, laeuft: 0, ruhe: 0, stumm: 0, uhr: 0 };
     h.uhr = setInterval(function () {
       if (halt !== h) { clearInterval(h.uhr); return; }
       /* Anderes Dokument oder andere Ansicht: Der Halt endet, auch wenn die Dateiwahl nie antwortet */
       if (!LW.zustand.doc || LW.zustand.doc.id !== h.doc || (LW.zustand.ansicht && LW.zustand.ansicht !== 'editor')) { halteEnde(false); return; }
+      /* Vorschau oder Schutz: Im Modus «Bearbeiten» gibt es nichts zu halten */
+      if (LW.gesperrt()) { halteEnde(false); return; }
+      /* Dateiwahl ohne Antwort (kein «cancel», z. B. ältere Browser): Das Fenster hat den Fokus, aber die Wahl bleibt offen. Nach 3 Sekunden gibt der Halt auf. */
+      if (wahlOffen > 0 && !zs && document.hasFocus() && !(ui.dialogOffen && ui.dialogOffen())) { h.stumm += 1; if (h.stumm >= 100) { wahlOffen = 0; halteEnde(false); return; } } else h.stumm = 0;
       if (h.laeuft > 0 || zs || (ui.dialogOffen && ui.dialogOffen())) { h.ruhe = 0; return; }
       h.ruhe += 1;
       if (h.ruhe >= 2) halteEnde(true);   // erst wenn Dialog und Zeichnen fertig sind und der Fokus zurück ist
@@ -127,8 +131,11 @@
   });
 
   /* ---------- Dateiwahl und Medien ---------- */
+  var wahlOffen = 0;   // Dateiwahlen, die noch nicht geantwortet haben (der Halt gibt auf, wenn keine Antwort kommt)
   function dateiWaehlen() {
-    return new Promise(function (ok) {
+    wahlOffen += 1;
+    return new Promise(function (ok0) {
+      var ok = function (f) { wahlOffen = Math.max(0, wahlOffen - 1); ok0(f); };
       var eingabe = document.createElement('input');
       eingabe.type = 'file'; eingabe.accept = 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml';
       eingabe.setAttribute('data-lw-bildwahl', '1'); eingabe.style.display = 'none';
