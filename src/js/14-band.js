@@ -301,7 +301,159 @@
     while (teile.length && teile[teile.length - 1] === '|') teile.pop();
     return { id: r.id, name: r.name, teile: teile };
   });
-  var aktiv = 'start', knoepfe = [], mehrKnopf = null, imMehr = [], gezeigtArt = null;
+  /* ---------- Kontextreiter (wie in Word und PowerPoint) ----------
+     Eigene Daten neben REITER (nicht in LW.BAND: Alle Befehle stehen im Befehlsfeld schon). «wennDa(stand)» sagt, ob der Reiter da ist.
+     Ein Teil mit «wenn» steht nur in der Zeile, solange die Bedingung gilt. Es werden nur vorhandene Befehle eingeordnet. */
+  function befehlsMenu(liste) {   // liste: [[befehl, text, arg], …]; Sperrgrund wie überall am Eintrag
+    return function () {
+      return liste.filter(function (x) { return x === 'trenner' || LW.befehle[x[0]]; }).map(function (x) {
+        if (x === 'trenner') return x;
+        var a = LW.befehlAktiv(x[0]);
+        return { text: x[1], gesperrt: a === true ? null : (typeof a === 'string' && a ? a : 'Das geht gerade nicht.'), aktion: function () { LW.fuehreAus(x[0], x[2]); } };
+      });
+    };
+  }
+  var kontextStand = { id: null, art: null, blockId: null };   // art: 'frei' | 'block' (nur beim Bild)
+  function bildFrei() { return kontextStand.art === 'frei'; }
+  function bildImText() { return kontextStand.art === 'block'; }
+  function formGewaehlt() { return !!LW.objekte && LW.objekte.gewaehlteRahmen().some(function (r) { return r.typ === 'form'; }); }
+  var KONTEXT = [
+    { id: 'k-objekt', name: 'Objekt', kontext: true, wennDa: function (s) { return s.id === 'k-objekt'; }, teile: [
+      G('Anordnen'),
+      B('objekt.vorn', 'Ganz nach vorn', 'k-ganz-vorn'), B('objekt.vor', 'Eine Ebene nach vorn', 'k-ebene-vor'),
+      B('objekt.zurueck', 'Eine Ebene nach hinten', 'k-ebene-zurueck'), B('objekt.hinten', 'Ganz nach hinten', 'k-ganz-hinten'),
+      B('ausrichten.zeigen', 'Ausrichten', 'ausrichten', { name: 'Ausrichten, verteilen, anordnen', tipp: 'Ausrichten, verteilen, anordnen', wort: true }),
+      '|', G('Gruppe und Sperre'),
+      B('objekt.gruppieren', 'Gruppieren', 'k-gruppieren'), B('objekt.gruppe-aufheben', 'Gruppierung aufheben', 'k-gruppe-auf'),
+      B('objekt.sperren', 'Sperren', 'schloss'), B('objekt.entsperren', 'Entsperren', 'k-schloss-offen'),
+      '|', G('Lage und Drehung'),
+      B('objekt.lage', 'Lage und Grösse', 'k-lage', { wort: true }), B('ausrichten.drehen90', 'Um 90° drehen', 'k-dreh-rechts'), B('ausrichten.drehung-null', 'Drehung zurücksetzen', 'k-dreh-null'),
+      '|', G('Gestaltung'),
+      B('form.eigenschaften', 'Form bearbeiten', 'formen', { tipp: 'Form bearbeiten (Text, Farben, Linie)', wort: true, wenn: formGewaehlt }),
+      B('rahmen.gestalten', 'Rahmen gestalten', 'k-rahmen', { wort: true }),
+      B('rahmen.stil-kopieren', 'Gestaltung kopieren', 'k-pipette'), B('rahmen.stil-einfuegen', 'Gestaltung einfügen', 'pinsel'), B('rahmen.stil-entfernen', 'Gestaltung entfernen', 'format-weg'),
+      B('objekt.link', 'Link oder Sprung', 'verbindung'),
+      B('objekt.fassung-alle', 'Fassung', 'abschluss', { name: 'Fassung des Objekts', tipp: 'Fassung: Lehrperson, Lernende oder beide', menu: befehlsMenu([
+        ['objekt.fassung-lehr', 'Nur für die Lehrperson'], ['objekt.fassung-lern', 'Nur für Lernende'], ['objekt.fassung-alle', 'Für beide Fassungen']]) }),
+      '|', B('objekt.duplizieren', 'Duplizieren', 'kopie'), B('objekt.loeschen', 'Objekt löschen', 'k-papierkorb') ] },
+    { id: 'k-bild', name: 'Bild', kontext: true, wennDa: function (s) { return s.id === 'k-bild'; }, teile: [
+      G('Bild'),
+      B('bild.ersetzen', 'Ersetzen', 'k-ersetzen', { name: 'Bild ersetzen', tipp: 'Bild ersetzen', wort: true }),
+      B('bild.zuschneiden', 'Zuschneiden', 'k-zuschneiden', { name: 'Bild mit der Maus zuschneiden', tipp: 'Zuschneiden mit der Maus', wort: true }),
+      B('bild.zuschneiden-prozent', 'Zuschneiden mit Prozentwerten', 'k-prozent'),
+      B('bild.drehen', 'Nach links drehen', 'k-dreh-links', { arg: { richtung: 'links' } }), B('bild.drehen', 'Nach rechts drehen', 'k-dreh-rechts', { arg: { richtung: 'rechts' } }),
+      B('bild.verhaeltnis', 'Originalverhältnis', 'k-verhaeltnis', { name: 'Originalverhältnis wiederherstellen', tipp: 'Originalverhältnis wiederherstellen', wenn: bildFrei }),
+      '|', G('Beschreiben'),
+      B('bild.alttext', 'Alternativtext', 'k-alttext', { wort: true }),
+      B('bild.beschriftung', 'Beschriftung', 'beschriftung', { name: 'Bildbeschriftung', tipp: 'Bildbeschriftung', wort: true, wenn: bildImText }),
+      '|', G('Platzierung'),
+      B('bild.loesen', 'Vom Text lösen', 'k-loesen', { name: 'Bild vom Text lösen (frei platzieren)', tipp: 'Bild vom Text lösen (frei platzieren)', wort: true, wenn: bildImText }),
+      B('bild.einsetzen', 'In den Text setzen', 'k-in-text', { name: 'Bild in den Text setzen', wort: true, wenn: bildFrei }),
+      '|', G('Anordnen'),
+      B('objekt.vorn', 'Ganz nach vorn', 'k-ganz-vorn', { wenn: bildFrei }), B('objekt.hinten', 'Ganz nach hinten', 'k-ganz-hinten', { wenn: bildFrei }),
+      B('ausrichten.zeigen', 'Ausrichten', 'ausrichten', { name: 'Ausrichten, verteilen, anordnen', tipp: 'Ausrichten, verteilen, anordnen', wenn: bildFrei }),
+      B('objekt.lage', 'Lage und Grösse', 'k-lage', { wenn: bildFrei }), B('rahmen.gestalten', 'Rahmen gestalten', 'k-rahmen', { wenn: bildFrei }),
+      B('objekt.link', 'Link oder Sprung', 'verbindung', { wenn: bildFrei }), B('objekt.duplizieren', 'Duplizieren', 'kopie', { wenn: bildFrei }),
+      B('objekt.loeschen', 'Bild löschen', 'k-papierkorb', { wenn: bildFrei }),
+      '|', B('bild.werkzeug', 'Alle Bildwerkzeuge', 'bild', { tipp: 'Bilder: einfügen, ersetzen, zuschneiden, drehen' }) ] },
+    { id: 'k-tabelle', name: 'Tabelle', kontext: true, wennDa: function (s) { return s.id === 'k-tabelle'; }, teile: [
+      G('Einfügen', null, false, true),
+      B('tabelle.zeile-oben', 'Zeile darüber einfügen', 'k-zeile-oben'), B('tabelle.zeile-unten', 'Zeile darunter einfügen', 'k-zeile-unten'),
+      B('tabelle.spalte-links', 'Spalte links einfügen', 'k-spalte-links'), B('tabelle.spalte-rechts', 'Spalte rechts einfügen', 'k-spalte-rechts'),
+      '|', G('Löschen', null, false, true),
+      B('tabelle.zeile-loeschen', 'Zeile löschen', 'k-zeile-weg'), B('tabelle.spalte-loeschen', 'Spalte löschen', 'k-spalte-weg'), B('tabelle.loeschen', 'Tabelle löschen', 'k-papierkorb'),
+      '|', G('Aufbau'),
+      B('tabelle.kopfzeile', 'Kopfzeile', 'k-kopfzeile', { name: 'Kopfzeile ein- oder ausschalten', tipp: 'Kopfzeile ein- oder ausschalten', wort: true }),
+      B('tabelle.teilen', 'Tabelle teilen', 'k-teilen', { name: 'Kopfzeile wiederholen (Tabelle auf neue Seite teilen)', tipp: 'Kopfzeile wiederholen (Tabelle auf neue Seite teilen)' }),
+      B('tabelle.breiten', 'Spaltenbreiten gleichmässig', 'k-breiten'),
+      B('tabelle.sortieren-auf', 'Sortieren aufsteigend', 'k-sort-auf'), B('tabelle.sortieren-ab', 'Sortieren absteigend', 'k-sort-ab'),
+      '|', G('Aussehen'),
+      B('tabelle.stil', 'Tabellenstil', 'tabelle-stil', { wort: true }), B('tabelle.ampel', 'Ampel der Zeile', 'k-ampel', { wort: 'Ampel' }) ] }
+  ];
+  /* Symbole nur für die Kontextreiter, selbst gezeichnet (24er-Kasten) */
+  var KASTEN = '<rect x="3" y="4" width="18" height="16" rx="1.5"/>';
+  var KSYMBOLE = {
+    'ganz-vorn': '<rect x="8" y="8" width="12" height="12" rx="1.5" fill="currentColor"/><path d="M4 15V5a1 1 0 0 1 1-1h10"/>',
+    'ganz-hinten': '<rect x="8" y="8" width="12" height="12" rx="1.5" stroke-dasharray="3 3"/><rect x="3" y="3" width="9" height="9" rx="1.5" fill="currentColor"/>',
+    'ebene-vor': '<rect x="3" y="9" width="12" height="12" rx="1.5"/><path d="M19 15V4"/><path d="m16 7 3-3 3 3"/>',
+    'ebene-zurueck': '<rect x="3" y="3" width="12" height="12" rx="1.5"/><path d="M19 9v11"/><path d="m16 17 3 3 3-3"/>',
+    'gruppieren': '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><rect x="7" y="7" width="6" height="6"/><rect x="11" y="11" width="6" height="6"/>',
+    'gruppe-auf': '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/><path d="M15 9h4V5"/><path d="M9 15H5v4"/>',
+    'schloss-offen': '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/>',
+    'lage': '<path d="M12 3v18"/><path d="M3 12h18"/><path d="m9 6 3-3 3 3"/><path d="m9 18 3 3 3-3"/><path d="m6 9-3 3 3 3"/><path d="m18 9 3 3-3 3"/>',
+    'dreh-rechts': '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+    'dreh-links': '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    'dreh-null': '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><ellipse cx="12" cy="12" rx="2.5" ry="3.5"/>',
+    'rahmen': '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/>',
+    'pipette': '<path d="m14 6 4 4"/><path d="M17 3a2.8 2.8 0 0 1 4 4l-3 3-4-4z"/><path d="m15 9-9 9-3 3 3-3v-3l9-9"/>',
+    'papierkorb': '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 14h10l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+    'ersetzen': '<path d="M4 9a8 8 0 0 1 14-3l2 2"/><path d="M20 3v5h-5"/><path d="M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M4 21v-5h5"/>',
+    'zuschneiden': '<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M2 6h14a2 2 0 0 1 2 2v14"/>',
+    'prozent': '<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+    'verhaeltnis': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12V9h3"/><path d="M17 12v3h-3"/>',
+    'alttext': '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10"/><path d="M7 12h10"/><path d="M7 16h6"/>',
+    'loesen': '<path d="M3 5h18"/><path d="M3 20h18"/><rect x="5" y="9" width="8" height="7" rx="1"/><path d="m15 14 5-5"/><path d="M16 9h4v4"/>',
+    'in-text': '<path d="M3 5h18"/><path d="M3 20h18"/><rect x="3" y="9" width="8" height="7" rx="1"/><path d="M14 10h7"/><path d="M14 15h7"/>',
+    'zeile-oben': '<rect x="3" y="13" width="18" height="8" rx="1.5"/><path d="M12 13v8"/><path d="M12 3v6"/><path d="M9 6h6"/>',
+    'zeile-unten': '<rect x="3" y="3" width="18" height="8" rx="1.5"/><path d="M12 3v8"/><path d="M12 15v6"/><path d="M9 18h6"/>',
+    'spalte-links': '<rect x="13" y="3" width="8" height="18" rx="1.5"/><path d="M13 12h8"/><path d="M6 9v6"/><path d="M3 12h6"/>',
+    'spalte-rechts': '<rect x="3" y="3" width="8" height="18" rx="1.5"/><path d="M3 12h8"/><path d="M18 9v6"/><path d="M15 12h6"/>',
+    'zeile-weg': '<rect x="3" y="3" width="18" height="7" rx="1.5"/><path d="m9 14 6 6"/><path d="m15 14-6 6"/>',
+    'spalte-weg': '<rect x="3" y="3" width="7" height="18" rx="1.5"/><path d="m14 9 6 6"/><path d="m20 9-6 6"/>',
+    'kopfzeile': KASTEN + '<path d="M3 9h18V5.5A1.5 1.5 0 0 0 19.5 4h-15A1.5 1.5 0 0 0 3 5.5z" fill="currentColor"/><path d="M12 9v11"/>',
+    'teilen': '<rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="14" width="16" height="7" rx="1.5"/><path d="M4 6h16"/><path d="M4 17h16"/><path d="M2 12h3"/><path d="M10.5 12h3"/><path d="M19 12h3"/>',
+    'breiten': KASTEN + '<path d="M9 4v16"/><path d="M15 4v16"/>',
+    'sort-auf': '<path d="M6 20V4"/><path d="m3 7 3-3 3 3"/><path d="M12 7h3"/><path d="M12 12h6"/><path d="M12 17h9"/>',
+    'sort-ab': '<path d="M6 4v16"/><path d="m3 17 3 3 3-3"/><path d="M12 7h9"/><path d="M12 12h6"/><path d="M12 17h3"/>',
+    'ampel': '<rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="17" r="1.8"/>'
+  };
+  if (LW.glas && LW.glas.symbol) Object.keys(KSYMBOLE).forEach(function (n) { LW.glas.symbol('k-' + n, KSYMBOLE[n], 24); });
+
+  var ALLE_REITER = REITER.concat(KONTEXT);
+  function reiterVon(id) { return ALLE_REITER.filter(function (r) { return r.id === id; })[0] || null; }
+  function istDa(r) { return !r.kontext || r.wennDa(kontextStand); }
+  function sichtbareReiter() { return ALLE_REITER.filter(istDa); }
+
+  /* Was ist gewählt? -> { id, art, blockId } | null (null = jetzt nichts ändern). Liest nur, fasst weder Fokus noch Auswahl an. */
+  function liesKontext() {
+    var z = LW.zustand, nichts = { id: null, art: null, blockId: null };
+    if (z.ansicht && z.ansicht !== 'editor') return null;   // Band ist dort nicht in Gebrauch
+    if (!z.doc || z.doc.nurLesen || LW.gesperrt()) return nichts;
+    var O = LW.objekte, E = LW.editor, B_ = LW.bilder;
+    var rs = O ? O.gewaehlteRahmen() : [];
+    if (rs.length) {
+      /* Ein freies Bild mit Zusatzdaten (Symbol, Schaubild …) ändern die Bildbefehle nicht: Es gilt als Objekt. */
+      if (rs.length === 1 && rs[0].typ === 'bild' && B_ && !B_.fremd(rs[0], false)) return { id: 'k-bild', art: 'frei', blockId: null };
+      return { id: 'k-objekt', art: null, blockId: null };
+    }
+    if (!E) return nichts;
+    var fest = E.festGewaehlt ? E.festGewaehlt() : null, f = fest ? LW.block(fest) : null;
+    if (f && f.block.typ === 'bild' && B_ && !B_.fremd(f.block, true)) return { id: 'k-bild', art: 'block', blockId: fest };
+    var a = E.auswahl();
+    if (a.inTabelle) return { id: 'k-tabelle', art: null, blockId: a.inTabelle.blockId };
+    /* Liegt der Fokus im Band, in einem Menü oder Dialog und steht die Auswahl nirgends im Text, bleibt der Stand, solange es den Block noch gibt. */
+    var fok = document.activeElement;
+    if (!a.rahmenId && kontextStand.blockId && LW.block(kontextStand.blockId) && fok && fok.closest && fok.closest('#lw-band, #lw-menues, [role="dialog"]')) return null;
+    return nichts;
+  }
+  /* Kontextreiter zeigen oder wegnehmen. Erscheinen wechselt nie den aktiven Reiter. Fällt der aktive weg, kommt der vorher gewählte zurück.
+     -> true, wenn die Werkzeugzeile neu gezeichnet wurde. */
+  function pruefeKontext() {
+    var s = liesKontext(); if (!s) return false;
+    var gleich = s.id === kontextStand.id, alt = kontextStand.id;
+    var fok = document.activeElement, inhalt = document.getElementById('lw-band-inhalt');
+    var wegTab = !gleich && alt ? document.getElementById('lw-band-reiter-' + alt) : null;
+    var hatteFokus = !!fok && ((wegTab && fok === wegTab) || (alt === aktiv && inhalt && inhalt.contains(fok)));
+    kontextStand = s;
+    if (gleich) return false;
+    var faellt = aktiv === alt;
+    if (faellt) aktiv = zurueck;
+    zeichneReiter();
+    if (faellt) zeichneInhalt(true);
+    if (hatteFokus) { var t = document.getElementById('lw-band-reiter-' + aktiv); if (t) t.focus({ preventScroll: true }); }   // nur wenn der Fokus auf etwas stand, das jetzt weg ist
+    return faellt;
+  }
+  var aktiv = 'start', zurueck = 'start', knoepfe = [], mehrKnopf = null, imMehr = [], gezeigtArt = null;
 
   /* Der Stand «echt / noch gespielt» steht nicht mehr sichtbar im Band (nur noch in der Ansicht «Funktionen»).
      Er bleibt als verstecktes Merkmal am Knopf, für niemanden sicht- oder hörbar. */
@@ -339,7 +491,8 @@
     if (!t.nur || !d || d.art === t.nur) return false;
     return !!grundVon(t);
   }
-  function artSig(r) { return r.teile.map(function (t) { return t && t.nur && fremdeArt(t) ? 1 : 0; }).join('') + '|' + seitenWort(); }
+  function ausgeblendet(t) { return !!t && ((!!t.nur && fremdeArt(t)) || (!!t.wenn && !t.wenn())); }
+  function artSig(r) { return r.teile.map(function (t) { return ausgeblendet(t) ? 1 : 0; }).join('') + '|' + seitenWort(); }
   function oeffneMenu(t, anker) {
     if (t.oeffne) { t.oeffne(anker); return; }
     var r = anker.getBoundingClientRect(); menuAn(anker, r.left, r.bottom + 6, t.menu());
@@ -357,7 +510,7 @@
       if (g) { ui.toast(g, 'hinweis'); return; }
       oeffneMenu(t, anker); return;
     }
-    mitFokus(function () { return LW.fuehreAus(t.b); }); plane();
+    mitFokus(function () { return LW.fuehreAus(t.b, t.arg); }); plane();
   }
   function bandKnopf(t) {
     var bild = t.farbe ? el('span', { class: 'lw-band-farbe', 'aria-hidden': 'true' }, [el('b', { text: 'A' }), el('i')]) : ui.sym(t.sym || (t.f ? 'funktionen' : 'marke'));
@@ -530,7 +683,7 @@
     var ziel = document.getElementById('lw-band-inhalt'); if (!ziel) return;
     if (LW.material && LW.material.schwebeZu) LW.material.schwebeZu(false);   // ihr Knopf verschwindet gleich
     ziel.textContent = ''; knoepfe = []; drehEl = null; mehrKnopf = null; imMehr = [];
-    var r = REITER.filter(function (x) { return x.id === aktiv; })[0];
+    var r = reiterVon(aktiv);
     var gruppe = null, innen = null, platz = 0;
     gezeigtArt = artSig(r);
     function lege(e) { (innen || gruppe || ziel).appendChild(e); }
@@ -546,7 +699,7 @@
       if (t.schriftFeld) { lege(schriftFeld()); return; }
       if (t.dreh) { lege(drehregler()); return; }
       if (t.b && !LW.befehle[t.b]) return; // Modul fehlt (getrennter Bau): kein leerer Knopf
-      if (fremdeArt(t)) return;             // A10: Werkzeug der anderen Dokumentart
+      if (ausgeblendet(t)) return;          // A10: Werkzeug der anderen Dokumentart; Kontextreiter: Bedingung des Teils
       var b = bandKnopf(t); platz += 1;
       /* beschriftete Hauptknöpfe wandern zuletzt in «Mehr» */
       knoepfe.push([b, t, t.rang != null ? t.rang : (r.id === 'start' ? null : t.wort ? platz - 1000 : platz)]); lege(b);
@@ -633,32 +786,35 @@
   function zeichneReiter() {
     var ziel = document.getElementById('lw-band-reiter'); if (!ziel) return;
     var da = ziel.querySelectorAll('[role="tab"]');
-    if (da.length === REITER.length) {
+    if (da.length === ALLE_REITER.length) {
       Array.prototype.forEach.call(da, function (b) {
-        var an = b.getAttribute('data-reiter') === aktiv;
+        var r = reiterVon(b.getAttribute('data-reiter')), an = r.id === aktiv;
+        if (b.hidden !== !istDa(r)) b.hidden = !istDa(r);
         if (b.getAttribute('aria-selected') !== (an ? 'true' : 'false')) b.setAttribute('aria-selected', an ? 'true' : 'false');
         b.setAttribute('tabindex', an ? '0' : '-1');
       });
       return;
     }
     Array.prototype.slice.call(da).forEach(function (b) { b.remove(); });
-    REITER.forEach(function (r) {
+    ALLE_REITER.forEach(function (r) {
       var b = el('button', { type: 'button', role: 'tab', id: 'lw-band-reiter-' + r.id, 'aria-selected': r.id === aktiv ? 'true' : 'false', 'aria-controls': 'lw-band-inhalt', data: { reiter: r.id }, text: r.name, tabindex: r.id === aktiv ? '0' : '-1' });
+      if (r.kontext) { b.classList.add('lw-band-reiter-kontext'); b.setAttribute('aria-label', r.name + ' (Kontextreiter zur Auswahl)'); b.hidden = !istDa(r); b.addEventListener('mousedown', function (e) { e.preventDefault(); }); }   // Auswahl behalten
       b.addEventListener('click', function () { LW.bandReiter(r.id); setzeKlappe(false); });
       b.addEventListener('keydown', function (e) {
-        var i = REITER.indexOf(r);
-        if (e.key === 'ArrowRight') { LW.bandReiter(REITER[(i + 1) % REITER.length].id, true); }
-        if (e.key === 'ArrowLeft') { LW.bandReiter(REITER[(i - 1 + REITER.length) % REITER.length].id, true); }
-        if (e.key === 'Home') { e.preventDefault(); LW.bandReiter(REITER[0].id, true); }
-        if (e.key === 'End') { e.preventDefault(); LW.bandReiter(REITER[REITER.length - 1].id, true); }
+        var liste = sichtbareReiter(), i = liste.indexOf(r), n = liste.length;
+        if (e.key === 'ArrowRight') { LW.bandReiter(liste[(i + 1) % n].id, true); }
+        if (e.key === 'ArrowLeft') { LW.bandReiter(liste[(i - 1 + n) % n].id, true); }
+        if (e.key === 'Home') { e.preventDefault(); LW.bandReiter(liste[0].id, true); }
+        if (e.key === 'End') { e.preventDefault(); LW.bandReiter(liste[n - 1].id, true); }
       });
       ziel.appendChild(b);
     });
   }
   LW.bandReiter = function (id, fokus) {
-    if (!REITER.some(function (r) { return r.id === id; })) return;
+    var r = reiterVon(id); if (!r || !istDa(r)) return;
     var neu = aktiv !== id;
-    aktiv = id; zeichneReiter(); zeichneInhalt(neu);
+    aktiv = id; if (!r.kontext) zurueck = id;
+    zeichneReiter(); zeichneInhalt(neu);
     if (fokus) { var b = document.querySelector('#lw-band-reiter [data-reiter="' + id + '"]'); if (b) b.focus(); }
   };
 
@@ -684,7 +840,7 @@
   }
   function aktualisiere1() {
     /* A10: Hat sich geändert, welche Werkzeuge zur Dokumentart passen (anderes Dokument geladen, Sperre aufgehoben), Zeile neu zeichnen. */
-    var r0 = REITER.filter(function (x) { return x.id === aktiv; })[0];
+    var r0 = reiterVon(aktiv);
     var zi = document.getElementById('lw-band-inhalt');
     if (r0 && zi && gezeigtArt !== null && artSig(r0) !== gezeigtArt) {
       var drin = zi.contains(document.activeElement);
@@ -720,7 +876,7 @@
     if (tippGeaendert) richteTipps();   // misst jeden Knopf (Layout): nur nötig, wenn sich ein Namensschild geändert hat
   }
   var timer = null;
-  function plane() { clearTimeout(timer); timer = setTimeout(aktualisiere, 60); }
+  function plane() { clearTimeout(timer); timer = setTimeout(function () { if (!pruefeKontext()) aktualisiere(); }, 60); }
 
   LW.befehl('bearbeiten.rueckgaengig', { titel: 'Rückgängig', kuerzel: '⌘Z', ausfuehren: function () { return LW.rueckgaengig(); } });
   LW.befehl('bearbeiten.wiederholen', { titel: 'Wiederholen', kuerzel: '⇧⌘Z', ausfuehren: function () { return LW.wiederholen(); } });
@@ -743,4 +899,5 @@
   });
   ['auswahl', 'doc-geaendert', 'doc-geladen', 'funktion-echt', 'modus', 'befehl-neu', 'hilfe', 'schutz'].forEach(function (e) { LW.an(e, plane); });
   ['ansicht', 'modus'].forEach(function (e) { LW.an(e, planeOrdnen); });
+  LW.an('ansicht', plane);
 })();
