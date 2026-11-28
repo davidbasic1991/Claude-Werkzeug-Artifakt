@@ -267,16 +267,32 @@
     for (var i = 0; i < d.seiten.length; i++) if (d.seiten[i].id === id) return i;
     return -1;
   };
-  LW.block = function (id) {
-    var d = LW.zustand.doc; if (!d) return null;
+  /* A3 (Vorschau): Merkzettel id -> Fundort. Früher lief jeder Aufruf über alle Seiten und Rahmen; bei Flussrahmen rechnet jeder Zugriff
+     auf rahmen.bloecke den Anteil neu (06b-story.js), dadurch wuchs ein Aufruf quadratisch mit der Seitenzahl (gemessen 21 ms bei 150 Seiten).
+     Jeder Treffer aus dem Merkzettel wird geprüft (gleiches Dokument, Seite noch an ihrer Stelle, Rahmen auf der Seite, Block an seinem Platz);
+     stimmt etwas nicht, wird einmal alles neu gelesen. Kein Abmelden nötig, auch nicht innerhalb von LW.aendern. */
+  var blockOrt = { doc: null, karte: null };
+  function blockOrtGilt(d, o, id) {
+    if (!o || d.seiten[o.si] !== o.seite || o.seite.rahmen[o.ri] !== o.rahmen) return false;
+    var b = LW.rahmenBloecke(o.rahmen, d)[o.index];
+    return !!b && b.id === id;
+  }
+  function blockOrteLesen(d) {
+    var karte = {};
     for (var i = 0; i < d.seiten.length; i++) {
       var s = d.seiten[i];
       for (var j = 0; j < s.rahmen.length; j++) {
-        var r = s.rahmen[j];
-        for (var k = 0; k < r.bloecke.length; k++) if (r.bloecke[k].id === id) return { block: r.bloecke[k], rahmen: r, seite: s, index: k };
+        var r = s.rahmen[j], bl = LW.rahmenBloecke(r, d);
+        for (var k = 0; k < bl.length; k++) if (!karte[bl[k].id]) karte[bl[k].id] = { seite: s, rahmen: r, index: k, si: i, ri: j };
       }
     }
-    return null;
+    blockOrt.doc = d; blockOrt.karte = karte;
+  }
+  LW.block = function (id) {
+    var d = LW.zustand.doc; if (!d) return null;
+    var o = blockOrt.doc === d && blockOrt.karte ? blockOrt.karte[id] : null;
+    if (!blockOrtGilt(d, o, id)) { blockOrteLesen(d); o = blockOrt.karte[id]; if (!blockOrtGilt(d, o, id)) return null; }
+    return { block: LW.rahmenBloecke(o.rahmen, d)[o.index], rahmen: o.rahmen, seite: o.seite, index: o.index };
   };
   LW.alleBloecke = function (fn) {
     var d = LW.zustand.doc; if (!d) return;
