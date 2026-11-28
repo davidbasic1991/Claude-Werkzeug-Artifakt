@@ -110,3 +110,19 @@ Ebenfalls Grundlage, liegt schon im Projekt: `NOTIZ-Hybrid-Editor.md` (Davids Au
 - Die Sitzung «Hybrid-Vorschläge» behebt die Kontextreiter-Mängel selbst und belegt 14-band.js, 31-band.css, 13-objekte.js, 60-bilder.js: NICHT anfassen. Zweig `hybrid-bau` nicht zusammenführen ohne Davids Wort.
 - Nächster Schritt: David entscheidet, ob zuerst committen oder Bauplan. Bauplan = Etappe 3 a–i (siehe Abschnitt 2), alle F001–F529 sichtbar (F-Nummern sind Aussagen des Rechercheberichts, siehe Abschnitt 1), lernpfad-test.md und gegenpruefung.md einbeziehen, danach Halt.
 - Stand main auf GitHub: f7fef59 (M2–M4). Nicht committet: dieser Ordner, eine Belegt-Zeile der Hybrid-Sitzung in STAND.md.
+
+## 12. Nachtrag 28.11. abends (vor dem 2. Komprimieren): HIER WEITERMACHEN
+- Bauplan fertig: `aenderungen/hybrid-bauplan/BAUPLAN.md` + Anhänge a–e, Davids Entscheide E1–E22 in Abschnitt 6. main = 40a4c9c, gepusht.
+- **Davids Ja (28.11.): komprimieren, dann Welle 0 starten** mit 5 Spuren (Tabelle in BAUPLAN Abschnitt 4): A M-01→M-03; C1 M-02; C2 M-05; E M-08 + 2 Reste der Nachprüfung (Halt hängt bei Dateiwahl 14-band.js:461/60-bilder.js:76; Klick beim Zuschneiden); F K-01a–d selbst (Opus, 06b-story.js; 06-modell.js erst nach Absprache mit dem Mitarbeiter, der X-06a in 06d-migrationen.js baut). Bildschirmfotos: von David am 28.11. gestrichen (Craft hat die Programme als Vorbild); nachholen nur, wenn bei der Abnahme etwas fehlt.
+- Vor dem Start: git pull, «Belegt» in STAND.md eintragen (meine Dateien: 16-rahmen.js, 35-htmldossier.js, 46-import-pptx.js, 97-schutz.js, 40-export-pdf.js, 10-editor.js, 13-objekte.js, 14-band.js (nur um Z. 461), 60-bilder.js, 06b-story.js), committen. Je Subagent eigener Port und eigener Tab. Prüffall vorher/nachher im Browser. Leitung prüft jedes Ergebnis selbst.
+- M-10 macht Craft-Projekt 2, nicht ich.
+- **Craft Anything:** David hat 2 Projekte gestartet; Arbeitskopien `.craft/word` (Zweig craft-word) und `.craft/praesentation` (craft-praesentation), Aufträge `CRAFT-AUFTRAG.md` dort. In `project_list` waren sie um 28.11. abends NICHT zu sehen (gemessen) → bei David nach dem Ordner fragen. Abnahme durch mich, Zusammenführen nur auf Davids Wort. Dateien von Craft nicht anfassen (14c/d/e/f, 31b, 16b, 79-lineal.js, 19-zoomleiste.js, 17-panel.js, 34-panel.css, 58-werkzeugleiste.*, 54-navigation.js, 32-seitenleiste.css).
+- **Mitarbeiter** (Cloud, Linux, nur Chromium ohne Fenster) hat Rückfragen 1–8 gestellt. Antwortentwurf habe ich geliefert; David muss noch entscheiden: LS 1.05 und «Probe Folien» hochladen? Push der Zweige ma-lernpfad/ma-erhalt erlaubt? Er übernimmt auch 04-ablage.js und 34-fassungen.js (Vorschlag). Er meldet über STAND.md und David.
+- Craft-Projekt «Adobe InDesign 2027» (Documents/Craft Anything) hat eine InDesign-Analyse: evtl. die Auswertung für E10.
+- **Davids Ja (28.11. abends): Hochladen ins Artifact «Lernwerkzeug (Überarbeitung)» (slug fa05d02c-c2fe-4052-86e0-e2398e93e18d), wenn alles passt** (Abnahme im Browser bestanden). NICHT das alte Artifact 32e8d8a8-… Vor dem Hochladen get_artifact/list_files lesen; in Teilen (≤256 Dateien, ≤64 MiB je Aufruf).
+
+## 13. Welle 0 erledigt (28.11. abends)
+- In main und gepusht: M-01, M-02 (mit Nachprüfung der Leitung: Gruppe gruppe||name, Rückgängig über Seiten), M-03, M-05 (Schwelle freie Rahmen 24 px), M-08, 2 Reste, K-01a–c. Im Browser von der Leitung geprüft: M-01, M-02, M-05, M-08, K-01; M-03 und die Bild-Reste nur vom Subagenten im Browser, von der Leitung gelesen.
+- Offen für David: Schwelle 24 px ok?; Vorgabe-Radio im geschützten Dokument anzeigen?; Mac-App speichert Dossier beim Schliessen?; M7-Schwäche auch in Word-/HTML-Import beheben?
+- K-01d wartet auf Absprache mit dem Mitarbeiter (06-modell.js, 04-ablage.js).
+- Versehen: Testdossier im Browserspeicher von Port 8847 (Craft «Word») angelegt; Craft-Dateien unberührt.
