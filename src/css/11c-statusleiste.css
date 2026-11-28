@@ -41,3 +41,8 @@ body.lw-status-neu .lw-status-rechts{flex:0 0 auto;gap:8px}
 @media (max-width:780px){
   .lw-st-regler,.lw-st-ansicht,.lw-st-trenner{display:none}
 }
+
+/* Eine Speicheranzeige statt zwei: der Hinweis «Nur in diesem Browser gespeichert» wird zur Kurzform «Nur Browser».
+   Der volle Text bleibt für Bildschirmleser erhalten (font-size:0, Ersatztext ohne Vorlesetext) und im Tooltip (title). */
+#lw-status-ort[title]{font-size:0}
+#lw-status-ort[title]::before{content:"Nur Browser" / "";font-size:var(--fs-mini);font-weight:400;opacity:.85}

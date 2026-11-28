@@ -94,6 +94,11 @@ html.lw-ruhig #lw-seitenliste .lw-sl-mehr{transition:none}
 #lw-seitenleiste-fuss:empty{display:none}
 .lw-sl-tipp{flex:1 0 100%;margin:0;padding:3px 3px 2px;font-size:var(--fs-mini,12px);line-height:15px;color:var(--text)}
 .lw-sl-tipp[hidden]{display:none}
+/* Ruhiger: der Hinweis ist sonst nur für Bildschirmleser da (visuell versteckt, nicht display:none) und erscheint beim Überfahren oder Fokus der Seitenleiste */
+#lw-seitenleiste-fuss{position:relative}
+.lw-sl-tipp:not([hidden]){position:absolute;left:7px;right:7px;bottom:100%;z-index:2;margin:0;padding:4px 6px;border-radius:var(--r-pille,8px);background:var(--flaeche-erhoeht,var(--kachel));opacity:0;pointer-events:none;transition:opacity .15s}
+#lw-seitenleiste:hover .lw-sl-tipp,#lw-seitenleiste:focus-within .lw-sl-tipp{opacity:1}
+@media (prefers-reduced-motion:reduce){.lw-sl-tipp:not([hidden]){transition:none}}
 #lw-seitenleiste-fuss .lw-knopf{flex:1 1 auto;height:30px;min-width:0;padding:0 6px;gap:4px;border-radius:var(--r-pille);font-size:12px}
 #lw-seitenleiste-fuss .lw-knopf[hidden]{display:none}
 #lw-seitenleiste-fuss .lw-knopf .lw-sym{width:14px;height:14px;flex:none}
