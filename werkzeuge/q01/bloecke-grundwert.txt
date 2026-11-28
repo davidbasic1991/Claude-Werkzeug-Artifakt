@@ -23,7 +23,7 @@ SUMME 371
 40-export-pdf.js 11
 42-export-pptx.js 8
 44-import-word.js 4
-45-export-word.js 8
+45-export-word.js 4
 46-import-pptx.js 1
 48-import-html.js 15
 48-lp-import.js 3
