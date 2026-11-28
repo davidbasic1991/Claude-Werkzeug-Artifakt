@@ -858,3 +858,64 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Klicks/Tasten/Maus,
 - **Befehls-IDs für Band L1:** `objekt.anker-inline` «Mit Text in Zeile», `objekt.anker-ueber` «Über dem Text», `objekt.anker-eigen` «An Absatz verankert», `objekt.anker-loesen` «Anker lösen» (Wortlaut ENTWURF). Auch im Rechtsklick-Menü des Objekts (`LW.objekte.kontext`).
 - **Für Word `wp:anchor` (M2-E):** `rahmen.anker = { block, art, dx, dy }`; `rahmen.x/y/b/h` sind IMMER die nachgeführte Lage auf der Seite des Absatzes (Quelle für Position). inline → `wp:inline`-gleich in der ersten Zeile des Absatzes `block` (Block-Id im Absatzstrom); ueber → eigener Absatz/Zeile davor (Oben und unten); eigen → `wp:anchor` relativ zum Absatz (`positionV relativeFrom=paragraph`, Versatz dy, `positionH relativeFrom=column`, dx).
 - Offen: siehe Bericht (Zwischenstände beim Rückgängig mitten in einer Tippfolge, geteilte Absätze nur gelesen, Umfluss und Anker zusammen nicht abgestimmt).
+## Mitarbeiter 1, Runde 7, M1-3 Verankerte Objekte (NF-02 = NK-01) (`ma-objekte`, 319e903 + 3c600fb) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, Befehlsfeld mit Strg+K, echte Klicks und Tasten). Sonnet-Subagent; ausführlicher Bericht im Abschnitt des Subagenten in STAND.md auf ma-objekte. Von mir: Diff der geteilten Dateien gelesen, zusammengeführt, die Probe für alle drei Arten selbst wiederholt, alle Tests selbst.
+- **Neu:** `13i-anker.js` und `css/13i-anker.css` (in REIHENFOLGE.json), `test-anker.js` (49). Je eine kleine Zeile in 10-editor.js (`zeichneBlock`), 10d-fluss.js (`F.beschaeftigt`) und 11-seiten.js (Seite duplizieren). Kein Haken in 13-objekte.js nötig.
+- Die Arten `inline`, `ueber` und `eigen` nutzen die M2-A-Felder `rahmen.anker` (ma-objekte enthält dafür M2-A 88c800c aus ma-export, auch 06-modell.js).
+- **Gemessen (von mir, alle drei Arten):** Form an Absatz 3 bzw. 4 verankert, danach 30 Zeilen davor getippt. Objekt und Absatz liegen beide auf Seite 2 an derselben Stelle (eigen: y 118,1 zu Absatz 118,2; ueber: 118,2 zu 118,2; inline: 125,7 zu 125,7). 1× Strg+Z bringt beides zurück auf Seite 1, Wiederholen wieder auf Seite 2. 0 Konsolenfehler. Foto angesehen: inline-Form steht in der Zeile von «Absatz 4».
+- **Von mir korrigiert (3c600fb):** Die Prüfregel NX-03 meldete 7 neue `.bloecke`-Stellen in 13i-anker.js.
+  - 4 davon waren ein eigenes Index-Feld; es heisst jetzt `proBlock`.
+  - 2 lesen jetzt über `LW.rahmenBloecke`.
+  - 1 liest Story-Blöcke, dafür gibt es neu `LW.story.bloeckeVon(doc, storyId)` in 06b (auch Übersatz).
+  - Grundwert bleibt 369. `alle-tests.sh` GRÜN, 25 Reihen.
+- **Befehls-IDs für L1 (Wortlaut ENTWURF):** `objekt.anker-inline` «Mit Text in Zeile», `objekt.anker-ueber` «Über dem Text», `objekt.anker-eigen` «An Absatz verankert», `objekt.anker-loesen` «Anker lösen». Alle vier stehen schon im Rechtsklick-Menü.
+- **Für M2 (Word `wp:anchor`):** `rahmen.x/y` ist immer die nachgeführte Lage, die Exporte gehen also unverändert. Zuordnung: inline → `wp:inline`, ueber → eigene Zeile vor dem Absatz, eigen → `wp:anchor` relativ zum Absatz mit dx/dy.
+- **Entscheide des Subagenten, zur Kenntnis für David** (David hat «alles so lassen» entschieden):
+  - Ziehen eines inline- oder ueber-Objekts hängt den Anker an den Absatz am neuen Ort, höchstens 25 mm weit; sonst wird er gelöst, mit Hinweis.
+  - «Verankern» nimmt den nächsten Absatz am Objekt, nicht die Schreibmarke.
+  - Wird der Absatz gelöscht, bleibt das Objekt stehen und der Anker wird gelöst, mit Hinweis.
+- **Offen** (gelesen bzw. vom Subagenten gemessen, nicht von mir):
+  - Zwischenstand bei einem Rückgängig mitten in einem Seitenwechsel; der Endstand stimmt.
+  - Geteilter Absatz nicht im Browser geprüft.
+  - Umfluss und Anker nicht abgestimmt.
+  - `padding-top` und `text-indent` der Vorlage werden bei ueber/inline überschrieben.
+  - Lernpfad-Sperre nicht an einem echten Dossier geprüft.
+  - Word-Export (M2) und Band (L1) fehlen noch.
+
+## Mitarbeiter 1, Verlaufstitel beim Schreiben: Enter heisst «Absatz» (`ma-objekte`, ff7a485) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Tasten). Von mir selbst gebaut.
+- **10-editor.js:**
+  - Vor dem Enter wird das bisher Getippte als eigener Schritt «Tippen» übernommen (`beforeinput`).
+  - Das Enter selbst ist ein eigener Schritt «Absatz». Er wird drei Takte später übernommen, damit die Folgevorlage (12-text.js, K-05b) im selben Schritt steckt.
+  - Kein Neuzeichnen der Seite. Danach beginnt wieder ein neuer Tipp-Schritt.
+- **Gemessen** («Hallo» Enter «Welt» Enter «Drei», dann Strg+Z Schritt für Schritt):
+  - Ohne Fluss: Tippen, Absatz, Tippen, Absatz, Tippen (5 Schritte, vorher 4 mal «Tippen»).
+  - Mit Fluss (gold-60-seiten): ebenfalls 5. Vor dem Umbau der Takte waren es 6, weil die Folgevorlage titel → standard als leerer «Tippen»-Schritt folgte.
+  - Jeder Schritt nimmt genau seinen Teil zurück. Die Folgevorlage «standard» steckt im Schritt «Absatz».
+  - 0 Fehler. `alle-tests.sh` GRÜN, 25 Reihen.
+- Nicht geändert: Umschalt+Enter (Zeilenumbruch) bleibt «Tippen». 59-lernpfad.js hat einen eigenen Weg «Tippen» (Lernpfad-Text); er ist noch nicht umgestellt.
+
+## Mitarbeiter 1, F477: Bausteine auf Lernpfad-Seiten mit der Maus umordnen (`ma-lernpfad`, 2f3ee32 + 3d60a2c + 1a1a160) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Maus mit HTML5-Ziehen, echte Tasten). Sonnet-Subagent; von mir Diff gelesen, Lesestellen auf `LW.rahmenBloecke` umgestellt, Probe selbst wiederholt, Foto angesehen, alle Tests selbst. ma-lernpfad = main + F477 (vorspulbar).
+- **59-lp-einfuegen.js** und die zugehörige CSS:
+  - Ein Griff ⠿ erscheint links neben dem Baustein unter der Maus. Er liegt ausserhalb des Textes, darum bleiben Tippen und Markieren unberührt (0 `draggable` im Dokument, gemessen).
+  - Eine Linie zeigt beim Ziehen die Einfügestelle.
+  - `LW.lpEinfuegen.verschiebeZu(id, zielId, davor)` macht einen Schritt «Baustein verschieben», über den gleichen Weg wie hoch/runter.
+  - Gesperrt bei «Lernende», Schutz und nurLesen. Tastatur (⌥⇧↑/↓) unverändert.
+- **Gemessen (von mir):**
+  - Dritter vor Ersten: kopf,p3,p1,p2, ein Schritt. Strg+Z gibt wieder kopf,p1,p2,p3, Wiederholen geht.
+  - Erster hinter Dritten: kopf,p2,p3,p1, Strg+Z geht.
+  - Ziehen auf denselben Platz: kein Schritt.
+  - Tippen nach dem Ziehen geht. Markieren mit der Maus zieht nicht.
+  - «Vorschau Lernende»: kein Griff.
+  - 0 Fehler. `alle-tests.sh` GRÜN, 27 Reihen (neu `test-lpziehen`, 13 Prüfungen). `lp-vorlagen-pruefen` in Ordnung (Subagent).
+- **Nicht gebaut:** Ziehen zwischen Seiten. Seitenzonen, Stationen und seitenspezifische Bausteine (kopf, kq) müssten dabei stimmig bleiben. Das Ablegen auf einer fremden Seite bewirkt nichts.
+- Befehls-IDs für L1: keine.
+- Offen: Touch-Geräte (HTML5-Ziehen per Finger geht oft nicht, dort bleibt hoch/runter); Safari/Firefox ungeprüft. Bei sehr schmalem Rand liegt der Griff über der Werkzeugleiste.
+
+## Mitarbeiter 1: Hinweis für die Leitung zur Prüfregel `.bloecke` (NX-03) beim Zusammenführen
+- **Gemessen** (Probe ma-objekte + ma-lernpfad im Wegwerf-Arbeitsbaum): Die Regel meldet 375 statt 369.
+  - Davon 45-export-word.js +3. Das sind Stellen aus ma-export, die schon in main sind, z. B. Z. 959 und 1082.
+  - Dazu 59-lp-einfuegen.js +2 (F477): ein Rückfall für Stände ohne `LW.rahmenBloecke` und ein Schreibzugriff im erlaubten Muster. Den Kommentar habe ich danach bereinigt, die Zahl ist jetzt +2.
+- Dazu kommen 2 Konflikte: `browser-rundgang.js` (neu erzeugen) und STAND.md.
+- **Vorschlag:** Nach dem Zusammenführen die Lesestellen in 45-export-word.js auf `LW.rahmenBloecke` umstellen (Wunsch an M2). Danach den Grundwert mit `BLOECKE_GRUNDWERT_SCHREIBEN=1 sh pruefen.sh` neu schreiben (+2 für F477).
