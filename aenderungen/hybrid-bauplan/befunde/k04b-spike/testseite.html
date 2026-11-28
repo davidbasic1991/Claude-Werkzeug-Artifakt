@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Spike K-04b: Absatz an der Zeilengrenze teilen</title>
+<style>
+  body { font-family: Inter, system-ui, sans-serif; background: #ddd; margin: 20px; }
+  .seite { display: inline-block; vertical-align: top; width: 360px; height: 240px; background: #fff; margin-right: 24px; position: relative; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .rahmen { position: absolute; left: 30px; top: 30px; width: 300px; height: 150px; outline: 1px dashed #976B3F; overflow: hidden; }
+  .rahmen p { margin: 0 0 8px; font-size: 15px; line-height: 1.45; }
+  .teil { overflow: hidden; }
+  #log { font: 12px/1.4 monospace; white-space: pre; margin-top: 12px; }
+</style></head><body>
+<div class="seite"><div class="rahmen" id="r1"><p>Kurzer Absatz oben.</p><div class="teil" id="kopf"></div></div></div>
+<div class="seite"><div class="rahmen" id="r2"><div class="teil" id="fuss"></div><p>Nächster Absatz.</p></div></div>
+<div id="log"></div>
+<script>
+'use strict';
+var TEXT = 'Dieser lange Absatz läuft über das Ende des ersten Rahmens hinaus. Er soll genau an einer Zeilengrenze geteilt werden, ohne halbe Buchstaben, und der Rest erscheint im zweiten Rahmen. Klick und Tippen im zweiten Teil müssen an der richtigen Stelle im Text ankommen. Ä Ö Ü ß, Ziffern 0123456789 und ein paar weitere Wörter, damit es mehrere Zeilen werden.';
+var modell = { html: TEXT };
+var log = function (t) { document.getElementById('log').textContent += t + '\n'; };
+function zeichne() {
+  var r1 = document.getElementById('r1'), kopf = document.getElementById('kopf'), fuss = document.getElementById('fuss');
+  kopf.innerHTML = '<p contenteditable="true" id="p1"></p>'; fuss.innerHTML = '<p contenteditable="true" id="p2"></p>';
+  var p1 = document.getElementById('p1'), p2 = document.getElementById('p2');
+  p1.innerHTML = modell.html; p2.innerHTML = modell.html;
+  kopf.style.height = ''; p2.style.marginTop = '';
+  // Zeilen des ganzen Absatzes messen (in Rahmen 1, ungekürzt)
+  var platz = r1.clientHeight - (kopf.offsetTop);
+  var rg = document.createRange(); rg.selectNodeContents(p1);
+  var top0 = p1.getBoundingClientRect().top, zeilen = [];
+  Array.prototype.forEach.call(rg.getClientRects(), function (q) {
+    var o = Math.round((q.top - top0) * 100) / 100, u = Math.round((q.bottom - top0) * 100) / 100;
+    if (!zeilen.length || o >= zeilen[zeilen.length - 1].u - 0.5) zeilen.push({ o: o, u: u }); else zeilen[zeilen.length - 1].u = Math.max(zeilen[zeilen.length - 1].u, u);
+  });
+  // Zeilenhöhe aus line-height: Grenze = Unterkante der letzten ganzen Zeile (Zeilenbox, nicht Glyphenbox)
+  var lh = parseFloat(getComputedStyle(p1).lineHeight), n = Math.floor(platz / lh);
+  n = Math.max(1, Math.min(n, zeilen.length));
+  var schnitt = n * lh;
+  kopf.style.height = schnitt + 'px';
+  p2.style.marginTop = (-schnitt) + 'px';
+  window.SCHNITT = schnitt; window.ZEILEN = zeilen.length; window.N = n;
+  log('Zeilen gesamt ' + zeilen.length + ', in Rahmen 1: ' + n + ', Schnitt bei ' + schnitt + ' px (line-height ' + lh + ')');
+  p1.addEventListener('input', function () { modell.html = p1.innerHTML; nachTippen(p1); });
+  p2.addEventListener('input', function () { modell.html = p2.innerHTML; nachTippen(p2); });
+}
+// nach dem Tippen: Stelle merken (Zeichen-Offset im Absatz), neu zeichnen, Schreibmarke im passenden Teil wieder setzen
+function offsetIn(p) { var s = getSelection(); if (!s.rangeCount) return 0; var r = document.createRange(); r.selectNodeContents(p); r.setEnd(s.anchorNode, s.anchorOffset); return r.toString().length; }
+function setzeOffset(p, off) {
+  var w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), t, rest = off;
+  while ((t = w.nextNode())) { if (rest <= t.data.length) { var r = document.createRange(); r.setStart(t, rest); r.collapse(true); var s = getSelection(); s.removeAllRanges(); s.addRange(r); return r; } rest -= t.data.length; }
+}
+function teilVon(p, off) {   // in welchem Teil liegt der Offset sichtbar? über die Zeilenlage im ungekürzten Absatz
+  var r = setzeOffset(p, off), q = r.getClientRects()[0] || r.getBoundingClientRect();
+  var y = q.top - p.getBoundingClientRect().top;
+  return y < window.SCHNITT - 1 ? 'p1' : 'p2';
+}
+function nachTippen(p) {
+  var off = offsetIn(p);
+  zeichne();
+  var ziel = document.getElementById(teilVon(document.getElementById('p1'), off));
+  ziel.focus(); setzeOffset(ziel, off);
+  log('getippt, Offset ' + off + ', Schreibmarke in ' + ziel.id);
+}
+zeichne();
+// Klick in Teil 2: Browser setzt die Marke direkt im sichtbaren Teil (gleiches Textmodell, nur verschoben)
+document.addEventListener('click', function (e) {
+  var p = e.target.closest && e.target.closest('#p1,#p2'); if (!p) return;
+  log('Klick in ' + p.id + ' → Offset ' + offsetIn(p) + ' («' + modell.html.replace(/<[^>]+>/g, '').slice(offsetIn(p), offsetIn(p) + 12) + '…»)');
+});
+</script></body></html>

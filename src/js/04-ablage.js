@@ -293,8 +293,12 @@
   function zielVersion(doc) {
     if (!LW.braucheV3) return doc.v;
     var v = LW.braucheV3(doc) ? 3 : 2;
+    /* Hat eine eingetragene Migrationsstufe das Dokument umgebaut (doc.migration, 06d), mindestens deren Version: sonst bekämen ältere
+       Programmfassungen ein umgebautes Dokument mit alter Kennung */
+    (Array.isArray(doc.migration) ? doc.migration : []).forEach(function (m) { if (m && +m.nach > v) v = +m.nach; });
     return v <= LW.MODELL_V ? v : Math.min(+doc.v || 2, LW.MODELL_V);
   }
+  A.zielVersion = zielVersion;   // auch für die Projektdatei (34-fassungen.js): eine Regel
   /* Wird ein Dokument zum ersten Mal mit höherer Version gespeichert als auf der Platte, den Stand der Platte vorher als Sicherung
      ablegen (wie nach einer Migration, X-06a): sonst wäre er für ältere Programmfassungen verloren. Läuft innerhalb von nacheinander. */
   function sicherungVorHoeherer(id, kopfAlt, vNeu) {
@@ -400,6 +404,26 @@
       var f = ((fl && fl.fassungen) || []).filter(function (x) { return x.fid === fid; })[0];
       if (!f) throw new Error('Diese Fassung gibt es nicht mehr.');
       return leseTeile('f-' + id + '-' + fid, f.teile).then(function (text) { return LW.migriere(JSON.parse(text)); });
+    });
+  };
+  /* X-06e Rückweg: neueste Sicherung vor einer Umstellung (Fassung mit sicherung: true) oder null. */
+  A.neuesteSicherung = function (id) {
+    return A.fassungen(id).then(function (fs) { return fs.filter(function (f) { return f.sicherung; })[0] || null; });
+  };
+  /* X-06e Rückweg: Sicherungsfassung als Text einer Projektdatei { format, v, doc, medien }. Liest den Rohtext (leseTeile), migriert NICHT,
+     doc.v bleibt wie gesichert (die Datei liest dann auch ein Programm, das nur das alte Modell kennt). Die Medien kommen aus der Medienliste
+     dieses Rohdokuments; es wird nur gelesen, nichts neu verknüpft. Der Aufrufer lädt mit LW.herunterladen herunter. */
+  A.sicherungAlsDatei = function (id, fid) {
+    return A.bereit.then(function () { return kv.get('fl-' + id); }).then(function (fl) {
+      var f = ((fl && fl.fassungen) || []).filter(function (x) { return x.fid === fid; })[0];
+      if (!f) throw new Error('Diese Fassung gibt es nicht mehr.');
+      if (!f.sicherung) throw new Error('Das ist keine Sicherung vor einer Umstellung.');
+      return leseTeile('f-' + id + '-' + fid, f.teile).then(function (text) {
+        var doc = JSON.parse(text);
+        return LW.medien.alleVon(doc).then(function (medien) {
+          return JSON.stringify({ format: 'lernwerkzeug', v: doc.v != null ? doc.v : (f.v || 2), doc: doc, medien: medien });
+        });
+      });
     });
   };
   A.fassungLoeschen = function (id, fid, opt) {

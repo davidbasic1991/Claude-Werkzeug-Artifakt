@@ -181,8 +181,28 @@
   /* ---------- W17 Formatvorlagen ---------- */
   LW.vorlagenListe = function () {
     var d = LW.zustand.doc; if (!d) return [];
-    return Object.keys(d.vorlagen).map(function (k) { return d.vorlagen[k]; });
+    return Object.keys(d.vorlagen).map(function (k) { return d.vorlagen[k]; }).filter(function (v) { return !v || v.art !== 'zeichen'; });   /* K-05c: Absatzvorlagen; die Katalog-Anzeige der Zeichenvorlagen kommt mit O-04 */
   };
+  /* K-05c Zeichenvorlagen: [{ id, name, ... }] des Dokuments samt der eingebauten (Betont, Hervorgehoben), wenn das Dokument sie nicht selbst hält */
+  LW.zeichenvorlagenListe = function () {
+    var d = LW.zustand.doc; if (!d || !LW.zeichenvorlagen) return [];
+    var z = LW.zeichenvorlagen(d);
+    return Object.keys(z).map(function (k) { return z[k]; });
+  };
+  /* Markierten Text in <span data-zv="id"> fassen (id leer oder 'keine': Zeichenvorlage entfernen). Eine Stelle trägt höchstens eine Zeichenvorlage. Ein Schritt für Rückgängig. */
+  LW.befehl('zeichenvorlage.setzen', {
+    titel: 'Zeichenvorlage zuweisen', versteckt: true, aktiv: function () { return imLernpfadText() ? LP_GRUND : mitMarkierung(); },
+    ausfuehren: function (id) {
+      var d = LW.zustand.doc; if (!d) return false;
+      if (id === 'keine' || id === '') id = null;
+      if (id && !(LW.zeichenvorlagen && LW.zeichenvorlagen(d)[id])) { ui.toast('Diese Zeichenvorlage gibt es nicht.', 'fehler'); return false; }
+      if (imLernpfadText()) { ui.toast(LP_GRUND, 'hinweis'); return false; }
+      var g = mitMarkierung(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+      return E.domBefehl(id ? 'Zeichenvorlage «' + LW.zeichenvorlagen(d)[id].name + '»' : 'Zeichenvorlage entfernen', function (a) {
+        formatiere(a.range, { entferne: ['span[data-zv]'], huellen: id ? [['span', { 'data-zv': id }]] : [] });
+      });
+    }
+  });
   LW.befehl('vorlage.setzen', {
     titel: 'Formatvorlage zuweisen', aktiv: function () { return imLernpfadText() ? LP_GRUND : imText(); },   // M-06
     ausfuehren: function (id) {
@@ -191,6 +211,55 @@
       return aendereBloecke('Formatvorlage «' + d.vorlagen[id].name + '»', function (b) { b.vorlage = id; });
     }
   });
+  /* K-05b Folgevorlage: Enter in einem Absatz (nicht in einer Liste) gibt dem neuen, leeren Absatz die «folge» der Formatvorlage (LW.folgeVorlage, 06c-kaskade.js),
+     in jedem Rahmen (auch frei und auf Folien). Fehlt «folge»: gleiche Vorlage, der Editor ändert dann nichts. Der Hörer rechnet erst nach der Regel des Editors
+     (10-editor.js, Überschrift im Hauptrahmen -> Standard), damit er sie nicht überholt. */
+  E.taste(function (e) {
+    if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || !LW.folgeVorlage) return false;
+    var d = LW.zustand.doc, sel = window.getSelection(), k = sel && sel.rangeCount ? sel.getRangeAt(0).startContainer : null;
+    var p = k && (k.nodeType === 3 ? k.parentNode : k).closest ? (k.nodeType === 3 ? k.parentNode : k).closest('.lw-rahmen > p') : null;
+    if (!d || !p || p.hasAttribute('data-liste') || imLernpfadText()) return false;
+    var von = p.getAttribute('data-vorlage'), folge = von ? LW.folgeVorlage(d, von) : null;
+    if (!folge || folge === von) return false;
+    setTimeout(function () { setTimeout(function () {
+      var s2 = window.getSelection(), n = s2 && s2.rangeCount ? s2.getRangeAt(0).startContainer : null;
+      n = n && (n.nodeType === 3 ? n.parentNode : n).closest ? (n.nodeType === 3 ? n.parentNode : n).closest('.lw-rahmen > p') : null;
+      if (n && n !== p && n.textContent === '' && n.getAttribute('data-vorlage') !== folge) {
+        n.setAttribute('data-vorlage', folge);
+        var r = n.closest('.lw-rahmen'), sp = r && r.parentNode && r.parentNode.getAttribute('data-seite');
+        if (sp) E.markiereSchmutzig(sp);
+      }
+    }, 0); }, 0);
+    return false;
+  });
+  /* K-05d Abweichungen vom Absatz: «Abweichungen löschen» setzt die gewählten Absätze auf ihre Formatvorlage zurück (direkte Auszeichnung, Ausrichtung,
+     Zeilenabstand, Umbruchregeln), «Neu definieren» übernimmt die Abweichungen des ersten gewählten Absatzes in seine Formatvorlage (alle Absätze mit ihr folgen).
+     Beides am Modell, je ein Schritt für Rückgängig. Wortlaut der Meldung ENTWURF, von David freizugeben. */
+  var KEINE_ABW = 'Der Absatz folgt schon seiner Formatvorlage.';
+  function abwAktiv() {
+    var g = LW.gesperrt(); if (g) return g;
+    if (imLernpfadText()) return LP_GRUND;
+    if (LW.zustand.modus !== 'bearbeiten') return 'Nur im Modus «Bearbeiten» möglich.';
+    var a = E.auswahl(); if (!a.blockIds.length) return 'Setze zuerst die Schreibmarke in einen Text.';
+    return a.blockIds.some(function (id) { var f = LW.block(id); return f && LW.abweichung(f.block); }) ? true : KEINE_ABW;
+  }
+  LW.befehl('vorlage.abweichungen-loeschen', { titel: 'Abweichungen löschen', aktiv: abwAktiv,
+    ausfuehren: function () {
+      if (abwAktiv() !== true) { var g = abwAktiv(); ui.toast(g, 'hinweis'); return false; }
+      return aendereBloecke('Abweichungen löschen', function (b) { LW.abweichungenEntfernen(b); });
+    } });
+  LW.befehl('vorlage.neu-definieren', { titel: 'Neu definieren', aktiv: abwAktiv,
+    ausfuehren: function () {
+      var g = abwAktiv(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+      var erster = true, name = '';
+      E.syncAusDom();
+      var a = E.auswahl(), fb = a.blockIds.map(function (id) { return LW.block(id); }).filter(function (f) { return f && LW.abweichung(f.block); })[0];
+      if (fb && LW.zustand.doc.vorlagen[fb.block.vorlage]) name = LW.zustand.doc.vorlagen[fb.block.vorlage].name;
+      return aendereBloecke('Formatvorlage «' + name + '» neu definieren', function (b) {
+        if (!erster || !LW.abweichung(b)) return;
+        erster = false; LW.neuDefinieren(LW.zustand.doc, b);
+      });
+    } });
   LW.aktuelleVorlage = function () {
     var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]);
     return f && f.block.typ === 'absatz' ? f.block.vorlage : null;

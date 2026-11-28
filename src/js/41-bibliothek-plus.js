@@ -96,10 +96,11 @@
       doc.id = LW.neueId('d'); doc.klasse = klasse; doc.titel = String(titel || '').trim() || vorschlag(doc.titel, klasse);
       doc.erstellt = doc.geaendert = LW.jetzt();
       delete doc.schutz; delete doc.kommentare;
-      doc.seiten.forEach(function (s) { (s.rahmen || []).forEach(function (r) { (r.bloecke || []).forEach(function (b) {
+      /* X-06c: auch der Text der Ketten (doc.stories). Kennungen bleiben, nur doc.id ist neu: Stories, rahmen.story und Rahmenlisten bleiben gleich. */
+      LW.dossier.jederBlockAlle(doc, function (b) {
         if (b.typ === 'absatz') b.html = ohneMarke(b.html);
         else if (b.typ === 'tabelle') (b.zeilen || []).forEach(function (z) { z.forEach(function (c) { if (c && c.html != null) c.html = ohneMarke(c.html); }); });
-      }); }); });
+      });
       return A.medienVerknuepfen(doc.id, LW.medienIds(doc)).then(function () { return A.speichern(doc); }).then(function () { return doc; });
     });
   };

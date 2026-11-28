@@ -65,6 +65,7 @@
     var w = LW.vorlageWerte ? LW.vorlageWerte(doc, block.vorlage) : (doc && doc.vorlagen ? doc.vorlagen[block.vorlage] : null), vu = w && w.umbruch;
     if (!vu && LW.standardVorlagen) { STD = STD || LW.standardVorlagen(); vu = STD[block.vorlage] && STD[block.vorlage].umbruch; }
     [vu, block.umbruch].forEach(function (q) { if (q && typeof q === 'object') Object.keys(aus).forEach(function (k) { if (typeof q[k] === 'boolean') aus[k] = q[k]; }); });
+    if (block.abschnitt) aus.seiteVorher = true;   // K-13a: ein neuer Abschnitt beginnt immer auf einer neuen Seite
     return aus;
   };
   F.regeln = true;   // Rückweg: LW.fluss.regeln = false
@@ -244,7 +245,7 @@
      wird sie ein eigener Schritt «Seiten nachgeführt». */
   var neuZaehler = 0, grenzeGemeldet = false;
   function aendernAngehaengt(fn) {
-    var ok = LW.aendern('Seiten nachgeführt', fn, { anhaengen: true });
+    var ok = LW.aendern('Seiten nachgeführt', fn, { anhaengen: true, flussAnhang: true });
     if (ok === false) ok = LW.aendern('Seiten nachgeführt', fn);
     return ok;
   }
@@ -388,7 +389,7 @@
       var opt = { frist: o && o.frist };
       var w = ids && auf[id];
       if (w && w !== true) {   // ab dem frühesten geänderten Rahmen
-        var st = doc.stories[id], idx = w.rahmen.map(function (r) { return st ? st.rahmen.indexOf(r) : -1; }).filter(function (k) { return k >= 0; });
+        var st = doc.stories && doc.stories[id], idx = w.rahmen.map(function (r) { return st ? st.rahmen.indexOf(r) : -1; }).filter(function (k) { return k >= 0; });
         if (idx.length) { opt.ab = Math.min.apply(null, idx); opt.schmutzAb = Math.max.apply(null, idx); } else opt.voll = true;
       } else opt.voll = true;
       delete laeufe[id];

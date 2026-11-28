@@ -14,6 +14,40 @@
       });
     });
   };
+  /* X-06c: Jeder Block genau einmal, auch bei Ketten: der Text jeder Story (auch einer ohne Rahmen) und die eigenen Blöcke der einzelnen Rahmen.
+     fn(block, ort): ort ist { story } oder { seite, si, rahmen }. Für ein offenes oder geladenes Dokument gedacht (Rahmen einer Story zählen nicht ein
+     zweites Mal); NICHT für LW.story.kopie, dort tragen die Rahmen die Blöcke zusätzlich zur Story (dafür jederBlock). */
+  D.jederBlockAlle = function (doc, fn) {
+    Object.keys(doc.stories || {}).forEach(function (id) { var st = doc.stories[id]; (st.bloecke || []).forEach(function (b) { fn(b, { story: st }); }); });
+    (doc.seiten || []).forEach(function (s, si) {
+      (s.rahmen || []).forEach(function (r) {
+        if (LW.story && LW.story.ist(doc, r)) return;
+        (r.bloecke || []).forEach(function (b) { fn(b, { seite: s, si: si, rahmen: r }); });
+      });
+    });
+  };
+  /* X-06c: Stories einer Kopie (LW.story.kopie oder JSON-Kopie mit echten rahmen.bloecke) aus den Rahmen neu zusammensetzen, damit Rahmen und Stories
+     nicht widersprechen, nachdem ein Schreiber an den Rahmen gearbeitet hat (Filter, Vergleich). Die Story bekommt dieselben Blockobjekte wie die Rahmen
+     (spätere Änderungen an Blöcken wirken auf beide). Rahmen, die es nicht mehr gibt, fallen aus der Kette; eine Story ohne Rahmen fällt weg.
+     mitAnsicht: die Rahmen tragen danach wieder die Ansicht (nicht aufzählbar), wie bei einem geladenen Dokument; so wird die Kopie als Dokument gespeichert. */
+  D.storiesAusRahmen = function (k, mitAnsicht) {
+    if (!k || !k.stories) return k;
+    var wo = {};
+    (k.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { wo[r.id] = r; }); });
+    Object.keys(k.stories).forEach(function (id) {
+      var st = k.stories[id], da = (st.rahmen || []).filter(function (rid) { return wo[rid] && wo[rid].story === id; }), bl = [];
+      if (!da.length) { delete k.stories[id]; return; }
+      da.forEach(function (rid) { bl = bl.concat(wo[rid].bloecke || []); });
+      st.rahmen = da; st.bloecke = bl;
+    });
+    Object.keys(wo).forEach(function (rid) { if (wo[rid].story && !k.stories[wo[rid].story]) delete wo[rid].story; });
+    if (!Object.keys(k.stories).length) delete k.stories;
+    else if (mitAnsicht && LW.story) {
+      Object.keys(wo).forEach(function (rid) { if (wo[rid].story) delete wo[rid].bloecke; });
+      LW.story.ansichtAnbringen(k);
+    }
+    return k;
+  };
   /* Alle Stellen mit Inline-HTML eines Blocks: [{ html, setze(neu) }] (Absatz: 1, Tabelle: je Zelle, sonst keine) */
   D.htmlStellen = function (b) {
     if (!b) return [];
@@ -56,8 +90,9 @@
        ix.nr[si] = Seitenzahl im Abschnitt, ix.anzahl[si] = Seiten des Abschnitts, ix.ab[si] = Nummer des Abschnitts, ix.abVon[blockId]. */
     var ix = { seiteVon: {}, ueberschriften: [], fussnoten: [], abbildungen: [], stichworte: [], ziel: {}, kapitel: [], nr: [], anzahl: [], ab: [], abVon: {}, bezuege: {} };
     var noten = doc.fussnoten || {}, stich = {}, kap = '', ab = 0, start = 0, fnNr = 0, abbNr = 0;
+    var abJe = LW.abschnittJeSeite ? LW.abschnittJeSeite(doc) : null;   // K-13a: Seite (seite.abschnitt) oder Marke im Text (block.abschnitt)
     (doc.seiten || []).forEach(function (s, si) {
-      if (si > 0 && s.abschnitt === true) { ab++; start = si; fnNr = 0; abbNr = 0; kap = ''; }
+      if (si > 0 && (abJe ? abJe[si] !== abJe[si - 1] : s.abschnitt === true)) { ab++; start = si; fnNr = 0; abbNr = 0; kap = ''; }
       var snr = si - start + 1;
       ix.nr.push(snr); ix.ab.push(ab);
       (s.rahmen || []).forEach(function (r) {
@@ -302,6 +337,7 @@
       });
       s.rahmen = (s.rahmen || []).filter(function (r) { return !(r.rolle === 'frei' && (!r.typ || r.typ === 'text') && Array.isArray(r.bloecke) && !r.bloecke.length); });
     });
+    D.storiesAusRahmen(k);   // X-06c: Stories der Kopie folgen den gefilterten Rahmen (sonst widersprechen sie ihnen und führten Lösungen weiter)
     if (welche === 'lern') k.seiten.forEach(function (s) { delete s.notizen; });
     if (welche === 'lern' && Array.isArray(k.kommentare)) {   // Kommentare sind nur für die Lehrperson (Etappe 6): Liste weg, Marken im Text auflösen
       delete k.kommentare;
