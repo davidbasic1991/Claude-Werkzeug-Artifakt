@@ -986,3 +986,23 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster; Rundreise mit echten Klic
 ## Leitung, Abnahme Runde 13 (`abn-r13`) — **geprüft, nicht gepusht**
 - Zusammengeführt: ma-objekte (d7eac71), ma-austausch (fd091ce), ma-export (7e4f64f). STAND.md-Konflikte beide Seiten behalten; Grundwert NX-03 gemessen **373** (main 384, ma-export 371: dort fehlten 2 Stellen in 59-lp-einfuegen.js aus main); rundgang-Liste neu geschrieben.
 - `alle-tests.sh` GRÜN, 36 Reihen. Browser (echte Tasten): schnelles Enter getrennte Schritte, 3-Ebenen-Liste ohne falsches `liste.neu`, Word-Rundreise mit Nummerierung; 0 Konsolenfehler.
+
+## Mitarbeiter 1, Runde 7, M1-6 Lernpfad-Nachlauf, Teil 1 (`ma-lernpfad`, c4982ec) — **bereit** (Teil Druckbogen folgt nach M1-5)
+Stand: **im Browser geprüft** (Chromium ohne Fenster; Lernpfad-Dossier mit Befehlsfeld Strg+K, echten Klicks und Tasten). Von mir selbst gebaut.
+- **Neue Invariante I11 «Felder je Rahmen und Block gleich»** in 06d-migrationen.js und im Prüfer `werkzeuge/gold/invarianten.js`.
+  - Grund: Bisher prüfte keine Regel die Felder an Rahmen und Blöcken. Ein verlorenes `rahmen.anker`, `rahmen.objektformat` oder `liste.def` wäre beim Migrieren und im Trockenlauf unbemerkt geblieben (gelesen).
+  - Ausgenommen sind die Felder, die I1–I4 schon prüfen, und die Story-Zuordnung. Ergänzen ist erlaubt, wie bei I5.
+  - Selbsttest: neue Gegenprobe «Formatvorlage eines Absatzes geändert», bei der nur I11 anschlägt. Bei «Lernpfad-Baustein geändert» und «Bild ausgetauscht» schlägt I11 jetzt zu Recht zusätzlich an.
+- **Neu `test-nachlauf.js` (22 Prüfungen):** Ein Dokument mit allen neuen Feldern (Nummerierung mit `liste.def`/`neu`, Objektformat, Anker eigen/ueber, Bogen, Seitenfarbe, Wasserzeichen) behält sie über diese Wege:
+  - `LW.migriere` samt 06d
+  - Hauptstory bilden
+  - `LW.story.kopie`
+  - `LW.alsV2` (Anker zeigen danach auf vorhandene Absätze, Original unverändert)
+  - zweimal migrieren
+  - Verlorene Felder meldet I11 bzw. I5. Alle goldenen Dokumente roh gegen migriert: ohne Abweichung. Läuft auf ma-lernpfad und auf ma-objekte (gemessen).
+- **Gemessen im Browser (Lernpfad-Dossier):** Seitenfarbe, Wasserzeichen und Nummerierungen gesetzt, dann neue Seite aus Vorlage (1 → 2 Seiten), getippt, gespeichert, neu geladen. Alle Felder sind noch da. Invarianten I1–I5, I7, I8, I9 und I11 halten, der Trockenlauf ist ok, 0 Fehler. `alle-tests.sh` GRÜN, 28 Reihen.
+- **Befund (gemessen):** Auf einem Lernpfad-Dossier öffnen «Seitenfarbe …» und «Wasserzeichen …» ihren Dialog und nehmen die Werte an. Das Seitenelement hat die Farbe und das Wasserzeichen-Element, auf dem Bild sieht man aber keins von beiden (vermutlich deckt der seitengrosse Lernpfad-Rahmen sie zu). Ausserdem kennt `LW.lernpfad.zuStudio` nur `meta`, `zonen` und `seiten`, beim Studio-Export fallen die Felder also weg.
+  - **Wunsch an Besitzer (M2, 21b-seitengestalt.js, `nurDokument`):** im Lernpfad sperren, mit Grund («Im Lernpfad-Dossier bestimmt das Design die Seite.» – ENTWURF), wie bei Präsentationen.
+  - **Frage an David:** Seitenfarbe und Wasserzeichen im Lernpfad sperren (Vorschlag) oder sichtbar machen und in den Studio-Export aufnehmen?
+- Befehls-IDs für L1: keine.
+- **Offen (Teil 2):** Druckbogen und Lernpfad (Sperre und Felderhalt) prüfe ich, sobald M1-5 da ist.
