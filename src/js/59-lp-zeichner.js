@@ -279,6 +279,7 @@
     if (l.vorlage === 'klein' && m.fett) { ziel = k.dok.createElement('b'); e.append(ziel); }
     if (m.kursiv) { const i = k.dok.createElement('i'); ziel.append(i); ziel = i; }
     if (m.unterstrichen) { const u = k.dok.createElement('u'); ziel.append(u); ziel = u; }
+    if (m.marker) { const mk = k.dok.createElement('mark'); mk.setAttribute('data-farbe', m.marker); ziel.append(mk); ziel = mk; }   // M-04
     if (l.vorlage && l.vorlage !== 'klein') e.setAttribute('class', 'v-' + l.vorlage);
     if (m.farbe) e.style.color = m.farbe;
     if (m.groesse) e.style.fontSize = m.groesse + 'pt';

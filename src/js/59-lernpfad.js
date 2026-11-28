@@ -285,6 +285,7 @@
       if (tag === 'b' || tag === 'strong') f = Object.assign({}, f, { fett: true });
       else if (tag === 'i' || tag === 'em') f = Object.assign({}, f, { kursiv: true });
       else if (tag === 'u') f = Object.assign({}, f, { unterstrichen: true });
+      else if (tag === 'mark') f = Object.assign({}, f, { marker: LW.MARKERFARBEN.indexOf(n.getAttribute('data-farbe')) >= 0 ? n.getAttribute('data-farbe') : 'gelb' });   // M-04: Textmarker ins Modell
       Array.prototype.forEach.call(n.childNodes, function (c) { geh(c, f, basis); });
     }
     quelle.forEach(function (n) { geh(n, {}, null); });
@@ -298,8 +299,9 @@
       var o = { text: s }, basis = b.basis || {};
       Object.keys(basis).forEach(function (k) { if (k !== 'text' && k !== 'marken') o[k] = klon(basis[k]); });
       var m = {};
-      Object.keys(basis.marken || {}).forEach(function (k) { if (k !== 'fett' && k !== 'kursiv' && k !== 'unterstrichen') m[k] = basis.marken[k]; });
+      Object.keys(basis.marken || {}).forEach(function (k) { if (k !== 'fett' && k !== 'kursiv' && k !== 'unterstrichen' && k !== 'marker') m[k] = basis.marken[k]; });
       if (b.f.fett) m.fett = true; if (b.f.kursiv) m.kursiv = true; if (b.f.unterstrichen) m.unterstrichen = true;
+      if (b.f.marker) m.marker = b.f.marker;
       if (Object.keys(m).length) o.marken = m;
       laeufe.push(o);
     });
