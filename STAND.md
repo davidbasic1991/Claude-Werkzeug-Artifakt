@@ -1006,3 +1006,10 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster; Lernpfad-Dossier mit Befe
   - **Frage an David:** Seitenfarbe und Wasserzeichen im Lernpfad sperren (Vorschlag) oder sichtbar machen und in den Studio-Export aufnehmen?
 - Befehls-IDs für L1: keine.
 - **Offen (Teil 2):** Druckbogen und Lernpfad (Sperre und Felderhalt) prüfe ich, sobald M1-5 da ist.
+## Mitarbeiter 2, Runde 7, EX-NF02: verankerte Objekte im Word-Export am Absatz (`ma-export`, c498480) — **bereit**
+- 45-export-word.js: Rahmen mit `rahmen.anker` (M2-A) kommen in den `<w:p>` ihres Absatzes, auch wenn der Absatz in Word auf einer anderen Seite landet. **inline** → `wp:inline` vor dem Text; **über** → `wp:anchor` relativ zu Spalte/Absatz, wrapTopAndBottom, 2 mm Abstand unten; **eigen** → Versatz dx/dy relativ zu Spalte/Absatz, Umfluss wie bisher. Ohne Anker unverändert (relativ zur Seite).
+- Rückfall auf Seitenlage mit Meldung: Absatz nicht im Haupttext/Fliesstext der Seite (z. B. in Textfeld oder Tabelle), Objekt gruppiert, Teil einer Kette, Textrahmen mit Fussnote/Verzeichnis. Meldungstexte ENTWURF.
+- NX-03: 45 liest über `LW.rahmenBloecke` (8 → 4; übrig sind Story-/Kettenobjekte, keine Rahmen). Grundwert gesamt **367** (gemessen).
+- Geprüft: test-word-anker 33/33, gegen die alte Fassung 37/37 (Dokumente ohne Anker ergeben dieselbe document.xml); alle Tests grün ausser «rundgang-liste» (erwartet). Im Browser: Absätze getippt, Anker über das Modell gesetzt (die Anker-Oberfläche liegt auf ma-objekte), Export mit echten Klicks; document.xml gemessen wie oben, Bild aus LibreOffice zeigt die Lage richtig. In Word selbst nicht gesehen (ungeprüft).
+- Bekannt: Der Hinweis «Objekte hängen am ersten Absatz, der auf ihrer Seite beginnt» erscheint weiterhin; er stimmt nur für Objekte ohne Anker. Mehrere Objekte am selben Absatz stehen in Seitenreihenfolge hintereinander (nicht exakt wie 13i rechnet).
+- **Fragen an David:** (1) Gruppe mit Anker: so lassen (Rückfall mit Meldung; der Editor erzeugt das heute nicht) oder Gruppe am Absatz verankern? (2) Soll der Export bei Erfolg melden «N Objekte hängen an ihrem Absatz»?
