@@ -1,0 +1,32 @@
+{
+ "dokument": "gold-praesentation.lernwerk.json",
+ "gemessenImBrowser": {
+  "seitenZuVoll": [],
+  "konsolenfehler": []
+ },
+ "layouts": [
+  "text",
+  "titel",
+  "titel-inhalt",
+  "nur-titel",
+  "zwei-inhalte",
+  "abschnitt",
+  "leer"
+ ],
+ "gruppen": [
+  "g_gold1"
+ ],
+ "animationen": 5,
+ "uebergaenge": [
+  "ueberblenden",
+  "schieben",
+  "wischen",
+  "aufdecken",
+  "teilen",
+  "zoomen",
+  "schwarzblende"
+ ],
+ "fehlt": [
+  "Sprachaufnahme je Folie (seite.aufnahme): braucht eine Audiodatei, hier nicht erzeugt"
+ ]
+}

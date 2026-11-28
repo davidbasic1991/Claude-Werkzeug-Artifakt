@@ -1,0 +1,143 @@
+/* == 06d-migrationen.js: Erhalt bestehender Dokumente (Bauplan X-06a). Besitzer: Mitarbeiter, Spur «Erhalt» ==
+   Migrationstabelle: Jeder Kernschritt, der das Datenmodell ändert, hebt LW.MODELL_V (06-modell.js) und trägt hier seine Umstellung ein:
+     LW.migriereSchritt(3, function (doc) { … })      Umstellung von Modell 2 auf 3 (läuft im Speicher beim Öffnen, nie auf der Platte)
+   LW.migriere (06-modell.js) macht wie bisher die Stufen 1 und 2. Dieses Modul hängt sich dahinter: von doc.v + 1 bis LW.MODELL_V jede
+   eingetragene Stufe, danach doc.v = Stufe und ein Eintrag in doc.migration ({ von, nach, zeit }). Fehlt für eine Stufe die Funktion, wird
+   nur die Nummer gehoben (Stufe ohne Strukturänderung). Zweimal migrieren ändert nichts (doc.v ist dann schon aktuell).
+   Ein Dokument mit doc.v > LW.MODELL_V bleibt nurLesen (wie bisher).
+   Sicherung vor dem ersten Speichern nach einer Umstellung: 04-ablage.js (A.laden merkt den Rohtext, A.speichern schreibt ihn als Fassung
+   { sicherung: true, v }); LW.migrationNoetig(v) sagt, ob für ein Dokument der Version v eine Stufe aus dieser Tabelle läuft.
+   Prüfen ohne zu speichern: LW.migrationInvarianten(vorher, nachher) (I1–I5, I7, I8, I9; I6 braucht die Darstellung, I10 prüft
+   LW.migrationPruefen selbst) und der Befehl «ablage.migration-pruefen» (Trockenlauf über alle Dokumente der Ablage, auch Papierkorb). == */
+(function () {
+  'use strict';
+  var LW = window.LW;
+  LW.MIGRATIONEN = LW.MIGRATIONEN || {};
+  LW.migriereSchritt = function (nach, fn) {
+    if (!(nach >= 3) || typeof fn !== 'function') throw new Error('Migration: Stufe ab 3 und Funktion nötig.');
+    LW.MIGRATIONEN[nach] = fn;
+  };
+  /* Läuft für ein Dokument der Version v (vor der Migration) mindestens eine Stufe aus der Tabelle? Stufen 1 und 2 zählen nicht (nur Vorgaben). */
+  LW.migrationNoetig = function (v) { return Math.max(+v || 1, 2) < LW.MODELL_V; };
+  function weiter(doc) {
+    if (!doc || doc.nurLesen) return doc;
+    for (var v = Math.max(+doc.v || 2, 2) + 1; v <= LW.MODELL_V; v++) {
+      if (LW.MIGRATIONEN[v]) LW.MIGRATIONEN[v](doc);
+      doc.migration = (Array.isArray(doc.migration) ? doc.migration : []).concat({ von: v - 1, nach: v, zeit: LW.jetzt ? LW.jetzt() : new Date().toISOString() });
+      doc.v = v;
+    }
+    return doc;
+  }
+  /* Anschluss an LW.migriere ohne Eingriff in 06-modell.js: Stufen 1 und 2 wie bisher, danach die Tabelle. */
+  var kern = LW.migriere;
+  if (typeof kern === 'function' && !kern.__mitTabelle) {
+    LW.migriere = function (doc) { return weiter(kern.call(this, doc)); };
+    LW.migriere.__mitTabelle = true;
+  }
+
+  /* ---------- Invarianten (Bauplan X-06b; hier für den Trockenlauf und die goldenen Dokumente) ---------- */
+  function klon(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+  function sortiert(w) {
+    if (Array.isArray(w)) return w.map(sortiert);
+    if (w && typeof w === 'object') { var o = {}; Object.keys(w).sort().forEach(function (k) { o[k] = sortiert(w[k]); }); return o; }
+    return w;
+  }
+  function gleich(a, b) { return JSON.stringify(sortiert(a)) === JSON.stringify(sortiert(b)); }
+  /* Blöcke eines Rahmens: heute rahmen.bloecke, nach K-01 auch über die Story (doc.stories[rahmen.storyId].bloecke). */
+  function bloeckeVon(doc, r) {
+    if (Array.isArray(r.bloecke)) return r.bloecke;
+    var st = r.storyId && doc.stories ? doc.stories[r.storyId] : null;
+    return st && Array.isArray(st.bloecke) ? st.bloecke : [];
+  }
+  function nurText(html) {
+    var h = String(html == null ? '' : html);
+    if (LW.saeubern) { try { h = LW.saeubern(h); } catch (e) { /* roh vergleichen */ } }
+    return h.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function bild(doc) {
+    var ids = { seiten: [], rahmen: [], bloecke: [] }, typen = {}, texte = {}, geo = {};
+    (doc.seiten || []).forEach(function (s) {
+      ids.seiten.push(s.id);
+      (s.rahmen || []).forEach(function (r) {
+        ids.rahmen.push(r.id);
+        geo[r.id] = { x: r.x, y: r.y, b: r.b, h: r.h, drehung: r.drehung || 0, rolle: r.rolle || null, platzhalter: r.platzhalter || null, link: r.link || null };
+        bloeckeVon(doc, r).forEach(function (b) {
+          if (!b) return;
+          ids.bloecke.push(b.id);
+          typen[b.typ] = (typen[b.typ] || 0) + 1;
+          if (b.typ === 'absatz') texte[b.id] = nurText(b.html);
+        });
+      });
+    });
+    ['seiten', 'rahmen', 'bloecke'].forEach(function (k) { ids[k].sort(); });
+    return { ids: ids, typen: typen, texte: texte, geo: geo };
+  }
+  function ersteAbweichung(a, b, pfad) {
+    if (gleich(a, b)) return null;
+    if (a && b && typeof a === 'object' && typeof b === 'object') {
+      var ks = Object.keys(a).concat(Object.keys(b)).filter(function (k, i, l) { return l.indexOf(k) === i; }).sort();
+      for (var i = 0; i < ks.length; i++) { var x = ersteAbweichung(a[ks[i]], b[ks[i]], pfad + '/' + ks[i]); if (x) return x; }
+    }
+    return pfad || '/';
+  }
+  var OHNE_I5 = { seiten: 1, stories: 1, v: 1, migration: 1 };
+  /* vorher, nachher: Dokumente (vorher: der Rohtext geparst, NICHT migriert). Rückgabe [{ regel, ok, abweichung }]. */
+  LW.migrationInvarianten = function (vorher, nachher) {
+    var A = bild(vorher), B = bild(nachher), out = [];
+    function regel(name, a, b, pfad) { var ab = ersteAbweichung(a, b, pfad); out.push({ regel: name, ok: !ab, abweichung: ab }); }
+    regel('I1 Ids gleich', A.ids, B.ids, '');
+    regel('I2 Blöcke je Typ gleich', A.typen, B.typen, '');
+    regel('I3 Text je Absatz gleich', A.texte, B.texte, '');
+    regel('I4 Rahmengeometrie gleich', A.geo, B.geo, '');
+    var fa = {}, fb = {};   // I5: jedes Feld, das vorher da war, ist nachher gleich (die Migration darf Felder ergänzen, nicht ändern)
+    Object.keys(vorher).forEach(function (k) { if (!OHNE_I5[k]) { fa[k] = vorher[k]; fb[k] = nachher[k]; } });
+    regel('I5 übrige Felder gleich', fa, fb, '');
+    if (LW.medienIds) regel('I7 Medien gleich', LW.medienIds(vorher).slice().sort(), LW.medienIds(nachher).slice().sort(), '');
+    if (LW.lernpfad && LW.lernpfad.istLernpfadDoc && LW.lernpfad.istLernpfadDoc(vorher)) {
+      var sa = null, sb = null, f = null;
+      try { sa = LW.lernpfad.zuStudio(vorher); sb = LW.lernpfad.zuStudio(nachher); } catch (e) { f = e.message; }
+      out.push(f ? { regel: 'I8 Lernpfad gleich', ok: false, abweichung: f } : { regel: 'I8 Lernpfad gleich', ok: gleich(sa, sb), abweichung: ersteAbweichung(sa, sb, '') });
+    }
+    var zweimal = LW.migriere(klon(nachher));
+    regel('I9 zweimal migrieren = einmal', nachher, zweimal, '');
+    return out;
+  };
+
+  /* ---------- Trockenlauf über die Ablage: lädt jedes Dokument, migriert im Speicher, prüft, speichert NICHTS ---------- */
+  LW.migrationPruefen = function () {
+    var A = LW.ablage, zeilen = [], vorStat = A.stat ? A.stat.geschrieben : null;
+    // I10: ein Dokument aus einer neueren Fassung bleibt nur lesbar
+    var neuer = LW.migriere({ v: LW.MODELL_V + 1, seiten: [] });
+    var i10 = !!neuer.nurLesen;
+    return A.liste({ alle: true }).then(function (liste) {
+      var p = Promise.resolve();
+      liste.forEach(function (e) {
+        p = p.then(function () { return A.rohLaden(e.id); }).then(function (roh) {
+          var vorher = JSON.parse(roh.text), nachher = LW.migriere(JSON.parse(roh.text));
+          var inv = LW.migrationInvarianten(vorher, nachher), schlecht = inv.filter(function (x) { return !x.ok; });
+          zeilen.push({ id: e.id, titel: e.titel || '(ohne Titel)', art: e.art || (e.lernpfad ? 'lernpfad' : ''), korb: !!e.korb, vVorher: vorher.v || 1, vNachher: nachher.v,
+            ok: !schlecht.length && !nachher.nurLesen, nurLesen: !!nachher.nurLesen, abweichung: schlecht.length ? schlecht[0].regel + ' bei ' + schlecht[0].abweichung : null });
+        }, function (err) {
+          zeilen.push({ id: e.id, titel: e.titel || '(ohne Titel)', art: e.art || '', korb: !!e.korb, ok: false, abweichung: 'nicht lesbar: ' + (err && err.message) });
+        });
+      });
+      return p;
+    }).then(function () {
+      return { zeilen: zeilen, i10: i10, geschrieben: A.stat ? A.stat.geschrieben - vorStat : null, modell: LW.MODELL_V };
+    });
+  };
+  if (LW.befehl) LW.befehl('ablage.migration-pruefen', {   // ohne LW.befehl (Node-Tests in werkzeuge/gold) nur die Funktionen titel: 'Umstellung der Dokumente prüfen (nichts wird gespeichert)', versteckt: false,
+    ausfuehren: function () {
+      LW.ui.toast('Die Dokumente werden geprüft …', 'hinweis');
+      return LW.migrationPruefen().then(function (r) {
+        var gut = r.zeilen.filter(function (z) { return z.ok; }).length;
+        var zeilen = [{ art: r.i10 ? 'ok' : 'fehler', text: 'Modell ' + r.modell + '. Dokumente aus einer neueren Fassung werden nur gelesen: ' + (r.i10 ? 'ja' : 'NEIN') }]
+          .concat([{ art: gut === r.zeilen.length ? 'ok' : 'fehler', text: gut + ' von ' + r.zeilen.length + ' Dokumenten in Ordnung. Gespeichert wurde nichts (' + (r.geschrieben || 0) + ' Schreibvorgänge).' }])
+          .concat(r.zeilen.map(function (z) {
+            return { art: z.ok ? 'ok' : 'fehler', text: z.titel + (z.korb ? ' (Papierkorb)' : '') + ': Modell ' + (z.vVorher || '?') + ' → ' + (z.vNachher || '?') + (z.ok ? '' : ', ' + (z.nurLesen ? 'nur lesbar' : z.abweichung)) };
+          }));
+        LW.ui.bericht('Umstellung der Dokumente prüfen', zeilen);
+        return r;
+      }, function (e) { LW.ui.toast('Die Prüfung ging nicht: ' + (e && e.message), 'fehler'); return false; });
+    } });
+})();
