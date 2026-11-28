@@ -415,7 +415,7 @@ Commits: b1ff1fb a6982d8 37c0f3e
 STRITTIG: nein
 
 ### B16 · NEU · Neues Logo
-Was du merkst: Oben links in der Kopfleiste und im leeren Zustand der Bibliothek steht dein neues Logo (Feder mit Buch im goldenen Ring auf braunem Grund).
+Was du merkst: Oben links in der Kopfleiste, im leeren Zustand der Bibliothek, im Browser-Tab und als App-Symbol steht dein neues Logo (Feder mit Buch im goldenen Ring). Sein Braun ist dasselbe wie im Programm (Verlauf Rostbraun #8A3F14 → #2A1810).
 Wo ansehen: Kopfleiste oben links; Bibliothek ohne Dokumente.
 Vorher / nachher: bilder/B16-vorher.png · bilder/B16-nachher.png (dazu B16-nachher-kopf.png)
 Herkunft: Entscheid David 28.11. (Logo geliefert als app-icon.svg, Ring golden lassen)
@@ -423,5 +423,5 @@ Hängt ab von: – (Favicon und App-Symbol baut Opus A in src/rest/00-kopf.html 
 Risiko: klein.
 Stand: gebaut, im Browser angesehen (Kopfleiste, 32 px, Konsole leer).
 Dateien: src/rest/20-geruest.html (Symbol #s-logo), aenderungen/analyse-b/logo/app-icon.svg
-Commits: c4b6b79
+Commits: c4b6b79, eb65e06 (B); auf ma-analyse-a von Opus A: 47eaf9d, f63bf05, f90a8f6 (Favicon in src/rest/00-kopf.html, App-Symbol in src/js/20-app.js, Test material-bau/werkzeug/test-logo.js)
 STRITTIG: nein
