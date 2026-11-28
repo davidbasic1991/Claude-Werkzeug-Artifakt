@@ -157,3 +157,15 @@ Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (Opus B: werkzeuge/t
 Dateien: src/js/17-panel.js, neu werkzeuge/test-b13.js
 Commits: 18fe0b5
 STRITTIG: nein
+
+### B12 · NEU · Vorlagen «Plakat A3/A2» und «Lernkontrolle»
+Was du merkst: Im Fenster «Neues Dokument» gibt es in der Gruppe «Original» neue Vorlagen: Plakat A3 hoch, A3 quer, A2 hoch, A2 quer (grosser Titel, Untertitel, Bildplatz, zwei Textfelder) und eine Lernkontrolle (Name, Klasse, Datum, Tabelle mit Punktespalte, Fusszeile mit Gesamtpunkten und Note). ⌘K findet «Plakat», «A3», «Poster», «Lernkontrolle», «Prüfung», «Test».
+Wo ansehen: Bibliothek > «Neues Dokument» > Art «Dokument» > Vorlage wählen > «Anlegen».
+Vorher / nachher: bilder/B12-vorher.png · bilder/B12-nachher.png (Plakat A3 quer; dazu -2 Lernkontrolle, -3 Vorlagenliste)
+Herkunft: B (Etappe 2, ⌘K «Plakat» und «A3» fanden nichts) mit K2; Entscheid David 28.11. (Plakat als Dokument-Vorlage A3/A2 hoch und quer, Lernkontrolle ja)
+Hängt ab von: A9 (Dokumentformat). Ohne A9 erscheinen die Plakate nicht, die Lernkontrolle schon (gemessen auf ma-analyse-b allein). Streichprobe grün.
+Risiko: klein. Vermutet: Ändert man später die Seitenränder eines Plakats, kann der Titelrahmen über die anderen Rahmen wachsen.
+Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen im Stand A+B: alle vier Plakatformate richtig, ohne Überlauf, Lernkontrolle mit 4 Punktezellen, ⌘K, Konsole leer, 22 Prüfungen; Opus B: Bild angesehen, auf B allein Lernkontrolle da, Plakate richtig ausgeblendet). Dazu Commit 62826fd [A9]: Der Bereich rechts nennt das Format nach der Grösse («Dokument A3, 420 × 297 mm» statt fest «A4»), gemessen.
+Dateien: src/js/68b-vorlagenpakete.js, src/js/18-befehlsfeld.js (eine Zeile Suchwörter), neu werkzeuge/test-b12.js
+Commits: baadeb3
+STRITTIG: nein

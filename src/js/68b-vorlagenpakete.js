@@ -31,8 +31,76 @@
   function kopie(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
   function hexOk(w) { return typeof w === 'string' && /^#[0-9a-fA-F]{6}$/.test(w); }
 
+  /* ---------- B12: Vorlagen «Plakat» (A3/A2, hoch/quer) und «Lernkontrolle» (Entscheid David) ----------
+     Eigene Pakete, hier gebaut (kein Eintrag in 68c): Farben, Formatvorlagen, Ränder wie jedes Paket; zusätzlich baut SCHULBAU[id] beim Anlegen
+     eines leeren Dokuments (aufDoc mit opt.raender, also LW.neu) das Papierformat (LW.formatSetzen) und die Seite. Plakate gibt es nur, wenn A9 (LW.papierSetzen) da ist. */
+  var SCHULBAU = {};
+  function vl(name, groesse, fett, zh, davor, danach, ebene) { return { name: name, groesse: groesse, fett: fett, kursiv: false, zeilenhoehe: zh, davor: davor, danach: danach, ebene: ebene || 0, ausrichtung: 'links' }; }
+  function plakatPaket(papier, ausr) {
+    var A2 = papier === 'A2', q = ausr === 'quer', titel = A2 ? (q ? 120 : 100) : (q ? 88 : 72), text = A2 ? 40 : (q ? 28 : 26);
+    var p = { id: 'plakat-' + papier.toLowerCase() + '-' + ausr, name: 'Plakat ' + papier + ' ' + ausr, stamm: 'frei', herkunft: 'original', zusatz: null, fuer: 'dokument',
+      beschreibung: 'Plakat ' + papier + ' ' + ausr + ': grosser Titel, Untertitel, Bildplatz und zwei Textfelder.',
+      farben: { hintergrund: '#FFFFFF', text: '#2C100E', ueberschrift: '#2C100E', akzent: '#9A4A22', flaeche: '#F3E9E1', linie: '#8A6F63' },
+      schrift: 'Inter', schriftTitel: 'Poppins', raender: { o: 18, r: 18, u: 18, l: 18 },
+      vorlagen: { standard: vl('Standard', text, false, 1.3, 0, 8), titel: vl('Titel', titel, true, 1.05, 0, 4), untertitel: vl('Untertitel', Math.round(titel * 0.42), false, 1.2, 0, 0),
+        u1: vl('Überschrift 1', Math.round(text * 1.5), true, 1.15, 0, 6, 1) } };
+    p.plakat = { papier: papier, ausr: ausr, titel: titel, untertitel: Math.round(titel * 0.42), text: text };
+    return p;
+  }
+  function formRahmen(x, y, b, h, text, gr) {
+    return { id: LW.neueId('r'), typ: 'form', platzhalter: null, rolle: 'frei', x: LW.rund(x), y: LW.rund(y), b: LW.rund(b), h: LW.rund(h), bloecke: [], form: 'rechteck', fuellung: '@flaeche', linie: '@linie', linienbreite: 0.5,
+      text: text, textfarbe: '#8A6F63', textgroesse: gr, fett: false };
+  }
+  function textRahmen(x, y, b, h, bloecke) { return LW.neuerRahmen(LW.rund(x), LW.rund(y), LW.rund(b), LW.rund(h), bloecke); }
+  function plakatBauen(doc, p) {
+    var k = p.plakat, m = LW.PAPIERE.filter(function (x) { return x.id === k.papier; })[0], b = k.ausr === 'quer' ? m.lang : m.kurz, h = k.ausr === 'quer' ? m.kurz : m.lang;
+    LW.formatSetzen(doc, b, h);
+    var R = 18, G = 8, W = b - 2 * R, pt = 25.4 / 72, s = doc.seiten[0], haupt = s.rahmen[0];
+    var kopfH = Math.round(k.titel * pt * 1.05 * (k.titel * 0.55 * pt * 17 > W ? 2 : 1) + k.untertitel * pt * 1.2 + 10);
+    Object.assign(haupt, { x: R, y: R, b: W, h: kopfH, bloecke: [LW.neuerBlock('titel', 'Titel des Plakats'), LW.neuerBlock('untertitel', 'Untertitel: worum es geht, in einem Satz')] });
+    var y0 = R + kopfH + G, unten = h - R, H = unten - y0;
+    function txt(ueb, t) { return [LW.neuerBlock('u1', ueb), LW.neuerBlock('standard', t)]; }
+    var t1 = 'Hier steht der Text. Kurze Sätze und grosse Schrift: Ein Plakat liest man aus einigen Schritten Abstand.';
+    var t2 = 'Ein zweiter Gedanke, ein Beispiel oder eine Merkregel. Ersetze diesen Text durch deinen eigenen.';
+    if (k.ausr === 'quer') {
+      var bw = Math.round(W * 0.5), tw = W - bw - G, th = (H - G) / 2;
+      s.rahmen.push(formRahmen(R, y0, bw, H, 'Bild hier einfügen', k.text), textRahmen(R + bw + G, y0, tw, th, txt('Das Wichtigste', t1)), textRahmen(R + bw + G, y0 + th + G, tw, th, txt('Zum Merken', t2)));
+    } else {
+      var bh = Math.round(H * 0.45), tb = (W - G) / 2, ty = y0 + bh + G;
+      s.rahmen.push(formRahmen(R, y0, W, bh, 'Bild hier einfügen', k.text), textRahmen(R, ty, tb, unten - ty, txt('Das Wichtigste', t1)), textRahmen(R + tb + G, ty, tb, unten - ty, txt('Zum Merken', t2)));
+    }
+  }
+  function lernkontrollePaket() {
+    return { id: 'lernkontrolle', name: 'Lernkontrolle', stamm: 'frei', herkunft: 'original', zusatz: null, fuer: 'dokument',
+      beschreibung: 'Lernkontrolle A4 hoch: Kopf mit Name, Klasse und Datum, Aufgaben mit Punktespalte, Fusszeile mit Gesamtpunkten und Note.',
+      farben: { hintergrund: '#FFFFFF', text: '#2C100E', ueberschrift: '#2C100E', akzent: '#9A4A22', flaeche: '#F3E9E1', linie: '#8A6F63' },
+      schrift: 'Inter', schriftTitel: null, raender: { o: 20, r: 20, u: 20, l: 20 },
+      vorlagen: { standard: vl('Standard', 11, false, 1.4, 0, 6), titel: vl('Titel', 28, true, 1.1, 6, 2), untertitel: vl('Untertitel', 12, false, 1.3, 0, 12), u1: vl('Überschrift 1', 15, true, 1.2, 12, 4, 1) } };
+  }
+  function lernkontrolleBauen(doc) {
+    var zeilen = [[{ html: 'Nr.' }, { html: 'Aufgabe' }, { html: 'Punkte' }]];
+    ['Schreibe hier die erste Aufgabe.', 'Schreibe hier die zweite Aufgabe.', 'Schreibe hier die dritte Aufgabe.', 'Schreibe hier die vierte Aufgabe.'].forEach(function (t, i) {
+      zeilen.push([{ html: String(i + 1) }, { html: t + '<br><br><br>' }, { html: 'Punkte: __ / __' }]);
+    });
+    Object.assign(doc.seiten[0].rahmen[0], { bloecke: [LW.neuerBlock('standard', 'Name: ____________________   Klasse: ________   Datum: ____________'),
+      LW.neuerBlock('titel', 'Lernkontrolle: Thema'), LW.neuerBlock('untertitel', 'Hilfsmittel: keine. Zeit: 30 Minuten. Mögliche Punkte: __'),
+      { id: LW.neueId('b'), typ: 'tabelle', kopfzeilen: 1, spalten: [1, 9, 3], zeilen: zeilen }] });
+    doc.fusszeile = { links: 'Gesamtpunkte: __ / __', mitte: 'Note: ____', rechts: '{seite}', ersteAnders: false };
+  }
+  var SCHUL = [lernkontrollePaket()].concat([['A3', 'quer'], ['A3', 'hoch'], ['A2', 'quer'], ['A2', 'hoch']].map(function (x) { return plakatPaket(x[0], x[1]); }));
+  SCHULBAU['lernkontrolle'] = lernkontrolleBauen;
+  SCHUL.forEach(function (p) { if (p.plakat) SCHULBAU[p.id] = function (doc) { plakatBauen(doc, p); }; });
+  /* Plakate nur mit A9 (LW.papierSetzen); die Lernkontrolle immer */
+  function schulListe() { return SCHUL.filter(function (p) { return !p.plakat || typeof LW.papierSetzen === 'function'; }); }
+  /* nur ein leeres, frisches Dokument bekommt die Seite (nicht ein bestehendes mit Inhalt) */
+  function istLeer(doc) {
+    var s = doc.seiten || [];
+    if (s.length !== 1 || s[0].rahmen.length !== 1) return false;
+    return ((LW.rahmenBloecke ? LW.rahmenBloecke(s[0].rahmen[0], doc) : s[0].rahmen[0]['bloecke']) || []).every(function (b) { return b && b.typ === 'absatz' && !LW.textAus(b.html || '').trim(); });
+  }
+
   /* ---------- Daten lesen ---------- */
-  function rohDaten() { return Array.isArray(VP.daten) ? VP.daten : null; }
+  function rohDaten() { return Array.isArray(VP.daten) ? VP.daten.concat(schulListe()) : null; }
   function gueltig(p) { return p && typeof p === 'object' && typeof p.id === 'string' && p.id && typeof p.name === 'string' && (p.fuer === 'dokument' || p.fuer === 'praesentation'); }
   function rang(liste, wert) { for (var i = 0; i < liste.length; i++) if (liste[i][0] === wert) return i; return liste.length; }
   function zusatzRang(z) { return !z ? 0 : z === 'anderes Design' ? 1 : 2; }
@@ -221,6 +289,8 @@
       doc.raender = { o: z(r.o, doc.raender.o), r: z(r.r, doc.raender.r), u: z(r.u, doc.raender.u), l: z(r.l, doc.raender.l) };
       LW.raenderAnwenden(doc);
     }
+    /* B12: Seite der Schulvorlagen (Plakat, Lernkontrolle) in ein neues, leeres Dokument */
+    if (opt.raender && SCHULBAU[p.id] && doc.art === 'dokument' && istLeer(doc)) SCHULBAU[p.id](doc);
     /* 4. Master (nur Präsentationen): ersetzt Hintergrund und feste Elemente */
     if (doc.art === 'praesentation' && p.master && typeof p.master === 'object') {
       doc.master = { hintergrund: p.master.hintergrund == null ? null : p.master.hintergrund, elemente: (p.master.elemente || []).map(function (r) { return rahmenAusPaket(doc, r); }).filter(Boolean) };
@@ -385,6 +455,7 @@
   function probeDokument(p) {
     var doc = LW.neuesDokument('Probe', p.fuer);
     VP.aufDoc(doc, p, { raender: true });
+    if (SCHULBAU[p.id]) return doc;   // B12: die Seite der Schulvorlage ist die Probe
     var hat = function (id) { return !!doc.vorlagen[id]; };
     if (p.fuer === 'praesentation') {
       var s1 = doc.seiten[0];

@@ -1,6 +1,8 @@
 /* == 17-panel.js: Panel rechts (Eigenschaften, Hinweise), Export-Ansicht, Rechtsklick-Menü, Schwebeleiste. Besitzer: Paket Panel == */
 (function () {
   'use strict';
+  /* A9: Name des Papierformats aus der Grösse (hoch oder quer); unbekannt: kein Name */
+  function papierName(f) { var k = Math.round(Math.min(f.b, f.h)) + 'x' + Math.round(Math.max(f.b, f.h)); return ({ '210x297': ' A4', '297x420': ' A3', '420x594': ' A2', '148x210': ' A5' })[k] || ''; }
   var LW = window.LW, E = LW.editor, el = LW.ui.el, ui = LW.ui;
   var reiter = 'eigenschaften', randWahl = null;   // randWahl: gewählter Abschnitt bei den Seitenrändern (K-13c)
 
@@ -121,7 +123,7 @@
     titel.addEventListener('change', function () { if (titel.value.trim()) LW.aendern('Titel ändern', function (d) { d.titel = titel.value.trim(); }, { seiten: [] }); });
     var gruppe = [paar('Titel', titel),
       paar(praes ? 'Folien' : 'Seiten', el('span', { id: 'lw-panel-seitenzahl', text: String(LW.seitenZaehlung(doc).n) }), 'div'),
-      el('p', { class: 'lw-text-leise', text: (praes ? 'Präsentation' + (Math.abs(doc.format.b / doc.format.h - 16 / 9) < 0.01 ? ' 16:9' : Math.abs(doc.format.b / doc.format.h - 4 / 3) < 0.01 ? ' 4:3' : '') : 'Dokument A4') + ', ' + Math.round(doc.format.b) + ' × ' + Math.round(doc.format.h) + ' mm' })];
+      el('p', { class: 'lw-text-leise', text: (praes ? 'Präsentation' + (Math.abs(doc.format.b / doc.format.h - 16 / 9) < 0.01 ? ' 16:9' : Math.abs(doc.format.b / doc.format.h - 4 / 3) < 0.01 ? ' 4:3' : '') : 'Dokument' + papierName(doc.format)) + ', ' + Math.round(doc.format.b) + ' × ' + Math.round(doc.format.h) + ' mm' })];
     if (doc.art === 'dokument') {
       /* K-13c: Ränder je Abschnitt (Auswahl nur, wenn der Text mehr als einen änderbaren Abschnitt hat; gleich gelöst wie in 51-kopffuss.js) */
       var abl = LW.abschnitte ? LW.abschnitte(doc) : [], wahlNr = [];
