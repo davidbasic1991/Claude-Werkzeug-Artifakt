@@ -767,3 +767,27 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Maus und Tasten). V
 - Formatvorlagen-Anzeige mit `LW.vorlageWerte` und «Basiert auf» in ma-export e0b5a41 (laut M2 gemessen: «Inter · 11 pt · Basiert auf Standard»).
 - `rahmen.war` bleibt als Hülle in 66-folien.js (M2 übernimmt es nicht in 06-modell.js).
 - Wünsche von M2 an 10-editor.js (Nummerierung: `liste.neu` beim Abspalten, Ebenengrenze aus der Definition bis 9, `LW.nummerierungDom` bei `data-def`): Ich baue sie nach M1-3, weil 10-editor.js dort gerade in Arbeit ist. Ebenso den Verlaufstitel «Absatz» bei Enter (Auftrag Leitung).
+
+## Mitarbeiter 1, Runde 7, M1-3 Verankerte Objekte (NF-02 = NK-01) (`ma-objekte`, 319e903 + 3c600fb) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, Befehlsfeld mit Strg+K, echte Klicks und Tasten). Sonnet-Subagent; ausführlicher Bericht im Abschnitt des Subagenten in STAND.md auf ma-objekte. Von mir: Diff der geteilten Dateien gelesen, zusammengeführt, die Probe für alle drei Arten selbst wiederholt, alle Tests selbst.
+- **Neu:** `13i-anker.js` und `css/13i-anker.css` (in REIHENFOLGE.json), `test-anker.js` (49). Je eine kleine Zeile in 10-editor.js (`zeichneBlock`), 10d-fluss.js (`F.beschaeftigt`) und 11-seiten.js (Seite duplizieren). Kein Haken in 13-objekte.js nötig.
+- Die Arten `inline`, `ueber` und `eigen` nutzen die M2-A-Felder `rahmen.anker` (ma-objekte enthält dafür M2-A 88c800c aus ma-export, auch 06-modell.js).
+- **Gemessen (von mir, alle drei Arten):** Form an Absatz 3 bzw. 4 verankert, danach 30 Zeilen davor getippt. Objekt und Absatz liegen beide auf Seite 2 an derselben Stelle (eigen: y 118,1 zu Absatz 118,2; ueber: 118,2 zu 118,2; inline: 125,7 zu 125,7). 1× Strg+Z bringt beides zurück auf Seite 1, Wiederholen wieder auf Seite 2. 0 Konsolenfehler. Foto angesehen: inline-Form steht in der Zeile von «Absatz 4».
+- **Von mir korrigiert (3c600fb):** Die Prüfregel NX-03 meldete 7 neue `.bloecke`-Stellen in 13i-anker.js.
+  - 4 davon waren ein eigenes Index-Feld; es heisst jetzt `proBlock`.
+  - 2 lesen jetzt über `LW.rahmenBloecke`.
+  - 1 liest Story-Blöcke, dafür gibt es neu `LW.story.bloeckeVon(doc, storyId)` in 06b (auch Übersatz).
+  - Grundwert bleibt 369. `alle-tests.sh` GRÜN, 25 Reihen.
+- **Befehls-IDs für L1 (Wortlaut ENTWURF):** `objekt.anker-inline` «Mit Text in Zeile», `objekt.anker-ueber` «Über dem Text», `objekt.anker-eigen` «An Absatz verankert», `objekt.anker-loesen` «Anker lösen». Alle vier stehen schon im Rechtsklick-Menü.
+- **Für M2 (Word `wp:anchor`):** `rahmen.x/y` ist immer die nachgeführte Lage, die Exporte gehen also unverändert. Zuordnung: inline → `wp:inline`, ueber → eigene Zeile vor dem Absatz, eigen → `wp:anchor` relativ zum Absatz mit dx/dy.
+- **Entscheide des Subagenten, zur Kenntnis für David** (David hat «alles so lassen» entschieden):
+  - Ziehen eines inline- oder ueber-Objekts hängt den Anker an den Absatz am neuen Ort, höchstens 25 mm weit; sonst wird er gelöst, mit Hinweis.
+  - «Verankern» nimmt den nächsten Absatz am Objekt, nicht die Schreibmarke.
+  - Wird der Absatz gelöscht, bleibt das Objekt stehen und der Anker wird gelöst, mit Hinweis.
+- **Offen** (gelesen bzw. vom Subagenten gemessen, nicht von mir):
+  - Zwischenstand bei einem Rückgängig mitten in einem Seitenwechsel; der Endstand stimmt.
+  - Geteilter Absatz nicht im Browser geprüft.
+  - Umfluss und Anker nicht abgestimmt.
+  - `padding-top` und `text-indent` der Vorlage werden bei ueber/inline überschrieben.
+  - Lernpfad-Sperre nicht an einem echten Dossier geprüft.
+  - Word-Export (M2) und Band (L1) fehlen noch.
