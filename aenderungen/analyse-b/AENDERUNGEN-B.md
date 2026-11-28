@@ -37,3 +37,15 @@ Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (gemessen von Opus B
 Dateien: src/css/11-kopf.css
 Commits: be1a743
 STRITTIG: nein
+
+### B14 · GEÄNDERT · Lösungsvorlage im Lernpfad richtig beschrieben
+Was du merkst: Im Fenster «Neue Seite aus Vorlage» steht bei «Lösung» jetzt «Lösung zu einem Auftrag, für Lernende und Lehrperson» statt «nur Lehrperson und Anhang».
+Wo ansehen: Lernpfad-Dossier öffnen, Lernpfad > Neue Seite aus Vorlage, Kachel «Lösung».
+Vorher / nachher: bilder/B14-vorher.png · bilder/B14-nachher.png
+Herkunft: B (Folge aus Entscheid David zu B1: Lösungsseiten gehen an die Lernenden)
+Hängt ab von: – (Streichprobe grün, gemessen)
+Risiko: klein, nur ein Text.
+Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (gemessen: Kachel zeigt den neuen Text, Konsole leer)
+Dateien: src/js/59-lp-einfuegen.js
+Commits: e66520b
+STRITTIG: nein
