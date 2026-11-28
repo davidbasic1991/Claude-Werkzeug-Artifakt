@@ -564,6 +564,8 @@
     if (LW.zustand.ansicht !== 'bibliothek') zeichnePfad();   // Titel und Seitenzahl; die Knöpfe bleiben stehen
   });
   LW.an('tippt', function () { if (LW.zustand.speicher === 'gespeichert') setzeSpeicher('offen'); });
+  /* Original-1:1-Dossier (35-htmldossier.js): hat keinen Kern-Speicherlauf, meldet nur seinen Stand. Die Statuszeile folgt ihm; gespeichert wird dort nur über D.speichern. */
+  LW.an('htmldossier-stand', function (offenSein) { if (LW.zustand.doc && LW.zustand.speicher !== 'konflikt') setzeSpeicher(offenSein ? 'offen' : 'gespeichert'); });
 
   /* ---------- Statuszeile ---------- */
   function zeichneAuswahlStatus() {
@@ -675,7 +677,7 @@
   var statusN = -1;
   LW.an('doc-geaendert', function () { var d = LW.zustand.doc, n = d ? d.seiten.length : 0; if (n !== statusN) { statusN = n; zeichneAuswahlStatus(); } });
   LW.an('befehl-neu', function (d) { if (d && d.id === 'hilfe.fenster') zeichneWerkzeug(); });
-  LW.an('doc-geladen', function () { zeichneSchiene(); zeichneKopf(); zeichneAuswahlStatus(); });
+  LW.an('doc-geladen', function () { statusN = -1; zeichneSchiene(); zeichneKopf(); zeichneAuswahlStatus(); });   // Seitenzahl des neuen Dokuments neu merken
   var passeEin = false;
   LW.an('doc-geladen', function () { passeEin = true; });
   /* erstes Einpassen beim Öffnen; den Zoom selbst zeichnet 19-zoomleiste.js (hört auf «zoom») */

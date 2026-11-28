@@ -214,6 +214,19 @@
       return ok !== false;
     }
   });
+  /* K-12b (Befund Q-01): jede Anpassung einzeln erreichbar, im Befehlsfeld und im Rechtsklick-Menü des Textrahmens */
+  ['text', 'form', 'aus'].forEach(function (m) {
+    LW.befehl('rahmen.autofit-' + m, { titel: TITEL[m], aktiv: aktivGrund,
+      gedrueckt: function () { var f = aktuellerRahmen(); return !!(f && A.modus(f.rahmen) === m); },
+      ausfuehren: function () { return LW.fuehreAus('rahmen.autofit', m); } });
+  });
+  if (LW.objekte && LW.objekte.kontext) LW.objekte.kontext(function (liste) {
+    if (!liste || liste.length !== 1 || liste[0].typ !== 'text') return [];
+    var g = aktivGrund(), jetzt = A.modus(liste[0]);
+    return ['text', 'form', 'aus'].map(function (m) {   // das Menü kennt keine Untermenüs: drei Einträge, der gewählte mit Häkchen
+      return { text: (jetzt === m ? '✓ ' : '') + TITEL[m], gesperrt: g === true ? false : g, aktion: function () { LW.fuehreAus('rahmen.autofit', m); } };
+    }).concat(['trenner']);
+  });
   A.zustand = function (rahmenId) {
     var f = LW.objekte && LW.objekte.finde ? LW.objekte.finde(rahmenId) : null;
     return f ? { modus: A.modus(f.rahmen), faktor: A.faktor(rahmenId), grund: A.grund(f) } : null;
