@@ -190,6 +190,7 @@
     });
     ziel.appendChild(listeEl);
     if (LW.nummerierungAbschnitt) ziel.appendChild(LW.nummerierungAbschnitt(doc, !!gesperrt));   /* Runde 7, M2-B (NF-01): Abschnitt «Listen» (12c-nummerierung.js) */
+    if (LW.objektformate && LW.objektformate.abschnitte) { try { ziel.appendChild(LW.objektformate.abschnitte(doc, !!gesperrt)); } catch (err) { console.error('LW Objektformate', err); } }   /* Runde 7, M2-B (NF-03): «Objektformate», «Tabellenformate», «Zellenformate» (13i-objektformate.js) */
   }
 
   /* Bereich in O-07 registrieren */

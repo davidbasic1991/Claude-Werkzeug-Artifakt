@@ -32,6 +32,16 @@
   function kachel(titel, kinder) { return el('div', { class: 'lw-kachel lw-feldgruppe' }, [el('h2', { text: titel })].concat(kinder)); }
   if (LW.glas && LW.glas.symbol) LW.glas.symbol('regler', '<path d="M2.5 4.5h5.5M12 4.5h1.5M2.5 11.5h1.5M8 11.5h5.5"/><circle cx="10" cy="4.5" r="1.8"/><circle cx="6" cy="11.5" r="1.8"/>');
   function paar(label, feld, tag) { return el(tag || 'label', { class: 'lw-feld lw-paar' }, [el('span', { text: label }), feld]); }
+  /* Runde 7 (NF-03): Tabellenformat und Zellenformat der Tabelle unter der Schreibmarke (13i-objektformate.js) */
+  function tabellenFormate(a, f) {
+    var aus = [];
+    if (!LW.objektformate || !LW.objektformate.panelTeil) return aus;
+    try {
+      var tf = LW.objektformate.panelTeil('tabelle', f.block.id); if (tf) aus.push(tf);
+      if (a.inTabelle) { var zf = LW.objektformate.panelTeil('zelle', { blockId: a.inTabelle.blockId, zeile: a.inTabelle.zeile, spalte: a.inTabelle.spalte }); if (zf) aus.push(zf); }
+    } catch (err) { console.error(err); }
+    return aus;
+  }
   function zeichneEigenschaften(ziel) {
     var doc = LW.zustand.doc; if (!doc) return;
     var praes = doc.art === 'praesentation', wort = praes ? 'Folie' : 'Seite', s = LW.seite(LW.zustand.seitenId);
@@ -71,7 +81,8 @@
         el('div', { class: 'lw-feld' }, [el('span', { text: 'Ausrichtung' }), aus])]));
     } else if (f && f.block.typ === 'tabelle') {
       ziel.appendChild(kachel('Tabelle', [
-        el('p', { class: 'lw-text-leise', text: f.block.zeilen.length + ' Zeilen, ' + f.block.spalten.length + ' Spalten. Die Werkzeuge dazu findest du im Menuband im Reiter «Tabellenlayout» oder mit Rechtsklick.' })]));
+        el('p', { class: 'lw-text-leise', text: f.block.zeilen.length + ' Zeilen, ' + f.block.spalten.length + ' Spalten. Die Werkzeuge dazu findest du im Menuband im Reiter «Tabellenlayout» oder mit Rechtsklick.' })].concat(
+        tabellenFormate(a, f))));
     }
     var gew = LW.objekte ? LW.objekte.gewaehlteRahmen() : [];
     if (gew.length) {
@@ -85,6 +96,10 @@
         teile.push(el('label', { class: 'lw-feld' }, [el('span', { text: 'Alternativtext (für Vorleseprogramme)' }), alt]));
       }
       teile.push(el('button', { type: 'button', class: 'lw-knopf lw-knopf--ghost', id: 'lw-panel-objekt-knopf', text: 'Lage und Grösse …', on: { click: function () { LW.fuehreAus('objekt.lage'); } } }));
+      /* Runde 7 (NF-03): welches Objektformat hat das Objekt? (13i-objektformate.js) */
+      if (gew.length === 1 && LW.objektformate && LW.objektformate.panelTeil) {
+        try { var of1 = LW.objektformate.panelTeil('objekt', o1); if (of1) teile.push(of1); } catch (err2) { console.error(err2); }
+      }
       /* Runde 6: Füllung, Kontur, Radius, Deckkraft direkt im Panel (13c-rahmenstil.js), für Text- und Bildrahmen */
       if (gew.length === 1 && (o1.typ === 'text' || o1.typ === 'bild') && LW.rahmenStil && LW.rahmenStil.panelTeil) {
         try { var st = LW.rahmenStil.panelTeil(o1); if (st) teile.push(st); } catch (err) { console.error(err); }
