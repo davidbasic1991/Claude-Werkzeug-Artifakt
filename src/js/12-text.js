@@ -239,7 +239,7 @@
     var w = F.pruefe(wert);
     if (w == null) { ui.toast('Dieser Wert geht für «' + F.name + '» nicht.', 'hinweis'); return false; }
     var v = d.vorlagen[id];
-    if (v[feld] === w) return true;
+    if ((LW.vorlageWerte ? LW.vorlageWerte(d, id)[feld] : v[feld]) === w) return true;   /* K-05a: gleich dem (geerbten) Wert = keine Änderung; geschrieben wird in die Vorlage selbst */
     var titel = F.name + ' der Formatvorlage «' + v.name + '»';
     /* Mehrere Schritte kurz nacheinander am selben Wert (Drehen, Mausrad, Pfeiltasten) sind EIN Schritt für «Rückgängig». */
     var st = LW.verlaufStand(), jetzt = Date.now();

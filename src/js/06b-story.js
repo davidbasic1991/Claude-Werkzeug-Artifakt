@@ -99,6 +99,133 @@
     if (doc.stories && !Object.keys(doc.stories).length) delete doc.stories;
   };
 
+  /* ---------- Verketten und Entketten (K-02a, reine Logik; läuft nur innerhalb LW.aendern) ---------- */
+  function finde(doc, id) {
+    var out = null;
+    (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { if (r.id === id && !out) out = { rahmen: r, seite: s }; }); });
+    return out;
+  }
+  function leerer(b) { return b && b.typ === 'absatz' && !String(b.html || '').replace(/<br\s*\/?>|&nbsp;|\s|​/gi, ''); }
+  function storyVon(doc, rid) {
+    var hit = null;
+    Object.keys(doc.stories || {}).forEach(function (k) { if (!hit && doc.stories[k].rahmen.indexOf(rid) >= 0) hit = doc.stories[k]; });
+    return hit;
+  }
+  /* Rahmen wird wieder einzeln und leer (eigenes Feld bloecke statt Ansicht) */
+  function einzelnLeer(r) { delete r.story; delete r.bloecke; r.bloecke = []; }
+  function fliessNeu(st, rid) { if (LW.fluss && LW.fluss.ungueltig) LW.fluss.ungueltig(st.id, rid); }
+  function pruefeRahmen(doc, f, was) {
+    if (!f) throw new Error('Der ' + was + ' Rahmen wurde nicht gefunden. Musterrahmen lassen sich nicht verketten.');
+    if (f.rahmen.typ !== 'text') throw new Error('Verketten geht nur zwischen Textrahmen.');
+    if (f.rahmen.vonMuster) throw new Error('Rahmen aus dem Muster lassen sich nicht verketten.');
+    if (f.seite.lp) throw new Error('Auf Lernpfad-Seiten lassen sich Rahmen nicht verketten.');
+    if (doc.art === 'praesentation' && f.rahmen.rolle === 'haupt') throw new Error('Der Haupttext einer Folie lässt sich nicht verketten.');
+    var st = S.ist(doc, f.rahmen) ? doc.stories[f.rahmen.story] : null;
+    if (st && st.art === 'haupt') throw new Error('Der Haupttext des Dokuments lässt sich nicht von Hand verketten.');
+  }
+  /* Hängt den Text von Rahmen «zu» hinten an die Kette von Rahmen «von». Verketten über Seiten ist erlaubt (auch in Präsentationen).
+     Ist «zu» der Anfang einer eigenen Kette, wird die ganze Kette angehängt. Leere Zeilen am Anfang und Ende des Zieltexts fallen weg. */
+  S.verketten = function (doc, aId, bId) {
+    var fa = finde(doc, aId), fb = finde(doc, bId);
+    pruefeRahmen(doc, fa, 'erste'); pruefeRahmen(doc, fb, 'zweite');
+    if (aId === bId) throw new Error('Ein Rahmen lässt sich nicht mit sich selbst verketten.');
+    var sta = S.ist(doc, fa.rahmen) ? doc.stories[fa.rahmen.story] : null;
+    var stb = S.ist(doc, fb.rahmen) ? doc.stories[fb.rahmen.story] : null;
+    if (sta && stb && sta === stb) throw new Error('Das würde die Kette zu einem Kreis schliessen.');
+    if (sta && sta.rahmen[sta.rahmen.length - 1] !== aId) throw new Error('Verketten geht nur am Ende der Kette.');
+    if (stb && stb.rahmen[0] !== bId) throw new Error('Der zweite Rahmen muss der Anfang seiner Kette sein.');
+    var dazu = (stb ? stb.bloecke : (fb.rahmen.bloecke || [])).slice();
+    while (dazu.length && leerer(dazu[0])) dazu.shift();
+    while (dazu.length && leerer(dazu[dazu.length - 1])) dazu.pop();
+    var neueRahmen = stb ? stb.rahmen.slice() : [bId];
+    if (!sta) {
+      sta = { id: LW.neueId('st'), art: 'text', rahmen: [aId], bloecke: (fa.rahmen.bloecke || []).slice() };
+      if (!doc.stories) doc.stories = {};
+      doc.stories[sta.id] = sta; fa.rahmen.story = sta.id;
+    }
+    if (stb) delete doc.stories[stb.id];
+    sta.bloecke = sta.bloecke.concat(dazu);
+    neueRahmen.forEach(function (rid) { var f = finde(doc, rid); sta.rahmen.push(rid); if (f) f.rahmen.story = sta.id; });
+    fliessNeu(sta, aId);
+    S.ansichtAnbringen(doc);
+    return sta.id;
+  };
+  /* Löst die Kette hinter dem Rahmen. Die Folgerahmen werden einzelne leere Rahmen; der Text bleibt ganz vorne
+     (als Übersatz im letzten verbleibenden Rahmen). Bleibt nur ein Rahmen übrig, wird die Story aufgelöst. */
+  S.entkettenNach = function (doc, rahmenId) {
+    var f = finde(doc, rahmenId), st = f && S.ist(doc, f.rahmen) ? doc.stories[f.rahmen.story] : null, i = st ? st.rahmen.indexOf(rahmenId) : -1;
+    if (i < 0 || i >= st.rahmen.length - 1) throw new Error('Dieser Rahmen hat keinen Folgerahmen.');
+    var weg = st.rahmen.slice(i + 1);
+    st.rahmen = st.rahmen.slice(0, i + 1);
+    weg.forEach(function (rid) { var g = finde(doc, rid); if (g) einzelnLeer(g.rahmen); });
+    fliessNeu(st, rahmenId);
+    if (st.rahmen.length === 1) S.aufloesen(doc, st.id);
+    S.ansichtAnbringen(doc);
+  };
+  /* Ein Rahmen verschwindet (gelöscht oder entfernt): raus aus der Kette, der Text bleibt in der Story und fliesst weiter.
+     Darf vor oder nach dem Entfernen des Rahmens von der Seite aufgerufen werden. Gibt false zurück, wenn der Rahmen in keiner Kette war.
+     Ohne Rahmen bleibt die Story mit ihrem Text bestehen (für Rückgängig; ansichtAnbringen räumt nur leere Stories ab). */
+  S.rahmenEntfernt = function (doc, rahmenId) {
+    var st = storyVon(doc, rahmenId);
+    if (!st) return false;
+    var i = st.rahmen.indexOf(rahmenId), f = finde(doc, rahmenId);
+    st.rahmen.splice(i, 1);
+    if (f) einzelnLeer(f.rahmen);
+    var rest = st.rahmen[i - 1] || st.rahmen[i];
+    if (rest) fliessNeu(st, rest);
+    if (st.rahmen.length === 1) S.aufloesen(doc, st.id);
+    S.ansichtAnbringen(doc);
+    return true;
+  };
+  /* Story mit nur noch einem Rahmen: Story weg, Blöcke zurück in rahmen.bloecke. Gibt true zurück, wenn aufgelöst wurde. */
+  S.aufloesen = function (doc, storyId) {
+    var st = doc.stories && doc.stories[storyId];
+    if (!st) return false;
+    if (st.rahmen.length > 1) throw new Error('Die Kette hat noch mehrere Rahmen.');
+    var f = st.rahmen.length ? finde(doc, st.rahmen[0]) : null;
+    if (!f) return false;
+    var bl = st.bloecke.slice();
+    delete f.rahmen.story; delete f.rahmen.bloecke; f.rahmen.bloecke = bl;
+    delete doc.stories[storyId];
+    if (!Object.keys(doc.stories).length) delete doc.stories;
+    S.ansichtAnbringen(doc);
+    return true;
+  };
+
+  /* ---------- Kopien (K-01d) ---------- */
+  /* Tiefe Kopie, in der jeder Rahmen seine sichtbaren Blöcke als echtes Feld trägt (Stories bleiben erhalten).
+     Für alles, was ein Dokument per JSON kopiert und danach rahmen.bloecke liest (Exporte, Vorschau Lernende):
+     JSON.stringify übergeht die Ansicht (nicht aufzählbar), eine reine JSON-Kopie hätte bei verketteten Rahmen leere Rahmen. */
+  S.kopie = function (doc) {
+    var k = JSON.parse(JSON.stringify(doc));
+    if (!hatStories(doc)) return k;
+    doc.seiten.forEach(function (s, si) { (s.rahmen || []).forEach(function (r, ri) {
+      if (S.ist(doc, r)) k.seiten[si].rahmen[ri].bloecke = JSON.parse(JSON.stringify(S.anteil(doc, r)));
+    }); });
+    return k;
+  };
+  /* Rückweg «als Modell 2»: Kopie ohne Stories. Jeder verkettete Rahmen bekommt seinen sichtbaren Anteil als eigene Blöcke,
+     der Übersatz kommt in den letzten Rahmen der Kette (so zeigt ihn die Ansicht schon). Text einer Story ohne Rahmen
+     kommt auf die erste Seite in einen neuen Rahmen, damit nichts verloren geht. Das Original bleibt unverändert. */
+  LW.alsV2 = function (doc) {
+    var k = S.kopie(doc);
+    (k.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) {
+      if (r.story) { delete r.story; if (!Array.isArray(r.bloecke)) r.bloecke = []; }
+    }); });
+    if (k.stories) {
+      Object.keys(k.stories).forEach(function (id) {
+        var st = doc.stories[id];
+        if (st && !S.rahmenListe(doc, id).length && st.bloecke.length && k.seiten[0]) {
+          k.seiten[0].rahmen.push({ id: (LW.neueId ? LW.neueId('r') : 'r_' + id), typ: 'text', rolle: 'frei', platzhalter: null,
+            x: 20, y: 20, b: 100, h: 60, bloecke: JSON.parse(JSON.stringify(st.bloecke)) });
+        }
+      });
+      delete k.stories;
+    }
+    k.v = 2;
+    return k;
+  };
+
   /* Laden: nach der Migration die Ansicht anbringen (06-modell.js bleibt unverändert; Aufrufer lesen LW.migriere zur Laufzeit) */
   var migriereAlt = LW.migriere;
   if (migriereAlt) LW.migriere = function (doc) {

@@ -493,6 +493,7 @@
     Object.keys(doc.vorlagen).forEach(function (id) {
       var v = doc.vorlagen[id];
       if (!v || typeof v !== 'object') return;
+      if (LW.vorlageWerte) v = LW.vorlageWerte(doc, id) || v;   /* K-05a: «basiert auf» aufgelöst (06c-kaskade.js) */
       var farbe = /^#[0-9a-fA-F]{3,8}$/.test(v.farbe) ? v.farbe : (LW.farbe(doc, v.farbe, null) || '#2C100E');
       css += W + ' [data-vorlage="' + id.replace(/[^a-zA-Z0-9_-]/g, '') + '"]{' +
         'font-family:' + schriftCss(v.schrift) + ';' +
@@ -503,7 +504,7 @@
     /* Runde 4: Tabellen, Kästen sowie Kopf- und Fusszeile tragen die Schrift der Formatvorlage «standard» (wie Word und PowerPoint);
        ohne diese Regel erben sie die Schrift der Oberfläche (Inter, var(--schrift)) von .lw-seite. */
     if (doc.vorlagen.standard && typeof doc.vorlagen.standard === 'object' && doc.vorlagen.standard.schrift) {
-      css += W + ' table.lw-tabelle,' + W + ' .lw-kasten,' + W + ' .lw-kopfzeile,' + W + ' .lw-fusszeile{font-family:' + schriftCss(doc.vorlagen.standard.schrift) + '}\n';
+      css += W + ' table.lw-tabelle,' + W + ' .lw-kasten,' + W + ' .lw-kopfzeile,' + W + ' .lw-fusszeile{font-family:' + schriftCss(((LW.vorlageWerte && LW.vorlageWerte(doc, 'standard')) || doc.vorlagen.standard).schrift) + '}\n';
     }
     if (LW.hatNummern(doc)) css += W + ' p.lw-b[data-unr]:not([data-liste])::before{content:attr(data-unr) "\\2002"}\n';
     css += W + ' [data-aus="mitte"]{text-align:center}' + W + ' [data-aus="rechts"]{text-align:right}' + W + ' [data-aus="block"]{text-align:justify}\n';
