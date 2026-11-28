@@ -147,7 +147,8 @@
     });
   };
   function mb(z) { return (Math.round((z || 0) / 104857.6) / 10).toString().replace('.', ',') + ' MB'; }
-  if (LW.befehl) LW.befehl('ablage.migration-pruefen', {   // ohne LW.befehl (Node-Tests in werkzeuge/gold) nur die Funktionen titel: 'Umstellung der Dokumente prüfen (nichts wird gespeichert)', versteckt: false,
+  if (LW.befehl) LW.befehl('ablage.migration-pruefen', {   // ohne LW.befehl (Node-Tests in werkzeuge/gold) nur die Funktionen
+    titel: 'Umstellung der Dokumente prüfen (nichts wird gespeichert)', versteckt: false,
     ausfuehren: function () {
       LW.ui.toast('Die Dokumente werden geprüft …', 'hinweis');
       return LW.migrationPruefen().then(function (r) {
