@@ -1086,7 +1086,9 @@
     });
   }
   function textfeld(D, ctx, r, si, opt) {
-    return rahmenInhalt(D, ctx, r).then(function (kinder) {
+    // X-01b Weg A: erstes Feld einer verketteten Kette trägt den ganzen Text der Story, die Folgefelder bleiben leer (die Nachbearbeitung macht daraus linkedTxbx)
+    var kf = ctx.ketteFeld && ctx.ketteFeld[r.id];
+    return (kf ? (kf.k === 0 ? rahmenInhalt(D, ctx, { bloecke: kf.kette.bloecke }) : Promise.resolve([])) : rahmenInhalt(D, ctx, r)).then(function (kinder) {
       if (!kinder.length) kinder = [new D.Paragraph({ style: ctx.ids.standard, children: [] })];
       if (r.link) ctx.meldungen.push('Der Link an einem Textrahmen ' + wo(ctx, si) + ' ist in Word nicht übernommen (der Text selbst steht im Textfeld).');
       ctx.objekte.textfelder += 1;
@@ -1095,7 +1097,7 @@
         floating: floating(D, r, opt.hinten, opt.z, ctx, opt.umfluss),
         outline: { type: 'noFill' },
         bodyProperties: { margins: { left: 0, right: 0, top: 0, bottom: 0 }, verticalAnchor: D.VerticalAnchor ? D.VerticalAnchor.TOP : 't', noAutoFit: true },
-        altText: { name: (opt.marke || '') + 'Textrahmen', description: String(r.alt || '') } });
+        altText: { name: (opt.marke || '') + (kf ? 'LWK' + kf.kette.n + '-' + kf.k + '~' : '') + 'Textrahmen', description: String(r.alt || '') } });
     });
   }
   function lesefolge(liste) {
@@ -1319,6 +1321,114 @@
       if (window.console) console.warn('LW Word Gruppen', e);
       ctx.meldungen.push('Gruppen liessen sich nicht in die Word-Datei übernehmen; die Objekte stehen dort einzeln.');
       return blob;
+    });
+  }
+
+  /* ---------- X-01b: verkettete Textfelder (linkedTxbx) ----------
+     Heute und als Vorgabe (Weg B, Fragmente): Jedes Textfeld einer Kette im Werkzeug enthält nur SEINEN Anteil (rahmen.bloecke der Kopie), die Felder sind in Word nicht
+     verkettet; ist der Text in Word länger (andere Schrift), wird er im Feld abgeschnitten. Meldung im Bericht. Ein Absatz, den das Werkzeug zeilenweise zwischen zwei
+     Rahmen teilt (K-04b), steht in Word ganz im Feld, in dem er beginnt.
+     Weg A (Schalter LW.docxExport.ketten = true, Vorgabe aus bis zur Prüfung in echtem Word): Das erste Feld der Kette trägt den GANZEN Text der Story, die Folgefelder
+     bleiben im Bau leer. Alle Felder tragen eine Marke «LWK<n>-<k>~» im Namen (wp:docPr name); nach D.Packer.toBlob macht ketteNachziehen(xml, info) daraus im ersten Feld
+     <wps:txbx id="n"> und in jedem Folgefeld <wps:linkedTxbx id="n" seq="k"/> (statt des ganzen wps:txbx, an derselben Stelle: nach wps:spPr, vor wps:bodyPr; Schema
+     CT_WordprocessingShape: txbx oder linkedTxbx). Die Marken fallen weg. Jedes Folgefeld hängt wie jedes Textfeld am ersten Absatz seiner Seite.
+     Weg A gilt nur, wenn ALLE Felder der Kette echte Textfelder sind (Seite mit Satzspiegel, nicht der Satzspiegel selbst, nicht in einer Gruppe, kein Verzeichnis und keine
+     Fussnote im Text) und die Reihenfolge der Kette der Reihenfolge der Anker im Dokument folgt (Seite, dann Stelle im Rahmen-Array); sonst Weg B für diese Kette, mit Grund
+     in der Meldung. Kette in einer Gruppe: Weg B (Word-Gruppen mit verketteten Feldern sind unerprobt). Die Hauptstory eines Flussdokuments ist keine Kette (storyBauen).
+     Scheitert die Nachbearbeitung, baut erzeuge() die Datei noch einmal ganz im Weg B. */
+  LW.docxExport.ketten = false;
+  var ketteStopp = false;
+  function kettenAn() { return LW.docxExport.ketten === true && !alt() && !ketteStopp; }
+  function inGruppe(ctx, r) { return !ctx.praes && !ohneGruppen() && !!r.gruppe; }
+  /* Setzt ctx.ketteFeld[rahmenId] = { kette: { n, bloecke, felder }, k } für die Ketten, die Weg A bekommen; ctx.ketteListe = [{ n, felder }]; schreibt die Meldungen für Weg B */
+  function ketteVorbereiten(ctx, doc) {
+    ctx.ketteFeld = {}; ctx.ketteListe = [];
+    LW.docxExport.kettenErgebnis = { verkettet: 0, fragmente: 0 };
+    if (ctx.praes || !LW.story || !LW.story.alle) return;
+    var ort = {};
+    (doc.seiten || []).forEach(function (s, si) {
+      var alle = (s.rahmen || []).filter(Boolean), hi = -1;
+      alle.forEach(function (r, i) { if (hi < 0 && r.typ === 'text' && r.rolle === 'haupt') hi = i; });
+      alle.forEach(function (r, i) { ort[r.id] = { si: si, i: i, hi: hi }; });
+    });
+    var nummer = 0, fragm = 0, teilt = false, gruende = {};
+    LW.story.alle(doc).forEach(function (st) {
+      if (st.art === 'haupt') return;
+      var liste = LW.story.rahmenListe(doc, st.id).map(function (x) { return x.rahmen; });
+      if (liste.length < 2) return;
+      var tf = liste.filter(function (r) { var o = ort[r.id]; return r.typ === 'text' && o && o.hi >= 0 && o.i !== o.hi; });
+      if (!tf.length) return;   // alle Rahmen laufen als Fliesstext (Seite ohne Satzspiegel): jeder Rahmen mit seinem Anteil, keine Textfelder
+      var bl = [].concat.apply([], liste.map(function (r) { return r.bloecke || []; }));
+      var grund = null, letzter = null;
+      if (!kettenAn()) grund = null;
+      else if (tf.length !== liste.length) grund = 'ein Rahmen der Kette ist kein Textfeld (Seite ohne Satzspiegel oder der Satzspiegel selbst)';
+      else if (!textfeldGeht({ bloecke: bl })) grund = 'der Text enthält Fussnoten oder ein Verzeichnis';
+      else if (liste.some(function (r) { return inGruppe(ctx, r); })) grund = 'ein Rahmen der Kette steht in einer Gruppe';
+      else liste.forEach(function (r) {
+        var o = ort[r.id];
+        if (letzter && (o.si < letzter.si || (o.si === letzter.si && o.i <= letzter.i))) grund = 'die Reihenfolge der Kette weicht von der Reihenfolge der Rahmen auf den Seiten ab';
+        letzter = o;
+      });
+      if (kettenAn() && !grund) {
+        nummer += 1;
+        var kette = { n: nummer, bloecke: bl, felder: liste.length };
+        liste.forEach(function (r, k) { ctx.ketteFeld[r.id] = { kette: kette, k: k }; });
+        ctx.ketteListe.push({ n: nummer, felder: liste.length });
+      } else {
+        fragm += 1;
+        if (grund) gruende[grund] = true;
+        var stand = LW.fluss && LW.fluss.stand && LW.fluss.stand[st.id];
+        if (stand && stand.teile && Object.keys(stand.teile).some(function (k) { return stand.teile[k] && stand.teile[k].schnitt; })) teilt = true;
+      }
+    });
+    LW.docxExport.kettenErgebnis = { verkettet: ctx.ketteListe.length, fragmente: fragm };
+    if (fragm) {
+      var gr = Object.keys(gruende);
+      ctx.meldungen.push((fragm === 1 ? 'Eine Kette verknüpfter Textrahmen steht' : fragm + ' Ketten verknüpfter Textrahmen stehen') + ' in Word nicht verkettet: Jedes Textfeld enthält nur seinen Teil des Textes. Wird der Text in Word länger (andere Schrift), ist er im Feld abgeschnitten.' +
+        (teilt ? ' Ein Absatz, den das Lernwerkzeug zwischen zwei Rahmen teilt, steht in Word ganz im Feld, in dem er beginnt.' : '') +
+        (gr.length ? ' Grund, warum die Felder nicht verkettet wurden: ' + gr.join('; ') + '.' : ''));
+    }
+  }
+  /* xml: word/document.xml; info: { ketten: [{ n, felder }] } -> { xml, verkettet }. Wirft, wenn die Marken nicht zu info passen (der Aufrufer baut dann im Weg B neu). */
+  function ketteNachziehen(xml, info) {
+    var res = { xml: xml, verkettet: 0 };
+    if (!info || !info.ketten || !info.ketten.length) return res;
+    var RE = /name="LWK(\d+)-(\d+)~/g, m, treffer = [], erwartet = {}, gesehen = {};
+    info.ketten.forEach(function (c) { erwartet[c.n] = c.felder; });
+    while ((m = RE.exec(xml))) treffer.push({ pos: m.index, n: +m[1], k: +m[2] });
+    treffer.forEach(function (t) {
+      if (erwartet[t.n] == null || t.k !== (gesehen[t.n] || 0)) throw new Error('Kettenmarke ' + t.n + '-' + t.k + ' passt nicht (falsche Reihenfolge oder unbekannt)');
+      gesehen[t.n] = t.k + 1;
+    });
+    info.ketten.forEach(function (c) { if (gesehen[c.n] !== c.felder) throw new Error('Kette ' + c.n + ': ' + (gesehen[c.n] || 0) + ' von ' + c.felder + ' Marken gefunden'); });
+    var edits = treffer.map(function (t) {
+      var a = xml.indexOf('<wps:txbx>', t.pos);
+      if (a < 0 || /<w:drawing|<\/wp:anchor>/.test(xml.slice(t.pos, a))) throw new Error('Kette ' + t.n + '-' + t.k + ': kein wps:txbx im selben Anker');
+      if (t.k === 0) return { von: a, bis: a + 10, text: '<wps:txbx id="' + t.n + '">' };
+      var e = xml.indexOf('</wps:txbx>', a);
+      if (e < 0 || xml.slice(a + 10, e).indexOf('<wps:txbx') >= 0) throw new Error('Kette ' + t.n + '-' + t.k + ': wps:txbx nicht eindeutig');
+      return { von: a, bis: e + 11, text: '<wps:linkedTxbx id="' + t.n + '" seq="' + t.k + '"/>' };
+    });
+    var out = xml;
+    edits.sort(function (a, b) { return b.von - a.von; }).forEach(function (ed) { out = out.slice(0, ed.von) + ed.text + out.slice(ed.bis); });
+    res.xml = out.replace(/name="LWK\d+-\d+~/g, 'name="');
+    res.verkettet = info.ketten.length;
+    return res;
+  }
+  function ketteDatei(ctx, blob) {
+    if (!ctx.ketteListe || !ctx.ketteListe.length) return Promise.resolve(blob);
+    var jz = window.JSZip ? Promise.resolve() : LW.ladeSkript('lib/jszip.min.js');
+    return jz.then(function () { return window.JSZip.loadAsync(blob); }).then(function (zip) {
+      return zip.file('word/document.xml').async('string').then(function (x) {
+        var r = ketteNachziehen(x, { ketten: ctx.ketteListe });
+        zip.file('word/document.xml', r.xml);
+        ctx.meldungen.push((r.verkettet === 1 ? 'Eine Kette von Textfeldern ist' : r.verkettet + ' Ketten von Textfeldern sind') + ' in Word verkettet (der Text läuft von Feld zu Feld). Word bricht den Text nach eigenen Regeln um, die Absatzgrenzen zwischen den Feldern können darum von denen im Lernwerkzeug abweichen.');
+        return zip.generateAsync({ type: 'blob', mimeType: blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+      });
+    }).catch(function (e) {
+      var f = new Error('Textfeld-Ketten liessen sich nicht in die Word-Datei übernehmen: ' + (e && e.message));
+      f.ketteRueckfall = true;
+      throw f;
     });
   }
 
@@ -1630,6 +1740,7 @@
       if (praes && doc.master && (doc.master.elemente || []).length) ctx.meldungen.push('Die Elemente des Folienmasters sind in Word nicht übernommen.');
       ctx.stilRegel = {};
       ctx.storyId = praes ? null : storyWahl(doc);   // X-01a: Haupttext als Story (nur mit Textfluss)
+      ketteVorbereiten(ctx, doc);   // X-01b: verkettete Textfelder (Weg A mit Schalter, sonst Fragmente mit Meldung)
       var folge = Promise.resolve([]);
       seiten.forEach(function (s, si) {
         folge = folge.then(function (acc) {
@@ -1755,7 +1866,7 @@
           numbering: { config: ctx.numbering.konfig.length ? ctx.numbering.konfig : [{ reference: 'lw-leer', levels: listenEbenen(D, 'punkt') }] },
           sections: abschnitte
         });
-        return D.Packer.toBlob(d).then(function (blob) { return gruppenDatei(ctx, blob); }).then(function (blob) {
+        return D.Packer.toBlob(d).then(function (blob) { return gruppenDatei(ctx, blob); }).then(function (blob) { return ketteDatei(ctx, blob); }).then(function (blob) {
           var m = [];
           ctx.meldungen.forEach(function (t) { m.push(t); });
           var u = Object.keys(ctx.uebersprungen).map(function (k) { return k + (ctx.uebersprungen[k] > 1 ? ' (' + ctx.uebersprungen[k] + ' mal)' : ''); });
@@ -1777,13 +1888,23 @@
   }
 
   /* Reine Umrechnungen für den Test (material-bau/werkzeug/export_test.js); im Werkzeug nicht benutzt */
-  LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen };
+  LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen, ketteNachziehen: ketteNachziehen };
 
   LW.docxExport.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
     if (!doc) return Promise.reject(new Error('Es ist kein Dokument offen.'));
     if (doc.lernpfad && LW.lpExport) doc = LW.lpExport.flach(doc);   // Lernpfad-Bausteine als Werkzeug-Blöcke (59-lp-export.js)
-    return bauen(doc);
+    return bauen(doc).catch(function (e) {
+      if (!(e && e.ketteRueckfall)) throw e;
+      // X-01b: die Verkettung liess sich nicht schreiben: ganze Datei noch einmal mit Fragmenten (Weg B)
+      if (window.console) console.warn('LW Word Ketten', e);
+      ketteStopp = true;
+      return bauen(doc).then(function (blob) {
+        ketteStopp = false;
+        LW.docxExport.meldungen.push('Die Textfelder liessen sich nicht verketten; sie stehen in Word einzeln, jedes mit seinem Teil des Textes.');
+        return blob;
+      }, function (e2) { ketteStopp = false; throw e2; });
+    });
   };
 
   LW.befehl('export.docx', {
