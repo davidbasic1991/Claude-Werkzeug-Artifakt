@@ -181,8 +181,28 @@
   /* ---------- W17 Formatvorlagen ---------- */
   LW.vorlagenListe = function () {
     var d = LW.zustand.doc; if (!d) return [];
-    return Object.keys(d.vorlagen).map(function (k) { return d.vorlagen[k]; });
+    return Object.keys(d.vorlagen).map(function (k) { return d.vorlagen[k]; }).filter(function (v) { return !v || v.art !== 'zeichen'; });   /* K-05c: Absatzvorlagen; die Katalog-Anzeige der Zeichenvorlagen kommt mit O-04 */
   };
+  /* K-05c Zeichenvorlagen: [{ id, name, ... }] des Dokuments samt der eingebauten (Betont, Hervorgehoben), wenn das Dokument sie nicht selbst hält */
+  LW.zeichenvorlagenListe = function () {
+    var d = LW.zustand.doc; if (!d || !LW.zeichenvorlagen) return [];
+    var z = LW.zeichenvorlagen(d);
+    return Object.keys(z).map(function (k) { return z[k]; });
+  };
+  /* Markierten Text in <span data-zv="id"> fassen (id leer oder 'keine': Zeichenvorlage entfernen). Eine Stelle trägt höchstens eine Zeichenvorlage. Ein Schritt für Rückgängig. */
+  LW.befehl('zeichenvorlage.setzen', {
+    titel: 'Zeichenvorlage zuweisen', versteckt: true, aktiv: function () { return imLernpfadText() ? LP_GRUND : mitMarkierung(); },
+    ausfuehren: function (id) {
+      var d = LW.zustand.doc; if (!d) return false;
+      if (id === 'keine' || id === '') id = null;
+      if (id && !(LW.zeichenvorlagen && LW.zeichenvorlagen(d)[id])) { ui.toast('Diese Zeichenvorlage gibt es nicht.', 'fehler'); return false; }
+      if (imLernpfadText()) { ui.toast(LP_GRUND, 'hinweis'); return false; }
+      var g = mitMarkierung(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+      return E.domBefehl(id ? 'Zeichenvorlage «' + LW.zeichenvorlagen(d)[id].name + '»' : 'Zeichenvorlage entfernen', function (a) {
+        formatiere(a.range, { entferne: ['span[data-zv]'], huellen: id ? [['span', { 'data-zv': id }]] : [] });
+      });
+    }
+  });
   LW.befehl('vorlage.setzen', {
     titel: 'Formatvorlage zuweisen', aktiv: function () { return imLernpfadText() ? LP_GRUND : imText(); },   // M-06
     ausfuehren: function (id) {

@@ -494,6 +494,7 @@
     Object.keys(doc.vorlagen).forEach(function (id) {
       var v = doc.vorlagen[id];
       if (!v || typeof v !== 'object') return;
+      if (v.art === 'zeichen') return;   /* K-05c: Zeichenvorlagen als [data-zv] am Ende (LW.zeichenvorlagenCss) */
       if (LW.vorlageWerte) v = LW.vorlageWerte(doc, id) || v;   /* K-05a: «basiert auf» aufgelöst (06c-kaskade.js) */
       var farbe = /^#[0-9a-fA-F]{3,8}$/.test(v.farbe) ? v.farbe : (LW.farbe(doc, v.farbe, null) || '#2C100E');
       css += W + ' [data-vorlage="' + id.replace(/[^a-zA-Z0-9_-]/g, '') + '"]{' +
@@ -507,6 +508,7 @@
     if (doc.vorlagen.standard && typeof doc.vorlagen.standard === 'object' && doc.vorlagen.standard.schrift) {
       css += W + ' table.lw-tabelle,' + W + ' .lw-kasten,' + W + ' .lw-kopfzeile,' + W + ' .lw-fusszeile{font-family:' + schriftCss(((LW.vorlageWerte && LW.vorlageWerte(doc, 'standard')) || doc.vorlagen.standard).schrift) + '}\n';
     }
+    if (LW.zeichenvorlagenCss) css += LW.zeichenvorlagenCss(doc, W);   /* K-05c */
     if (LW.hatNummern(doc)) css += W + ' p.lw-b[data-unr]:not([data-liste])::before{content:attr(data-unr) "\\2002"}\n';
     css += W + ' [data-aus="mitte"]{text-align:center}' + W + ' [data-aus="rechts"]{text-align:right}' + W + ' [data-aus="block"]{text-align:justify}\n';
     if (Object.keys(doc.vorlagen).some(function (k) { return doc.vorlagen[k] && AUSRICHTUNG_CSS[doc.vorlagen[k].ausrichtung]; })) css += W + ' [data-aus="links"]{text-align:left}\n';

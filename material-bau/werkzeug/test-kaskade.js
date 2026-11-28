@@ -80,7 +80,7 @@ pruefe('vorlageBasisMoeglich vorhanden', typeof LW.vorlageBasisMoeglich === 'fun
 /* --- 4. Bestehende Dokumente: CSS unverändert (Vergleichswert vor K-05a gemessen: 8262 Zeichen) --- */
 var aus = [];
 ['dokument', 'praesentation'].forEach(function (a) { var x = LW.neuesDokument('T', a); aus.push(LW.vorlagenCss(x)); aus.push(LW.vorlagenCss(x, '.x')); });
-var t = aus.join('\n----\n');
+var t = aus.join('\n----\n').split('\n').filter(function (z) { return z.indexOf('[data-zv=') < 0; }).join('\n');   /* K-05c: Zeichenvorlagen-Zeilen kommen dazu, alles andere bleibt */
 pruefe('CSS Standardvorlagen unverändert (Länge ' + t.length + ')', t.length === 8262);
 pruefe('CSS Standardvorlagen unverändert (sha256)', crypto.createHash('sha256').update(t).digest('hex') === 'f2bae0342cb591e1f067fa2fafba6b81a5598a9014f773d4962dcca856abee03');
 
@@ -116,6 +116,48 @@ if (LW.folgeVorlage) {
   pruefe('unbekannte Vorlage: null', LW.folgeVorlage(df, 'nix') === null);
   var dpr = LW.neuesDokument('T', 'praesentation');
   pruefe('Folie: Folientitel bleibt gleich (wie bisher)', LW.folgeVorlage(dpr, 'folientitel') === 'folientitel');
+}
+
+/* --- 6. K-05c Zeichenvorlagen mit Umschaltregel (XOR) --- */
+var dz = LW.neuesDokument('T', 'dokument');
+pruefe('Prüffall: das Dokument selbst hat keine Zeichenvorlage', Object.keys(dz.vorlagen).filter(function (k) { return dz.vorlagen[k].art === 'zeichen'; }).length === 0);
+pruefe('zeichenvorlagen vorhanden', typeof LW.zeichenvorlagen === 'function');
+if (LW.zeichenvorlagen) {
+  var zl = LW.zeichenvorlagen(dz);
+  gleich('eingebaut: Betont fett, Hervorgehoben kursiv', [zl['z-betont'] && zl['z-betont'].fett, zl['z-betont'] && zl['z-betont'].name, zl['z-hervorgehoben'] && zl['z-hervorgehoben'].kursiv, zl['z-hervorgehoben'] && zl['z-hervorgehoben'].name], [true, 'Betont', true, 'Hervorgehoben']);
+  pruefe('Dokument bleibt unverändert (nichts angelegt)', !dz.vorlagen['z-betont'] && !dz.vorlagen['z-hervorgehoben']);
+  var cz = LW.vorlagenCss(dz), zeilen = cz.split('\n');
+  function hat(t) { return zeilen.indexOf(t) >= 0; }
+  pruefe('CSS: Betont fett', hat('.lw-seite [data-zv="z-betont"]{font-weight:700}'));
+  pruefe('CSS: Hervorgehoben kursiv', hat('.lw-seite [data-zv="z-hervorgehoben"]{font-style:italic}'));
+  pruefe('XOR: Betont in Überschrift 1 -> normal', hat('.lw-seite [data-vorlage="u1"] [data-zv="z-betont"]{font-weight:400}'));
+  pruefe('XOR: Betont im Titel -> normal', hat('.lw-seite [data-vorlage="titel"] [data-zv="z-betont"]{font-weight:400}'));
+  pruefe('XOR: Hervorgehoben im Zitat (kursiv) -> normal', hat('.lw-seite [data-vorlage="zitat"] [data-zv="z-hervorgehoben"]{font-style:normal}'));
+  pruefe('kein XOR im Standardabsatz', !zeilen.some(function (z) { return z.indexOf('[data-vorlage="standard"] [data-zv') >= 0; }));
+  pruefe('kein XOR Betont im Zitat (nicht fett)', !hat('.lw-seite [data-vorlage="zitat"] [data-zv="z-betont"]{font-weight:400}'));
+  pruefe('Zeichenvorlagen erscheinen nicht als Absatzvorlage im CSS', !zeilen.some(function (z) { return z.indexOf('[data-vorlage="z-') >= 0 && z.indexOf('[data-zv') < 0; }));
+  /* eigene Zeichenvorlage im Dokument: nur gesetzte Felder */
+  dz.vorlagen.zx = { id: 'zx', name: 'Rot', art: 'zeichen', farbe: '#FF0000' };
+  zeilen = LW.vorlagenCss(dz).split('\n');
+  pruefe('eigene Zeichenvorlage: nur Farbe', zeilen.indexOf('.lw-seite [data-zv="zx"]{color:#FF0000}') >= 0);
+  pruefe('eigene Zeichenvorlage: nicht als Absatzvorlage', !zeilen.some(function (z) { return z.indexOf('[data-vorlage="zx"]') >= 0; }));
+  gleich('Auflösung Zeichenvorlage mit Basis', (function () { dz.vorlagen.zy = { id: 'zy', name: 'y', art: 'zeichen', basis: 'zx', kursiv: true }; var w = LW.vorlageWerte(dz, 'zy'); return [w.farbe, w.kursiv]; })(), ['#FF0000', true]);
+  pruefe('XOR bei Zeichenvorlage mit fett=false: keine Umschaltzeile', (function () { dz.vorlagen.zf = { id: 'zf', name: 'f', art: 'zeichen', fett: false }; return !LW.vorlagenCss(dz).split('\n').some(function (z) { return z.indexOf('[data-zv="zf"]') >= 0 && z.indexOf('[data-vorlage') >= 0; }); })());
+  /* Dokument hat Vorrang vor der eingebauten Vorlage */
+  var dz2 = LW.neuesDokument('T', 'dokument'); dz2.vorlagen['z-betont'] = { id: 'z-betont', name: 'Betont', art: 'zeichen', fett: true, farbe: '#00AA00' };
+  var z2 = LW.vorlagenCss(dz2).split('\n');
+  pruefe('Dokument vor eingebaut: Farbe + fett, nur eine Regel', z2.indexOf('.lw-seite [data-zv="z-betont"]{font-weight:700;color:#00AA00}') >= 0 && z2.filter(function (z) { return z.indexOf('{') > 0 && z.indexOf('.lw-seite [data-zv="z-betont"]{') === 0; }).length === 1);
+  /* Sicherstellen legt die eingebaute Vorlage ins Dokument (für Änderungen), ohne zu überschreiben */
+  var dz3 = LW.neuesDokument('T', 'dokument');
+  pruefe('sicherstellen legt an', LW.zeichenvorlageSicherstellen(dz3, 'z-betont') === true && dz3.vorlagen['z-betont'].art === 'zeichen' && dz3.vorlagen['z-betont'].fett === true);
+  dz3.vorlagen['z-betont'].farbe = '#112233';
+  LW.zeichenvorlageSicherstellen(dz3, 'z-betont');
+  pruefe('sicherstellen überschreibt nicht', dz3.vorlagen['z-betont'].farbe === '#112233');
+  pruefe('sicherstellen: unbekannte Id false', LW.zeichenvorlageSicherstellen(dz3, 'nix') === false);
+  /* Vorlage ändern: alle Stellen folgen = eine Regel für alle */
+  pruefe('Vorlage ändern wirkt in der Regel', LW.vorlagenCss(dz3).indexOf('[data-zv="z-betont"]{font-weight:700;color:#112233}') >= 0);
+  var pr = LW.neuesDokument('T', 'praesentation');
+  pruefe('Präsentation: Folientitel (fett) bekommt XOR', LW.vorlagenCss(pr).indexOf('[data-vorlage="folientitel"] [data-zv="z-betont"]{font-weight:400}') >= 0);
 }
 
 console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' ok' : 'GRUEN: ' + ok + ' Prüfungen ok');
