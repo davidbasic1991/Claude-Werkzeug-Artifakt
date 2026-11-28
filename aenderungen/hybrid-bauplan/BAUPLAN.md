@@ -73,13 +73,22 @@ Spuren derselben Welle teilen keine Datei und laufen gleichzeitig. Innerhalb ein
 | A | M-01 → M-03 | 16-rahmen.js, 35-htmldossier.js, 46-import-pptx.js | Leitung (Sonnet-Subagent) |
 | B | M-04 → M-06 → M-07, NM-01 (Prüfskript für alle Lernpfad-Vorlagen) | 59-lernpfad.js, 59-lp-zeichner.js, 59-lp-einfuegen.js, 12-text.js, 47-direktformat.js | **Mitarbeiter** |
 | C | M-02, M-05, M-10 (je eigener Subagent) | 97-schutz.js + 40-export-pdf.js / 10-editor.js / 17-panel.js | Leitung |
-| D | X-06a (Migrationstabelle, Sicherung), X-06e (goldene Testdokumente, Kennzahlen), X-03 (Entscheidpapier IDML) | 06-modell.js (nur Migrationsteil), neue Prüfdateien | **Mitarbeiter** |
+| D | X-06a (Migrationstabelle, Sicherung, goldene Testdokumente mit Kennzahlen, Erzeuger für ein 60-Seiten-Testdokument; in e heisst der Rückweg X-06e, er kommt später), NK-04, NM-01; X-03 wartet auf die InDesign-Auswertung (E10) | **neu `06d-migrationen.js`**, in 06-modell.js nur der Aufruf an einer Stelle (vorher in STAND.md und der Leitung melden), neue Prüfdateien | **Mitarbeiter** |
+| F | **K-01a–d schon in Welle 0** (Story-Modell) | `06b-story.js`; 06-modell.js erst nach Absprache mit Spur D | Leitung (Opus) |
 | E | `hybrid-bau` ist erledigt: von David getestet, in main zusammengeführt (2bfa611, 56f4491), nicht gepusht; die vier Dateien sind wieder frei. Bleibt: M-08 (Auswahlrechteck auf Lernpfad- und Frei-Seiten) und als Rest von M-09 die zwei Punkte aus `../hybrid-grundlagen/uebergabe/gegenpruefung.md`, «Nachprüfung»: MITTEL, der Halt hängt, wenn die Dateiwahl nicht antwortet (14-band.js:461, 60-bilder.js:76); NIEDRIG, Klick in den Text beim Zuschneiden | 13-objekte.js, 14-band.js, 60-bilder.js | Leitung (Sonnet-Subagent) |
+
+**Craft Anything (von David am 28.11. gestartet)**
+- Welle O geht an zwei Craft-Projekte. Jedes hat eine eigene Arbeitskopie unter `.craft/` (nicht eingecheckt) und einen eigenen Zweig; der Auftrag liegt dort als `CRAFT-AUFTRAG.md`.
+  - **Projekt 1 `craft-word`:** O-01 bis O-05b, O-10, O-11, NO-02 bis NO-04.
+  - **Projekt 2 `craft-praesentation`:** O-06 bis O-09, M-10, danach die Präsentationsreiter.
+- M-10 wandert damit von Spur C zu Projekt 2, weil beides `17-panel.js` ändert.
+- Die Leitung nimmt jedes Projekt im Browser ab. Zusammengeführt wird auf Davids Wort.
 
 **Welle 1: Oberfläche Runde 1 und Kerngrundlage**
 - Seit 2bfa611 sind 13-objekte.js, 14-band.js, 31-band.css und 60-bilder.js frei. Damit entfallen die Wartepunkte «wartet auf Freigabe» in b, c und d (M-08, `LW.bandHilfen`, Kontextteil von O-02, K-10a, K-11b). Jeder Schritt geht vom neuen main aus.
 - Parallel und je ein Subagent: O-01, O-03, O-05a/b, O-06, O-07, O-09, O-10 (c, Parallelplan Runde 1). M-10 vor O-07 (beide `17-panel.js`).
-- Nacheinander, Opus: K-01a bis K-01d (Story-Modell, `06b-story.js`, Getter für `bloecke`). Abgestimmt mit X-06a, denn beide schreiben `06-modell.js`; ein Besitzer.
+- K-01a–d ist in Welle 0 vorgezogen (Spur F), damit der Mitarbeiter früher an X-06b–d, X-04 und X-05 kann. Damit Spur D und F nicht in dieselbe Datei schreiben, kommt X-06a in die neue Datei `06d-migrationen.js` (Änderung vom 28.11., Davids Ja).
+- Gleichzeitig laufen zu Beginn 6–10 Subagenten, auf der Seite des Mitarbeiters höchstens 4. Den Auftrag hat David dem Mitarbeiter am 28.11. gegeben.
 - Mitarbeiter: Vorbereitung X-01a/X-02a (Lesen und Prüfdateien aus Word und PowerPoint, noch ohne Änderung an den Exportdateien).
 
 **Welle 2: Kette, Fluss, Formatvorlagen; Oberfläche Runde 2**
@@ -100,7 +109,7 @@ Grundsatz: Der Mitarbeiter bekommt ganze Spuren mit **eigenen Dateien**, nicht e
 |---|---|---|
 | **Ganze Welle X** (X-01 bis X-06, ohne X-06a-Teil in 06-modell.js nach K-01) | eigene Dateien (42/44/45/46/48, 59-lp-export), braucht nur die Schnittstelle aus K-01 | gibt die Story-Schnittstelle schriftlich vor (d, K-01, «liefert») und nimmt ab |
 | **Lernpfad-Spur B** (M-04, M-06, M-07, NM-01) | ganz in 59-*.js, unabhängig vom Kern | nimmt im Browser ab |
-| **Testdokumente und Prüfskripte** (X-06e, NM-01, NK-04 Referenzdokumente, Erzeuger des 60-Seiten-Dokuments neu) | entlastet jede Abnahme, ist früh nötig | nutzt sie bei jeder Abnahme |
+| **Testdokumente und Prüfskripte** (goldene Testdokumente aus X-06a, NM-01, NK-04 Referenzdokumente, Erzeuger des 60-Seiten-Dokuments neu) | entlastet jede Abnahme, ist früh nötig | nutzt sie bei jeder Abnahme |
 | **Gegenprüfung der Leitung** | ein Blick ohne die Annahmen der Leitung | prüft umgekehrt seine Schritte |
 | Entscheidpapier IDML (X-03) und Lizenzdatei `lib/LIZENZEN.txt` | reines Lesen und Schreiben | legt David den Entscheid vor |
 | Bildschirmfotos der Programme, die noch fehlen (Kontextreiter Textfeld, Bild, Tabelle in Word; Smart Guides, Gruppieren, Auswahlbereich in PowerPoint; siehe GRUNDLAGEN «Nicht gesehen») | er hat Word, PowerPoint und InDesign | baut O-02, O-07, O-08 danach |
@@ -188,7 +197,7 @@ Folgen für die Anhänge (beim Ausführen beachten; die Anhänge selbst sind nic
 - Zusammenführen ohne Davids Wort
 
 ## 8. Abnahme je Schritt und gesamt
-- Je Schritt: der Prüffall im Anhang, vorher und nachher im Browser gemessen, dazu die goldenen Testdokumente (X-06e). Rückweg ist im Anhang beschrieben.
+- Je Schritt: der Prüffall im Anhang, vorher und nachher im Browser gemessen, dazu die goldenen Testdokumente (aus X-06a). Rückweg ist im Anhang beschrieben.
 - Je Welle: alle goldenen Dokumente öffnen, speichern und neu laden. Invarianten gleich, keine Konsolenfehler.
 - Q-01: die 75 Nummern «vorhanden» aus Anhang a im Browser nachprüfen; alle Reiter und Befehle mit `LW.bandAbdeckung()` = 0 fehlend; Word- und PowerPoint-Export in den Programmen öffnen.
 

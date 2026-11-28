@@ -73,11 +73,11 @@
 .lw-keine-hinweise .lw-geprueft{margin:0;padding:0 0 0 18px;color:var(--text)}
 .lw-keine-hinweise .lw-geprueft li{line-height:var(--lh)}
 
-/* ===== M19, M20 (David, 28.11.2026): rechte Leiste schmal (190 px), Dinge untereinander, dritter Reiter «Claude-Hilfen» ===== */
-#lw-panel-reiter>button[role="tab"]{display:flex;align-items:center;justify-content:center;gap:4px;min-height:28px;padding:5px 2px}
-#lw-panel-reiter>button[role="tab"]>.lw-sym{flex:none;width:16px;height:16px}
+/* ===== M19, M20, O-07: rechte Leiste schmal (190 px), Dinge untereinander, Symbol-Reiter ===== */
+#lw-panel-reiter>button[role="tab"]{display:flex;align-items:center;justify-content:center;gap:4px;min-width:24px;min-height:28px;padding:4px 2px}
+#lw-panel-reiter>button[role="tab"]>.lw-sym{flex:none;width:15px;height:15px}
 #lw-panel-reiter .lw-panel-reiter-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#lw-panel-reiter .lw-zaehlmarke{min-width:16px;padding:0 4px}
+#lw-panel-reiter .lw-zaehlmarke{min-width:15px;padding:0 3px}
 .lw-panel-kopfzeile{margin:2px 3px 0;font-size:13px;line-height:18px;font-weight:700;color:var(--text)}
 #lw-panel #lw-panel-inhalt .lw-feld-reihe{grid-template-columns:minmax(0,1fr)}
 #lw-panel-inhalt .lw-kachel.lw-feldgruppe{padding:9px 8px}

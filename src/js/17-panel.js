@@ -71,13 +71,13 @@
         el('div', { class: 'lw-feld' }, [el('span', { text: 'Ausrichtung' }), aus])]));
     } else if (f && f.block.typ === 'tabelle') {
       ziel.appendChild(kachel('Tabelle', [
-        el('p', { class: 'lw-text-leise', text: f.block.zeilen.length + ' Zeilen, ' + f.block.spalten.length + ' Spalten. Die Werkzeuge dazu findest du mit Rechtsklick in der Tabelle.' })]));
+        el('p', { class: 'lw-text-leise', text: f.block.zeilen.length + ' Zeilen, ' + f.block.spalten.length + ' Spalten. Die Werkzeuge dazu findest du im Menuband im Reiter «Tabellenlayout» oder mit Rechtsklick.' })]));
     }
     var gew = LW.objekte ? LW.objekte.gewaehlteRahmen() : [];
     if (gew.length) {
       var o1 = gew[0], odef = LW.rahmentypen[o1.typ], oname = o1.typ === 'text' ? 'Textrahmen' : (odef && odef.name) || 'Objekt';
       var teile = [
-        el('p', { class: 'lw-text-leise', id: 'lw-panel-objekt-lage', text: gew.length > 1 ? 'Ausrichten und Verteilen findest du mit Rechtsklick.' :
+        el('p', { class: 'lw-text-leise', id: 'lw-panel-objekt-lage', text: gew.length > 1 ? 'Ausrichten und Verteilen findest du im Menuband im Reiter «Objekt» oder mit Rechtsklick.' :
           'Von links ' + o1.x + ' mm, von oben ' + o1.y + ' mm, ' + o1.b + ' × ' + o1.h + ' mm' + (+o1.drehung ? ', gedreht um ' + o1.drehung + '°' : '') })];
       if (gew.length === 1 && o1.typ !== 'text') {
         var alt = el('input', { class: 'lw-eingabe', type: 'text', value: o1.alt || '', id: 'lw-panel-objekt-alt', maxlength: '300' });
@@ -152,35 +152,79 @@
     Array.prototype.forEach.call(b.querySelectorAll('input, select, textarea'), function (f) { w.push(f.type === 'checkbox' || f.type === 'radio' ? String(f.checked) : String(f.value)); });
     return b.outerHTML + '\u0001' + w.join('\u0002');
   }
+  function zeichneInhalt(id, blatt, ohneKopf) {
+    var def = LW.bereiche && LW.bereiche.finde ? LW.bereiche.finde(id) : null;
+    if (!ohneKopf) {
+      blatt.appendChild(el('h2', { class: 'lw-panel-kopfzeile', text: def ? def.name : id }));
+    }
+    if (id === 'eigenschaften') zeichneEigenschaften(blatt);
+    else if (id === 'claude') { if (LW.hilfePanel) LW.hilfePanel(blatt); else blatt.appendChild(el('p', { class: 'lw-kachel', text: 'Die Claude-Hilfen sind hier nicht eingebaut.' })); }
+    else if (id === 'vaults') { if (LW.vaultPanel) LW.vaultPanel(blatt); else blatt.appendChild(el('p', { class: 'lw-kachel', text: 'Die Vault-Suche ist hier nicht eingebaut.' })); }
+    else if (id === 'hinweise') {
+      var hw = LW.hinweise.alle();
+      if (!hw.length) blatt.appendChild(keineHinweise());
+      else hw.forEach(function (h) { blatt.appendChild(hinweisZeile(h)); });
+    } else if (def && typeof def.zeichne === 'function') {
+      def.zeichne(blatt);
+    }
+  }
   function zeichnePanel() {
     var kopf = document.getElementById('lw-panel-reiter'), ziel = document.getElementById('lw-panel-inhalt');
     if (!kopf || !ziel) return;
     var hinweise = LW.hinweise.alle();
     var kopfFokus = kopf.contains(document.activeElement); // Fokus auf einem Reiter wandert mit dem Wechsel
-    /* C9: Die zwei Reiter werden einmal angelegt und danach nur umgeschaltet (aria-selected, tabindex, Zähler). Die gleitende Markierung
-       der Leitung (i.lw-gleiter) folgt aria-selected von selbst. Der Inhalt ist mit dem gewählten Reiter benannt (aria-labelledby). */
-    /* M19, M20: vier Reiter mit Symbol (die Leiste ist schmal); der Name steht als Überschrift über dem Inhalt und im Tipp. */
-    var REITER_P = [['eigenschaften', 'Eigenschaften', 'regler'], ['hinweise', 'Hinweise', 'warnung'], ['claude', 'Claude-Hilfen', 'funken'], ['vaults', 'Vaults', 'bibliothek']];
-    if (kopf.querySelectorAll('button[role="tab"][data-panel]').length !== REITER_P.length) {
+    /* O-07: Reiter aus LW.bereiche (Border-Modell); ohne Register Rückfall auf die vier Standard-Reiter. */
+    var REITER_P = LW.bereiche && LW.bereiche.liste
+      ? LW.bereiche.liste('rechts').map(function (d) { return [d.id, d.name, d.symbol, d]; })
+      : [['eigenschaften', 'Eigenschaften', 'regler', null], ['hinweise', 'Hinweise', 'warnung', null], ['claude', 'Claude-Hilfen', 'funken', null], ['vaults', 'Vaults', 'bibliothek', null]];
+    if (!REITER_P.some(function (x) { return x[0] === reiter; })) reiter = REITER_P[0] ? REITER_P[0][0] : 'eigenschaften';
+    var idsSig = REITER_P.map(function (x) { return x[0]; }).join('|');
+    if (kopf.getAttribute('data-ids') !== idsSig || kopf.querySelectorAll('button[role="tab"][data-panel]').length !== REITER_P.length) {
+      kopf.setAttribute('data-ids', idsSig);
       Array.prototype.slice.call(kopf.querySelectorAll('button')).forEach(function (b) { b.remove(); });
-      kopf.setAttribute('aria-label', 'Eigenschaften, Hinweise, Claude-Hilfen oder Vaults');
+      kopf.setAttribute('aria-label', REITER_P.map(function (x) { return x[1]; }).join(', '));
       REITER_P.forEach(function (x) {
-        var b = el('button', { type: 'button', role: 'tab', id: 'lw-panel-reiter-' + x[0], 'aria-selected': 'false', 'aria-controls': 'lw-panel-inhalt', 'data-tipp': x[1], data: { panel: x[0] } },
+        var b = el('button', { type: 'button', role: 'tab', id: 'lw-panel-reiter-' + x[0], 'aria-label': x[1], 'aria-selected': 'false', 'aria-controls': 'lw-panel-inhalt', 'data-tipp': x[1], data: { panel: x[0] } },
           [ui.sym(x[2]), el('span', { class: 'lw-panel-reiter-name', text: x[1] })]);
-        b.addEventListener('click', function () { reiter = x[0]; zeichnePanel(); });
+        b.addEventListener('click', function () {
+          reiter = x[0];
+          zeichnePanel();
+          LW.melde('panel-reiter', { id: reiter });
+        });
+        b.addEventListener('dblclick', function (e) {
+          if (!LW.bereiche || !LW.bereiche.stapele) return;
+          e.preventDefault();
+          if (x[0] === reiter) LW.bereiche.stapele(null);
+          else LW.bereiche.stapele(x[0]);
+        });
+        b.addEventListener('contextmenu', function (e) {
+          if (!LW.bereiche || !LW.bereiche.stapele) return;
+          e.preventDefault();
+          var istUnten = LW.bereiche.gestapelt && LW.bereiche.gestapelt() === x[0];
+          ui.menu(e.clientX, e.clientY, [
+            { text: 'Oben anzeigen', aktion: function () { reiter = x[0]; zeichnePanel(); LW.melde('panel-reiter', { id: reiter }); } },
+            { text: istUnten ? 'Unten schliessen' : 'Unten andocken', gesperrt: x[0] === reiter ? 'Ist oben schon offen.' : null, aktion: function () { LW.bereiche.stapele(istUnten ? null : x[0]); } },
+            'trenner',
+            { text: 'Bereich zuklappen', aktion: function () { LW.bereiche.zuklappen(); } }
+          ]);
+        });
         b.addEventListener('keydown', function (e) {
           if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].indexOf(e.key) < 0) return;
           e.preventDefault();
           var ids = REITER_P.map(function (y) { return y[0]; }), i0 = ids.indexOf(x[0]), n0 = ids.length;
           reiter = e.key === 'Home' ? ids[0] : e.key === 'End' ? ids[n0 - 1] : ids[(i0 + (e.key === 'ArrowRight' ? 1 : n0 - 1)) % n0];
           zeichnePanel();
+          LW.melde('panel-reiter', { id: reiter });
         });
         kopf.appendChild(b);
       });
     }
+    var gestapelt = LW.bereiche && LW.bereiche.gestapelt ? LW.bereiche.gestapelt() : null;
     REITER_P.forEach(function (x) {
       var b = kopf.querySelector('[data-panel="' + x[0] + '"]'), an = reiter === x[0];
+      if (!b) return;
       if (b.getAttribute('aria-selected') !== (an ? 'true' : 'false')) b.setAttribute('aria-selected', an ? 'true' : 'false');
+      b.classList.toggle('ist-gestapelt', gestapelt === x[0]);
       b.tabIndex = an ? 0 : -1;
       if (x[0] !== 'hinweise') return;
       var z = b.querySelector('.lw-panel-zaehler');
@@ -200,17 +244,13 @@
     }
     var rolle = ziel.scrollTop;
     var blatt = el('div', { class: 'lw-panel-blatt' + (gezeichnet !== reiter ? ' lw-herein' : ''), data: { blatt: reiter } });
-    var name0 = REITER_P.filter(function (y) { return y[0] === reiter; })[0];
-    blatt.appendChild(el('h2', { class: 'lw-panel-kopfzeile', text: name0 ? name0[1] : '' }));
-    if (reiter === 'eigenschaften') zeichneEigenschaften(blatt);
-    else if (reiter === 'claude') { if (LW.hilfePanel) LW.hilfePanel(blatt); else blatt.appendChild(el('p', { class: 'lw-kachel', text: 'Die Claude-Hilfen sind hier nicht eingebaut.' })); }
-    else if (reiter === 'vaults') { if (LW.vaultPanel) LW.vaultPanel(blatt); else blatt.appendChild(el('p', { class: 'lw-kachel', text: 'Die Vault-Suche ist hier nicht eingebaut.' })); }
-    else if (!hinweise.length) blatt.appendChild(keineHinweise());
-    else hinweise.forEach(function (h) { blatt.appendChild(hinweisZeile(h)); });
+    var aktDef = LW.bereiche && LW.bereiche.finde ? LW.bereiche.finde(reiter) : null;
+    zeichneInhalt(reiter, blatt, false);
     /* F2 (28.11.2026): Beim Tippen meldet jede Taste eine Doc-Änderung, das Blatt wurde jedes Mal ersetzt. Das Ersetzen (Stil, Layout,
        Gleiter der Knopfgruppen) kostete gemessen ~60 ms je Taste. Sieht das neue Blatt genau gleich aus wie das gezeigte (gleiches HTML,
-       gleiche Feldwerte), bleibt das gezeigte stehen. Nur Eigenschaften und Hinweise: Claude-Hilfen und Vaults haben eigenen Zustand. */
-    var sig = (reiter === 'eigenschaften' || reiter === 'hinweise') ? blattSig(blatt) : null;
+       gleiche Feldwerte), bleibt das gezeigte stehen. */
+    var nutztSig = reiter === 'eigenschaften' || reiter === 'hinweise' || !!(aktDef && aktDef.sig);
+    var sig = nutztSig ? blattSig(blatt) : null;
     var alt0 = ziel.firstElementChild;
     if (sig && gezeichnet === reiter && sig === letzteSig && alt0 && alt0.getAttribute('data-blatt') === reiter && ziel.children.length === 1) { panelAlt = false; return; }
     letzteSig = sig;
@@ -251,7 +291,23 @@
     var t = document.querySelector('#lw-panel-reiter [aria-selected="true"]');   // Fokus hinein: so bleibt der Bereich offen und Esc schliesst ihn
     if (t) { try { t.focus({ preventScroll: true }); } catch (e) { /* egal */ } }
   }
-  LW.zeigePanel = function (name) { reiter = name === 'hinweise' || name === 'claude' || name === 'vaults' ? name : 'eigenschaften'; zeichnePanel(); oeffnePanel(); };
+  function gueltigerReiter(name) {
+    if (LW.bereiche && LW.bereiche.finde) return LW.bereiche.finde(name) ? name : 'eigenschaften';
+    return name === 'hinweise' || name === 'claude' || name === 'vaults' ? name : 'eigenschaften';
+  }
+  LW.zeigePanel = function (name) {
+    reiter = gueltigerReiter(name);
+    zeichnePanel();
+    oeffnePanel();
+    LW.melde('panel-reiter', { id: reiter });
+  };
+  LW.panelAktuell = function () { return reiter; };
+  LW.panelSetzeReiter = function (name, still) {
+    reiter = gueltigerReiter(name);
+    if (!still) { zeichnePanel(); LW.melde('panel-reiter', { id: reiter }); }
+  };
+  LW.panelZeichneIn = zeichneInhalt;
+  LW.panelSofort = function () { clearTimeout(panelTimer); panelTimer = null; if (panelSichtbar()) zeichnePanel(); };
   LW.panelNeu = function () { planePanel(); };
 
   /* ---------- «Export»: Ansicht (linke Leiste) und Vordergrundfenster (Kopfknopf) ----------
@@ -416,6 +472,9 @@
     zeichnePanel();
   });
   LW.an('auswahl', function () { planePanel(); clearTimeout(schwebeTimer); schwebeTimer = setTimeout(zeigeSchwebe, 150); });
+  LW.an('objekt-auswahl', planePanel);
+  LW.an('bereiche-neu', zeichnePanel);
+  LW.an('bereiche-stapel', zeichnePanel);
   LW.an('tippt', schwebeWeg);
   ['doc-geladen', 'hinweise', 'modus'].forEach(function (e) { LW.an(e, function () { planePanel(); planeExport(); }); });
   LW.an('doc-geaendert', function (d) { if (panelBetroffen(d)) planePanel(); planeExport(); });

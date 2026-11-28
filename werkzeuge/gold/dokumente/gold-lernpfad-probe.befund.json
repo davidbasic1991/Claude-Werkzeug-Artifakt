@@ -1,0 +1,50 @@
+{
+ "dokument": "gold-lernpfad-probe.lernwerk.json",
+ "gemessenImBrowser": {
+  "seitenZuVoll": [],
+  "konsolenfehler": []
+ },
+ "vorlagen": [
+  "titelseite",
+  "landkarte",
+  "inhaltsverzeichnis",
+  "kapitel",
+  "auftakt",
+  "praxissituation",
+  "wegweiser",
+  "auftrag",
+  "wissen",
+  "zusammenfassung",
+  "ergebnissicherung",
+  "lerncheck",
+  "loesung",
+  "nachschlagen",
+  "glossar",
+  "literatur"
+ ],
+ "defekt": {
+  "landkarte": [
+   "list:zeichnen"
+  ],
+  "kapitel": [
+   "paragraph:zeichnen"
+  ],
+  "wegweiser": [
+   "heading:zeichnen"
+  ],
+  "wissen": [
+   "kq:zeichnen",
+   "keyline:zeichnen"
+  ],
+  "zusammenfassung": [
+   "keyline:zeichnen"
+  ],
+  "nachschlagen": [
+   "heading:zeichnen"
+  ],
+  "literatur": [
+   "list:zeichnen"
+  ]
+ },
+ "ersatz": "Ersatzdokument: selbst angelegt, NICHT das echte LS-1.05-Dossier"
+}

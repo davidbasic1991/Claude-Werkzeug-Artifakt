@@ -1,7 +1,7 @@
-/* == 54-navigation.js: Gliederung im Seitenbereich (W24): Überschriften und Abbildungen, Suche, Sprung, Abschnitte verschieben. Besitzer: Paket Seiten ==
-   Das Element #lw-nav steht im Gerüst (hidden). Es ist der Inhalt des Reiters «Gliederung»; den Umschalter Seiten / Gliederung / Ziele
+/* == 54-navigation.js: Gliederung im Seitenbereich (W24, O-09): nur Überschriften, Suche, Sprung, Abschnitte verschieben. Besitzer: Paket Seiten ==
+   Das Element #lw-nav steht im Gerüst (hidden). Es ist der Inhalt des Reiters «Gliederung»; den Umschalter Seiten / Gliederung / Suchen / Ziele
    führt 11-seiten.js (LW.seitenReiter, Ereignis 'sl-reiter'). Der Befehl navigation.zeigen schaltet zwischen «Gliederung» und «Seiten».
-   Rechnen: LW.dossier (Überschriften, Abbildungen); Sprung: LW.editor.springeZu. Geht für Dokumente und Präsentationen
+   Rechnen: LW.dossier (Überschriften); Sprung: LW.editor.springeZu. Geht für Dokumente und Präsentationen
    (Folientitel sind Ebene 1) und im Modus «Lernende» (dort mit der Lernendenfassung). */
 (function () {
   'use strict';
@@ -18,7 +18,7 @@
     nav = document.getElementById('lw-nav');
     if (!nav) return false;
     nav.setAttribute('role', 'navigation'); nav.setAttribute('aria-label', 'Gliederung des Dokuments');
-    suche = el('input', { type: 'search', class: 'lw-nav-suche-feld', placeholder: 'Überschriften suchen', 'aria-label': 'Überschriften und Abbildungen filtern', autocomplete: 'off', 'data-feld': 'nav-suche' });
+    suche = el('input', { type: 'search', class: 'lw-nav-suche-feld', placeholder: 'Überschriften suchen', 'aria-label': 'Überschriften filtern', autocomplete: 'off', 'data-feld': 'nav-suche' });
     liste = el('div', { class: 'lw-nav-liste' });
     leerEl = el('p', { class: 'lw-nav-leer', hidden: '' });
     knopfHoch = ui.knopf('Abschnitt nach oben', 'klein', function () { verschiebe(-1); });
@@ -124,25 +124,24 @@
     if (!sichtbar || !liste) return;
     var doc = E.gezeigtesDoc();
     if (!doc) { liste.textContent = ''; return; }
-    var ue = D.ueberschriften(doc), ab = D.abbildungen(doc), f = norm(suche.value);
+    /* O-09 (Vorbild Word Dokumentstruktur): Gliederung zeigt nur Überschriften (keine Abbildungen). */
+    var ue = D.ueberschriften(doc), f = norm(suche.value);
     var ueF = ue.filter(function (u) { return !f || norm(u.text).indexOf(f) >= 0; });
-    var abF = ab.filter(function (a) { return !f || norm('Abbildung ' + a.nr + ' ' + a.text).indexOf(f) >= 0; });
-    var sig = JSON.stringify([doc.art, f, ueF.map(function (u) { return [u.blockId, u.ebene, u.text, u.seite]; }), abF.map(function (a) { return [a.blockId, a.nr, a.text, a.seite]; })]);
+    var sig = JSON.stringify([doc.art, f, ueF.map(function (u) { return [u.blockId, u.ebene, u.text, u.seite]; })]);
     if (sig !== signatur) {
       signatur = sig;
       var fokus = liste.contains(document.activeElement) ? document.activeElement.getAttribute('data-ziel') : null;
       liste.textContent = '';
       if (ueF.length) liste.appendChild(gruppe(folie() ? 'Folien' : 'Überschriften', ueF.map(function (u) { return eintrag(u, 'ueberschrift'); })));
-      if (abF.length) liste.appendChild(gruppe('Abbildungen', abF.map(function (a) { return eintrag(a, 'abbildung'); })));
       var alle = eintraege(), tab = null;
       alle.forEach(function (k) { if (k.getAttribute('data-ziel') === aktiverTab) tab = k; });
       setzeTab(tab || alle[0] || document.createElement('i'));
       if (fokus) alle.forEach(function (k) { if (k.getAttribute('data-ziel') === fokus) k.focus(); });
       var leerText = '';
-      if (!ue.length && !ab.length) leerText = folie()
+      if (!ue.length) leerText = folie()
         ? 'Auf den Folien gibt es noch keine Titel. Gib jeder Folie einen Titel, dann erscheint er hier von selbst.'
         : 'In diesem Dokument gibt es noch keine Überschriften. Setze sie mit den Formatvorlagen «Überschrift 1» bis «Überschrift 3», dann erscheinen sie hier von selbst.';
-      else if (!ueF.length && !abF.length) leerText = 'Nichts gefunden für «' + suche.value.trim() + '».';
+      else if (!ueF.length) leerText = 'Nichts gefunden für «' + suche.value.trim() + '».';
       leerEl.textContent = leerText; leerEl.hidden = !leerText;
     }
     markiere();

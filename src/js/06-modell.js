@@ -196,10 +196,10 @@
   }
   LW.standardVorlagen = function () {
     var l = [
-      vorlage('titel', 'Titel', 26, { fett: true, zeilenhoehe: 1.15, danach: 12 }),
-      vorlage('u1', 'Überschrift 1', 18, { fett: true, zeilenhoehe: 1.2, davor: 12, danach: 6, ebene: 1 }),
-      vorlage('u2', 'Überschrift 2', 14, { fett: true, zeilenhoehe: 1.25, davor: 10, danach: 4, ebene: 2 }),
-      vorlage('u3', 'Überschrift 3', 12, { fett: true, zeilenhoehe: 1.3, davor: 8, danach: 3, ebene: 3 }),
+      vorlage('titel', 'Titel', 26, { fett: true, zeilenhoehe: 1.15, danach: 12, umbruch: { keepNext: true, keepLines: true } }),
+      vorlage('u1', 'Überschrift 1', 18, { fett: true, zeilenhoehe: 1.2, davor: 12, danach: 6, ebene: 1, umbruch: { keepNext: true, keepLines: true } }),   // K-04a: Überschriften bleiben beim nächsten Absatz
+      vorlage('u2', 'Überschrift 2', 14, { fett: true, zeilenhoehe: 1.25, davor: 10, danach: 4, ebene: 2, umbruch: { keepNext: true, keepLines: true } }),
+      vorlage('u3', 'Überschrift 3', 12, { fett: true, zeilenhoehe: 1.3, davor: 8, danach: 3, ebene: 3, umbruch: { keepNext: true, keepLines: true } }),
       vorlage('standard', 'Standard', 11, {}),
       vorlage('hinweis', 'Hinweis', 10, { farbe: '#764A21' }),
       vorlage('zitat', 'Zitat', 11, { kursiv: true }),
@@ -493,6 +493,7 @@
     Object.keys(doc.vorlagen).forEach(function (id) {
       var v = doc.vorlagen[id];
       if (!v || typeof v !== 'object') return;
+      if (LW.vorlageWerte) v = LW.vorlageWerte(doc, id) || v;   /* K-05a: «basiert auf» aufgelöst (06c-kaskade.js) */
       var farbe = /^#[0-9a-fA-F]{3,8}$/.test(v.farbe) ? v.farbe : (LW.farbe(doc, v.farbe, null) || '#2C100E');
       css += W + ' [data-vorlage="' + id.replace(/[^a-zA-Z0-9_-]/g, '') + '"]{' +
         'font-family:' + schriftCss(v.schrift) + ';' +
@@ -503,7 +504,7 @@
     /* Runde 4: Tabellen, Kästen sowie Kopf- und Fusszeile tragen die Schrift der Formatvorlage «standard» (wie Word und PowerPoint);
        ohne diese Regel erben sie die Schrift der Oberfläche (Inter, var(--schrift)) von .lw-seite. */
     if (doc.vorlagen.standard && typeof doc.vorlagen.standard === 'object' && doc.vorlagen.standard.schrift) {
-      css += W + ' table.lw-tabelle,' + W + ' .lw-kasten,' + W + ' .lw-kopfzeile,' + W + ' .lw-fusszeile{font-family:' + schriftCss(doc.vorlagen.standard.schrift) + '}\n';
+      css += W + ' table.lw-tabelle,' + W + ' .lw-kasten,' + W + ' .lw-kopfzeile,' + W + ' .lw-fusszeile{font-family:' + schriftCss(((LW.vorlageWerte && LW.vorlageWerte(doc, 'standard')) || doc.vorlagen.standard).schrift) + '}\n';
     }
     if (LW.hatNummern(doc)) css += W + ' p.lw-b[data-unr]:not([data-liste])::before{content:attr(data-unr) "\\2002"}\n';
     css += W + ' [data-aus="mitte"]{text-align:center}' + W + ' [data-aus="rechts"]{text-align:right}' + W + ' [data-aus="block"]{text-align:justify}\n';

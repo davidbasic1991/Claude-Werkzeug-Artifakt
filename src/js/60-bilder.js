@@ -72,11 +72,15 @@
   function halte(z) {
     if (halt && halt.id === z.id && halt.art === z.art) { halt.ruhe = 0; return; }
     if (halt) { clearInterval(halt.uhr); halt = null; }
-    var h = halt = { art: z.art, id: z.id, doc: LW.zustand.doc && LW.zustand.doc.id, laeuft: 0, ruhe: 0, uhr: 0 };
+    var h = halt = { art: z.art, id: z.id, doc: LW.zustand.doc && LW.zustand.doc.id, laeuft: 0, ruhe: 0, stumm: 0, uhr: 0 };
     h.uhr = setInterval(function () {
       if (halt !== h) { clearInterval(h.uhr); return; }
       /* Anderes Dokument oder andere Ansicht: Der Halt endet, auch wenn die Dateiwahl nie antwortet */
       if (!LW.zustand.doc || LW.zustand.doc.id !== h.doc || (LW.zustand.ansicht && LW.zustand.ansicht !== 'editor')) { halteEnde(false); return; }
+      /* Vorschau oder Schutz: Im Modus «Bearbeiten» gibt es nichts zu halten */
+      if (LW.gesperrt()) { halteEnde(false); return; }
+      /* Dateiwahl ohne Antwort (kein «cancel», z. B. ältere Browser): Das Fenster hat den Fokus, aber die Wahl bleibt offen. Nach 3 Sekunden gibt der Halt auf. */
+      if (wahlOffen > 0 && !zs && document.hasFocus() && !(ui.dialogOffen && ui.dialogOffen())) { h.stumm += 1; if (h.stumm >= 100) { wahlOffen = 0; halteEnde(false); return; } } else h.stumm = 0;
       if (h.laeuft > 0 || zs || (ui.dialogOffen && ui.dialogOffen())) { h.ruhe = 0; return; }
       h.ruhe += 1;
       if (h.ruhe >= 2) halteEnde(true);   // erst wenn Dialog und Zeichnen fertig sind und der Fokus zurück ist
@@ -127,8 +131,11 @@
   });
 
   /* ---------- Dateiwahl und Medien ---------- */
+  var wahlOffen = 0;   // Dateiwahlen, die noch nicht geantwortet haben (der Halt gibt auf, wenn keine Antwort kommt)
   function dateiWaehlen() {
-    return new Promise(function (ok) {
+    wahlOffen += 1;
+    return new Promise(function (ok0) {
+      var ok = function (f) { wahlOffen = Math.max(0, wahlOffen - 1); ok0(f); };
       var eingabe = document.createElement('input');
       eingabe.type = 'file'; eingabe.accept = 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml';
       eingabe.setAttribute('data-lw-bildwahl', '1'); eingabe.style.display = 'none';
@@ -439,9 +446,23 @@
     var t = e.target.closest ? e.target : e.target.parentNode; if (!t || !t.closest) return;
     if (t.closest('.lw-zs-griff, .lw-zuschnitt-leiste, #lw-toasts, #lw-dialoge, #lw-menues')) return;
     if (t.closest('.lw-zs-fenster')) { e.preventDefault(); e.stopPropagation(); return; }   // im hellen Bereich passiert nichts
-    var imSeiten = t.closest('#lw-seiten');
-    if (imSeiten) { e.preventDefault(); e.stopPropagation(); }
-    zsUebernehmen();
+    var imSeiten = t.closest('#lw-seiten'), marke = null;
+    if (imSeiten) { e.preventDefault(); e.stopPropagation(); marke = textStelleAn(e.clientX, e.clientY); }
+    zsUebernehmen(marke);
+  }
+  /* Textstelle unter dem Mauszeiger als Merkzettel (Block-ID und Zeichenposition), damit der Klick, der den Zuschnitt beendet,
+     danach die Schreibmarke setzt, auch wenn das Zuschneiden die Seite neu zeichnet. Kein Text darunter (Bild, Baustein): null. */
+  function textStelleAn(x, y) {
+    try {
+      var rg = null;
+      if (document.caretRangeFromPoint) rg = document.caretRangeFromPoint(x, y);
+      else if (document.caretPositionFromPoint) { var p = document.caretPositionFromPoint(x, y); if (p) { rg = document.createRange(); rg.setStart(p.offsetNode, p.offset); rg.collapse(true); } }
+      var k = rg && rg.startContainer, kEl = k && (k.nodeType === 3 ? k.parentNode : k);
+      var rEl = kEl && kEl.closest ? kEl.closest('#lw-seiten .lw-rahmen[contenteditable]') : null;
+      if (!rEl || kEl.closest('.lw-fest, .lw-zuschnitt')) return null;
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+      return E.merkeAuswahl();
+    } catch (err) { return null; }
   }
   function zsTaste(e) {
     if (!zs || document.querySelector('#lw-dialoge .lw-schleier, #lw-menues .lw-menu')) return;
@@ -478,13 +499,14 @@
     if (!still) ui.toast('Zuschneiden abgebrochen. Das Bild ist unverändert.', 'hinweis');
     return true;
   }
-  function zsUebernehmen() {
+  function zsUebernehmen(marke) {   // marke: Textstelle des Klicks, der den Zuschnitt beendet (optional)
     if (!zs) return false;
     var w = zs.w, z = zs.z, p = { l: prz(w.l), r: prz(w.r), o: prz(w.o), u: prz(w.u) };
-    if (!p.l && !p.r && !p.o && !p.u) { zsAbbrechen(true); ui.toast('Es ist nichts zu schneiden: Ziehe zuerst einen Griff nach innen.', 'hinweis'); return false; }
+    if (!p.l && !p.r && !p.o && !p.u) { zsAbbrechen(true); if (marke) E.setzeAuswahl(marke); ui.toast('Es ist nichts zu schneiden: Ziehe zuerst einen Griff nach innen.', 'hinweis'); return false; }
     zsRaeume();
     bleibt(B.zuschneide(z, p)).then(function (ok) {
-      if (ok && z.art === 'frei') O.waehle([z.id]);
+      if (marke) { if (ok) E.setzeAuswahl(marke); }   // der Klick in den Text gewinnt gegen die Wiederwahl des Bildes
+      else if (ok && z.art === 'frei') O.waehle([z.id]);
       return ok;
     }, fehler);
     return true;
