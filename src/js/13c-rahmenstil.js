@@ -79,6 +79,7 @@
 
   /* ---------- Werte lesen und schreiben ---------- */
   function startWerte(l) {   // gemeinsame Werte der Auswahl; verschieden = undefined
+    if (LW.rahmenMitFormat) l = l.map(function (r) { return LW.rahmenMitFormat(LW.zustand.doc, r); });   // Runde 7 (NF-03): zeigt die Werte des Objektformats
     function gl(fn) { var a = JSON.stringify(fn(l[0])); return l.every(function (r) { return JSON.stringify(fn(r)) === a; }) ? fn(l[0]) : undefined; }
     var st = function (r) { return r.stil && typeof r.stil === 'object' ? r.stil : {}; };
     var bilder = l.filter(function (r) { return r.typ === 'bild'; }), texte = l.filter(function (r) { return r.typ === 'text'; });
@@ -105,11 +106,24 @@
       if ('innen' in w) { if (leer(w.innen)) delete s.innen; else s.innen = kopie(w.innen); }
       if ('vertikal' in w) { if (w.vertikal === 'mitte' || w.vertikal === 'unten') s.vertikal = w.vertikal; else delete s.vertikal; }
     }
-    if (Object.keys(s).length) r.stil = s; else delete r.stil;
     if (r.typ === 'bild') {
       if ('einpassen' in w) { if (w.einpassen === 'einpassen' || w.einpassen === 'fuellen') r.einpassen = w.einpassen; else delete r.einpassen; }
       if ('bildlage' in w) { if (w.bildlage && (w.bildlage.x !== 0.5 || w.bildlage.y !== 0.5)) r.bildlage = { x: w.bildlage.x, y: w.bildlage.y }; else delete r.bildlage; }
     }
+    /* Runde 7 (NF-03): Hat der Rahmen ein Objektformat, das ein Feld setzt, muss «keine» / «0» als eigener Wert stehen bleiben (sonst käme der Wert des Formats zurück) */
+    var fw = r.objektformat && LW.objektformatWerte ? LW.objektformatWerte(LW.zustand.doc, r.objektformat) : null;
+    if (fw) {
+      if ('fuellung' in w && !w.fuellung && 'fuellung' in fw) s.fuellung = '';
+      if ('kontur' in w && !w.kontur && ('konturFarbe' in fw || 'konturBreite' in fw)) s.kontur = { farbe: '', breite: 0, art: 'voll' };
+      if ('radius' in w && leer(w.radius) && 'radius' in fw) s.radius = 0;
+      if ('deckkraft' in w && w.deckkraft >= 1 && 'deckkraft' in fw) s.deckkraft = 1;
+      if (r.typ === 'text') {
+        if ('innen' in w && leer(w.innen) && 'innen' in fw) s.innen = 0;
+        if ('vertikal' in w && w.vertikal === 'oben' && 'vertikal' in fw) s.vertikal = 'oben';
+      }
+      if (r.typ === 'bild' && 'einpassen' in w && !(w.einpassen === 'einpassen' || w.einpassen === 'fuellen') && 'einpassen' in fw) r.einpassen = 'strecken';
+    }
+    if (Object.keys(s).length) r.stil = s; else delete r.stil;
   }
 
   /* ---------- Dialog «Rahmen gestalten» ---------- */
@@ -248,8 +262,8 @@
   function kopiere() {
     var g = aktiv(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
     var r = liste()[0];
-    ablage = { stil: kopie(r.stil) || null, einpassen: r.typ === 'bild' ? (r.einpassen || null) : null, bildlage: r.typ === 'bild' ? (kopie(r.bildlage) || null) : null, bild: r.typ === 'bild' };
-    ui.toast(r.stil || r.einpassen ? 'Gestaltung kopiert. Wähle andere Rahmen und füge sie ein.' : 'Dieser Rahmen hat noch keine Gestaltung. Beim Einfügen wird die Gestaltung der Ziele entfernt.', 'hinweis');
+    ablage = { objektformat: r.objektformat || null, stil: kopie(r.stil) || null, einpassen: r.typ === 'bild' ? (r.einpassen || null) : null, bildlage: r.typ === 'bild' ? (kopie(r.bildlage) || null) : null, bild: r.typ === 'bild' };
+    ui.toast(r.stil || r.einpassen || r.objektformat ? 'Gestaltung kopiert. Wähle andere Rahmen und füge sie ein.' : 'Dieser Rahmen hat noch keine Gestaltung. Beim Einfügen wird die Gestaltung der Ziele entfernt.', 'hinweis');
     return true;
   }
   function fuegeEin() {
@@ -259,6 +273,7 @@
     return O.aendere('Gestaltung einfügen', function (rl) {
       rl.forEach(function (r) {
         if (!brauchbar(r)) return;
+        if (a.objektformat && LW.objektformat(LW.zustand.doc, a.objektformat)) r.objektformat = a.objektformat; else delete r.objektformat;   // Runde 7 (NF-03): das Objektformat wandert mit
         if (a.stil) {
           var s = kopie(a.stil);
           if (r.typ !== 'text') { delete s.innen; delete s.vertikal; }
@@ -284,7 +299,8 @@
      während des Tippens ändert sich nur die Vorschau im Blatt. Jede Änderung ist ein Rückgängig-Schritt über O.aendere. */
   R.panelTeil = function (rahmen) {
     var doc = LW.zustand.doc, id = rahmen.id;
-    var s = rahmen.stil && typeof rahmen.stil === 'object' ? rahmen.stil : {};
+    var ansicht = LW.rahmenMitFormat ? LW.rahmenMitFormat(doc, rahmen) : rahmen;   // Runde 7 (NF-03): Werte des Objektformats anzeigen
+    var s = ansicht.stil && typeof ansicht.stil === 'object' ? ansicht.stil : {};
     var k = s.kontur && hexOk(s.kontur.farbe) ? s.kontur : null;
     function schreibeEins(w, titel) {
       if (!O.finde || !O.finde(id)) return false;
