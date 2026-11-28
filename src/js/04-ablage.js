@@ -363,6 +363,43 @@
     });
   }
 
+  /* A8: Fremden Stand sichern. Ein anderes Fenster hat das Dokument seit dem Laden hier geändert: Der heute gespeicherte Stand wird als benannte
+     Fassung «Stand aus anderem Fenster, <Uhrzeit>» abgelegt, bevor «Meinen Stand behalten» ihn überschreibt. Läuft innerhalb von nacheinander
+     (kopfAlt = der gelesene Kopf). -> Promise<fid | null> */
+  function fremdenStandAblegen(id, kopfAlt) {
+    if (!kopfAlt) return Promise.resolve(null);
+    return leseSchluessel(teilSchluesselAlle(id, kopfAlt)).then(function (ts) {
+      var text = ts.join(''), fid = LW.neueId('f'), d = new Date(), z = function (x) { return (x < 10 ? '0' : '') + x; };
+      return kv.get('fl-' + id).then(function (fl) {
+        var liste = (fl && fl.fassungen) || [];
+        return schreibeTeile('f-' + id + '-' + fid, text).then(function (n) {
+          liste.push({ fid: fid, zeit: LW.jetzt(), name: 'Stand aus anderem Fenster, ' + z(d.getHours()) + ':' + z(d.getMinutes()), auto: false, teile: n, seiten: kopfAlt.seiten, zeichen: text.length });
+          return kv.set('fl-' + id, { fassungen: liste });
+        }).then(function () { return fid; }, function (e) { return loescheTeile('f-' + id + '-' + fid, teile(text).length).then(function () { throw e; }, function () { throw e; }); });
+      });
+    });
+  }
+  A.fremdenStandSichern = function (id) {
+    return nacheinander(function () { return kv.get('d-' + id).then(function (alt) { return fremdenStandAblegen(id, alt); }); });
+  };
+
+  /* A8: Browser-Ablage: Ändert ein anderes Fenster den Kopf des hier offenen Dokuments, meldet 'ablage-fremd' { id, gen } (einmal je fremder gen).
+     Das Ereignis 'storage' kommt nur in den anderen Fenstern an, nie im schreibenden. Die Anzeige baut der Rahmen (16-rahmen.js). */
+  var fremdGemeldet = {};
+  A.bereit.then(function () {
+    if (A.art !== 'browser' || typeof window.addEventListener !== 'function') return;
+    window.addEventListener('storage', function (ev) {
+      try {
+        var d = LW.zustand && LW.zustand.doc;
+        if (!ev || !d || !d.id || ev.key !== 'lw1:d-' + d.id || !ev.newValue) return;
+        var gen = JSON.parse(ev.newValue).gen;
+        if (!gen || gen === geladenGen[d.id] || fremdGemeldet[d.id] === gen) return;
+        fremdGemeldet[d.id] = gen;
+        LW.melde('ablage-fremd', { id: d.id, gen: gen });
+      } catch (e) { /* ein unlesbarer Eintrag meldet nichts */ }
+    });
+  });
+
   /* speichern: Teile unter neuer Generation, Kopf zuletzt, alte Teile danach weg */
   A.speichern = function (doc, opt) {
     opt = opt || {};
@@ -375,7 +412,9 @@
           e.konflikt = true; throw e;
         }
         var vNeu = zielVersion(doc);
-        return sicherungSchreiben(id).then(function () { return sicherungVorHoeherer(id, alt, vNeu); })   // X-06a: Sicherung zuerst; scheitert sie, wird nicht gespeichert
+        /* A8: «Meinen Stand behalten» über einen fremden Stand: diesen vorher als Fassung ablegen; scheitert das, wird nicht überschrieben */
+        var fremd = alt && opt.erzwingen && geladenGen[id] !== alt.gen ? fremdenStandAblegen(id, alt) : Promise.resolve(null);
+        return fremd.then(function () { return sicherungSchreiben(id); }).then(function () { return sicherungVorHoeherer(id, alt, vNeu); })   // X-06a: Sicherung zuerst; scheitert sie, wird nicht gespeichert
           .then(function () { doc.v = vNeu; return alt; });
       }).then(function (alt) {
         var gen = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
