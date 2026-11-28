@@ -1650,7 +1650,7 @@
     aktiv: function () { return LW.zustand.doc ? true : 'Öffne zuerst ein Dokument.'; },
     ausfuehren: function () {
       LW.editor.syncAusDom();
-      var orig = JSON.parse(JSON.stringify(LW.zustand.doc)), fassung = LW.fassung.zusatzName(orig), doc = LW.fassung.fuerExport(orig);
+      var orig = LW.story.kopie(LW.zustand.doc), fassung = LW.fassung.zusatzName(orig), doc = LW.fassung.fuerExport(orig);
       var ui = LW.ui, dname = dateiName(doc.titel, fassung);
       function lauf() {
         var fort = ui.fortschritt ? ui.fortschritt('PowerPoint-Datei wird erstellt …') : null;

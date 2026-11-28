@@ -1181,7 +1181,7 @@
     aktiv: function () { return LW.zustand.doc ? true : 'Öffne zuerst ein Dokument.'; },
     ausfuehren: function () {
       LW.editor.syncAusDom();
-      var doc = LW.fassung.fuerExport(JSON.parse(JSON.stringify(LW.zustand.doc)));
+      var doc = LW.fassung.fuerExport(LW.story.kopie(LW.zustand.doc));   // Story-sicher: verkettete Rahmen tragen ihre Blöcke (06b-story.js)
       var zusatz = LW.fassung.zusatzName(LW.zustand.doc);
       var praes = doc.art === 'praesentation';
       var ui = LW.ui, dname = dateiName(doc.titel, zusatz);

@@ -310,7 +310,7 @@
               nb.liste = f.block.liste ? JSON.parse(JSON.stringify(f.block.liste)) : null;
               nb.ausrichtung = f.block.ausrichtung || null;
               if (f.block.zeilenhoehe) nb.zeilenhoehe = f.block.zeilenhoehe;
-              f.rahmen.bloecke.splice(f.index + 1, 0, nb);
+              var rb = f.rahmen.bloecke.slice(); rb.splice(f.index + 1, 0, nb); f.rahmen.bloecke = rb;   // Story-sicher
             });
           }, { seiten: seitenVon(abs) });
           if (!ok) return false;

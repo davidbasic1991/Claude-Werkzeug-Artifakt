@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   var LW = window.LW;
-  LW.MODELL_V = 2;   // 2 (Etappe 2): feste Blöcke (bild, feld), Medien in der Ablage, doc.sprache, doc.serie
+  LW.MODELL_V = 3;   // 2 (Etappe 2): feste Blöcke (bild, feld), Medien in der Ablage, doc.sprache, doc.serie
+                     // 3 (K-01d): Stories (verkettete Rahmen, doc.stories). Nur bei Bedarf: Dokumente ohne Stories bleiben v2 (04-ablage.js zielVersion).
 
   LW.FORMATE = {
     dokument: { b: 210, h: 297 },
@@ -235,7 +236,7 @@
       format: JSON.parse(JSON.stringify(LW.FORMATE[art])),
       raender: { o: 20, r: 20, u: 20, l: 25 },
       vorlagen: LW.standardVorlagen(), seiten: [],
-      sprache: 'de-CH', erstellt: LW.jetzt(), geaendert: LW.jetzt(), v: LW.MODELL_V
+      sprache: 'de-CH', erstellt: LW.jetzt(), geaendert: LW.jetzt(), v: 2   /* v3 erst mit Stories (K-01d) */
     };
     doc.seiten.push(LW.neueSeite(doc, art === 'praesentation' ? 'titel' : 'text'));
     return doc;

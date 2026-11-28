@@ -94,9 +94,10 @@
         if (ort.nachBlock) rahmen.bloecke.forEach(function (b, i) { if (b.id === ort.nachBlock) pos = i + 1; });
         var block = LW.neuerBildblock(m, 60);
         setze(block, rahmen, m);
-        rahmen.bloecke.splice(pos, 0, block);
-        var danach = rahmen.bloecke[pos + 1];
-        if (!danach || !LW.istTextblock(danach)) rahmen.bloecke.splice(pos + 1, 0, LW.neuerBlock(LW.rahmenVorlage(rahmen)));   // Platz zum Weiterschreiben
+        var nb = rahmen.bloecke.slice(); nb.splice(pos, 0, block);
+        var danach = nb[pos + 1];
+        if (!danach || !LW.istTextblock(danach)) nb.splice(pos + 1, 0, LW.neuerBlock(LW.rahmenVorlage(rahmen)));   // Platz zum Weiterschreiben
+        rahmen.bloecke = nb;   // Story-sicher
         neuId = block.id;
       });
       if (!ok || !neuId) throw new Error('Das Einfügen ging nicht.');
@@ -121,8 +122,9 @@
     if (!G.bearbeitenOk()) return false;
     var ok = LW.aendern(titel, function (doc) {
       var f = G.finde(blockId, doc); if (!f) return;
-      f.rahmen.bloecke = f.rahmen.bloecke.filter(function (b) { return b.id !== blockId; });
-      if (!f.rahmen.bloecke.length) f.rahmen.bloecke.push(LW.neuerBlock(LW.rahmenVorlage(f.rahmen)));
+      var nb = f.rahmen.bloecke.filter(function (b) { return b.id !== blockId; });
+      if (!nb.length) nb.push(LW.neuerBlock(LW.rahmenVorlage(f.rahmen)));
+      f.rahmen.bloecke = nb;   // Story-sicher
     });
     if (ok && ui.geloescht) ui.geloescht(String(titel || '').replace(/ löschen$/, ' gelöscht') + '.');
     return ok;

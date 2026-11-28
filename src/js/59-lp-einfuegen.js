@@ -191,7 +191,7 @@
       if (!rahmen) throw new Error('Auf dieser Seite gibt es keinen Rahmen für den Baustein.');
       if (pos == null) pos = rahmen.bloecke.length;
       var b = erzeuge(doc); if (!b) throw new Error('Diesen Baustein gibt es nicht.');
-      rahmen.bloecke.splice(pos, 0, b); neu = b.id;
+      var nb = rahmen.bloecke.slice(); nb.splice(pos, 0, b); rahmen.bloecke = nb; neu = b.id;
     });
     if (ok && neu) waehle(neu);
     return ok && neu ? neu : false;
@@ -247,7 +247,7 @@
     var id = f.block.id, ziel = f.index + richtung, n = f.rahmen.bloecke.length;
     if (ziel < 0 || ziel >= n) { ui.toast(richtung < 0 ? 'Das ist schon der erste Baustein.' : 'Das ist schon der letzte Baustein.', 'hinweis'); return false; }
     var ok = LW.aendern('Baustein ' + (richtung < 0 ? 'nach oben' : 'nach unten'), function () {
-      var g = LW.block(id); var b = g.rahmen.bloecke.splice(g.index, 1)[0]; g.rahmen.bloecke.splice(g.index + richtung, 0, b);
+      var g = LW.block(id); var nb = g.rahmen.bloecke.slice(); var b = nb.splice(g.index, 1)[0]; nb.splice(g.index + richtung, 0, b); g.rahmen.bloecke = nb;
     });
     if (ok) waehle(id);
     return ok;
@@ -268,7 +268,7 @@
     var ok = LW.aendern('Baustein duplizieren', function (doc) {
       var g = LW.block(id), geber = idGeber(doc), b = kopie(g.block);
       b.id = geber('b'); feldIdsErneuern(b, geber);
-      g.rahmen.bloecke.splice(g.index + 1, 0, b); neu = b.id;
+      var nb = g.rahmen.bloecke.slice(); nb.splice(g.index + 1, 0, b); g.rahmen.bloecke = nb; neu = b.id;
     });
     if (ok && neu) waehle(neu);
     return ok && neu ? neu : false;
@@ -276,7 +276,7 @@
   H.loeschen = function () {
     var f = gewaehlterLp(); if (!f) return false;
     var id = f.block.id, nachbar = f.rahmen.bloecke[f.index + 1] || f.rahmen.bloecke[f.index - 1] || null, nid = nachbar ? nachbar.id : null;
-    var ok = LW.aendern('Baustein löschen', function () { var g = LW.block(id); g.rahmen.bloecke.splice(g.index, 1); });
+    var ok = LW.aendern('Baustein löschen', function () { var g = LW.block(id); var nb = g.rahmen.bloecke.slice(); nb.splice(g.index, 1); g.rahmen.bloecke = nb; });
     if (ok && nid) waehle(nid);
     if (ok) (ui.geloescht ? ui.geloescht('Baustein gelöscht.') : ui.toast('Baustein gelöscht.', 'ok'));
     return ok;
@@ -360,9 +360,9 @@
   function nur(art, fn) { return [art, fn || function () {}]; }
   var AUFBAU = {
     titelseite: [h(1, ''), nur('paragraph')],
-    landkarte: [kopfB(), h(1, 'Landkarte'), nur('paragraph', function (p) { p.variante = ['more']; }), h(2, ''), nur('list', function (p) { p.variante = ['legend']; })],
+    landkarte: [kopfB(), h(1, 'Landkarte'), nur('paragraph', function (p) { p.variante = ['more']; }), h(2, ''), nur('list', function (p) { p.variante = ['legend']; p.koepfe = [{ ton: 'w', titel: txt('Wissen') }]; })]   /* M-07: Legende braucht je Eintrag einen Kopf (Ton w|wi|a|lo); Symbol gibt der Zeichner vor. ENTWURF (David) */,
     inhaltsverzeichnis: [kopfB(), h(1, 'Inhaltsverzeichnis'), nur('inhaltsverzeichnis')],
-    kapitel: [kopfB(), h(1, ''), nur('paragraph', function (p) { p.variante = ['intro']; })],
+    kapitel: [kopfB(), h(1, ''), nur('paragraph', function (p) { p.variante = ['intro']; p.lead = leer(); })],   // M-07: «intro» zeichnet den Lead
     auftakt: [kopfB(), h(1, ''), h(3, 'Heutige Lernziele: Ich kann …'), nur('lzbar'), nur('tiles', function (p) { p.variante = ['rb']; p.kacheln = [{ titel: txt('↶ RÜCKBLICK'), text: leer() }, { titel: txt('→ AUSBLICK'), text: leer() }]; })],
     praxissituation: [kopfB(), h(1, 'PRAXISSITUATION', { variante: 'story-h', ebene: undefined }), nur('paragraph'), h(3, 'Fragen'),
       nur('karten', function (p, k) { var f = []; var a = fid(k, f, 'text'), b = fid(k, f, 'text'); p.variante = ['qa']; p.karten = [{ kopf: txt('1'), text: leer(), feld: a }, { kopf: txt('2'), text: leer(), feld: b }]; k.felder = f; })],
@@ -381,10 +381,11 @@
       nur('ticktable', function (p, k) { var f = [], a = fid(k, f, 'kaestchen'), b = fid(k, f, 'kaestchen'); p.kopf = [txt('Ich kann …'), txt('sicher')]; p.variante = ['lc']; p.zeilen = [{ text: leer(), felder: [a, b] }]; k.felder = f; }),
       nur('refl', function (p, k) { var f = [], a = fid(k, f, 'text'), b = fid(k, f, 'text'); p.eintraege = [{ beschriftung: txt('Wichtigste Erkenntnisse'), feld: a }, { beschriftung: txt('Das möchte ich vertiefen'), feld: b }]; k.felder = f; })],
     loesung: [bandB('LÖSUNG', false, 'lo'), nur('paragraph'), nur('keyline', function (p) { p.variante = 'key'; }), nur('goto', function (p) { p.variante = 'zurueck'; p.text = txt('↩ Zurück zum Auftrag'); })],
-    nachschlagen: [kopfB(), h(1, 'Nachschlagen', { variante: 'nachhead', zusatz: leer() }), nur('paragraph')],
+    /* M-07: «nachhead» zeichnet eine Überzeile (ueber); Inhalt leer, ENTWURF (David) */
+    nachschlagen: [kopfB(), h(1, 'Nachschlagen', { variante: 'nachhead', zusatz: leer(), ueber: leer() }), nur('paragraph')],
     glossar: [bandB('NACHSCHLAGEN', false, 'wi', 'Glossar'), nur('table', function (p) {
       p.stil = 'gl'; p.variante = []; p.zeilen = [['Fachbegriff', 'Definition'], ['', ''], ['', '']].map(function (z) { return { zellen: z.map(function (t) { return { text: txt(t) }; }) }; }); })],
-    literatur: [bandB('NACHSCHLAGEN', false, 'wi', 'Literatur'), nur('list', function (p) { p.variante = []; p.eintraege = [leer(), leer()]; })]
+    literatur: [bandB('NACHSCHLAGEN', false, 'wi', 'Literatur'), nur('list', function (p) { p.variante = ['lit']; p.eintraege = [leer(), leer()]; p.spalten = [1, 1]; })]   // M-07: Literaturliste in zwei Spalten (Summe = Einträge)
   };
   function aufbauBloecke(vid, doc, geber, zone) {
     return (AUFBAU[vid] || []).map(function (e) {
