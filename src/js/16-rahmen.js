@@ -675,7 +675,7 @@
   var statusN = -1;
   LW.an('doc-geaendert', function () { var d = LW.zustand.doc, n = d ? d.seiten.length : 0; if (n !== statusN) { statusN = n; zeichneAuswahlStatus(); } });
   LW.an('befehl-neu', function (d) { if (d && d.id === 'hilfe.fenster') zeichneWerkzeug(); });
-  LW.an('doc-geladen', function () { zeichneSchiene(); zeichneKopf(); zeichneAuswahlStatus(); });
+  LW.an('doc-geladen', function () { statusN = -1; zeichneSchiene(); zeichneKopf(); zeichneAuswahlStatus(); });   // Seitenzahl des neuen Dokuments neu merken
   var passeEin = false;
   LW.an('doc-geladen', function () { passeEin = true; });
   /* erstes Einpassen beim Öffnen; den Zoom selbst zeichnet 19-zoomleiste.js (hört auf «zoom») */
