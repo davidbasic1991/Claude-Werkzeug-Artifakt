@@ -27,6 +27,7 @@
   /* X-06c: Version der Projektdatei = Version, die das Dokument beim Speichern in der Ablage bekäme (04-ablage.js zielVersion): v3 nur mit Ketten
      (LW.braucheV3) und nur, wenn das Programm v3 kennt (LW.MODELL_V); sonst bleibt es bei 2. Das Lesen lehnt nur Dateien über LW.MODELL_V ab. */
   function dateiVersion(doc) {
+    if (LW.ablage && LW.ablage.zielVersion) return LW.ablage.zielVersion(doc);   // dieselbe Regel wie beim Speichern in der Ablage (auch Migrationsstufen)
     var v = LW.braucheV3 && LW.braucheV3(doc) ? 3 : 2;
     return v <= LW.MODELL_V ? v : Math.min(Math.max(+doc.v || 2, 2), LW.MODELL_V);
   }

@@ -298,6 +298,7 @@
     (Array.isArray(doc.migration) ? doc.migration : []).forEach(function (m) { if (m && +m.nach > v) v = +m.nach; });
     return v <= LW.MODELL_V ? v : Math.min(+doc.v || 2, LW.MODELL_V);
   }
+  A.zielVersion = zielVersion;   // auch für die Projektdatei (34-fassungen.js): eine Regel
   /* Wird ein Dokument zum ersten Mal mit höherer Version gespeichert als auf der Platte, den Stand der Platte vorher als Sicherung
      ablegen (wie nach einer Migration, X-06a): sonst wäre er für ältere Programmfassungen verloren. Läuft innerhalb von nacheinander. */
   function sicherungVorHoeherer(id, kopfAlt, vNeu) {
