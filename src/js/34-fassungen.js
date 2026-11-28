@@ -24,6 +24,12 @@
   }
 
   /* ---------- Projektdatei speichern ---------- */
+  /* X-06c: Version der Projektdatei = Version, die das Dokument beim Speichern in der Ablage bekäme (04-ablage.js zielVersion): v3 nur mit Ketten
+     (LW.braucheV3) und nur, wenn das Programm v3 kennt (LW.MODELL_V); sonst bleibt es bei 2. Das Lesen lehnt nur Dateien über LW.MODELL_V ab. */
+  function dateiVersion(doc) {
+    var v = LW.braucheV3 && LW.braucheV3(doc) ? 3 : 2;
+    return v <= LW.MODELL_V ? v : Math.min(Math.max(+doc.v || 2, 2), LW.MODELL_V);
+  }
   function projektSpeichern() {
     var doc = LW.zustand.doc;
     if (!doc) { ui.toast('Öffne zuerst ein Dokument.', 'hinweis'); return false; }
@@ -31,7 +37,7 @@
     // Bilder liegen getrennt in der Ablage: Sie kommen mit in die Datei, damit sie auf einem anderen Gerät da sind
     var fs = ui.fortschritt ? ui.fortschritt('Die Projektdatei wird gespeichert …') : null;
     LW.medien.alleVon(doc).then(function (medien) {
-      var text = JSON.stringify({ format: 'lernwerkzeug', v: 2, doc: doc, medien: medien });
+      var text = JSON.stringify({ format: 'lernwerkzeug', v: dateiVersion(doc), doc: doc, medien: medien });
       return LW.herunterladen(dateiName(doc.titel), text);
     }).then(function (ok) { if (fs) { if (ok === false) fs.weg(); else fs.fertig('Die Projektdatei ist gespeichert.', 'ok'); } }).catch(function (e) { if (fs) fs.weg(); fehler('Die Projektdatei liess sich nicht speichern', e); });
     return true;
@@ -141,7 +147,7 @@
           laeuft = true; fehlerText.hidden = true;
           E.syncAusDom();
           return LW.medien.alleVon(doc).then(function (medien) {
-            return verschluesseln(JSON.stringify({ format: 'lernwerkzeug', v: 2, doc: doc, medien: medien }), kennwort);
+            return verschluesseln(JSON.stringify({ format: 'lernwerkzeug', v: dateiVersion(doc), doc: doc, medien: medien }), kennwort);
           }).then(function (text) { return LW.herunterladen(dateiName(doc.titel), text); }).then(function () { return true; }, function (e) {
             laeuft = false; melde(e && e.satz ? e.message : (LW.fehlerText ? LW.fehlerText(e, 'Die Projektdatei liess sich nicht verschlüsseln') : 'Die Projektdatei liess sich nicht verschlüsseln.'), null); return false;
           });
@@ -189,21 +195,35 @@
     var o;
     try { o = JSON.parse(text); } catch (e) { throw satzFehler('Das ist keine Projektdatei des Lernwerkzeugs: Der Inhalt lässt sich nicht lesen.'); }
     if (!o || typeof o !== 'object' || o.format !== 'lernwerkzeug') throw satzFehler('Das ist keine Projektdatei des Lernwerkzeugs.');
-    if (typeof o.v !== 'number' || o.v > 2) throw satzFehler('Diese Projektdatei stammt aus einer neueren Fassung des Werkzeugs und kann hier nicht geöffnet werden.');
+    if (typeof o.v !== 'number' || o.v > LW.MODELL_V) throw satzFehler('Diese Projektdatei stammt aus einer neueren Fassung des Werkzeugs und kann hier nicht geöffnet werden.');
     var d = o.doc;
     if (!d || typeof d !== 'object' || Array.isArray(d)) throw satzFehler('Die Projektdatei enthält kein Dokument.');
     if (d.art !== 'dokument' && d.art !== 'praesentation') throw satzFehler('Die Projektdatei enthält kein Dokument (Art fehlt oder ist unbekannt).');
     if (!Array.isArray(d.seiten) || !d.seiten.length) throw satzFehler('Das Dokument in der Projektdatei hat keine Seiten.');
+    /* X-06c: Text verketteter Rahmen steht in doc.stories (rahmen.bloecke wird nicht gespeichert); dort wird er so geprüft wie der Text eines Rahmens */
+    function pruefeBloecke(liste) {
+      liste.forEach(function (b) {
+        if (!b || typeof b !== 'object' || typeof b.typ !== 'string') throw satzFehler('Ein Absatz in der Projektdatei ist beschädigt.');
+        if (b.typ === 'tabelle' && (!Array.isArray(b.zeilen) || b.zeilen.some(function (z) { return !Array.isArray(z); }))) throw satzFehler('Eine Tabelle in der Projektdatei ist beschädigt.');
+      });
+    }
+    var ST = d.stories;
+    if (ST != null) {
+      if (typeof ST !== 'object' || Array.isArray(ST)) throw satzFehler('Eine Kette von Textrahmen in der Projektdatei ist beschädigt.');
+      Object.keys(ST).forEach(function (k) {
+        var st = ST[k];
+        if (!st || typeof st !== 'object' || !Array.isArray(st.rahmen) || !Array.isArray(st.bloecke) || st.rahmen.some(function (x) { return typeof x !== 'string'; })) throw satzFehler('Eine Kette von Textrahmen in der Projektdatei ist beschädigt.');
+        pruefeBloecke(st.bloecke);
+      });
+    }
     d.seiten.forEach(function (s) {
       if (!s || typeof s !== 'object' || !Array.isArray(s.rahmen)) throw satzFehler('Eine Seite in der Projektdatei ist beschädigt.');
       s.rahmen.forEach(function (r) {
         if (!r || typeof r !== 'object') throw satzFehler('Ein Rahmen in der Projektdatei ist beschädigt.');
         if (r.typ === 'text' || r.typ === undefined) {
+          if (typeof r.story === 'string' && ST && ST[r.story]) return;   // verketteter Rahmen: sein Text liegt in der Story
           if (!Array.isArray(r.bloecke)) throw satzFehler('Ein Rahmen in der Projektdatei ist beschädigt.');
-          r.bloecke.forEach(function (b) {
-            if (!b || typeof b !== 'object' || typeof b.typ !== 'string') throw satzFehler('Ein Absatz in der Projektdatei ist beschädigt.');
-            if (b.typ === 'tabelle' && (!Array.isArray(b.zeilen) || b.zeilen.some(function (z) { return !Array.isArray(z); }))) throw satzFehler('Eine Tabelle in der Projektdatei ist beschädigt.');
-          });
+          pruefeBloecke(r.bloecke);
         }
       });
     });
@@ -214,14 +234,12 @@
     doc.titel = typeof doc.titel === 'string' && doc.titel.trim() ? doc.titel.slice(0, 200) : 'Ohne Titel';
     doc.seiten.forEach(function (s) {
       if (typeof s.id !== 'string') s.id = LW.neueId('s');
-      s.rahmen.forEach(function (r) {
-        if (typeof r.id !== 'string') r.id = LW.neueId('r');
-        (r.bloecke || []).forEach(function (b) {
-          if (typeof b.id !== 'string') b.id = LW.neueId('b');
-          if (b.typ === 'absatz') b.html = LW.saeubern(typeof b.html === 'string' ? b.html : '');
-          else if (b.typ === 'tabelle') b.zeilen.forEach(function (z) { z.forEach(function (c) { if (c && !c.weg) c.html = LW.saeubern(typeof c.html === 'string' ? c.html : ''); }); });
-        });
-      });
+      s.rahmen.forEach(function (r) { if (typeof r.id !== 'string') r.id = LW.neueId('r'); });
+    });
+    LW.dossier.jederBlockAlle(doc, function (b) {   // auch der Text der Ketten (X-06c)
+      if (typeof b.id !== 'string') b.id = LW.neueId('b');
+      if (b.typ === 'absatz') b.html = LW.saeubern(typeof b.html === 'string' ? b.html : '');
+      else if (b.typ === 'tabelle') b.zeilen.forEach(function (z) { z.forEach(function (c) { if (c && !c.weg) c.html = LW.saeubern(typeof c.html === 'string' ? c.html : ''); }); });
     });
     // Bilder, Filme und Ton aus der Datei: nur sauber geformte Einträge mit bekanntem Typ (Film und Ton seit Etappe 5)
     var medien = {};
@@ -244,8 +262,8 @@
       doc.seiten.forEach(function (s) { s.rahmen.forEach(function (r) {
         if (r.posterId && neu[r.posterId]) r.posterId = neu[r.posterId];   // Vorschaubild von Video und Audio (Etappe 5)
         if (r.medienId && neu[r.medienId]) r.medienId = neu[r.medienId];
-        (r.bloecke || []).forEach(function (b) { if (b.medienId && neu[b.medienId]) b.medienId = neu[b.medienId]; });
       }); });
+      LW.dossier.jederBlockAlle(doc, function (b) { if (b.medienId && neu[b.medienId]) b.medienId = neu[b.medienId]; });   // Blöcke der Rahmen und der Ketten (X-06c)
       ((doc.master && doc.master.elemente) || []).forEach(function (r) {   // Bilder im Folienmaster (Etappe 4)
         if (r.medienId && neu[r.medienId]) r.medienId = neu[r.medienId];
         (r.bloecke || []).forEach(function (b) { if (b.medienId && neu[b.medienId]) b.medienId = neu[b.medienId]; });

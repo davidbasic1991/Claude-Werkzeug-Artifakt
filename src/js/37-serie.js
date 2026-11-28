@@ -175,13 +175,22 @@
     if (n * s > MAX_SEITEN) return 'Pro Lauf sind höchstens ' + MAX_SEITEN + ' Seiten möglich. ' + n + ' Zeilen mal ' + s + ' Seite' + (s === 1 ? '' : 'n') + ' ergäben ' + (n * s) + ' Seiten. Teile die Liste in kleinere Teile auf.';
     return '';
   }
-  /* sammel: alle Blöcke der Kopie; ihre neuen Kennungen vergibt LW.dossier.neueIds für die ganze Zeile auf einmal (Verweise und Fussnoten bleiben richtig). */
-  function kopiere(seite, m, nr, belegt, sammel) {
+  /* sammel: alle Blöcke der Kopie; ihre neuen Kennungen vergibt LW.dossier.neueIds für die ganze Zeile auf einmal (Verweise und Fussnoten bleiben richtig).
+     ctx (X-06c, eine je Serienzeile): { doc, rk: alte -> neue Rahmenkennung, st: alte -> neue Story-Kennung, ketten: neue Rahmen verketteter Texte, vorschau }.
+     Ein verketteter Rahmen (rahmen.bloecke ist bei ihm nicht aufzählbar, also nicht in der JSON-Kopie) trägt in der Kopie seinen sichtbaren Anteil als
+     echtes Feld; storiesBilden setzt daraus die Stories der Kopie zusammen. */
+  function kopiere(seite, m, nr, belegt, sammel, ctx) {
     var s = JSON.parse(JSON.stringify(seite));
     s.id = LW.neueId('s'); s._von = seite.id;
     var rk = {};
-    (s.rahmen || []).forEach(function (r) {
-      var rn = LW.neueId('r'); rk[r.id] = rn; r.id = rn;
+    (s.rahmen || []).forEach(function (r, ri) {
+      var alt = (seite.rahmen || [])[ri], rn = LW.neueId('r');
+      if (ctx && ctx.doc && LW.story && alt && LW.story.ist(ctx.doc, alt)) {
+        r.bloecke = JSON.parse(JSON.stringify(LW.story.anteil(ctx.doc, alt)));
+        if (ctx.vorschau) delete r.story;   // Vorschau: ein Rahmen mit eigenem Text, ohne Kette
+        else { r.story = ctx.st[alt.story] || (ctx.st[alt.story] = LW.neueId('st')); ctx.ketten.push(r); }
+      } else if (r.story) { delete r.story; if (!Array.isArray(r.bloecke)) r.bloecke = []; }   // Kette, die es nicht mehr gibt: einzelner Rahmen
+      rk[r.id] = rn; if (ctx) ctx.rk[r.id] = rn; r.id = rn;
       (r.bloecke || []).forEach(function (b) {
         if (!b) return;
         sammel.push(b);
@@ -195,6 +204,22 @@
     durchlaufe(s, m, null, true);
     if (s.animationen) s._rk = rk;   // Animationen hängt linksNachfuehren um, sobald die neuen Blockkennungen da sind
     return s;
+  }
+  /* X-06c: Je Serienzeile bekommt jede Kette eine eigene Story mit neuen Kennungen (Story, Rahmenliste auf die neuen Rahmen). Der Text ist die Folge der
+     Anteile der kopierten Rahmen (die Blöcke sind schon ersetzt und tragen die neuen Kennungen); danach tragen die Rahmen nur noch die Ansicht. */
+  function storiesBilden(neu, doc, ctx) {
+    var wo = {};
+    ctx.ketten.forEach(function (r) { wo[r.id] = r; });
+    Object.keys(ctx.st).forEach(function (alt) {
+      var st = doc.stories[alt], nid = ctx.st[alt];
+      var rahmen = (st.rahmen || []).map(function (rid) { return ctx.rk[rid]; }).filter(function (rid) { return rid && wo[rid]; });
+      var ns = {}; Object.keys(st).forEach(function (k) { if (k !== 'id' && k !== 'rahmen' && k !== 'bloecke') ns[k] = JSON.parse(JSON.stringify(st[k])); });
+      ns.id = nid; ns.rahmen = rahmen; ns.bloecke = [];
+      rahmen.forEach(function (rid) { ns.bloecke = ns.bloecke.concat(wo[rid].bloecke || []); });
+      if (!neu.stories) neu.stories = {};
+      neu.stories[nid] = ns;
+    });
+    ctx.ketten.forEach(function (r) { delete r.bloecke; });   // ansichtAnbringen (am Ende von erzeuge) setzt die Ansicht
   }
   /* Sprünge an Objekten zeigen in der Kopie auf die Kopie ('@seitenId', '#blockId'). seiten: die Seiten EINER Kopie, karte: alte -> neue Blockkennungen */
   function linksNachfuehren(seiten, karte) {
@@ -216,7 +241,7 @@
     pruefeSerie(serie);
     var g = grenze(doc, serie); if (g) throw new Error(g);
     var neu = JSON.parse(JSON.stringify(doc));
-    delete neu.nurLesen;
+    delete neu.nurLesen; delete neu.stories;   // X-06c: die Stories der Vorlage gehören zu ihren Rahmen; jede Kopie bekommt eigene (storiesBilden)
     neu.id = LW.neueId('d');
     neu.titel = (doc.titel || 'Ohne Titel') + ' (Serie)';
     neu.serie = { spalten: [], zeilen: [] };
@@ -226,13 +251,15 @@
     var belegt = {};
     serie.zeilen.forEach(function (z, i) {
       var m = abbildung(serie.spalten, z);
-      var sammel = [], erste = neu.seiten.length, vorher = Object.keys(neu.fussnoten).length;
-      doc.seiten.forEach(function (s) { neu.seiten.push(kopiere(s, m, i + 1, belegt, sammel)); });
+      var sammel = [], erste = neu.seiten.length, vorher = Object.keys(neu.fussnoten).length, ctx = { doc: doc, rk: {}, st: {}, ketten: [] };
+      doc.seiten.forEach(function (s) { neu.seiten.push(kopiere(s, m, i + 1, belegt, sammel, ctx)); });
       linksNachfuehren(neu.seiten.slice(erste), LW.dossier.neueIds(sammel, neu, doc.fussnoten || {}));
+      storiesBilden(neu, doc, ctx);
       // jede Kopie ist ein eigener Abschnitt: Seitenzahlen, Fussnoten, Abbildungen und Verzeichnisse zählen je Kopie (07-dossier.js)
       if (neu.seiten[erste]) neu.seiten[erste].abschnitt = true;
       Object.keys(neu.fussnoten).slice(vorher).forEach(function (id) { neu.fussnoten[id].html = ersetzeHtml(neu.fussnoten[id].html || '', m, null); });
     });
+    if (LW.story) LW.story.ansichtAnbringen(neu);   // X-06c: verkettete Rahmen zeigen ihren Anteil der neuen Story
     /* Kommentare gehören nicht ins Seriendokument: Liste weg, Marken im Text auflösen */
     delete neu.kommentare;
     LW.dossier.jederBlock(neu, function (b) { LW.dossier.htmlStellen(b).forEach(function (st) {
@@ -242,8 +269,8 @@
     return neu;
   }
   function kopienEinerZeile(doc, serie, i) {
-    var m = abbildung(serie.spalten, serie.zeilen[i]), belegt = {}, sammel = [];
-    var seiten = doc.seiten.map(function (s) { return kopiere(s, m, i + 1, belegt, sammel); });
+    var m = abbildung(serie.spalten, serie.zeilen[i]), belegt = {}, sammel = [], ctx = { doc: doc, rk: {}, st: {}, ketten: [], vorschau: true };
+    var seiten = doc.seiten.map(function (s) { return kopiere(s, m, i + 1, belegt, sammel, ctx); });
     linksNachfuehren(seiten, LW.dossier.neueIds(sammel, null));
     return seiten;
   }
