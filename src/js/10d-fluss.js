@@ -118,6 +118,7 @@
     ['contenteditable', 'data-rahmen', 'id', 'role', 'aria-multiline', 'tabindex'].forEach(function (a) { c.removeAttribute(a); });
     c.setAttribute('aria-hidden', 'true');
     c.classList.add('lw-fluss-mess');
+    if (LW.umfluss) LW.umfluss.messkopie(c, rEl);   // K-07: Platzhalter des Umflusses mitmessen
     rEl.parentNode.appendChild(c);
     var h = c.clientHeight, aus = { k: 0, teil: null, weiter: null };
     function schnittIn(e, ab) {   // tiefste Zeilengrenze, die noch passt (und unter ab liegt), mit Witwen/Waisen; 0 = keine
@@ -161,7 +162,7 @@
       if (!rEl || p.parentNode !== sEl || !ueber) p.remove();
     });
     if (!rEl) return;
-    Array.prototype.forEach.call(rEl.children, function (k, i) { k.classList.toggle('lw-uebersatz', ueber > 0 && i >= sichtbar); });
+    Array.prototype.filter.call(rEl.children, function (k) { return !k.classList.contains('lw-umfluss'); }).forEach(function (k, i) { k.classList.toggle('lw-uebersatz', ueber > 0 && i >= sichtbar); });   // K-07: Platzhalter zählen nicht
     if (!ueber) return;
     var plus = sEl.querySelector('.lw-fluss-plus[data-story="' + id + '"]'), r = letzt.rahmen;
     var text = 'Übersatz: ' + (ueber === 1 ? 'Ein Absatz passt' : ueber + ' Absätze passen') + ' nicht mehr in die Kette. Rahmen grösser machen oder einen Rahmen anhängen.';
@@ -209,7 +210,7 @@
         e.style.marginTop = (-t.vorlauf.versatz) + 'px';
         e.style.clipPath = 'inset(' + t.vorlauf.versatz + 'px 0 0 0)';
         if (t.klemme) { e.style.height = t.klemme + 'px'; e.style.overflow = 'hidden'; }
-        rEl.insertBefore(e, rEl.firstChild);
+        rEl.insertBefore(e, LW.umfluss ? LW.umfluss.hinter(rEl) : rEl.firstChild);   // K-07: hinter den Umfluss-Platzhaltern
       }
     });
     if (merk && merk.z >= 0) {
