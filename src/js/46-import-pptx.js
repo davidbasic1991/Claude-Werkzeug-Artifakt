@@ -168,20 +168,54 @@
     return z.join('\n').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   }
 
-  /* ---------- Elemente einer Folie sammeln (Gruppen werden aufgelöst) ---------- */
+  /* ---------- Elemente einer Folie sammeln (Gruppen: Lage in Seitenkoordinaten, gemeinsame Gruppen-Id) ---------- */
   var TYP_NAMEN = { chart: 'Diagramm', diagram: 'SmartArt-Grafik', video: 'Video', audio: 'Audio', math: 'Formel' };
-  function sammle(liste, dx, dy, aus, nummer) {
-    (liste || []).forEach(function (e, i) {
+  /* pptxtojson liefert die Kinder einer Gruppe schon im Raum der Gruppe, auf deren Grösse umgerechnet (chOff/chExt gegen off/ext erledigt die Bibliothek),
+     und gibt der Gruppe rotate, isFlipH, isFlipV mit. Hier wird die Gruppe in die Kinder eingerechnet: erst spiegeln, dann drehen, um die Gruppenmitte.
+     kette: umgebende Gruppen, innerste zuerst. Ergebnis: Mitte, Drehung (Grad), Spiegel des Elements in Seitenkoordinaten (pt). */
+  function lageInSeite(e, kette) {
+    var cx = (+e.left || 0) + (+e.width || 0) / 2, cy = (+e.top || 0) + (+e.height || 0) / 2;
+    var rot = +e.rotate || 0, fh = !!e.isFlipH, fv = !!e.isFlipV;
+    kette.forEach(function (g) {
+      var gx = (+g.left || 0), gy = (+g.top || 0), mx = gx + (+g.width || 0) / 2, my = gy + (+g.height || 0) / 2;
+      var dx = cx + gx - mx, dy = cy + gy - my, w = (+g.rotate || 0) * Math.PI / 180, c = Math.cos(w), s = Math.sin(w);
+      if (g.isFlipH) dx = -dx;
+      if (g.isFlipV) dy = -dy;
+      cx = mx + dx * c - dy * s; cy = my + dx * s + dy * c;
+      rot = (+g.rotate || 0) + (!g.isFlipH !== !g.isFlipV ? -rot : rot);   // S·R(d) = R(−d)·S
+      if (g.isFlipH) fh = !fh;
+      if (g.isFlipV) fv = !fv;
+    });
+    rot = ((rot % 360) + 360) % 360;
+    return { cx: cx, cy: cy, rot: rot < 0.01 || rot > 359.99 ? 0 : rot, fh: fh, fv: fv };
+  }
+  /* aus.alle: je Blatt { e, x, y, b, h (pt, linke obere Ecke vor dem Drehen), rot, fh, fv, gruppe (Schlüssel der äussersten Gruppe oder ''), order }.
+     Verschachtelte Gruppen: alle Blätter gehören zur äussersten Gruppe (die innere Gliederung geht verloren). */
+  function sammle(liste, aus, kette, schluessel) {
+    kette = kette || [];
+    (liste || []).forEach(function (e) {
       if (!e) return;
       if (e.type === 'group') {
         aus.gruppen += 1;
-        sammle(e.elements, dx + (+e.left || 0), dy + (+e.top || 0), aus, nummer);
+        var key = schluessel || ('g' + (aus.gruppen));
+        sammle(e.elements, aus, [e].concat(kette), key);
         return;
       }
-      var k = { e: e, x: dx + (+e.left || 0), y: dy + (+e.top || 0), b: +e.width || 0, h: +e.height || 0, order: typeof e.order === 'number' ? e.order : 1e9 + aus.alle.length };
-      aus.alle.push(k);
+      var l = lageInSeite(e, kette), b = +e.width || 0, h = +e.height || 0;
+      aus.alle.push({ e: e, x: l.cx - b / 2, y: l.cy - h / 2, b: b, h: h, rot: l.rot, fh: l.fh, fv: l.fv, gruppe: schluessel || '', order: typeof e.order === 'number' ? e.order : 1e9 + aus.alle.length });
     });
   }
+  /* Gruppen-Id nur dort, wo mindestens zwei Rahmen übrig bleiben. eintraege: [{ r: rahmen, g: Schlüssel }] */
+  function gruppeVergeben(eintraege, neueId) {
+    var zahl = {}, ids = {};
+    eintraege.forEach(function (x) { if (x.g) zahl[x.g] = (zahl[x.g] || 0) + 1; });
+    eintraege.forEach(function (x) {
+      if (!x.g || zahl[x.g] < 2) return;
+      if (!ids[x.g]) ids[x.g] = neueId();
+      x.r.gruppe = ids[x.g];
+    });
+  }
+  P._sammle = sammle; P._gruppeVergeben = gruppeVergeben;
   function medium(zip, e, cache, docId) {
     var url = typeof e.base64 === 'string' && /^data:/.test(e.base64) ? e.base64 : '';
     var ref = e.ref || '';
@@ -214,10 +248,10 @@
     json.slides.forEach(function (sl, idx) {
       kette = kette.then(function () {
         var nr = idx + 1, inf = info[idx] || { ph: {}, alt: {}, zuschnitt: {}, uebergang: false, animation: false, ausgeblendet: false };
-        var sam = { alle: [], gruppen: 0 };
-        sammle(sl.elements, 0, 0, sam, nr);
+        var sam = { alle: [], gruppen: 0 }, gruppenRahmen = [];
+        sammle(sl.elements, sam);
         sam.alle.sort(function (a, c) { return a.order - c.order; });
-        if (sam.gruppen) b.hinweise.push('Folie ' + nr + ': Gruppierte Elemente wurden aufgelöst (die Lage der Teile kann leicht abweichen).');
+        if (sam.gruppen) b.hinweise.push('Folie ' + nr + ': Gruppen bleiben Gruppen. Gruppen in Gruppen werden zu einer einzigen Gruppe (die innere Gliederung geht verloren); Drehung und Spiegelung von Gruppen sind in die Lage der Teile eingerechnet.');
         var seite = { id: LW.neueId('s'), layout: 'titel-inhalt', rahmen: [], notizen: textVonNotiz(sl.note) };
         if (seite.notizen) b.notizen += 1;
         var titel = null, inhalt = null, titelTyp = '', rest = [];
@@ -226,7 +260,12 @@
         sam.alle.forEach(function (k) {
           var e = k.e, id = e.id != null ? String(e.id) : '', phTyp = inf.ph[id] || '';
           var x = mm(k.x), y = mm(k.y), w = mm(k.b), h = mm(k.h);
-          if (e.rotate && Math.abs(+e.rotate) > 1) andere['gedrehte Elemente (die Drehung geht verloren)'] = (andere['gedrehte Elemente (die Drehung geht verloren)'] || 0) + 1;
+          function lage(r) {   // Drehung und Gruppe aus der Folie übernehmen; Spiegelung nur melden (Textrahmen sind fürs Spiegeln gesperrt)
+            if (k.rot) r.drehung = Math.round(k.rot * 100) / 100;
+            if (k.fh || k.fv) andere['gespiegelte Bilder, Formen oder Textrahmen (sie erscheinen ungespiegelt)'] = (andere['gespiegelte Bilder, Formen oder Textrahmen (sie erscheinen ungespiegelt)'] || 0) + 1;
+            if (k.gruppe) gruppenRahmen.push({ r: r, g: k.gruppe });
+            return r;
+          }
           if (e.type === 'text' || e.type === 'shape') {
             if (/^(ftr|dt|sldNum)$/.test(phTyp)) { ohneFuss += 1; return; }
             var istTitel = /^(title|ctrTitle)$/.test(phTyp);
@@ -238,6 +277,7 @@
             var r = LW.neuerRahmen(x, y, w, h, bl);
             if (istTitel && !titel) { r.platzhalter = 'titel'; r.rolle = 'titel'; titel = r; titelTyp = phTyp; return; }
             if (/^(body|subTitle|obj)$/.test(phTyp) && !inhalt) { r.platzhalter = 'inhalt'; r.rolle = 'inhalt'; inhalt = r; rest.push({ order: k.order, r: r }); return; }
+            lage(r);
             rest.push({ order: k.order, r: r });
             return;
           }
@@ -248,7 +288,7 @@
                 var bl = LW.neuerBildblock(m, w);
                 if (w > 0 && h > 0) bl.v = Math.round(h / w * 10000) / 10000;
                 bl.alt = alt;
-                rest.push({ order: k.order, r: LW.neuerRahmen(x, y, w, h, [bl]) });
+                rest.push({ order: k.order, r: lage(LW.neuerRahmen(x, y, w, h, [bl])) });
                 b.bilder += 1;
                 if (alt) b.bilderMitAlt += 1; else if (b.bilderOhneAlt.indexOf(nr) < 0) b.bilderOhneAlt.push(nr);
                 if (inf.zuschnitt[id]) andere['zugeschnittene Bilder (sie erscheinen ungeschnitten)'] = (andere['zugeschnittene Bilder (sie erscheinen ungeschnitten)'] || 0) + 1;
@@ -274,7 +314,7 @@
               for (var a = 0; a < c.rs; a++) for (var d = 0; d < c.cs; d++) if (a || d) zeilen[zi + a][ci + d] = { weg: true };
             }); });
             var anteile = (e.colWidths && e.colWidths.length === sp) ? e.colWidths.map(function (v) { return Math.max(1, Math.round(v * 100) / 100); }) : zeilen[0].map(function () { return 1; });
-            rest.push({ order: k.order, r: LW.neuerRahmen(x, y, w, h, [{ id: LW.neueId('b'), typ: 'tabelle', kopfzeilen: 1, spalten: anteile, zeilen: zeilen }]) });
+            rest.push({ order: k.order, r: lage(LW.neuerRahmen(x, y, w, h, [{ id: LW.neueId('b'), typ: 'tabelle', kopfzeilen: 1, spalten: anteile, zeilen: zeilen }])) });
             b.tabellen += 1;
             return;
           }
@@ -283,6 +323,7 @@
         });
         return kettB.then(function () {
           rest.sort(function (a, c) { return a.order - c.order; });
+          gruppeVergeben(gruppenRahmen, function () { return LW.neueId('g'); });
           if (titel) seite.rahmen.push(titel);
           rest.forEach(function (o) { seite.rahmen.push(o.r); });
           if (!titel) b.ohneTitel.push(nr);
