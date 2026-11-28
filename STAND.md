@@ -3,7 +3,7 @@
 Zuerst lesen: `AUFTRAG.md` (Davids Wünsche im Wortlaut, Stand je Punkt), `MATERIAL-REGELN.md`, `VORLAGEN-REGELN.md`, Berichte in `aenderungen/runde2-*.md` und `runde3-*.md`.
 
 ## Belegt (wer arbeitet gerade an welchen Dateien)
-- David (Sitzung «Hybrid-Vorschläge», 28.11. 11:18): 13-objekte.js (Auswahlrechteck), 14-band.js (Kontextreiter); eigener Zweig in getrennter Arbeitskopie
+- Erledigt (Sitzung «Hybrid-Vorschläge», 28.11.): Auswahlrechteck und Kontextreiter Objekt, Bild, Tabelle, gegengeprüft, von David getestet, in main (2bfa611), nicht gepusht. Frei: 13-objekte.js, 14-band.js, 31-band.css, 60-bilder.js.
 
 ## Regeln, die David in dieser Runde gesetzt hat
 - Nichts still weglassen; alles nicht Erledigte sehr gut und belegt begründen.
