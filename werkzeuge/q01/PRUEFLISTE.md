@@ -1,0 +1,91 @@
+# Q-01 Gesamtprüfung: Prüfliste (Stand 28.11.2026, aus main 8ab36e3)
+
+Alle Angaben sind **gelesen** (BAUPLAN, Anhänge b bis e, STAND.md, Code in `src/js`), nicht neu im Browser gemessen, ausser wo «gemessen» steht. Die Spalte «Stand» zitiert STAND.md; ob etwas in main ist, hat der Verfasser nicht an jedem Punkt im Code nachgesehen.
+
+## Ablauf in vier Schritten
+1. `sh werkzeuge/q01/alle-tests.sh` (baut, 17 Testreihen, Invarianten-Selbsttest, Gold-Prüfsummen, Rundgang-Liste). Soll: «GRÜN».
+2. `sh werkzeuge/testserver.sh 8888` im Hintergrund. Im eingebauten Browser einen **eigenen** Tab (`tabs_create`), bei jedem Befehl die `tabId`, nie `tabs_select`. Seite `http://127.0.0.1:8888/neu/index.html`.
+3. Rundgang ohne Klicks: `cp werkzeuge/q01/browser-rundgang.js werkzeuge/site/` und im Tab ausführen: `var t = await (await fetch('/browser-rundgang.js', {cache:'no-store'})).text(); await (0, eval)(t)`. Soll: `gruen: true`. Danach die Kopie in `werkzeuge/site/` entfernen. Ist `src/REIHENFOLGE.json` geändert, vorher `node werkzeuge/q01/liste-pruefen.js --schreiben` (Schritt 1 meldet «veraltet»).
+4. Klickfolgen der Tabellen unten, dann die Punkte «Nur im echten Programm» (Abschnitt E). Am Ende Server beenden, Tab schliessen.
+
+Knopfnamen stehen so, wie sie im Code (`src/js/14c`, `14e`, `14f`, `13*.js`, `17*.js`) als `kurz:`/`titel:` stehen. Fast jeder Befehl ist auch über **⌘K** (Befehlsfeld) mit seinem Titel erreichbar. Rückgängig = ⌘Z. «Neues Dokument»: ⌘K > «Neues Dokument», Dialog, Knopf «Anlegen» (Fluss ist bei neuen Dokumenten an, Präsentation/Lernpfad nicht).
+
+Kurzform der Reiter (Dokument): Start, Einfügen, Entwurf, Layout, Referenzen, Überprüfen, Ansicht; Kontextreiter Objekt, Bild, Tabellenentwurf, Tabellenlayout, Lernpfad. Präsentation: Start, Einfügen, Entwurf, Übergänge, Animationen, Bildschirmpräsentation, Ansicht.
+
+---
+
+## A. Welle K (Kern)
+
+| Punkt | Was geprüft wird | Wie | Stand laut STAND.md |
+|---|---|---|---|
+| K-01 Story-Modell (a–e) | Text verketteter Rahmen liegt in `doc.stories`; `rahmen.bloecke` als Ansicht; Rückgängig mit Einheit Story; v3 nur bei Bedarf; alle Schreibstellen story-sicher | Test `test-story.js` (103), `test-kern.js`, Invarianten-Selbsttest, `werkzeuge/pruefe-modellversion.js`. Klick: Dokument mit Kette (siehe K-02) speichern, neu laden: Kette da, nicht «nur lesend». Dann ⌘K «Projektdatei für ältere Fassung speichern (Modell 2)» | in main (K-01a–c Welle 0; K-01d Teil 2 `MODELL_V = 3`; K-01e). Nur gelesen, nicht im Browser: 08 Bild, 57 Baustein, 60 Bild lösen/einbetten, 64 Symbol löschen, 83 Grafik, 92 Übersetzung (Muster gleich) |
+| K-02 Verkettete Rahmen (a–d) | Verknüpfen, Fluss durch Rahmen, Übersatz mit rotem Plus, Tippen über die Naht | `test-fluss.js`. Klick: freien Textrahmen auf zwei Seiten anlegen, Rahmen wählen, Kontextreiter **Objekt > Verknüpfen > «Verknüpfung erstellen»**, Ziel anklicken; «Verkettungen zeigen»; «Verknüpfung aufheben» (⌘Z). Tasten: Pfeil über die Grenze, Rückschritt an der Naht | in main. Offen: Listen-Nummerierung über Kette (K-02b-Reste, laut STAND später behoben); Band-Kontextreiter «Textfeld» ohne Kettenbefehle (gehört zu O-02/O-04); echte IME-Eingabe und ⌘A nicht im Testbrowser prüfbar |
+| K-03 Textfluss (a–d) | Hauptstory über Seiten, Seiten entstehen und verschwinden, Neuverteilen in Zeitscheiben, Seitenbefehle im Fluss | `test-fluss.js`. Klick: neues Dokument, Text + 45 × Enter → Seite 2; Rückgängig; ⌘K «Textfluss ausschalten»/«Textfluss einschalten»; Seitenliste: Rechtsklick Seite 2 > «Nach oben/unten» ausgegraut, «Löschen» mit Rückfrage; «Rest auf neue Seite» | in main (K-03a–d, E5). Offen (Leitung): Hinweis «Seite ist zu voll» im Fluss, Aufräumen entfernter Rahmen in F.stand, Sprung nach «Rest auf neue Seite». Schwelle 50 ms ist vermutet. Seiten ziehen im Fluss: bewusst gesperrt (Entscheid David) |
+| K-04 Umbruchregeln (a–c) | Seitenumbruch davor, Nicht trennen, Zeilen teilen, Witwen/Waisen | `test-fluss.js`. Klick: Layout > **Umbrüche** > «Seitenumbruch davor», «Nicht vom nächsten Absatz trennen» (Zustand sichtbar, ⌘Z). Absatz über Rahmengrenze: Teilung mind. 2 Zeilen oben/unten, nie 1 Zeile allein | in main. Offen (Auftrag Nachtest, nur prüfen): Pfeiltasten und Markieren über die Naht, IME, Liste/Tabelle im geteilten Absatz |
+| K-05 Vorlagen-Kaskade (a–d) | Basiert auf, Folgevorlage, Zeichenvorlagen, «+» Abweichung, Neu definieren | `test-kaskade.js` (108, mit calc-Hülle). Klick: Bereich **Formatvorlagen** (rechts): Absatz mit Hand-Fett > Name «Standard+» > «Abweichungen löschen» (Fett weg, ein Schritt) und «Neu definieren»; Titel-Absatz, Enter → Standard (Folgevorlage) | in main. Offen: «+» im Eigenschaften-Panel/Statusleiste; Bedienung «Basiert auf» (O-04); Befehl `zeichenvorlage.setzen` nur im Befehlsfeld; Wörter ENTWURF |
+| K-06 Transaktionen (a–c) | `LW.transaktion` = ein Rückgängig-Schritt; Tippen mit Seitenanlage = ein Schritt; Schreibmarke nach ⌘Z | `test-story.js`. Klick: 40 × Enter nach «Zeile 9» → Seite 3, ⌘Z → 45 Absätze, 2 Seiten | in main. K-06c-Fund 30-tabellen (Kopf der Fortsetzungstabelle) bewusst so; unsicher: 10-editor.js:488, 35-htmldossier.js:102, `S.rahmenEntfernt` ohne Aufrufer (`befunde/k06c-befund.md`) |
+| K-07 Textumfluss (a–c) | Quadrat, Oben und unten, Passend (Kontur), Ignorieren; Floats weg nach ⌘Z | `test-umfluss.js` (38). Klick: Ellipse über Text, Kontextreiter **Objekt > Textumbruch** (Menü «Quadrat», «Passend», «Oben und unten», «Kein Umfluss») oder Rechtsklick «Textumbruch: …»; «Text umfliessen ignorieren» am Textrahmen | in main (K-07a/b, K-07c Kontur 6. Runde). Offen: Hindernis mitten im geteilten Absatz (vermutet ungenau, «Passend» nur einseitig); Bild als Hindernis nicht im Browser geprüft; Wörter ENTWURF |
+| K-08 Ebenen (a–b) | Ebenen, Auge, Schloss, «Druckbar», Löschen mit Rückfrage, PDF ohne nicht druckbare Ebene | `test-ebenen.js` (46). Klick: Bereich **Auswahlbereich** (rechts) > Fussknopf «Ebene hinzufügen», Objekte auf Ebene, Auge, Schloss, Druckbar-Knopf; «Ebene löschen» → Rückfrage → ⌘Z; ⌘K «Als PDF speichern» ohne druckbare Ebene | in main (K-08, Entscheide 6. Runde). Nur vom Subagenten gemessen: PDF ohne nicht druckbare Ebene. Offen: CSS-Hintergrund/Bilder auf ausgeblendeter Ebene im PDF ungeprüft; Export Word/PPTX kennt Ebenen noch nicht (X-01/X-02) |
+| K-09 Musterseiten (a–c) | Mehrere Muster, Überschreiben, Lösen, Zurücksetzen, Musteransicht | `test-master.js` (31). Klick: Ansicht > Ansichten > **«Musteransicht»**; ⌘K «Muster anwenden», «Musterobjekt überschreiben», «Vom Muster lösen», «Auf Muster zurücksetzen» | in main. **Offen (Mitarbeiter 1, `ma-objekte`, K-09-Rest):** Seitenliste und Statuszeile zählen Musterseiten mit; Exporte kennen Muster nicht (X-02-Rest) |
+| K-10 Hilfslinien, Raster, Grundlinie (a–d) | Hilfslinie aus Lineal ziehen, einrasten, Raster getrennt zeigen/einrasten, Grundlinienraster | `test-hilfslinien.js` (41). Klick: Ansicht > Anzeigen > «Lineal», Linie aus dem Lineal ziehen, zurück ins Lineal = löschen; «Hilfslinien», «Hilfslinien sperren», «Raster anzeigen», «Am Raster ausrichten», «Grundlinienraster», «Intelligente Führungslinien» | in main (a–c; d Näherung, Entscheid David). Offen (gelesen): `14f-band-praesentation.js:672` war noch «Führungslinien» (Commit 9a6bb03 in main benennt um, im Browser prüfen); `NEUFELDER` in 68b ohne `anGrundlinie`. Nur Subagent: Grundlinienraster-Lage |
+| K-11 Spiegeln, Gruppen (a–b) | Spiegeln, Gruppe als Ganzes drehen, verschachtelt; Klon verketteter Rahmen | `test-objekte.js` (129). Klick: zwei Formen > Band **Anordnen** > «Gruppieren»; Drehen-Menü «Um 90° drehen»; ⌘K «Waagrecht spiegeln»/«Senkrecht spiegeln»; «Aufheben» | in main. Befund offen (13-objekte.js): echter Klick auf Text eines gruppierten Textrahmens wählt nicht die Gruppe (13-objekte.js:463) |
+| K-12 AutoFit (a–b) | Text verkleinern (Untergrenze 50 %), Form an Text | Tests `test-kaskade.js`, `test-pptx-autofit.js`. Klick: neue Präsentation, Platzhalter mit 16 Zeilen füllen (Schrift schrumpft); ⌘K «Textanpassung (Entwurf)» | in main (5. Runde). Offen: Wörter ENTWURF «Textanpassung …»; Entscheid «Rahmen schrumpft bis eine Zeile» |
+| K-13 Abschnitte (a–d) | Abschnittsumbruch, Kopf/Fuss je Abschnitt (Vererbung, erste Seite anders, gerade/ungerade), Ränder je Abschnitt, Hoch/quer je Abschnitt | `test-abschnitte.js` (60). Klick: Rechtsklick Absatz > «Abschnittsumbruch davor» (Seitenzahl bleibt, Abschnitt 2); Einfügen > Kopf- und Fusszeile > Dialog mit Abschnittsauswahl; Panel rechts «Seitenränder wie vorheriger Abschnitt»; Layout > Seite einrichten > «Ausrichtung» je Abschnitt | a–c in main. **K-13d (Hoch/quer je Abschnitt): offen, Leitung baut parallel, Zweig `w3-k13d` (keine eigenen Commits, geprüft); danach Export-Teil bei Mitarbeiter 2** (Word sectPr pgSz/orient, PDF Seitengrösse je Seite). Nur Subagent gemessen: Kopf/Fuss-Lage je Abschnitt. Kein Knopf für «Abschnittsumbruch» im Band |
+
+## B. Welle X (Austausch)
+
+| Punkt | Was geprüft wird | Wie | Stand laut STAND.md |
+|---|---|---|---|
+| X-01a Word-Export (Story, Regeln, Vererbung, Gruppen, Ebenen, Abschnitte) | Datei öffnet in Word ohne Reparaturmeldung; `basedOn`, `keepNext` usw. im XML | Skript: Alles-Dokument per ⌘K «Als Word-Datei speichern», `unzip -p datei.docx word/styles.xml`. Dann in Word öffnen | **offen, Mitarbeiter 2 (`ma-export`)**; in main nur Spiegeln (flip) in Word. Nicht gebaut: Story, Regeln, Vererbung (rStyle), Abschnitte je sectPr, Ebenen |
+| X-01b linkedTxbx | verkettete Textfelder in Word; Schalter «Textfelder in Word verketten» (zuerst aus) | nur im echten Word prüfbar | **offen, Mitarbeiter 2** |
+| X-01c Word-Import | Stile aus `styles.xml`, ein Textstrom, Textfelder | LS-1.05-DOCX importieren (⌘K «Word-Datei übernehmen»); liegt nicht im Repository | **offen, Mitarbeiter 2** |
+| X-02a PowerPoint-Gruppen (Stufe 1+2) | `p:grpSp`, verschachtelt, gedreht | `test-pptx-gruppen.js` (62), `test-export-spiegeln.js`. Klick: zwei Ellipsen ⌘G, «Um 90° drehen», ⌘K «Als PowerPoint speichern», XML `p:grpSp` mit `rot="5400000"` | in main (6. Runde). Im Browser und mit LibreOffice geprüft, **in PowerPoint selbst ungeprüft** |
+| X-02b AutoFit-Export | `normAutofit` mit Faktor | `test-pptx-autofit.js` (32) | in main; in PowerPoint ungeprüft; lnSpcReduction bei festen Zeilenabständen vermutet |
+| X-02c PowerPoint-Import Gruppen | Gruppen bleiben beim Import | `test-import-pptx-gruppen.js` (51), ⌘K «PowerPoint-Datei übernehmen» | in main |
+| X-02-Rest | Ebenenfolge, Muster, Umfluss, Abschnitte im PPTX/PDF; `42-export-pptx.js:407` Seitenzahl-Kasten auf `D.kopfFuss` | Skript: PPTX aus Dokument mit Muster und Ebenen, XML ansehen | **offen, Mitarbeiter 2** |
+| X-03 IDML | Entscheid | keine Prüfung | **wartet auf InDesign-Auswertung (E10)**, nicht gebaut; David entscheidet |
+| X-04a HTML-Dossier-Import | Story-sicher; Schalter `LW.importHtml.MIT_FLUSS = false` | ⌘K «Neues Dokument»/Import HTML-Dossier | in main. Offen: Schalter auf `true` setzen (ruft `LW.story.hauptstoryBilden`), sobald Leitung entscheidet (K-03/E5 sind in main) |
+| X-04b Lernpfad-Export | Marker, Schriftgrösse, -farbe, -art in Word/PowerPoint | Lernpfad-Seite, Textmarker setzen, ⌘K «Als Word-Datei speichern», XML ansehen | in main. Nur Mitarbeiter gemessen am XML |
+| X-05 Vorlagen und Pakete | 55 Pakete auf Dokument mit Kette, K-05-Teil, Muster (K-09), Gruppen (K-11) | `node werkzeuge/pruefe-vorlagen-kette.js` (braucht Playwright, laut STAND auf dem Mac nicht vorhanden: im eingebauten Browser nachstellen); Klick: ⌘K «Neues Dokument» > Vorlage wählen | K-01- und K-05-Teil in main. **X-05-Rest (Muster/Gruppen): `ma-austausch` hat 3 Commits vor main (a21a61a, e0beb3e, b36b99a NX-04), nicht in main, nicht abgenommen** |
+| X-06a Migrationstabelle, Sicherung, goldene Dokumente | `LW.MIGRATIONEN`, Sicherung «Vor Umstellung auf Modell N», 10 Invarianten | `node werkzeuge/gold/invarianten.js selbsttest`, `gold SHA256SUMS`, Browser: `flock … node werkzeuge/gold/invarianten.js selbsttest --browser` (Playwright). ⌘K «Umstellung der Dokumente prüfen» | in main. I6 nur im Browser; Konto-Datenbank-Grenze nicht gemessen (NX-04) |
+| X-06b/d Version beim Speichern | `doc.v` = 2 ohne Story, 3 mit Kette; nie über `MODELL_V` | `werkzeuge/pruefe-modellversion.js`, `…-stufe.js` | in main |
+| X-06c Projektdatei, Serie, Kopien, Vergleich | mit Kette | Serie mit Kette, Projektdatei mit Kette laden, Vergleich | in main; nur Mitarbeiter geprüft: Serie, Vergleich |
+| X-06e Rückweg v2 | ⌘K «Projektdatei für ältere Fassung speichern (Modell 2)» | Klick und `LW.alsV2` | in main |
+| X-06f Probe auf Davids echter Ablage | echte Dokumente öffnen, speichern, neu laden | mit David | **offen, Leitung mit David** (LS 1.05 und «Probe Folien» fehlen im Repository) |
+
+## C. Welle M (Mängel)
+
+| Punkt | Was geprüft wird | Wie | Stand laut STAND.md |
+|---|---|---|---|
+| M-01 Original 1:1 Neuladen | Rückfrage bei Ungespeichertem (`beforeunload`, `LW.htmlDossier.ungespeichert`) | Original-1:1-Dossier ändern, Seite neu laden: Rückfrage | in main (Welle 0 der Leitung). In der Mac-App kehrt der Hörer vorher zurück (laut Bauplan «Offen») |
+| M-02 Radio-Felder ins PDF | `block.angekreuzt`; Optionswert bleibt | geschütztes Dokument, Einfügen > Felder > Auswahl-Feld, ausfüllen, ⌘K «Als PDF speichern» (oder `export.pdf-formular`), im PDF Radio-Wert prüfen | in main. E19: alte Dokumente nicht repariert |
+| M-03 M5–M8 aus 16-rahmen-pruefung | Neues Dokument räumt auf, wenn Löschen scheitert u. a. | `aenderungen/16-rahmen-pruefung.md`, Konsole `LW.ablage.loeschen` überschreiben | in main |
+| M-04 Textmarker | `marken.marker` im Modell, ⌘Z, Neuladen, 10 Feldarten | Lernpfad-Seite (LS 1.05 Seite 4 «Mehr Wissen»), Wort markieren, Band Start > **Textmarker > Gelb**; ⌘Z; Neuladen; Ansicht Lernende | in main (nach Nachbesserung 6037536, «10 von 10 Feldarten»). Am echten LS 1.05 lag der Test zuletzt nicht vor |
+| M-05 Überlauf-Warnung Lernpfad/Frei | stiller Hinweis «zu voll» mit Schwelle | Lernpfad-Seite mit zu viel Text, freier Rahmen mit Überlauf | in main |
+| M-06 Lernpfad-Formatbefehle | Schriftgrösse/-art/-farbe, Vorlage, Liste, Ausrichtung wirken oder sind gesperrt mit Grund | Lernpfad-Feld wählen, Start > Schriftgrösse, Farbe, Ausrichtung | in main (ma-lernpfad). Von der Leitung nicht einzeln geprüft (STAND) |
+| M-07 + NM-01 Lernpfad «Neue Seite > Kapitel», 16 Vorlagen | 16 von 16 Vorlagen ohne `.lp-defekt` | `werkzeuge/lp-vorlagen-pruefen.js` (im Browser, auch ohne Playwright über Konsole); Klick: Einfügen > «Neue Seite» > Kapitel; ⌘Z | in main; 16/16 gemessen am echten LS 1.05 |
+| M-08 Auswahlrechteck auf Lernpfad/Frei | Gummiband auf Hintergrundrahmen | Lernpfad- und Frei-Seite, Maus ziehen über freie Fläche | in main (Welle 0). Abschnitt Nachprüfung (Halt bei stummer Dateiwahl, Klick beim Zuschneiden) ebenfalls |
+| M-09 Kontextreiter-Mängel 1–10 | Reiter «Bild» bleibt aktiv, gesperrte Objekte grau u. a. (Klickfolgen: `b-maengel.md` Abschnitt M-09) | Dokument mit Bild im Text, freiem Bild, Form, Tabelle, gesperrtem Objekt; Fenster 1440 und 720 px | Sitzung «Hybrid-Vorschläge», in main (2bfa611). Rest: Halt bei stummer Dateiwahl, Klick beim Zuschneiden: in main |
+| M-10 Panel-Hinweise | neuer Wortlaut (E21) | Tabelle einfügen, Panel «Eigenschaften»: «… im Reiter «Tabellenlayout» oder mit Rechtsklick.»; zwei Formen wählen: «… im Reiter «Objekt» …» | in main (Craft 2). Von der Leitung abgenommen |
+
+## D. Oberfläche und neue Schritte (nicht in der Aufgabe verlangt, aber in Q-01 laut Bauplan Abschnitt 8)
+
+| Punkt | Was geprüft wird | Wie | Stand |
+|---|---|---|---|
+| `LW.bandAbdeckung()` | 0 fehlende Befehle | im Rundgang-Skript | in main (Rundgang prüft es) |
+| O-01 bis O-11, NO-01, NO-04 | Band, Schnellzugriff, Katalog, Lineal, Statusleiste, Überlauf, Werkzeugleiste, Bereiche, Auswahlbereich, Navigation, altes Band zurückgebaut | Reiter durchklicken (Dokument 7, Präsentation 8), Fenster 720 px | in main (Craft 1/2). **Nur von Craft geprüft:** Lineal, Tastenhinweise, Katalog, Statusleiste, Lernpfad-Reiter, Animationen, Kontextreiter Objekt/Bild/Lernpfad, 17 Suchbegriffe ⌘K. Befund: Mini-Formatleiste liegt über dem offenen Befehlsfeld |
+| NO-02 bis NO-05, NF-01 bis NF-04, NK-01 bis NK-03, NX-01 bis NX-03 | E22 «alle drin» | nicht ausgearbeitet; in STAND.md nicht als gebaut gemeldet (gelesen: grep NF/NK/NX findet nur NK-04, NM-01, NX-04) | **ungeprüft, vermutlich offen** (vor Q-01 klären, was David davon noch will) |
+| NK-04 Seitenbild-Vergleich | Pixelvergleich vorher/nachher | `flock … node werkzeuge/gold/seitenbilder.js aufnahme/vergleiche` (Playwright) | in main |
+| NX-04 Speicherbedarf | `LW.ablage.speicherbedarf` | Trockenlauf | `ma-austausch`, nicht in main |
+| 75 «vorhanden»-Nummern des Anhangs a (F-Nummern mit Q-01) | Verhalten wie im Bericht (51 davon «ungeprüft» auf Lernpfad) | `grep -E "^\| F[0-9]+ .*Q-01" aenderungen/hybrid-bauplan/a-zuordnung-f001-f529.md` und im Browser nachsehen (Auswahl, Drehen, Ausrichten, Verteilen, Einrasten, Alt, Smart Guides, Kontextreiter) | **ungeprüft** |
+| Wortliste (ENTWURF-Wörter) | David hakt Wörter ab | `aenderungen/wortliste.html` | `ma-lernpfad`, Auftrag erteilt; in main nicht gefunden |
+
+## E. Nur im echten Programm prüfbar (kein Testbrowser)
+- Word (Mac): Datei aus «Als Word-Datei speichern» öffnet ohne Reparaturmeldung; Formatvorlagenbereich; bei X-01b «Verknüpfung unterbrechen» statt «Verknüpfung erstellen».
+- PowerPoint (Mac): Gruppen (`p:grpSp`, gedreht), AutoFit, Notizen (F007), Theme (F006) öffnen ohne Reparatur.
+- Safari (aktuell, E4): Probelauf K-04b ist laut STAND von David als sauber bestätigt.
+- Echte IME-Eingabe, ⌘A über die Kette.
+- Davids echte Ablage (X-06f): öffnen, speichern, neu laden, Invarianten gleich.
+
+## F. Noch offen laut STAND.md (Kurzliste für den Bericht)
+K-13d (Leitung, `w3-k13d`); X-01a, X-01b, X-01c und X-02-Rest (Mitarbeiter 2); X-03 (wartet auf Auswertung InDesign); X-05-Rest und NX-04 (in `ma-austausch`, nicht in main); K-09-Rest (Mitarbeiter 1); X-06f (Leitung mit David); Nachtests K-04b und K-07; Wortliste; X-04a-Schalter `MIT_FLUSS`; NO-02–05, NF-01–04, NK-01–03, NX-01–03 (nicht als gebaut gemeldet); Kleinigkeiten K-10 (`NEUFELDER`/`anGrundlinie`), K-08 (PDF-Hintergrund auf ausgeblendeter Ebene).
