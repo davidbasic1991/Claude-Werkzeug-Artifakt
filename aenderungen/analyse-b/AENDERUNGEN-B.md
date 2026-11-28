@@ -61,3 +61,27 @@ Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (gemessen von Opus B
 Dateien: src/js/16-rahmen.js
 Commits: 272d91a
 STRITTIG: nein
+
+### B7 · NEU · Zahlenfeld neben jedem Schieberegler
+Was du merkst: Neben dem Zoom, dem Vorlesetempo, der Deckkraft des Wasserzeichens und dem Bildausschnitt steht ein Zahlenfeld. Du kannst den Wert genau eintippen und mit Enter übernehmen.
+Wo ansehen: Statusleiste unten rechts (Zoom); Fenster «Vorlesen»; Entwurf > Wasserzeichen; Bildrahmen > Rahmen gestalten, Einpassen «Füllen».
+Vorher / nachher: bilder/B7-vorher.png · bilder/B7-nachher.png (Zoom; dazu -2 Vorlesen, -3 Wasserzeichen, -4 Rahmen gestalten)
+Herkunft: B (Etappe 1, Tastatur und genaue Eingabe)
+Hängt ab von: – (Streichprobe grün, gemessen)
+Risiko: klein. Der Zoom-Wert ist jetzt ein Eingabefeld, «auf 100 % setzen» liegt auf dem kleinen Knopf «%» daneben.
+Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen an allen vier Stellen, mit Rückgängig; Opus B gemessen: Zoom 150 getippt + Enter, Regler 150, Konsole leer)
+Dateien: src/js/13c-rahmenstil.js, src/js/19b-statusleiste.js, src/js/21b-seitengestalt.js, src/js/95-vorlesen.js (dazu die erzeugte Liste werkzeuge/q01/browser-rundgang.js)
+Commits: c6304e0
+STRITTIG: nein
+
+### B3 · GEÄNDERT · Kontrast-Paket
+Was du merkst: Menüs über dem Papier, Ränder und gesperrte Knöpfe sind besser lesbar. Der aktive Ansicht-Knopf unten rechts ist wieder sichtbar. Der Fokusring im Band und in der Statusleiste wird nicht mehr abgeschnitten.
+Wo ansehen: Rechtsklick auf das Papier und mit der Maus über die Einträge fahren; mit Tab durch Band und Statusleiste gehen; Ansicht-Knopf unten rechts.
+Vorher / nachher: bilder/B3-vorher.png · bilder/B3-nachher.png (Menü; dazu -2 gesperrte Knöpfe, -3 Statusleiste, -4 Fokus Band, -5 Fokus Werkzeugzeile, -6 Fokus Statusleiste)
+Herkunft: B (Etappe 1, Kontrasttabelle 92 Zeilen)
+Hängt ab von: – (Streichprobe grün, gemessen)
+Risiko: klein bis mittel. Das Glas der Menüs ist etwas deckender, gesperrte Knöpfe etwas kräftiger, Ränder etwas deutlicher. Lernpfad-Design unverändert (Entscheid David).
+Stand: gebaut, Tests grün (43 Reihen), im Browser gemessen. Kontrastmessung (werkzeuge/q01/kontrast.js, 95 Zeilen): vorher 4 NICHT OK, nachher 0 (Subagent, ruhig und Glas voll; Opus B selbst nachgemessen: 0 NICHT OK, Konsole leer). Zwei gesperrte Elemente bleiben unter 4,5 (von WCAG ausgenommen).
+Dateien: src/css/00-werte.css, src/css/11c-statusleiste.css, src/css/13f-ebenen.css, src/css/31b-band-office.css, neu werkzeuge/q01/kontrast.js, neu werkzeuge/q01/css-variablen.js
+Commits: 0be9136
+STRITTIG: nein
