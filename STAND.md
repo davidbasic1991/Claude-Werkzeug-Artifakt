@@ -903,3 +903,29 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster; Rundreise mit echten Klic
 - Geprüft: test-word-anker 33/33, gegen die alte Fassung 37/37 (Dokumente ohne Anker ergeben dieselbe document.xml); alle Tests grün ausser «rundgang-liste» (erwartet). Im Browser: Absätze getippt, Anker über das Modell gesetzt (die Anker-Oberfläche liegt auf ma-objekte), Export mit echten Klicks; document.xml gemessen wie oben, Bild aus LibreOffice zeigt die Lage richtig. In Word selbst nicht gesehen (ungeprüft).
 - Bekannt: Der Hinweis «Objekte hängen am ersten Absatz, der auf ihrer Seite beginnt» erscheint weiterhin; er stimmt nur für Objekte ohne Anker. Mehrere Objekte am selben Absatz stehen in Seitenreihenfolge hintereinander (nicht exakt wie 13i rechnet).
 - **Fragen an David:** (1) Gruppe mit Anker: so lassen (Rückfall mit Meldung; der Editor erzeugt das heute nicht) oder Gruppe am Absatz verankern? (2) Soll der Export bei Erfolg melden «N Objekte hängen an ihrem Absatz»?
+
+## Mitarbeiter 2, Runde 7, M2-F: Druckbogen in den Exporten (EX-NF04) (`ma-export`) — **bereit**
+Stand: **im Browser geprüft** an einer Probe-Zusammenführung ma-export + ma-objekte (b663cd0, M1-5), nicht committet. Chromium ohne Fenster, Port 8806. Echte Klicks: Dialog «Doppelseiten» (Schalter an, «links», Bundsteg 10, Übernehmen), Dialog «PDF und Drucken» → «Als Doppelseiten speichern» und «Als PDF speichern», «Exportieren» → Word und PowerPoint. Den PDF-Dialog öffnet die Probe über `LW.fuehreAus('export.pdf-dialog')`, weil ⌘K «PDF, Broschüre, Drucken» nicht fand (Befehlsfeld, nicht meine Datei). Mit `LW.bogenAktiv`/`LW.boegen`/`LW.bogenLage` aus 11b; ohne 11b (ma-export allein) bleibt alles wie bisher.
+- **PDF (40):**
+  - Neuer Befehl **`export.pdf-doppelseiten`** «Als Doppelseiten speichern (PDF)» (Band-Eintrag für L1). Gesperrt ohne Druckbogen; dann mit Grund.
+  - Im Dialog «PDF und Drucken» steht ein eigener Abschnitt, aber nur mit Druckbogen.
+  - Je Bogen ein Blatt: linke und rechte Seite in Originalgrösse, dazwischen der Bundsteg. Eine Seite ohne Gegenüber steht allein in Seitengrösse; Seiten verschiedener Höhe stehen oben bündig.
+  - Gebaut wie die Broschüre (eingebettete Seiten). Links und Lesezeichen fehlen darum; das steht als Meldung im Bericht, wenn das PDF welche hätte.
+  - «Als PDF speichern» bleibt einzeln.
+  - Gemessen mit 5 Seiten, erste links, Bundsteg 10 mm: 3 Blätter, 1218,9 × 841,89 pt zweimal (= 2 × 595,28 + 28,35 pt) und 595,28 × 841,89 pt. Text bleibt durchsuchbar: «LINKS 1 RECHTS 2», «LINKS 3 RECHTS 4», «LINKS 5». Das Bild stimmt.
+  - Einzel-PDF: 5 Seiten A4.
+- **Word (45):**
+  - Mit Bogen gilt die Zeile «gerade» für linke Seiten. Word wählt nach der Seitenzahl, die je Abschnitt bei 1 beginnt. Beginnt der Abschnitt links (`LW.bogenLage(doc, vonSeite) === 'links'`), werden «default» und «even» vertauscht.
+  - Gemessen bei erste links: header default «LINKS», even «RECHTS», evenAndOddHeaders an.
+  - Neue Meldung: Word zeigt die Seiten einzeln, und der Bundsteg gilt nur in der Ansicht und im PDF.
+  - Grenze: Bei Text, der in Word anders umbricht, kann die Lage abweichen (steht in der Meldung).
+- **PowerPoint (42):** neue Meldung «Doppelseiten: In PowerPoint ist jede Seite eine eigene Folie …» (im Browser gesehen). Seitenfarbe und Wasserzeichen sind aus M2-C vollständig; weitere Reste habe ich keine gefunden (gelesen).
+- **06-modell.js (Wunsch M1):** `normBogen` behält `gespiegelt: true` (nur bei true, sonst fehlt das Feld). Den Word-Export gespiegelter Ränder (mirrorMargins) baue ich, sobald M1 die gespiegelten Ränder hat.
+- **Tests:**
+  - Neu: test-pdf-doppelseiten (9).
+  - test-modellfelder: 42 Prüfungen (+2).
+  - alle-tests: grün ausser «rundgang-liste» (erwartet).
+  - NX-03: 367.
+- **Hinweis für die Zusammenführung:** In der Probe ma-export + ma-objekte zählt pruefen.sh 369 statt 367. Die 2 zusätzlichen Stellen stehen in 59-lp-einfuegen.js (19 → 21). Sie gehören zu ma-objekte, mitgeteilt an M1.
+- Wörter ENTWURF: «Als Doppelseiten speichern (PDF)», Dialogtext, Meldungen in PDF, Word und PowerPoint, Dateiname-Zusatz « (Doppelseiten)».
+- **Frage an David:** Soll der Bundsteg im PDF als Lücke zwischen den Seiten stehen (jetzt, wie in der Ansicht) oder sollen die Seiten im PDF direkt aneinanderstossen, wie bei gedruckten Doppelseiten?
