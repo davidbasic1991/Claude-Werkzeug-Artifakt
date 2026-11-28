@@ -35,7 +35,7 @@
 
   /* ---------- Reine Logik (ohne DOM, getestet in material-bau/werkzeug/test-anker.js) ---------- */
 
-  /* Alle verankerten Objekte: { liste: [{ r, seite, a }], bloecke: { blockId: [eintrag nach Rahmen-Id] }, n } */
+  /* Alle verankerten Objekte: { liste: [{ r, seite, a }], proBlock: { blockId: [eintrag nach Rahmen-Id] }, n } */
   V.index = function (doc) {
     var liste = [], bloecke = {};
     ((doc && doc.seiten) || []).forEach(function (s) {
@@ -47,7 +47,7 @@
       });
     });
     Object.keys(bloecke).forEach(function (k) { bloecke[k].sort(function (x, y) { return x.r.id < y.r.id ? -1 : x.r.id > y.r.id ? 1 : 0; }); });
-    return { liste: liste, bloecke: bloecke, n: liste.length };
+    return { liste: liste, proBlock: bloecke, n: liste.length };
   };
   /* Platz, den die Objekte eines Absatzes im Text brauchen: { ueber: mm, inlineB: mm, inlineH: mm } oder null */
   V.platz = function (eintraege) {
@@ -62,12 +62,12 @@
   V.vorhandeneBloecke = function (doc, ids) {
     var da = {};
     function sicht(b) { if (b && ids[b.id] && (b.typ === 'absatz' || !b.typ)) da[b.id] = true; }
-    Object.keys((doc && doc.stories) || {}).forEach(function (k) { (doc.stories[k].bloecke || []).forEach(sicht); });
+    Object.keys((doc && doc.stories) || {}).forEach(function (k) { LW.story.bloeckeVon(doc, k).forEach(sicht); });
     ((doc && doc.seiten) || []).forEach(function (s) {
       (s.rahmen || []).forEach(function (r) {
         var eigene = Object.getOwnPropertyDescriptor(r, 'bloecke');
         if (r.story || (eigene && eigene.get)) return;   // Story: schon über stories
-        (r.bloecke || []).forEach(sicht);
+        LW.rahmenBloecke(r, doc).forEach(sicht);
       });
     });
     return da;
@@ -124,7 +124,7 @@
   /* Hat die Seite Text, an den sich ein Objekt hängen lässt (Absatz in einem anderen, nicht verankerten Rahmen)? */
   V.seiteHatText = function (seite, r) {
     return (seite.rahmen || []).some(function (x) {
-      return x !== r && !x.anker && x.typ === 'text' && !x.vonMuster && (x.bloecke || []).some(function (b) { return b && (b.typ === 'absatz' || !b.typ); });
+      return x !== r && !x.anker && x.typ === 'text' && !x.vonMuster && LW.rahmenBloecke(x).some(function (b) { return b && (b.typ === 'absatz' || !b.typ); });
     });
   };
   /* Anker setzen oder lösen (nur in LW.aendern aufrufen). Ohne Anker bleibt das Objekt, wo es ist. */
@@ -163,7 +163,7 @@
       if (kontext) { try { kontext.ankerIndex = ix; } catch (e) { /* eingefroren */ } }
     }
     if (!ix.n) return;
-    var R = V.platz(ix.bloecke[block.id]);
+    var R = V.platz(ix.proBlock[block.id]);
     if (R) anwenden(p, R);
   };
 
@@ -210,7 +210,7 @@
   function istBearbeiten(doc) { return !!doc && LW.zustand.modus === 'bearbeiten' && !LW.gesperrt() && LW.zustand.ansicht === 'editor' && E.gezeigtesDoc() === doc; }
   function aufrichten(doc, ix) {   // Platz-Angaben der Absätze im DOM prüfen: alte oder fremde (Enter-Kopie) entfernen, fehlende setzen
     Array.prototype.forEach.call(document.querySelectorAll('#lw-seiten .lw-seite p.lw-b[data-block]'), function (p) {
-      var R = V.platz(ix.bloecke[p.getAttribute('data-block')]), ist = p.getAttribute('data-anker');
+      var R = V.platz(ix.proBlock[p.getAttribute('data-block')]), ist = p.getAttribute('data-anker');
       if (!R) { if (ist !== null) entferne(p); return; }
       if (ist !== rund(R.ueber) + '|' + rund(R.inlineB) + '|' + rund(R.inlineH) && !p.classList.contains('lw-fortsetzung')) anwenden(p, R);
     });
@@ -233,8 +233,8 @@
     var da = V.vorhandeneBloecke(doc, ids), ps = {}, plan = [], alle = [];
     ix.liste.forEach(function (e) { if (da[e.a.block]) { var p = blockEl(e.a.block); if (sichtbar(p)) { ps[e.a.block] = p; alle.push(p); } } });
     mitMessung(alle, function () {
-      Object.keys(ix.bloecke).forEach(function (bid) {
-        var liste = ix.bloecke[bid], R = V.platz(liste), vor = { ueber: 0, inlineB: 0 }, m = null;
+      Object.keys(ix.proBlock).forEach(function (bid) {
+        var liste = ix.proBlock[bid], R = V.platz(liste), vor = { ueber: 0, inlineB: 0 }, m = null;
         liste.forEach(function (e) {
           var r = e.r, a = e.a, ist = { s: e.seite.id, x: +r.x, y: +r.y, b: +r.b, h: +r.h }, k = merk[r.id], eintrag = { r: r, e: e, a: a, aNeu: undefined };
           if (!da[bid]) {   // der Absatz ist weg: Anker lösen, das Objekt bleibt
