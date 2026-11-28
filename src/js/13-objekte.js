@@ -412,6 +412,14 @@
 
   /* ---------- Maus: wählen, ziehen, Grösse ---------- */
   var zug = null;
+  /* Flächenrahmen: deckt die ganze Seite und ist selbst nie ein Auswahlziel. Das ist der Hauptrahmen einer Lernpfad-Seite
+     und der gesperrte, seitengrosse «Seitenhintergrund» bei «Frei gestalten» (49-lp-frei.js). */
+  function istFlaechenRahmen(r, seite) {
+    if (!r || r.typ !== 'text') return false;
+    if (r.rolle === 'haupt' && seite && seite.lp) return true;
+    var f = LW.zustand.doc && LW.zustand.doc.format;
+    return !!(r.gesperrt && r.name === 'Seitenhintergrund' && f && r.b >= f.b - 0.5 && r.h >= f.h - 0.5);
+  }
   function pxZuMm(px) { return px / (LW.MM * (LW.zustand.zoom || 1)); }
   function beiMausAb(e) {
     if (e.button !== 0) return;
@@ -444,6 +452,10 @@
       return;
     }
     if (t.classList && t.classList.contains('lw-seite') && !kasten) { starteGummi(e, t); return; }   // leere Seitenfläche: Gummiband
+    /* Lernpfad-Seite und «Frei gestalten»: Der seitengrosse Rahmen deckt die ganze Seite. Trifft der Klick ihn selbst (nicht einen Baustein darin),
+       gilt das als leere Fläche. Ein einfacher Klick ohne Ziehen bleibt, was er war (Schreibmarke): starteGummi setzt kein preventDefault. */
+    var flEl = !kasten && t.classList && t.classList.contains('lw-rahmen') && t.hasAttribute('data-rahmen') ? t : null;
+    if (flEl) { var ff = O.finde(flEl.getAttribute('data-rahmen')), sEl = flEl.closest('.lw-seite[data-seite]'); if (ff && sEl && istFlaechenRahmen(ff.rahmen, ff.seite)) { starteGummi(e, sEl); return; } }
     if (wahl.length && !t.closest('.lw-griffe')) O.abwaehlen();   // Klick daneben hebt die Auswahl auf
   }
   /* Schreibmarke in den Textrahmen setzen (Auswahl aufheben, Fokus in den Rahmen, Schreibmarke an die Klickstelle) */
@@ -499,7 +511,8 @@
     document.body.classList.remove('lw-gummiband-aktiv');
     if (g.el) g.el.remove();
     if (!g.bewegt) return;
-    var ids = L.beruehrt(LW.seite(g.sid), gummiRechteck(g, e), function (r) { return O.beweglich(r); });
+    var seiteG = LW.seite(g.sid);
+    var ids = L.beruehrt(seiteG, gummiRechteck(g, e), function (r) { return O.beweglich(r) && !istFlaechenRahmen(r, seiteG); });
     ids = g.basis.concat(ids.filter(function (id) { return g.basis.indexOf(id) < 0; }));
     if (ids.length) O.waehle(ids); else if (wahl.length) O.abwaehlen();
   }
