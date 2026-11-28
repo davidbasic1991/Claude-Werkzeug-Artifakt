@@ -800,3 +800,10 @@ Stand: **im Browser geprüft** für Objekte und Tabellen (Chromium ohne Fenster;
 - Im Browser **nicht** geprüft: Zellenformate, Dialog «Format bearbeiten» per Klick (Werte im Test über das Modell geändert), «Format lösen», «Abweichungen löschen», PDF mit Formaten.
 - **Für die Exporte (meine Aufgabe, folgt):** PowerPoint/Word lesen Rahmen- und Tabellenwerte aus dem Modell → vor dem Lesen `LW.rahmenMitFormat` bzw. `LW.wirksamWerte` aufrufen (EX-NF03).
 - Offene Fragen an David: Befehl «Format löschen» (Definition entfernen) gewünscht? Neue Zeilen/Spalten erben das Zellenformat nicht. Master-/Layout-Objekte lösen Objektformate nicht auf. Wörter ENTWURF: Befehlstitel oben, «Neues Objektformat/Tabellenformat/Zellenformat», «Nur angehakte Werte gehören zum Format …», «Kein Format», «(mit Abweichung)».
+
+## Mitarbeiter 2, Runde 7, M2-B Teil 3: Satzqualität je Vorlage (NK-02) (`ma-export`) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster; echter Klick: «Formatvorlagen verwalten» › Standard › Häkchen «Satzqualität: ausgewogene Zeilen und Silbentrennung»; Control+Z). Von mir selbst gebaut.
+- 06-modell.js `vorlageZusatzCss`: Feld `vorlage.satzqualitaet === true` → `text-wrap:pretty; hyphens:auto` (ohne Feld kein CSS, Gold gleich); 12-text.js: Häkchen im Dialog (Gruppe «Ausrichtung und Schreibweise»), Schritt «Satzqualität der Formatvorlage». test-modellfelder.js 40 (2 neu).
+- **Gemessen** (langer Absatz, 4 Zeilen): vorher text-wrap «wrap», hyphens «manual», letzte Zeile 91 px; nach dem Haken «pretty», «auto», letzte Zeile 198 px (ausgewogener); Control+Z → wie vorher. PDF folgt dem DOM (vermutet, nicht gemessen).
+- Safari: Unterstützung von `text-wrap: pretty` **vermutet** (nicht geprüft, Davids Mac); ohne Unterstützung bleibt der normale Umbruch, Silbentrennung wirkt trotzdem. Wortlaut ENTWURF: «Satzqualität: ausgewogene Zeilen und Silbentrennung».
+- Damit ist **M2-B vollständig** (Teil 1 Nummerierung, Teil 2 Objekt-/Tabellen-/Zellenformate, Teil 3 Satzqualität).
