@@ -28,9 +28,11 @@ Siehe `VORSCHLAEGE.md` §2 (Besitzer A).
 | A13 | Einfügen: Absätze über 20 000 Zeichen teilen, Meldung | – | – | fertig (im Browser geprüft, Eintrag in AENDERUNGEN-A.md) |
 | A14 | – | – | – | nicht gebaut, Entscheid David 8 |
 | A15 | – | – | – | nicht gebaut, Entscheid David 9 |
-| A16 | `umfluss.zeigen` in ⌘K; doppelte Titel zusammenführen; STAND-Zeile 500 als Hinweis an die Leitung | STAND.md selbst | – | fertig (im Browser geprüft, Eintrag in AENDERUNGEN-A.md) |
+| A16 | `umfluss.zeigen` öffnet in ⌘K das Menü | doppelte Titel (gehen an B5), STAND.md | – | fertig (im Browser geprüft, Eintrag in AENDERUNGEN-A.md) |
+| A17 | Tipp-Schritte «Tippen: ‹erste Wörter›» | Teil in 59-lernpfad.js (B) | A13 | fertig (im Browser geprüft) |
 | A18 (K1 Daten) | `LW.exportVerlust(doc, ziel)` | Anzeige (B5) | A4 | fertig (im Browser geprüft) |
 
 ## Offen
 - Beispiel-Dokument «Vorschau Lernpfad» nach `../LS 1.05 Lernpfad-Dossier.html`: Die Datei liegt nicht in dieser Umgebung (gemessen). Frage an David gestellt, keine Antwort: Ersatz aus den eingebauten Lernpfad-Seitenvorlagen mit eigenem Beispieltext.
 - Streichprobe A: läuft (Haiku).
+- `ma-vorschau`: ma-analyse-b und ma-analyse-a zusammengeführt (e7c4cbe), alle-tests GRÜN 57 Reihen, Grundwert 364 (2c6d811). Vorschau-Server Port 8890 läuft. Beispiel-Dokumente in Arbeit.
