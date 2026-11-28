@@ -20,6 +20,13 @@ body[data-lw-werkzeug="lupe"] #lw-arbeitsflaeche,body[data-lw-werkzeug="lupe"] #
 body[data-lw-werkzeug="lupe"][data-lw-alt="an"] #lw-arbeitsflaeche,body[data-lw-werkzeug="lupe"][data-lw-alt="an"] #lw-arbeitsflaeche *{cursor:zoom-out!important}
 body[data-lw-werkzeug="abstand"] #lw-seiten .lw-rahmen{cursor:row-resize}
 body[data-lw-zieht="abstand"],body[data-lw-zieht="abstand"] *{cursor:row-resize!important;user-select:none}
+body[data-lw-werkzeug="textrahmen"] #lw-seiten,body[data-lw-werkzeug="textrahmen"] #lw-seiten *,
+body[data-lw-werkzeug="form"] #lw-seiten,body[data-lw-werkzeug="form"] #lw-seiten *{cursor:crosshair!important;user-select:none}
+body[data-lw-zieht="zeichnen"],body[data-lw-zieht="zeichnen"] *{cursor:crosshair!important;user-select:none}
+/* Kleines Eckdreieck rechts unten zeigt «hat Untermenü (Lang-Klick oder Pfeil rechts)» */
+#lw-werkzeugleiste .lw-wl-knopf--gruppe{position:relative}
+#lw-werkzeugleiste .lw-wl-ecke{position:absolute;right:3px;bottom:3px;width:0;height:0;border-left:4px solid transparent;border-bottom:4px solid currentColor;opacity:.75;pointer-events:none}
+#lw-werkzeugleiste .lw-wl-knopf[aria-pressed="true"] .lw-wl-ecke{opacity:.9}
 /* Griff zwischen zwei Blöcken */
 .lw-wl-griff{position:fixed;z-index:45;height:24px;display:flex;align-items:center;justify-content:center;cursor:row-resize;touch-action:none}
 .lw-wl-griff[hidden]{display:none}

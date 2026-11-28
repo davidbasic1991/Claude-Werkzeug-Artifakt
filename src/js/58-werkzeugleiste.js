@@ -14,13 +14,15 @@
 (function () {
   'use strict';
   var LW = window.LW, ui = LW.ui, E = LW.editor;
-  var MODI = ['auswahl', 'text', 'abstand', 'hand', 'lupe'];
+  var MODI = ['auswahl', 'text', 'textrahmen', 'form', 'abstand', 'hand', 'lupe'];
   var PT_JE_MM = 72 / 25.4;
   var STUFEN = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];   // Zoomstufen des Studios (band.js ZOOM_STUFEN)
-  var TIPP_MS = 300, BLAETTER_ANTEIL = 0.87;                                // Studio: werkzeuge_kern.js TIPP_MS, werkzeugleiste.js BLAETTER_ANTEIL
+  var TIPP_MS = 300, LANG_MS = 400, BLAETTER_ANTEIL = 0.87;
   var TEXT_TEXT = 'Zuerst Text auf der Seite markieren';                    // Grund wie im Studio (Format übertragen)
   var gehalten = false, seit = 0, rueck = false, mausDa = false;           // Leertaste: gehalten, Zeit, Umschalt, Mausdruck dazwischen
   var modus = 'auswahl', vorher = null;   // vorher: Art vor der vorübergehenden Hand (Leertaste)
+  var aktiveFormId = 'rechteck';
+  var gruppenWahl = { text: 'text', form: 'rechteck', ansicht: 'lupe' };
   var leiste = null, knoepfe = {}, reihenfolge = [];
   var fl = null;                           // #lw-arbeitsflaeche
   var griff = null, luecke = null, zieht = null, cssText = '';
@@ -38,6 +40,7 @@
     lupe: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path d="M8 10.5h5"/><path d="M10.5 8v5"/>'
   };
   function symbol(name) {
+    if (!SYM[name]) return ui.sym(name);
     var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
     s.setAttribute('class', 'lw-sym lw-wl-sym24'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
     s.innerHTML = SYM[name];
@@ -53,21 +56,42 @@
     return !!document.querySelector('.lw-dialog');
   }
   function bearbeitbar() { return !LW.gesperrt(); }
+  function merkeGruppe(gruppe, wert) {
+    gruppenWahl[gruppe] = wert;
+    if (LW.ablage && LW.ablage.merke) LW.ablage.merke('werkzeug-gruppe-' + gruppe, wert);
+  }
+  function ladeGruppen() {
+    if (!LW.ablage || !LW.ablage.gemerkt) return;
+    var gt = LW.ablage.gemerkt('werkzeug-gruppe-text', 'text');
+    if (['text', 'textrahmen', 'abstand'].indexOf(gt) >= 0) gruppenWahl.text = gt;
+    var gf = LW.ablage.gemerkt('werkzeug-gruppe-form', 'rechteck');
+    if (FORM_OPTIONEN.some(function (f) { return f.form === gf; })) { gruppenWahl.form = gf; aktiveFormId = gf; }
+    var ga = LW.ablage.gemerkt('werkzeug-gruppe-ansicht', 'lupe');
+    if (['lupe', 'hand'].indexOf(ga) >= 0) gruppenWahl.ansicht = ga;
+  }
 
   /* ---------- Arten ---------- */
   function setze(neu, vorlaeufig) {
     if (MODI.indexOf(neu) < 0) return false;
-    if (!vorlaeufig) vorher = null;
-    if (neu === modus) return true;
+    if (!vorlaeufig) {
+      vorher = null;
+      if (['text', 'textrahmen', 'abstand'].indexOf(neu) >= 0) merkeGruppe('text', neu);
+      else if (['lupe', 'hand'].indexOf(neu) >= 0) merkeGruppe('ansicht', neu);
+    }
+    if (neu === modus) { zeichne(); return true; }
     modus = neu;
     document.body.setAttribute('data-lw-werkzeug', modus);
     if (modus === 'abstand') zeigeRuhe(); else versteckeGriff();
     zeichne();
-    LW.melde('werkzeug', { art: modus });
+    LW.melde('werkzeug', { art: modus, form: aktiveFormId });
     return true;
   }
   function waehleArt(neu) {
     if (!inEditor()) return false;
+    if ((neu === 'textrahmen' || neu === 'form' || neu === 'abstand') && !bearbeitbar()) {
+      ui.toast(typeof LW.gesperrt() === 'string' ? LW.gesperrt() : 'Das geht gerade nicht.', 'hinweis');
+      return false;
+    }
     setze(neu);
     if (neu === 'text') {
       var a = E.auswahl();
@@ -83,26 +107,45 @@
   }
   function befehl(id, arg) { return LW.fuehreAus(id, arg); }
 
+  var FORM_OPTIONEN = [
+    { id: 'form:rechteck', form: 'rechteck', name: 'Rechteck' },
+    { id: 'form:rund-rechteck', form: 'rund-rechteck', name: 'Abgerundetes Rechteck' },
+    { id: 'form:dreieck', form: 'dreieck', name: 'Dreieck' },
+    { id: 'form:ellipse', form: 'ellipse', name: 'Ellipse' },
+    { id: 'form:linie', form: 'linie', name: 'Linie' },
+    { id: 'form:pfeil-linie', form: 'pfeil-linie', name: 'Linie mit Pfeil' }
+  ];
+  var TEXT_OPTIONEN = [
+    { id: 'text', name: 'Text bearbeiten', taste: 'T', sym: 'text', bearbeiten: false },
+    { id: 'textrahmen', name: 'Textrahmen zeichnen', taste: null, sym: 'textfeld', bearbeiten: true, zusatz: 'Auf der Seite aufziehen oder klicken' },
+    { id: 'abstand', name: 'Lücke', taste: 'U', sym: 'abstand', bearbeiten: true, zusatz: 'Abstand zum nächsten Block: ziehen oder Pfeiltasten, Umschalt in 5 mm' }
+  ];
+  var ANSICHT_OPTIONEN = [
+    { id: 'lupe', name: 'Lupe', taste: 'Z', sym: 'lupe', zusatz: 'Klick vergrössert, Alt-Klick verkleinert' },
+    { id: 'hand', name: 'Hand', taste: 'H', sym: 'hand' }
+  ];
+
   var AKTIONEN = {
-    textfeld: function () { return befehl('textrahmen.neu'); },
+    stift: function () { return befehl('zeichnen.zeigen'); },
     bild: function () { return befehl('bild.frei'); },
     seite: function (e) { return e && e.shiftKey && LW.befehle['seitenvorlage.zeigen'] ? befehl('seitenvorlage.zeigen') : befehl('seite.neu'); },
     uebertragen: function () { var r = befehl('format.uebertragen'); zeichne(); return r; }
   };
 
+  /* O-06: Gruppen Auswahl, Text (mit Textrahmen/Lücke), Form (6 Grundformen), Stift, Bild/Seite, Format übertragen, Lupe/Hand.
+     E11: Alle 11 Material-Knöpfe bleiben unten in der Werkzeugleiste. */
   var EINTRAEGE = [
-    { id: 'auswahl', name: 'Auswahl', taste: 'V', art: 'modus' },
-    { id: 'text', name: 'Text', taste: 'T', art: 'modus' },
-    { id: 'abstand', name: 'Lücke', taste: 'U', art: 'modus', bearbeiten: true, zusatz: 'Abstand zum nächsten Block: ziehen oder Pfeiltasten, Umschalt in 5 mm' },
+    { id: 'auswahl', name: 'Auswahl', taste: 'V', art: 'modus', sym: 'auswahl' },
+    { id: 'text', name: 'Text', taste: 'T', art: 'gruppe', gruppe: 'text', unter: TEXT_OPTIONEN },
+    { id: 'form', name: 'Form zeichnen', taste: null, art: 'gruppe', gruppe: 'form', bearbeiten: true, unter: FORM_OPTIONEN },
+    { id: 'stift', name: 'Stift', taste: null, art: 'aktion', sym: 'stift', zusatz: 'Vorführung mit Stift starten' },
     null,
-    { id: 'textfeld', name: 'Textfeld einfügen', taste: null, art: 'aktion', bearbeiten: true },
-    { id: 'bild', name: 'Bild einfügen', taste: null, art: 'aktion', bearbeiten: true },
-    { id: 'seite', name: 'Leere Seite einfügen', taste: null, art: 'aktion', bearbeiten: true, zusatz: 'Umschalt: Seitenvorlage wählen' },
+    { id: 'bild', name: 'Bild einfügen', taste: null, art: 'aktion', bearbeiten: true, sym: 'bild' },
+    { id: 'seite', name: 'Leere Seite einfügen', taste: null, art: 'aktion', bearbeiten: true, sym: 'seite', zusatz: 'Umschalt: Seitenvorlage wählen' },
     null,
-    { id: 'uebertragen', name: 'Format übertragen', taste: null, art: 'schalter', bearbeiten: true },
+    { id: 'uebertragen', name: 'Format übertragen', taste: null, art: 'schalter', bearbeiten: true, sym: 'uebertragen' },
     null,
-    { id: 'hand', name: 'Hand', taste: 'H', art: 'modus' },
-    { id: 'lupe', name: 'Lupe', taste: 'Z', art: 'modus', zusatz: 'Klick vergrössert, Alt-Klick verkleinert' }
+    { id: 'lupe', name: 'Lupe', taste: 'Z', art: 'gruppe', gruppe: 'ansicht', unter: ANSICHT_OPTIONEN }
   ];
   /* Runde 2 (M15, Wunsch David): die Material-Arten als eigene Knöpfe mit Wort. Darüberfahren (200 ms) zeigt die 10 häufig
      genutzten zum direkten Einfügen (LW.material.schwebe), Klick öffnet das Fenster bei dieser Art (LW.material.zeige).
@@ -138,6 +181,87 @@
     return b;
   }
 
+  function gruppeAktivObjekt(d) {
+    var wahl = gruppenWahl[d.gruppe];
+    for (var i = 0; i < d.unter.length; i++) {
+      var u = d.unter[i];
+      if ((d.gruppe === 'form' ? u.form : u.id) === wahl) return u;
+    }
+    return d.unter[0];
+  }
+  function gruppeAn(d) {
+    if (d.gruppe === 'form') return modus === 'form';
+    return d.unter.some(function (u) { return u.id === modus; });
+  }
+  function waehleGruppeEintrag(d, u) {
+    if (d.gruppe === 'form') {
+      aktiveFormId = u.form;
+      merkeGruppe('form', u.form);
+      waehleArt('form');
+    } else {
+      merkeGruppe(d.gruppe, u.id);
+      waehleArt(u.id);
+    }
+    zeichne();
+  }
+  function oeffneFlyoutFuer(d, tastatur) {
+    var knopf = knoepfe[d.id];
+    if (!knopf || !LW.werkzeug || !LW.werkzeug._zeigeFlyout) return false;
+    var akt = d.gruppe === 'form' ? 'form:' + aktiveFormId : gruppenWahl[d.gruppe];
+    var extra = d.gruppe === 'form' ? [{
+      trenner: true
+    }, {
+      id: 'form-alle',
+      name: 'Alle Formen …',
+      sym: 'formen',
+      aktion: function () {
+        if (LW.material && LW.material.zeige) LW.material.zeige('formen');
+        else befehl('form.einfuegen');
+      }
+    }] : null;
+    LW.werkzeug._zeigeFlyout(knopf, d.unter, akt, function (u) { waehleGruppeEintrag(d, u); }, { tastatur: !!tastatur, extra: extra, gruppe: d.gruppe });
+    return true;
+  }
+  function langKlick(knopf, d) {
+    var uhr = null;
+    knopf.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      clearTimeout(uhr);
+      uhr = setTimeout(function () {
+        uhr = null;
+        if (oeffneFlyoutFuer(d, false)) knopf.setAttribute('data-lang', '1');
+      }, LANG_MS);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) {
+      knopf.addEventListener(n, function () { clearTimeout(uhr); uhr = null; });
+    });
+    knopf.addEventListener('click', function (e) {
+      if (knopf.getAttribute('data-lang')) {
+        knopf.removeAttribute('data-lang');
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+    knopf.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      clearTimeout(uhr); uhr = null;
+      oeffneFlyoutFuer(d, false);
+    });
+    knopf.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight') return;
+      e.preventDefault(); e.stopPropagation();
+      oeffneFlyoutFuer(d, true);
+    });
+  }
+  function setzeKnopfSymbol(b, symName) {
+    var alt = b.querySelector('.lw-sym');
+    if (alt) alt.remove();
+    var ecke = b.querySelector('.lw-wl-ecke');
+    var s = symbol(symName);
+    if (ecke) b.insertBefore(s, ecke); else b.appendChild(s);
+    b.setAttribute('data-sym', symName);
+  }
+
   function baue() {
     var rail = document.createElement('div');
     rail.id = 'lw-werkzeugleiste';
@@ -147,16 +271,28 @@
     EINTRAEGE.forEach(function (d) {
       if (!d) { var s = document.createElement('i'); s.className = 'lw-wl-strich'; s.setAttribute('aria-hidden', 'true'); kopf.appendChild(s); return; }
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'lw-wl-knopf lw-w'; b.setAttribute('data-werkzeug', d.id);
+      b.type = 'button'; b.className = 'lw-wl-knopf lw-w' + (d.art === 'gruppe' ? ' lw-wl-knopf--gruppe' : '');
+      b.setAttribute('data-werkzeug', d.id);
+      if (d.gruppe) b.setAttribute('data-gruppe', d.gruppe);
       var tipp = d.name + (d.taste ? ' (' + d.taste + ')' : '') + (d.zusatz ? ': ' + d.zusatz : '');
       b.setAttribute('aria-label', tipp); b.setAttribute('data-tipp', tipp); b.setAttribute('data-tipp-grund', tipp); b.setAttribute('data-tipp-lage', 'rechts');
       if (d.taste) b.setAttribute('aria-keyshortcuts', d.taste);
+      if (d.art === 'gruppe') { b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
       b.setAttribute('aria-pressed', 'false'); b.tabIndex = -1;
-      b.appendChild(symbol(d.id));
+      b.appendChild(symbol(d.sym || (d.gruppe === 'form' ? 'formen' : d.id)));
+      if (d.art === 'gruppe') {
+        var ecke = document.createElement('i'); ecke.className = 'lw-wl-ecke'; ecke.setAttribute('aria-hidden', 'true');
+        b.appendChild(ecke);
+        langKlick(b, d);
+      }
       b.addEventListener('click', function (e) {
         if (b.getAttribute('aria-disabled') === 'true') { ui.toast(b.getAttribute('data-grund') || 'Das geht gerade nicht.', 'hinweis'); return; }
+        if (LW.werkzeug && LW.werkzeug.schliesseFlyout) LW.werkzeug.schliesseFlyout();
         if (d.art === 'modus') waehleArt(d.id);
-        else AKTIONEN[d.id](e);
+        else if (d.art === 'gruppe') {
+          var akt = gruppeAktivObjekt(d);
+          waehleGruppeEintrag(d, akt);
+        } else AKTIONEN[d.id](e);
       });
       kopf.appendChild(b); knoepfe[d.id] = b; reihenfolge.push(b);
     });
@@ -182,11 +318,28 @@
     EINTRAEGE.forEach(function (d) {
       if (!d) return;
       var b = knoepfe[d.id];
-      var an = d.art === 'modus' ? modus === d.id : d.art === 'schalter' ? !!(LW.pinselAktiv && LW.pinselAktiv()) : false;
+      var an = false, grund = null, tipp = '';
+      if (d.art === 'gruppe') {
+        var akt = gruppeAktivObjekt(d);
+        an = gruppeAn(d);
+        var zielSym = d.gruppe === 'form' ? 'formen' : (akt.sym || akt.id);
+        if (b.getAttribute('data-sym') !== zielSym) setzeKnopfSymbol(b, zielSym);
+        tipp = (d.gruppe === 'form' ? 'Form zeichnen: ' + akt.name : akt.name + (akt.taste ? ' (' + akt.taste + ')' : '')) +
+          (akt.zusatz ? ': ' + akt.zusatz : '') + ' · Gedrückt halten für Untermenü';
+        sa(b, 'data-tipp-grund', tipp);
+        sa(b, 'aria-label', tipp);
+        if ((d.bearbeiten || akt.bearbeiten) && g) grund = typeof g === 'string' ? g : 'Das geht gerade nicht.';
+      } else {
+        an = d.art === 'modus' ? modus === d.id : d.art === 'schalter' ? !!(LW.pinselAktiv && LW.pinselAktiv()) : false;
+        if (d.bearbeiten && g) grund = typeof g === 'string' ? g : 'Das geht gerade nicht.';
+        if (!grund && d.id === 'uebertragen' && !an && LW.befehlAktiv('format.uebertragen') !== true) grund = TEXT_TEXT;
+        if (!grund && d.id === 'stift' && LW.befehlAktiv && LW.befehlAktiv('zeichnen.zeigen') !== true) {
+          var zg = LW.befehlAktiv('zeichnen.zeigen');
+          grund = typeof zg === 'string' ? zg : 'Öffne zuerst ein Dokument.';
+        }
+        tipp = b.getAttribute('data-tipp-grund') || '';
+      }
       sa(b, 'aria-pressed', an ? 'true' : 'false');
-      var grund = d.bearbeiten && g ? (typeof g === 'string' ? g : 'Das geht gerade nicht.') : null;
-      if (!grund && d.id === 'uebertragen' && !an && LW.befehlAktiv('format.uebertragen') !== true) grund = TEXT_TEXT;
-      var tipp = b.getAttribute('data-tipp-grund') || '';
       if (grund) { sa(b, 'aria-disabled', 'true'); sa(b, 'data-grund', grund); } else { if (b.hasAttribute('aria-disabled')) b.removeAttribute('aria-disabled'); if (b.hasAttribute('data-grund')) b.removeAttribute('data-grund'); }
       if (tipp) sa(b, 'data-tipp', tipp + (grund ? ' · ' + grund : ''));
     });
@@ -526,11 +679,32 @@
     if (gehalten) laesseLos(0); else if (modus !== 'auswahl') setze('auswahl');
   }
 
-  LW.werkzeug = { art: function () { return modus; }, setze: waehleArt, setzeAbstand: setzeAbstand };
+  function flyoutOeffnen(id) {
+    for (var i = 0; i < EINTRAEGE.length; i++) {
+      var d = EINTRAEGE[i];
+      if (d && d.art === 'gruppe' && (d.id === id || d.gruppe === id)) return oeffneFlyoutFuer(d, false);
+    }
+    return false;
+  }
+  LW.werkzeug = {
+    art: function () { return modus; },
+    setze: waehleArt,
+    aktiveForm: function (id) {
+      if (id && FORM_OPTIONEN.some(function (f) { return f.form === id; })) {
+        aktiveFormId = id; merkeGruppe('form', id); zeichne();
+      }
+      return aktiveFormId;
+    },
+    flyout: flyoutOeffnen,
+    schliesseFlyout: function () {},
+    setzeAbstand: setzeAbstand,
+    _symbol: symbol
+  };
 
   LW.an('start', function () {
     var mitte = document.querySelector('.lw-ed-mitte'); fl = document.getElementById('lw-arbeitsflaeche');
     if (!mitte || !fl) return;
+    ladeGruppen();
     leiste = baue();
     mitte.insertBefore(leiste, fl);
     bauGriff();
