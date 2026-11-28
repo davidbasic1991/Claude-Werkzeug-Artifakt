@@ -139,7 +139,7 @@ daten.forEach(function (p, i) {
   Object.keys(p.vorlagen || {}).forEach(function (k) {
     var v = p.vorlagen[k];
     if (!/^[a-z0-9-]+$/.test(k)) F(wo + ': Vorlagen-Id «' + k + '»');
-    if (!v.name || !(v.groesse > 0)) F(wo + ': vorlagen.' + k + ' ohne name oder groesse');
+    if (!v.name || (!(v.groesse > 0) && !v.basis && v.art !== 'zeichen')) F(wo + ': vorlagen.' + k + ' ohne name oder groesse');
     if (v.ausrichtung && ['links', 'mitte', 'rechts', 'block'].indexOf(v.ausrichtung) < 0) F(wo + ': vorlagen.' + k + '.ausrichtung');
     if (v.versal && ['gross', 'kapitaelchen'].indexOf(v.versal) < 0) F(wo + ': vorlagen.' + k + '.versal');
     if (v.nummer && ['1', '1.1', '1.1.1'].indexOf(v.nummer) < 0) F(wo + ': vorlagen.' + k + '.nummer');

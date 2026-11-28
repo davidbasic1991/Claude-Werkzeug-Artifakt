@@ -39,6 +39,15 @@ def L(breite, farbe, abstand=1, stil=None):
     o = {'breite': breite, 'farbe': farbe, 'abstand': abstand}
     if stil: o['stil'] = stil
     return o
+def Z(name, basis=None, **felder):
+    """Zeichenvorlage (Vertrag 3, Fassung 2): art 'zeichen', nur die genannten Felder (schrift, groesse, fett, kursiv, farbe), optional basis."""
+    o = {'name': name, 'art': 'zeichen'}
+    if basis: o['basis'] = basis
+    o.update(felder); return o
+def ABG(name, basis, **felder):
+    """Abgeleitete Absatzvorlage (Vertrag 3, Fassung 2): nennt nur, was sie von ihrer Basis (Id im Paket oder im Werkzeug) unterscheidet."""
+    o = {'name': name, 'basis': basis}
+    o.update(felder); return o
 def K(flaeche, rand, randStil, randBreite, titel, text):
     return {'flaeche': flaeche, 'rand': rand, 'randStil': randStil, 'randBreite': randBreite, 'titel': titel, 'text': text}
 def FORM(x, y, b, h, fuellung, form='rechteck', linie=None, lb=0):
@@ -1052,7 +1061,11 @@ PAKETE.append(frei('frei-arbeitsblatt', 'Arbeitsblatt Klar',
     pal('#FFFFFF', '#1B1B1B', '#0B5563', '#F2A541', '#EAF5F6', '#C7DFE2', '#3E4C4F'), AH, None, 12, 1.5, 'links',
     {'titel': {'groesse': 26}, 'u1': {'nummer': '1', 'groesse': 17, 'flaeche': '#EAF5F6', 'innen': 4},
      'u2': {'groesse': 13.5}, 'aufgabe': V('Aufgabe', AH, 12, '#0B5563', 1.4, 10, 4, fett=True),
-     'antwortzeile': V('Antwortzeile', AH, 12, '#1B1B1B', 2.0, 0, 0, linieUnten=L(0.5, '#3E4C4F', 2))},
+     'antwortzeile': V('Antwortzeile', AH, 12, '#1B1B1B', 2.0, 0, 0, linieUnten=L(0.5, '#3E4C4F', 2)),
+     # Fassung 2 (NX-02): abgeleitete Vorlage (erbt Schrift, Grösse, Farbe von «aufgabe») und Zeichenvorlagen für einzelne Wörter
+     'aufgabe-tipp': ABG('Aufgabe mit Tipp', 'aufgabe', fett=False, kursiv=True, davor=2),
+     'z-betont': Z('Betont', fett=True, farbe='#0B5563'),
+     'z-merke': Z('Merke', basis='z-betont', farbe='#8A4B00')},
     {'tabelle': {'kopf': '#0B5563', 'kopfText': '#FFFFFF', 'nurWaagrecht': False}, 'liste': {'zeichen': ['●', '–', '·', '·'], 'farbe': '#0B5563', 'nummerFett': True}},
     'gestrichelt', {'o': 15, 'r': 15, 'u': 15, 'l': 18}))
 
@@ -1237,7 +1250,16 @@ ABLEITUNG = '''
   });
 '''
 
+def vertrag_setzen():
+    """Vertrag 3, Fassung 2: Pakete, die art oder basis in ihren Formatvorlagen nutzen, tragen vertrag = 2 (alle anderen das Feld nicht: Fassung 1)."""
+    n = 0
+    for p in PAKETE:
+        if any(isinstance(v, dict) and ('art' in v or 'basis' in v) for v in p.get('vorlagen', {}).values()):
+            p['vertrag'] = 2; n += 1
+    return n
+
 def ausgabe():
+    vertrag_setzen()
     daten = json.dumps(kompakt(), ensure_ascii=False, separators=(',', ':'))
     daten = daten.replace('},{"id"', '},\n{"id"').replace('},{"basis"', '},\n{"basis"')
     kopf = ('/* == 68c-vorlagenpakete-daten.js: Vorlagenpakete (Runde 3, Paket «daten»). Nur Daten, kein Code. ==\n'
@@ -1246,7 +1268,8 @@ def ausgabe():
             '   Je Paket: id, name, stamm, herkunft (original|aehnlich|kontrast), zusatz, fuer, beschreibung, quelle (Original),\n'
             '   abweichung, farben (6 Rollen), schrift, schriftTitel, raender (Dokument), vorlagen, stil, master + layouts (Präsentation).\n'
             '   Zusatz zum Vertrag (freiwillig): stil.folie.layouts[id].titelFarbe/textFarbe, stil.tabelle.glossar, layouts (= doc.layouts).\n'
-            '   Nachtrag «Vorlage je Layout» (Vertrag 2): stil.folie.layouts[id].vorlagen und .platzhalter, nur im Original ls101-praesentation. */\n')
+            '   Nachtrag «Vorlage je Layout» (Vertrag 2): stil.folie.layouts[id].vorlagen und .platzhalter, nur im Original ls101-praesentation.\n'
+            '   Vertrag 3, Fassung 2 (NX-02): vorlagen[id] darf art: \'zeichen\' (Zeichenvorlage) und basis (Id der Basis) tragen; solche Pakete haben vertrag: 2. */\n')
     js = kopf + "(function () {\n  'use strict';\n  var LW = window.LW;\n  LW.vorlagenpakete = LW.vorlagenpakete || {};\n  var ROH = " + daten + ";\n" + ABLEITUNG + "})();\n"
     assert '</script' not in js.lower()
     with open(ZIEL, 'w', encoding='utf-8') as f: f.write(js)
