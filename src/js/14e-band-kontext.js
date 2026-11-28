@@ -16,6 +16,10 @@
 
   var stand = { ids: [], art: null, blockId: null };
 
+  /* K-07b: Symbol «Textumbruch» (Quadrat im Text); gleiche Machart wie KSYMBOLE in 14-band.js */
+  if (LW.glas && LW.glas.symbol) LW.glas.symbol('k-textumbruch', '<rect x="8" y="8" width="8" height="8" rx="1"/><path d="M3 4.5h18"/><path d="M3 8.5h3"/><path d="M18 8.5h3"/><path d="M3 12h3"/><path d="M18 12h3"/><path d="M3 15.5h3"/><path d="M18 15.5h3"/><path d="M3 19.5h18"/>', 24);
+  function menuUmbruch(anker) { if (LW.umfluss && H.wahlMenu) H.wahlMenu(anker, LW.umfluss.eintraege(true)); }
+
   function istLernpfad() {
     var d = LW.zustand.doc;
     return !!(d && (d.lernpfad || d.art === 'lernpfad'));
@@ -111,6 +115,10 @@
           }
         ], { name: 'Anordnen', sym: 'ausrichten', prio: 2, fest: true }),
 
+        G('k-obj-umbruch', [
+          T({ b: 'umfluss.zeigen', gr: 'g', kurz: 'Textumbruch', sym: 'k-textumbruch', pfeil: true, oeffne: menuUmbruch, tipp: 'Textumbruch: Quadrat, passend, oben und unten, kein Umfluss, Abstand', taste: 'TU' })
+        ], { name: 'Textumbruch', sym: 'k-textumbruch', prio: 3 }),
+
         G('k-obj-gruppe', [
           {
             stapel: [
@@ -176,6 +184,10 @@
           T({ b: 'bild.loesen', gr: 'g', kurz: 'Vom Text lösen', sym: 'k-loesen', tipp: 'Bild vom Text lösen (frei platzieren)', wenn: bildImText, taste: 'LO' }),
           T({ b: 'bild.einsetzen', gr: 'g', kurz: 'In den Text', sym: 'k-in-text', tipp: 'Bild in den Text setzen', wenn: bildFrei, taste: 'IT' })
         ], { name: 'Platzierung', sym: 'k-loesen', prio: 3 }),
+
+        G('k-bild-umbruch', [
+          T({ b: 'umfluss.zeigen', gr: 'g', kurz: 'Textumbruch', sym: 'k-textumbruch', pfeil: true, oeffne: menuUmbruch, wenn: bildFrei, tipp: 'Textumbruch: Mit Text in Zeile, Quadrat, passend, oben und unten, kein Umfluss, Abstand', taste: 'TU' })
+        ], { name: 'Textumbruch', sym: 'k-textumbruch', prio: 3 }),
 
         G('k-bild-anordnen', [
           {

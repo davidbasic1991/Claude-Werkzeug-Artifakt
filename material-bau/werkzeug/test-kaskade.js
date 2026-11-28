@@ -21,10 +21,13 @@ var LW = kontext.LW;
 /* --- 1. Vorlage «u1b» mit basis 'u1' und nur farbe: Schrift und Grösse müssen im CSS stehen (vor K-05a: rot) --- */
 var d = LW.neuesDokument('T', 'dokument');
 d.vorlagen.u1b = { id: 'u1b', name: 'U1 rot', art: 'absatz', basis: 'u1', farbe: '#FF0000' };
-var css = LW.vorlagenCss(d);
+/* K-12a: Mass in pt steht als calc(Xpt * var(--lw-fs,1)); ohne --lw-fs gleich Xpt. Der Test vergleicht den Stand ohne diese Hülle (Darstellung gleich, am Seitenbild gemessen). */
+var ohneFs = function (c) { return c.replace(/calc\((-?[0-9.]+pt) \* var\(--lw-fs,1\)\)/g, '$1'); };
+var css = ohneFs(LW.vorlagenCss(d));
 var zeile = (css.split('\n').filter(function (z) { return z.indexOf('[data-vorlage="u1b"]') >= 0; })[0]) || '';
 pruefe('u1b: Zeile im CSS vorhanden', zeile !== '');
 pruefe('u1b: Grösse 18pt geerbt', zeile.indexOf('font-size:18pt') >= 0);
+pruefe('K-12a: Grösse und Abstand mit Faktor --lw-fs', /font-size:calc\(18pt \* var\(--lw-fs,1\)\)/.test(LW.vorlagenCss(d)) && /margin-top:calc\(12pt \* var\(--lw-fs,1\)\)/.test(LW.vorlagenCss(d)));
 pruefe('u1b: Schrift Inter geerbt', zeile.indexOf('font-family:"Inter"') >= 0);
 pruefe('u1b: fett geerbt', zeile.indexOf('font-weight:700') >= 0);
 pruefe('u1b: eigene Farbe gewinnt', zeile.indexOf('color:#FF0000') >= 0);
@@ -80,7 +83,7 @@ pruefe('vorlageBasisMoeglich vorhanden', typeof LW.vorlageBasisMoeglich === 'fun
 /* --- 4. Bestehende Dokumente: CSS unverändert (Vergleichswert vor K-05a gemessen: 8262 Zeichen) --- */
 var aus = [];
 ['dokument', 'praesentation'].forEach(function (a) { var x = LW.neuesDokument('T', a); aus.push(LW.vorlagenCss(x)); aus.push(LW.vorlagenCss(x, '.x')); });
-var t = aus.join('\n----\n').split('\n').filter(function (z) { return z.indexOf('[data-zv=') < 0; }).join('\n');   /* K-05c: Zeichenvorlagen-Zeilen kommen dazu, alles andere bleibt */
+var t = ohneFs(aus.join('\n----\n')).split('\n').filter(function (z) { return z.indexOf('[data-zv=') < 0; }).join('\n');   /* K-05c: Zeichenvorlagen-Zeilen kommen dazu, alles andere bleibt */
 pruefe('CSS Standardvorlagen unverändert (Länge ' + t.length + ')', t.length === 8262);
 pruefe('CSS Standardvorlagen unverändert (sha256)', crypto.createHash('sha256').update(t).digest('hex') === 'f2bae0342cb591e1f067fa2fafba6b81a5598a9014f773d4962dcca856abee03');
 
@@ -210,7 +213,7 @@ if (LW.neuDefinieren) {
   var ok2 = LW.neuDefinieren(dd, bl);
   gleich('Vorlage standard bekommt Werte', [ok2, dd.vorlagen.standard.groesse, dd.vorlagen.standard.farbe, dd.vorlagen.standard.ausrichtung, dd.vorlagen.standard.zeilenhoehe, dd.vorlagen.standard.umbruch && dd.vorlagen.standard.umbruch.seiteVorher], [true, 13, '#FF0000', 'mitte', 1.7, true]);
   gleich('Block danach ohne Abweichung', [bl.html, bl.ausrichtung || null, bl.zeilenhoehe, bl.umbruch, LW.abweichung(bl)], ['Hallo', null, undefined, undefined, false]);
-  var cs = LW.vorlagenCss(dd).split('\n').filter(function (z) { return z.indexOf('[data-vorlage="standard"]{') >= 0; })[0] || '';
+  var cs = ohneFs(LW.vorlagenCss(dd)).split('\n').filter(function (z) { return z.indexOf('[data-vorlage="standard"]{') >= 0; })[0] || '';
   pruefe('CSS der Vorlage zeigt die neuen Werte', cs.indexOf('font-size:13pt') >= 0 && cs.indexOf('color:#FF0000') >= 0);
   var bu = { id: 'b2', typ: 'absatz', vorlage: 'u1', html: 'x', umbruch: { seiteVorher: true } };
   LW.neuDefinieren(dd, bu);
@@ -219,6 +222,36 @@ if (LW.neuDefinieren) {
   LW.neuDefinieren(dalt, { id: 'b3', typ: 'absatz', vorlage: 'u1', html: 'x', umbruch: { seiteVorher: true } });
   gleich('altes Dokument ohne umbruch: Vorgabe der Standardvorlage bleibt erhalten', dalt.vorlagen.u1.umbruch, { keepNext: true, keepLines: true, seiteVorher: true });
   pruefe('unbekannte Vorlage: false', LW.neuDefinieren(dd, { typ: 'absatz', vorlage: 'nix', html: 'x' }) === false);
+}
+
+/* --- K-10d Grundlinienraster (näherungsweise) --- */
+{
+  var dg = LW.neuesDokument('T', 'dokument');
+  var vorher = LW.vorlagenCss(dg);
+  pruefe('K-10d: ohne Feld kein Grundlinien-CSS', LW.grundlinieCss(dg, dg.vorlagen.standard) === '' && vorher.indexOf('line-height:calc(12pt') < 0);
+  pruefe('K-10d: Abstand ohne Feld 12 pt', LW.grundlinieAbstand(dg) === 12);
+  dg.vorlagen.g1 = { id: 'g1', name: 'g1', art: 'absatz', schrift: 'Inter', groesse: 11, zeilenhoehe: 1.4, davor: 5, danach: 7, anGrundlinie: true };
+  dg.vorlagen.g2 = { id: 'g2', name: 'g2', art: 'absatz', schrift: 'Inter', groesse: 20, zeilenhoehe: 1.2, davor: 20, danach: 0, anGrundlinie: true };
+  var cs = LW.vorlagenCss(dg);
+  function zeile(id) { return cs.split('\n').filter(function (z) { return z.indexOf('[data-vorlage="' + id + '"]') >= 0; })[0] || ''; }
+  /* 11 pt * 1,4 = 15,4 -> 2 Raster = 24 pt; davor 5 -> 0 (nächstes Vielfaches von 12); danach 7 -> 12 */
+  pruefe('K-10d: g1 Zeilenhöhe 24 pt, davor 0, danach 12', /line-height:calc\(24pt \* var\(--lw-fs,1\)\);margin-top:calc\(0pt[^;]*;margin-bottom:calc\(12pt/.test(zeile('g1')));
+  /* 20 pt * 1,2 = 24 -> genau 24 pt (kein Aufrunden auf 36); davor 20 -> 24 */
+  pruefe('K-10d: g2 Zeilenhöhe 24 pt, davor 24 pt', /line-height:calc\(24pt[^;]*;margin-top:calc\(24pt/.test(zeile('g2')));
+  pruefe('K-10d: andere Vorlagen unverändert', zeile('standard') === (LW.vorlagenCss(LW.neuesDokument('T', 'dokument')).split('\n').filter(function (z) { return z.indexOf('[data-vorlage="standard"]') >= 0; })[0]));
+  dg.grundlinie = { abstand: 14 };
+  pruefe('K-10d: Abstand 14 pt aus dem Dokument', LW.grundlinieAbstand(dg) === 14 && /line-height:calc\(28pt/.test(LW.vorlagenCss(dg).split('\n').filter(function (z) { return z.indexOf('[data-vorlage="g1"]') >= 0; })[0]));
+  dg.grundlinie = { abstand: 1 };
+  pruefe('K-10d: ungültiger Abstand -> 12', LW.grundlinieAbstand(dg) === 12);
+  /* Kaskade: die Basis gibt anGrundlinie weiter */
+  dg.vorlagen.g3 = { id: 'g3', name: 'g3', art: 'absatz', basis: 'g1', groesse: 16 };
+  pruefe('K-10d: anGrundlinie wird vererbt', LW.vorlageWerte(dg, 'g3').anGrundlinie === true && /line-height:calc\(24pt/.test(LW.vorlagenCss(dg).split('\n').filter(function (z) { return z.indexOf('[data-vorlage="g3"]') >= 0; })[0]));
+  dg.vorlagen.g4 = { id: 'g4', name: 'g4', art: 'absatz', basis: 'g1', anGrundlinie: false };
+  pruefe('K-10d: «aus» in der Kindvorlage gewinnt', LW.grundlinieCss(dg, LW.vorlageWerte(dg, 'g4')) === '');
+  /* Dokument bleibt v2, Felder überleben migriere */
+  pruefe('K-10d: braucheV3 unberührt', !LW.braucheV3(dg));
+  var dm = LW.migriere(JSON.parse(JSON.stringify(dg)));
+  pruefe('K-10d: migriere erhält doc.grundlinie und anGrundlinie', dm.grundlinie && dm.grundlinie.abstand === 1 && dm.vorlagen.g1.anGrundlinie === true);
 }
 
 console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' ok' : 'GRUEN: ' + ok + ' Prüfungen ok');

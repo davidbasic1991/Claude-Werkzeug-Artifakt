@@ -580,9 +580,18 @@
             stapel: [
               { haken: 'lineal.zeigen', kurz: 'Lineal', taste: 'R' },
               { haken: 'navigation.zeigen', f: 'W24', kurz: 'Navigationsbereich', taste: 'K' },
-              { haken: 'objekt.einrasten', kurz: 'Führungslinien', taste: 'G', gedrueckt: function () { return !!(LW.objekte && LW.objekte.einrasten && LW.objekte.einrasten()); } }
+              { haken: 'objekt.einrasten', kurz: 'Intelligente Führungslinien', taste: 'G', gedrueckt: function () { return !!(LW.objekte && LW.objekte.einrasten && LW.objekte.einrasten()); } }
             ]
           },
+          { stapel: [
+            { haken: 'hilfslinien.zeigen', kurz: 'Hilfslinien', taste: 'H' },
+            { haken: 'hilfslinien.sperren', kurz: 'Hilfslinien sperren', taste: 'HS' }
+          ] },
+          { stapel: [
+            { haken: 'raster.zeigen', kurz: 'Raster anzeigen', taste: 'RA' },
+            { haken: 'raster.ausrichten', kurz: 'Am Raster ausrichten', taste: 'RZ' },
+            { haken: 'grundlinie.zeigen', kurz: 'Grundlinienraster', taste: 'GZ' }
+          ] },
           T({ f: 'P19', gr: 'g', kurz: 'Notizen', taste: 'NO' })
         ], { name: 'Anzeigen', sym: 'lineal', prio: 2, fest: true }),
 

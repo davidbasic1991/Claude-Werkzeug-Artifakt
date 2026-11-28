@@ -4,7 +4,7 @@
    - im Flussdokument (Hauptstory, doc.fluss 'an') bei einem Absatz mit block.abschnitt (Objekt mit Angaben, {} = nur Zählung);
      die Marke wirkt wie «Seitenumbruch davor» (10d-fluss.js LW.umbruch), der Absatz steht also immer oben auf einer Seite;
    - sonst bei einer Seite mit seite.abschnitt === true (setzt der Seriendruck je Kopie, 37-serie.js).
-   Je Abschnitt zählen Seiten, Fussnoten und Abbildungen neu (07-dossier.js D.index). Angaben: kopf, fuss (Zeilen wie doc.kopfzeile, fehlt = erbt vom vorigen Abschnitt; K-13b), Ränder folgen mit K-13c. imText: Marke im Text (änderbar). */
+   Je Abschnitt zählen Seiten, Fussnoten und Abbildungen neu (07-dossier.js D.index). Angaben: kopf, fuss (Zeilen wie doc.kopfzeile, fehlt = erbt vom vorigen Abschnitt; K-13b), raender { o, r, u, l } in mm (fehlt = erbt; K-13c). imText: Marke im Text (änderbar). */
 (function () {
   'use strict';
   var LW = window.LW;
@@ -42,6 +42,75 @@
     LW.abschnitte(doc).forEach(function (a) { for (var i = a.vonSeite; i <= a.bisSeite; i++) m[i] = a.nr; });
     return m;
   };
+
+  /* ---------- K-13c: Seitenränder je Abschnitt ----------
+     Angaben: raender { o, r, u, l } in mm (wie doc.raender). Fehlt das Feld, erbt der Abschnitt vom vorigen; Abschnitt 1 nimmt doc.raender. */
+  function randOk(r) {
+    return !!r && typeof r === 'object' && ['o', 'r', 'u', 'l'].every(function (k) { return typeof r[k] === 'number' && isFinite(r[k]) && r[k] >= 0 && r[k] <= 200; });
+  }
+  function randKopie(r) { return { o: r.o, r: r.r, u: r.u, l: r.l }; }
+  /* Hat der Abschnitt nr (ab 1) eigene Ränder? */
+  LW.abschnittHatRaender = function (doc, nr) {
+    var a = LW.abschnitte(doc)[nr];
+    return !!(nr > 0 && a && a.angaben && randOk(a.angaben.raender));
+  };
+  /* Ränder, die im Abschnitt nr gelten (Kopie): eigene, sonst die des nächsten vorigen Abschnitts mit eigenen, sonst doc.raender. liste = LW.abschnitte(doc), wenn schon gerechnet */
+  LW.abschnittRaender = function (doc, nr, liste) {
+    liste = liste || LW.abschnitte(doc);
+    for (var k = Math.min(nr, liste.length - 1); k > 0; k--) if (liste[k] && liste[k].angaben && randOk(liste[k].angaben.raender)) return randKopie(liste[k].angaben.raender);
+    return randKopie(doc.raender || { o: 20, r: 20, u: 20, l: 25 });
+  };
+  /* Ränder je Seite: [{o,r,u,l}, …]. Ohne eigene Ränder in irgendeinem Abschnitt ist es überall doc.raender. */
+  LW.raenderJeSeite = function (doc) {
+    var liste = LW.abschnitte(doc), je = LW.abschnittJeSeite(doc), cache = {};
+    return (doc.seiten || []).map(function (s, si) {
+      var nr = je[si] || 0;
+      return cache[nr] || (cache[nr] = LW.abschnittRaender(doc, nr, liste));
+    });
+  };
+  /* Haupttext-Rahmen einer Seite auf die Ränder r setzen. Ist der Rahmen schon so, bleibt er unberührt (Rückgabe false). */
+  function rahmenSetzen(doc, s, r) {
+    var geaendert = false;
+    (s.rahmen || []).forEach(function (h) {
+      if (h.rolle !== 'haupt') return;
+      var x = r.l, y = r.o, b = doc.format.b - r.l - r.r, hh = doc.format.h - r.o - r.u;
+      if (h.x !== x || h.y !== y || h.b !== b || h.h !== hh) { h.x = x; h.y = y; h.b = b; h.h = hh; geaendert = true; }
+    });
+    return geaendert;
+  }
+  /* Eine (neue) Seite: Haupttext-Rahmen mit den Rändern ihres Abschnitts (nur innerhalb von LW.aendern; die Seite muss schon in doc.seiten stehen) */
+  LW.raenderFuerSeite = function (doc, seite) {
+    var si = doc.seiten.indexOf(seite);
+    if (si < 0) return false;
+    return rahmenSetzen(doc, seite, LW.raenderJeSeite(doc)[si]);
+  };
+  /* Stimmt irgendein Haupttext-Rahmen nicht mit den Rändern seines Abschnitts überein? */
+  function raenderUnstimmig(doc) {
+    var je = LW.raenderJeSeite(doc), falsch = false;
+    doc.seiten.forEach(function (s, si) {
+      var r = je[si];
+      (s.rahmen || []).forEach(function (h) {
+        if (h.rolle === 'haupt' && (h.x !== r.l || h.y !== r.o || h.b !== doc.format.b - r.l - r.r || h.h !== doc.format.h - r.o - r.u)) falsch = true;
+      });
+    });
+    return falsch;
+  }
+  /* Nach jeder Neuverteilung des Flusses: Seiten, die durch verschobene Abschnittsgrenzen in einen anderen Abschnitt gerutscht sind, bekommen dessen Ränder.
+     Nur wenn irgendein Abschnitt eigene Ränder hat (sonst bleibt alles wie bisher). Hängt sich an den letzten Schritt. */
+  var nachZaehler = 0, nachZeit = 0;
+  LW.an('fluss-fertig', function () {
+    var doc = LW.zustand.doc;
+    if (!doc || doc.art !== 'dokument' || doc.fluss !== 'an' || LW.zustand.modus !== 'bearbeiten' || LW.gesperrt()) return;
+    var liste = LW.abschnitte(doc);
+    if (liste.length < 2 || !liste.some(function (a, i) { return i > 0 && randOk(a.angaben && a.angaben.raender); })) return;
+    if (!raenderUnstimmig(doc)) return;
+    var jetzt = Date.now();
+    if (jetzt - nachZeit > 3000) nachZaehler = 0;
+    nachZeit = jetzt;
+    if (++nachZaehler > 8) return;   // Sicherung gegen Schwingen
+    function tu(d) { LW.raenderAnwenden(d); }
+    if (LW.aendern('Seitenränder nachgeführt', tu, { anhaengen: true, flussAnhang: true }) === false) LW.aendern('Seitenränder nachgeführt', tu);
+  });
 
   /* ---------- Befehl: Abschnittsumbruch davor (Absatz mit der Schreibmarke beginnt einen neuen Abschnitt) ---------- */
   function absatzId() {

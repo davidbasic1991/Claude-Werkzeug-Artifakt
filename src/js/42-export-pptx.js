@@ -668,15 +668,20 @@
   var objNamen = [];        // je Objekt { name, alt, deko }; im Objektnamen steht die Marke LWOBJ_n, beim Nachziehen ersetzt
   var FOLIEN = null;        // die Seiten des Exports (für Sprungziele)
 
+  /* Spiegeln (K-11a, Felder spiegelH/spiegelV): PptxGenJS schreibt flipH/flipV in <a:xfrm>. OOXML spiegelt zuerst und dreht dann um die Mitte,
+     die Drehung bleibt darum unverändert (wie im Editor: erst spiegeln, dann drehen). Nur Bild und Form. */
+  function spiegelSetzen(o, r) { if (r.spiegelH) o.flipH = true; if (r.spiegelV) o.flipV = true; return o; }
   function drehWinkel(r) { var d = +r.drehung || 0; d = ((d % 360) + 360) % 360; return d ? Math.round(d * 100) / 100 : 0; }
   /* Marke für Name, Alternativtext und «dekorativ» eines Objekts (PptxGenJS schreibt bei Formen keinen Alternativtext) */
   function objMarke(name, alt, deko, behalte) {
-    objNamen.push({ name: name, alt: deko ? '' : String(alt || ''), deko: !!deko, behalte: !!behalte, rahmen: AKT_RAHMEN });
+    objNamen.push({ name: name, alt: deko ? '' : String(alt || ''), deko: !!deko, behalte: !!behalte, rahmen: AKT_RAHMEN, gruppe: AKT_GRUPPE });
     return 'LWOBJ_' + (objNamen.length - 1);
   }
   /* Jede Form auf einer Folie bekommt eine Marke im Namen (auch Textfelder, Tabellen, Bilder in Textrahmen). So weiss das Nachziehen, welche
      Form-ID (<p:cNvPr id>) zu welchem Rahmen gehört (Ziel der Animationen). Vorhandene Namen bleiben (behalte: nur der Name wird zurückgesetzt). */
   var AKT_RAHMEN = null;    // ID des Rahmens, der gerade auf die Folie kommt
+  var AKT_GRUPPE = null;    // Gruppen-ID dieses Rahmens (X-02a; später evtl. ein Pfad aus mehreren Ids)
+  var AUTOFIT = {};         // X-02b: Rahmen-ID -> { modus: 'text' | 'form', f: Faktor }; wird beim Nachziehen ins bodyPr der Form geschrieben
   var TITEL = [];           // je Folie die ID des Titelrahmens (Titel-Platzhalter)
   function markiert(folie) {
     var VOR = { addText: 'Textrahmen', addImage: 'Bild', addShape: 'Form', addTable: 'Tabelle', addMedia: 'Medium' }, f = {};
@@ -737,6 +742,7 @@
     var x = mmZuIn(r.x), y = mmZuIn(r.y), w = mmZuIn(r.b), h = mmZuIn(r.h), rot = drehWinkel(r);
     var o = { x: x, y: y, w: w, h: h, objectName: objMarke(FORMNAMEN[form], r.alt, false) };
     if (rot) o.rotate = rot;
+    spiegelSetzen(o, r);
     o.line = lw > 0 ? { color: hexOhne(strich, '2C100E'), width: lw } : { type: 'none' };
     if (fuell) o.fill = { color: hexOhne(fuell, 'FFFFFF') };
     if (lin) {   // von links Mitte nach rechts Mitte; die Drehung um die Mitte bleibt gleich
@@ -767,6 +773,7 @@
     if (m && m.dataUrl) {
       var o = { data: m.dataUrl, x: x, y: y, w: w, h: h, altText: marke, objectName: marke };
       if (rot) o.rotate = rot;
+      spiegelSetzen(o, r);
       if (link) o.hyperlink = link;
       folie.addImage(o);
       return;
@@ -869,8 +876,8 @@
   /* Ein Rahmen der Seite (oder des Masters, si = -1) in Stapelfolge */
   function rahmenAufFolie(pptx, folie, doc, r, info) {
     if (!r) return;
-    var vorher = AKT_RAHMEN; AKT_RAHMEN = info.si >= 0 ? r.id : null;
-    try { return rahmenAufFolie2(pptx, folie, doc, r, info); } finally { AKT_RAHMEN = vorher; }
+    var vorher = AKT_RAHMEN, vg = AKT_GRUPPE; AKT_RAHMEN = info.si >= 0 ? r.id : null; AKT_GRUPPE = info.si >= 0 && r.gruppe ? r.gruppe : null;
+    try { return rahmenAufFolie2(pptx, folie, doc, r, info); } finally { AKT_RAHMEN = vorher; AKT_GRUPPE = vg; }
   }
   function rahmenAufFolie2(pptx, folie, doc, r, info) {
     var wo = info.si < 0 ? 'im Folienmaster' : 'auf Folie ' + (info.si + 1);
@@ -906,6 +913,50 @@
     if (seite.notizen && String(seite.notizen).trim()) folie.addNotes(String(seite.notizen).replace(/\r\n?/g, '\n'));
   }
 
+  /* X-02b AutoFit (K-12): rahmen.autofit 'text' = Schrift verkleinert, 'form' = Rahmen so hoch wie der Text. PptxGenJS schreibt bei fit:'shrink' nur ein
+     <a:normAutofit/> ohne Faktor, bei fit:'resize' <a:spAutoFit/>; der Faktor (aus dem Editor: LW.autofit.faktor, ein Wert) kommt beim Nachziehen dazu.
+     Die Schriftgrössen in den Läufen bleiben die ursprünglichen, PowerPoint wendet fontScale an. Nur bei reinen Textrahmen (ein Textfeld). */
+  var AF_MELDET = false, AF_NICHT = {};
+  /* Rahmen mit autofit, die nicht als ein Textfeld auf die Folie kommen (Tabelle, Bild, Feld …): AutoFit fällt weg; Meldung je Folie einmal (Text oder null). */
+  function autofitNichtMeldung(r, si, schonGemeldet) {
+    if (!r || (r.autofit !== 'text' && r.autofit !== 'form') || si < 0 || (schonGemeldet && schonGemeldet[si])) return null;
+    if (schonGemeldet) schonGemeldet[si] = 1;
+    return 'Auf Folie ' + (si + 1) + ' wird «Text verkleinern» bzw. «Form an Text» bei einem Rahmen mit Tabelle, Bild oder anderen Bausteinen nicht nach PowerPoint übernommen.';
+  }
+  function autofitVormerken(r, opt, si) {
+    var m = r.autofit === 'text' || r.autofit === 'form' ? r.autofit : null;
+    if (!m || si < 0) return;
+    var f = 1;
+    if (m === 'text') {
+      try { f = LW.autofit && LW.autofit.faktor ? +LW.autofit.faktor(r.id) : 1; } catch (e) { f = 1; }
+      if (!(f > 0 && f < 1)) f = 1;
+      f = Math.max(0.5, Math.round(f * 100) / 100);
+    }
+    opt.fit = m === 'text' ? 'shrink' : 'resize';
+    AUTOFIT[r.id] = { modus: m, f: f };
+    if (m === 'text' && f < 1) meldungen.push('Auf Folie ' + (si + 1) + ' ist ein Text auf ' + Math.round(f * 100) + ' % verkleinert; PowerPoint rechnet die Verkleinerung beim Bearbeiten selbst neu, mit Arial statt Inter kann sie abweichen.');
+    if (m === 'form' && !AF_MELDET) { AF_MELDET = true; meldungen.push('Bei «Form an Text» passt PowerPoint die Höhe des Rahmens beim Bearbeiten selbst an.'); }
+  }
+  /* Das bodyPr einer Form (<p:sp>…</p:sp>): 'text' -> <a:normAutofit fontScale lnSpcReduction/> (Faktor 1: <a:normAutofit/>, PowerPoint verkleinert bei Bedarf selbst),
+     'form' -> <a:spAutoFit/>, sonst unverändert. */
+  function autofitNachziehen(xml, modus, f) {
+    if (modus !== 'text' && modus !== 'form') return xml;
+    var m = /<a:bodyPr\b([^>]*?)(\/>|>([\s\S]*?)<\/a:bodyPr>)/.exec(xml);
+    if (!m) return xml;
+    var attr = m[1].replace(/\s*\/$/, ''), innen = (m[3] || '').replace(/<a:(?:normAutofit|spAutoFit|noAutofit)\b[^>]*\/>/g, ''), af;
+    if (modus === 'form') af = '<a:spAutoFit/>';
+    else {
+      f = +f; if (!(f > 0 && f < 1)) f = 1;
+      f = Math.max(0.5, f);
+      var fs = Math.round(f * 100) * 1000, ln = lnReduktion(f);
+      af = f >= 1 ? '<a:normAutofit/>' : '<a:normAutofit fontScale="' + fs + '"' + (ln ? ' lnSpcReduction="' + ln + '"' : '') + '/>';
+    }
+    return xml.slice(0, m.index) + '<a:bodyPr' + attr + '>' + af + innen + '</a:bodyPr>' + xml.slice(m.index + m[0].length);
+  }
+  /* Zeilenabstand: der Editor skaliert Zeilenhöhe und Absatzabstände mit demselben Faktor (06-modell.js, --lw-fs), also um (1 - f). PowerPoint kennt
+     höchstens 20 % Zeilenabstand-Verkleinerung (lnSpcReduction wie in selbst gespeicherten Dateien: 10000 oder 20000): so viel, wie der Editor, aber nie mehr. */
+  function lnReduktion(f) { return Math.min(20000, Math.round((1 - f) * 100) * 1000); }
+
   /* Textrahmen: Absätze, Tabellen, Bilder, Felder, Verzeichnisse untereinander. link: Link/Sprung des ganzen Rahmens (an jedem Textfeld). */
   function textRahmen(pptx, folie, doc, r, info, link) {
     var masterNr = info.si + 1, haupt = info.haupt, fnHoehe = info.fnHoehe, titelRahmen = info.titelRahmen;
@@ -929,6 +980,7 @@
       if (!segmente.length) segmente.push({ abs: [] });
       var cursor = y;
       var nurText = segmente.length === 1 && !!segmente[0].abs;   // gleich wie vorher: aufeinanderfolgende Absätze bilden ein Segment
+      if (!nurText) { var afm = autofitNichtMeldung(r, info.si, AF_NICHT); if (afm) meldungen.push(afm); }
       if (drehWinkel(r) && !nurText) meldungen.push('Ein gedrehter Textrahmen ' + (info.si < 0 ? 'im Folienmaster' : 'auf Folie ' + masterNr) + ' enthält Tabelle, Bild oder Feld und steht in PowerPoint ungedreht.');
       segmente.forEach(function (sg, i) {
         var letzter = i === segmente.length - 1;
@@ -967,6 +1019,7 @@
         var boxH = nurText ? h : (letzter ? Math.max(0.3, unten - cursor) : Math.max(0.2, pt / 72));
         var opt = textOpt(x, cursor, w, boxH);
         if (r === titelRahmen) opt.placeholder = 'titel';
+        if (nurText) autofitVormerken(r, opt, info.si);
         if (drehWinkel(r) && nurText) opt.rotate = drehWinkel(r);   // gedrehter Textrahmen (ein Textfeld dreht sich um seine Mitte = Rahmenmitte)
         if (link && !feldLink(opt, laeufe, link)) meldungen.push('Ein Link an einem Textrahmen ' + (info.si < 0 ? 'im Folienmaster' : 'auf Folie ' + masterNr) + ' ist weggelassen, weil jedes Wort darin schon einen eigenen Link hat.');
         folie.addText(laeufe, opt);
@@ -1309,6 +1362,7 @@
      <p:sld> = cSld, clrMapOvr, transition, timing, extLst. Aufbau wie ihn PowerPoint selbst schreibt (tmRoot -> mainSeq -> Klick-Gruppen -> Effekte).
      LW.pptx.animationenSchreiben = false: keine <p:timing> (Animationen, automatischer Start, Schleife, stumm fallen weg, mit Hinweis). */
   LW.pptx.animationenSchreiben = true;
+  LW.pptx.ohneGruppen = false;   // X-02a: true = Gruppen nicht als <p:grpSp> schreiben (Formen einzeln, wie vor X-02a)
   var NS_MC = 'http://schemas.openxmlformats.org/markup-compatibility/2006', NS_P14 = 'http://schemas.microsoft.com/office/powerpoint/2010/main';
   var ZAEHL = null;         // Zähler für zusammenfassende Hinweise eines Exports
 
@@ -1467,6 +1521,132 @@
     return xml;
   }
 
+  /* X-02a Stufe 1 und 2: Formen mit gleicher Gruppe in <p:grpSp> einhüllen, auch verschachtelt, mit Gruppendrehung.
+     t: Folien-XML nach der Id-Neunummerierung; pfadVon(formXml) liefert den Pfad der Gruppen (Feld, oberste ... unmittelbare Gruppe; ein einzelner Text gilt
+     als Pfad mit einer Gruppe) oder null; naechsteId: erste freie cNvPr-Id; drehungVon(gruppe) = Drehung der Gruppe als Ganzes in Grad (absolut, in den Kindern
+     enthalten; fehlt die Funktion: 0); meld(text) nimmt die Meldung beim Rückfall entgegen. Die Gruppe steht an der Stelle ihres untersten Kinds, die Kinder
+     behalten ihre Reihenfolge; Ungruppiertes dazwischen bleibt, wo es war. Eine Gruppe mit nur einer Form und Platzhalter (<p:ph>) werden nicht eingehüllt.
+     Gruppe ohne Drehung: off = chOff, ext = chExt = Umhüllende der Kinder in EMU, Kinder unverändert (Stufe 1).
+     Gruppe mit Drehung rel (gegenüber der umgebenden Gruppe): Kinder um die Mitte der Gruppe um -rel zurückdrehen (Lage per a:off, rot = Kinddrehung - rel), off/ext =
+     Umhüllende der zurückgedrehten Kinder, rot an a:xfrm der Gruppe. Die Mitte c ist der Fixpunkt, um den PowerPoint wieder dreht (Mitte dieser Umhüllenden);
+     sie fällt mit der Mitte des Gruppenrahmens von K-11b zusammen (gleiche Formel), die Lage der Kinder stimmt ohnehin für jede Wahl von c. Enthält eine gedrehte
+     Gruppe eine Tabelle (graphicFrame, in PowerPoint nicht drehbar), bleibt rot weg (Rückfall, Kinder absolut) und meld() meldet es. Spiegelung: kein flip an der
+     Gruppe, die Kinder tragen flipH/flipV schon. Ohne Gruppe bleibt t unverändert. */
+  function gruppenNachziehen(t, pfadVon, naechsteId, drehungVon, meld) {
+    var baum = /<p:spTree>[\s\S]*<\/p:spTree>/.exec(t);
+    if (!baum) return t;
+    var re = /<p:(sp|pic|cxnSp|graphicFrame)>[\s\S]*?<\/p:\1>/g, x, teile = [], pos = 0, anzahl = {}, PI = Math.PI;
+    var GEO = /<(a|p):xfrm\b([^>]*)>(\s*)<a:off x="(-?\d+)" y="(-?\d+)"(\s*)\/>(\s*)<a:ext cx="(\d+)" cy="(\d+)"/;
+    while ((x = re.exec(baum[0]))) {
+      var pf = /<p:ph\b/.test(x[0]) ? null : pfadVon(x[0]);
+      if (pf != null && typeof pf === 'string') pf = [pf];
+      var it = { von: x.index, bis: x.index + x[0].length, xml: x[0], tag: x[1], pfad: pf || [], geo: null };
+      var m = GEO.exec(x[0]);
+      if (m) { var d = /\brot="(-?\d+)"/.exec(m[2]); it.geo = { x: +m[4], y: +m[5], w: +m[8], h: +m[9], rot: d ? +d[1] : 0, neu: false }; }
+      teile.push(it);
+      it.pfad.forEach(function (k) { anzahl[k] = (anzahl[k] || 0) + 1; });
+    }
+    teile.forEach(function (it) { it.pfad = it.pfad.filter(function (k) { return anzahl[k] > 1; }); });
+    // Knoten der Gruppen in Reihenfolge des ersten Auftretens (Nummer und Id wie Stufe 1)
+    var knoten = {}, wurzeln = [], nr = 0;
+    teile.forEach(function (it) {
+      it.pfad.forEach(function (k, i) {
+        if (knoten[k]) return;
+        knoten[k] = { key: k, nr: ++nr, id: naechsteId + nr - 1, kinder: [], items: [], env: null, rel: 0 };
+        if (i) knoten[it.pfad[i - 1]].kinder.push(knoten[k]); else wurzeln.push(knoten[k]);
+      });
+      it.pfad.forEach(function (k) { knoten[k].items.push(it); });
+    });
+    if (!nr) return t;
+    function huelleVon(g) {   // Umhüllende der (gedrehten) Fläche in EMU: [links, oben, rechts, unten]
+      var x0 = g.x, y0 = g.y, w = g.w, h = g.h;
+      if (g.rot % 21600000) {
+        var a = (g.rot / 60000) * PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), mx = x0 + w / 2, my = y0 + h / 2, w2 = w * c + h * s, h2 = w * s + h * c;
+        w = Math.round(w2); h = Math.round(h2); x0 = Math.round(mx - w2 / 2); y0 = Math.round(my - h2 / 2);
+      }
+      return [x0, y0, x0 + w, y0 + h];
+    }
+    function umhuelle(items) {
+      var l = null, o = null, r = null, u = null;
+      items.forEach(function (it) {
+        if (!it.geo) return;
+        var b = huelleVon(it.geo);
+        l = l === null ? b[0] : Math.min(l, b[0]); o = o === null ? b[1] : Math.min(o, b[1]);
+        r = r === null ? b[2] : Math.max(r, b[2]); u = u === null ? b[3] : Math.max(u, b[3]);
+      });
+      return l === null ? null : [l, o, r, u];
+    }
+    function drehe(px, py, cx, cy, a) { var c = Math.cos(a), s = Math.sin(a), dx = px - cx, dy = py - cy; return [cx + dx * c - dy * s, cy + dx * s + dy * c]; }
+    // Geometrie von oben nach unten: erst die Kinder in den Raum dieser Gruppe zurückdrehen, dann die inneren Gruppen
+    function rechne(k, eff) {
+      var rel = (((((drehungVon ? +drehungVon(k.key) || 0 : 0) - eff) % 360) + 360) % 360);
+      if (rel < 0.005 || rel > 359.995) rel = 0;
+      if (rel && k.items.some(function (it) { return it.tag === 'graphicFrame'; })) {
+        rel = 0; if (meld) meld('Gruppe mit Drehung in PowerPoint ohne Gruppendrehung geschrieben (enthält eine Tabelle, die PowerPoint nicht drehen kann)');
+      }
+      if (rel) {
+        var a = rel * PI / 180, l = null, o = null, r = null, u = null;
+        k.items.forEach(function (it) {   // Mitte B der Umhüllenden, in Achsen der Gruppe gemessen; c = B zurück in den Raum der umgebenden Gruppe gedreht
+          if (!it.geo) return;
+          var g = it.geo, w = g.w, h = g.h, mx = g.x + w / 2, my = g.y + h / 2, dd = g.rot / 60000 * PI / 180;
+          [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (e) {
+            var p = drehe(mx + e[0] * w / 2, my + e[1] * h / 2, mx, my, dd), q = drehe(p[0], p[1], 0, 0, -a);
+            l = l === null ? q[0] : Math.min(l, q[0]); r = r === null ? q[0] : Math.max(r, q[0]); o = o === null ? q[1] : Math.min(o, q[1]); u = u === null ? q[1] : Math.max(u, q[1]);
+          });
+        });
+        if (l !== null) {
+          var c = drehe((l + r) / 2, (o + u) / 2, 0, 0, a), un = Math.round(rel * 60000);
+          k.items.forEach(function (it) {
+            if (!it.geo) return;
+            var g = it.geo, p = drehe(g.x + g.w / 2, g.y + g.h / 2, c[0], c[1], -a);
+            g.x = Math.round(p[0] - g.w / 2); g.y = Math.round(p[1] - g.h / 2); g.rot = (((g.rot - un) % 21600000) + 21600000) % 21600000; g.neu = true;
+          });
+        }
+      }
+      k.rel = rel; k.env = umhuelle(k.items);
+      k.kinder.forEach(function (kk) { rechne(kk, (eff + rel) % 360); });
+    }
+    wurzeln.forEach(function (k) { rechne(k, 0); });
+    Object.keys(knoten).forEach(function (key) { if (!knoten[key].env) knoten[key].leer = true; });
+    teile.forEach(function (it) {
+      it.pfad = it.pfad.filter(function (k) { return !knoten[k].leer; });
+      it.aus = it.xml;
+      if (it.geo && it.geo.neu) {
+        var g = it.geo;
+        it.aus = it.xml.replace(GEO, function (all, pre, attr, s1, ox, oy, s2, s3, cx, cy) {
+          attr = attr.replace(/\s*\brot="-?\d+"/, '');
+          if (g.rot) attr = ' rot="' + g.rot + '"' + attr;
+          return '<' + pre + ':xfrm' + attr + '>' + s1 + '<a:off x="' + g.x + '" y="' + g.y + '"' + s2 + '/>' + s3 + '<a:ext cx="' + cx + '" cy="' + cy + '"';
+        });
+      }
+    });
+    function huelle(k, inhalt) {
+      var e = k.env, off = '<a:off x="' + e[0] + '" y="' + e[1] + '"/>', ext = '<a:ext cx="' + (e[2] - e[0]) + '" cy="' + (e[3] - e[1]) + '"/>';
+      return '<p:grpSp><p:nvGrpSpPr><p:cNvPr id="' + k.id + '" name="Gruppe ' + k.nr + '"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm' +
+        (k.rel ? ' rot="' + Math.round(k.rel * 60000) + '"' : '') + '>' + off + ext + off.replace('a:off', 'a:chOff') + ext.replace('a:ext', 'a:chExt') + '</a:xfrm></p:grpSpPr>' + inhalt + '</p:grpSp>';
+    }
+    function ausgabe(liste, tiefe) {
+      var s = '', gesehen = {};
+      liste.forEach(function (it) {
+        if (it.pfad.length <= tiefe) { s += it.aus; return; }
+        var k = it.pfad[tiefe];
+        if (gesehen[k]) return; gesehen[k] = 1;
+        s += huelle(knoten[k], ausgabe(liste.filter(function (y) { return y.pfad.length > tiefe && y.pfad[tiefe] === k; }), tiefe + 1));
+      });
+      return s;
+    }
+    var aus = '', gesehen = {};
+    teile.forEach(function (it) {
+      aus += baum[0].slice(pos, it.von); pos = it.bis;
+      if (!it.pfad.length) { aus += it.aus; return; }
+      var k = it.pfad[0];
+      if (gesehen[k]) return; gesehen[k] = 1;
+      aus += huelle(knoten[k], ausgabe(teile.filter(function (y) { return y.pfad[0] === k; }), 1));
+    });
+    aus += baum[0].slice(pos);
+    return t.slice(0, baum.index) + aus + t.slice(baum.index + baum[0].length);
+  }
+
   /* Eine Folie nachziehen: Form-IDs eindeutig neu (PptxGenJS vergibt bei Medien IDs, die mit anderen zusammenfallen können), Formen den Rahmen
      zuordnen, Ton als <a:audioFile>, dann Übergang und Ablauf an der Stelle nach <p:clrMapOvr>. */
   function folieNachziehen(t, si) {
@@ -1483,7 +1663,9 @@
         var tm = /<p:cNvPr id="(\d+)" name="[^"]*"/.exec(x[0]);
         if (tm) {
           (formen[TITEL[si]] = formen[TITEL[si]] || []).push({ id: +tm[1], sp: true, text: x[0].indexOf('<a:t>') >= 0, absaetze: (x[0].match(/<a:p>/g) || []).length });
-          tausch.push([x[0], x[0].replace(/(<p:cNvPr id="\d+" )name="[^"]*"/, '$1name="Titel"')]);
+          var tneu = x[0].replace(/(<p:cNvPr id="\d+" )name="[^"]*"/, '$1name="Titel"');
+          if (AUTOFIT[TITEL[si]]) tneu = autofitNachziehen(tneu, AUTOFIT[TITEL[si]].modus, AUTOFIT[TITEL[si]].f);
+          tausch.push([x[0], tneu]);
         }
         continue;
       }
@@ -1493,9 +1675,29 @@
       var neu = x[0];
       if (o.audio) neu = neu.replace('<a:videoFile ', '<a:audioFile ');
       if (o.rot && x[1] === 'pic') neu = neu.replace('<a:xfrm>', '<a:xfrm rot="' + Math.round(o.rot * 60000) + '">');
+      if (x[1] === 'sp' && AUTOFIT[o.rahmen]) neu = autofitNachziehen(neu, AUTOFIT[o.rahmen].modus, AUTOFIT[o.rahmen].f);
       if (neu !== x[0]) tausch.push([x[0], neu]);
     }
     tausch.forEach(function (p) { t = t.split(p[0]).join(p[1]); });   // jedes Stück enthält eine eindeutige Form-ID: kommt genau einmal vor
+    if (!LW.pptx.ohneGruppen) {
+      // X-02a: Gruppen. Eine Gruppe mit animiertem Mitglied oder mit Medium bleibt einzeln (Animationen und Medienabläufe zielen auf Formen, nicht auf Gruppenmitglieder)
+      var sperr = {}, gr = {}, gesperrt = 0;
+      (seite.rahmen || []).forEach(function (r) { if (r) { gr[r.id] = r; if (r.gruppe && r.typ === 'medium') sperr[r.gruppe] = 1; } });
+      if (LW.pptx.animationenSchreiben !== false) (seite.animationen || []).forEach(function (a) { var r = a && gr[a.ziel]; if (r && r.gruppe) sperr[r.gruppe] = 1; });
+      var kette = function (g) {   // Gruppenpfad oberste ... unmittelbare Gruppe (Eintrag fehlt: oberste)
+        var p = [], n2 = 0, i;
+        while (g && n2++ < 50) { p.unshift(g); i = seite.gruppen && seite.gruppen[g]; g = i && i.eltern; }
+        return p;
+      };
+      (seite.rahmen || []).forEach(function (r) { if (r && r.gruppe && sperr[r.gruppe]) kette(r.gruppe).forEach(function (g) { sperr[g] = 1; }); });
+      t = gruppenNachziehen(t, function (xml) {
+        var m = /<p:cNvPr id="\d+" name="LWOBJ_(\d+)"/.exec(xml), o = m && objNamen[+m[1]];
+        return o && o.gruppe ? kette(o.gruppe).filter(function (g) { return !sperr[g]; }) : null;
+      }, n + 1, function (g) { var i = seite.gruppen && seite.gruppen[g]; return i ? +i.drehung || 0 : 0; },
+      function (text) { meldungen.push('Auf Folie ' + (si + 1) + ': ' + text + '.'); });
+      Object.keys(sperr).forEach(function (k) { if ((seite.rahmen || []).filter(function (r) { return r && r.gruppe === k; }).length > 1) gesperrt++; });
+      if (gesperrt) meldungen.push('Auf Folie ' + (si + 1) + ' ' + (gesperrt === 1 ? 'bleibt eine Gruppe' : 'bleiben ' + gesperrt + ' Gruppen') + ' in PowerPoint einzelne Formen, weil ein Mitglied animiert ist oder ein Video oder Ton ist.');
+    }
     var zus = uebergangXml(seite) + timingXml(seite, formen, si);
     if (!zus) return t;
     if (t.indexOf('</p:clrMapOvr>') >= 0) return t.replace('</p:clrMapOvr>', '</p:clrMapOvr>' + zus);
@@ -1582,6 +1784,10 @@
   LW.pptx.intern = { tabStil: tabStil, zeichenCode: zeichenCode, marke: marke, markenNachziehen: function (t, farbe, spr) { var a = LISTE_FARBE, b = SPR; LISTE_FARBE = farbe || null; SPR = spr || 'de-CH'; try { return markenNachziehen(t); } finally { LISTE_FARBE = a; SPR = b; } }, layoutStil: layoutStil, dekoVon: dekoVon,
     einzugNachziehen: function (t, einzuege) { var a = EINZUEGE; EINZUEGE = einzuege || []; try { return markenNachziehen(t); } finally { EINZUEGE = a; } } };
 
+  LW.pptx.intern.gruppenNachziehen = gruppenNachziehen;   // X-02a, test-pptx-gruppen.js
+  LW.pptx.intern.autofitNichtMeldung = autofitNichtMeldung;
+  LW.pptx.intern.autofitNachziehen = autofitNachziehen;   // X-02b, test-pptx-autofit.js
+  LW.pptx.intern.spiegelSetzen = spiegelSetzen;   // für test-export-spiegeln.js
   LW.pptx.meldungen = [];
   LW.pptx.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
@@ -1591,11 +1797,11 @@
     doc = LW.dossier.aufloesen(doc);
     INDEX = LW.dossier.index(doc, true);
     SPR = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(String(doc.sprache || '')) ? doc.sprache : 'de-CH';
-    meldungen = [];
+    meldungen = []; AF_MELDET = false;
     // Etappe 6: Kommentare (und der Schutz) gehen nicht in die PowerPoint-Datei. Ein Satz, als erster, damit er in der Meldung nicht abgeschnitten wird.
     if (Array.isArray(doc.kommentare) && doc.kommentare.length) meldungen.push('Kommentare sind in der PowerPoint-Datei nicht enthalten.');
     var fb = doc.format && +doc.format.b > 0 && +doc.format.h > 0 ? doc.format : { b: 338.67, h: 190.5 };
-    objNamen = []; FOLIEN = doc.seiten || []; TITEL = []; AUFN = {};
+    objNamen = []; FOLIEN = doc.seiten || []; TITEL = []; AUFN = {}; AUTOFIT = {}; AF_NICHT = {};
     ZAEHL = { ersetzt: {}, nErsetzt: 0, absatzGanz: 0, aus: 0, medienAus: 0 };
     var elemente = ((doc.master && doc.master.elemente) || []).filter(Boolean);
     var hg = LW.hintergrund(doc), nachInfo = null;

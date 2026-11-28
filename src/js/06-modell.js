@@ -291,12 +291,15 @@
     return rahmen.rolle === 'titel' ? 'folientitel' : rahmen.rolle === 'inhalt' ? 'folientext' : rahmen.rolle === 'zusatz' ? 'folientext' : 'standard';
   };
   /* Satzspiegel der A4-Seiten an geänderte Ränder anpassen */
+  /* K-13c: je Seite die Ränder ihres Abschnitts (07b-abschnitte.js LW.raenderJeSeite); ohne Abschnitte überall doc.raender */
   LW.raenderAnwenden = function (doc) {
-    doc.seiten.forEach(function (s) {
+    var je = doc.art === 'dokument' && LW.raenderJeSeite ? LW.raenderJeSeite(doc) : null;
+    doc.seiten.forEach(function (s, si) {
+      var ra = je && je[si] || doc.raender;
       s.rahmen.forEach(function (r) {
         if (r.rolle !== 'haupt') return;
-        r.x = doc.raender.l; r.y = doc.raender.o;
-        r.b = doc.format.b - doc.raender.l - doc.raender.r; r.h = doc.format.h - doc.raender.o - doc.raender.u;
+        r.x = ra.l; r.y = ra.o;
+        r.b = doc.format.b - ra.l - ra.r; r.h = doc.format.h - ra.o - ra.u;
       });
     });
   };
@@ -403,6 +406,8 @@
   }
   var AUSRICHTUNG_CSS = { links: 'text-align:left;', mitte: 'text-align:center;', rechts: 'text-align:right;', block: 'text-align:justify;hyphens:auto;' };
   LW.SCHRIFT_ERSATZ = { 'Source Serif 4': 'Georgia,serif', 'Zilla Slab': 'Georgia,serif', 'IBM Plex Mono': '"Courier New",monospace' };
+  /* K-12a: Mass in pt mal Faktor --lw-fs (12b-autofit.js setzt ihn nur im Speicher am Rahmen-Element, «Text verkleinern»). Ohne --lw-fs gilt 1: dieselbe Darstellung wie vorher. */
+  function fsPt(n) { return 'calc(' + n + 'pt * var(--lw-fs,1))'; }
   function vorlageZusatzCss(doc, v) {
     var c = '', innen = zahlIn(v.innen, 0, 30) || 0, flaeche = LW.farbe(doc, v.flaeche, null);
     if (AUSRICHTUNG_CSS[v.ausrichtung]) c += AUSRICHTUNG_CSS[v.ausrichtung];
@@ -423,7 +428,7 @@
     if (v.versal === 'gross') c += 'text-transform:uppercase;';
     else if (v.versal === 'kapitaelchen') c += 'font-variant:small-caps;';
     var lw = zahlIn(v.laufweite, -5, 20);
-    if (lw) c += 'letter-spacing:' + lw + 'pt;';
+    if (lw) c += 'letter-spacing:' + fsPt(lw) + ';';
     if (v.unterstrichen === true) c += 'text-decoration:underline;';
     return c;
   }
@@ -489,6 +494,24 @@
     }
     return css;
   }
+  /* K-10d Grundlinienraster (näherungsweise, ohne Schriftmetriken): Eine Absatzvorlage mit anGrundlinie: true rundet Zeilenhöhe (nach oben) sowie Abstand davor
+     und danach (auf das nächste Vielfache) auf den Rasterabstand des Dokuments (doc.grundlinie.abstand in pt, Vorgabe 12). So beginnt jede Zeile solcher Absätze auf einer
+     Rasterlinie (gemessen ab Oberkante des Rahmens), auch in Nachbarspalten und -rahmen. Das ist keine echte Grundlinienausrichtung wie in InDesign: Linien, Fläche und
+     direkte Zeilenhöhe am Absatz sowie andere Blöcke (Tabellen, Bilder) im Rahmen verschieben das Raster. Ohne das Feld: kein CSS, das Dokument bleibt, wie es ist.
+     Beides sind freiwillige Felder; ältere Programme ignorieren sie (LW.braucheV3 bleibt unberührt). */
+  var GRUND_VORGABE = 12, GRUND_MIN = 4, GRUND_MAX = 48;
+  LW.grundlinieAbstand = function (doc) {
+    var a = doc && doc.grundlinie && typeof doc.grundlinie === 'object' ? +doc.grundlinie.abstand : NaN;
+    return a >= GRUND_MIN && a <= GRUND_MAX ? a : GRUND_VORGABE;
+  };
+  LW.GRUNDLINIE = { vorgabe: GRUND_VORGABE, min: GRUND_MIN, max: GRUND_MAX };
+  function grundlinieCss(doc, v) {
+    if (!v || v.anGrundlinie !== true) return '';
+    var g = LW.grundlinieAbstand(doc), n = Math.max(1, Math.ceil(((+v.groesse || 11) * (+v.zeilenhoehe || 1.4)) / g - 1e-9));
+    function vielfaches(pt) { return Math.round((+pt || 0) / g) * g; }
+    return 'line-height:' + fsPt(LW.rund(n * g)) + ';margin-top:' + fsPt(LW.rund(vielfaches(v.davor))) + ';margin-bottom:' + fsPt(LW.rund(vielfaches(v.danach))) + ';';
+  }
+  LW.grundlinieCss = grundlinieCss;   // für Tests
   LW.vorlagenCss = function (doc, wurzel) {
     var css = '', W = wurzel || '.lw-seite';
     Object.keys(doc.vorlagen).forEach(function (id) {
@@ -499,9 +522,9 @@
       var farbe = /^#[0-9a-fA-F]{3,8}$/.test(v.farbe) ? v.farbe : (LW.farbe(doc, v.farbe, null) || '#2C100E');
       css += W + ' [data-vorlage="' + id.replace(/[^a-zA-Z0-9_-]/g, '') + '"]{' +
         'font-family:' + schriftCss(v.schrift) + ';' +
-        'font-size:' + (+v.groesse || 11) + 'pt;font-weight:' + (v.fett ? 700 : 400) + ';font-style:' + (v.kursiv ? 'italic' : 'normal') + ';' +
+        'font-size:' + fsPt(+v.groesse || 11) + ';font-weight:' + (v.fett ? 700 : 400) + ';font-style:' + (v.kursiv ? 'italic' : 'normal') + ';' +
         'color:' + farbe + ';line-height:' + (+v.zeilenhoehe || 1.4) + ';' +
-        'margin-top:' + (+v.davor || 0) + 'pt;margin-bottom:' + (+v.danach || 0) + 'pt' + vorlageZusatzCss(doc, v).replace(/;$/, '').replace(/^(.)/, ';$1') + '}\n';
+        'margin-top:' + fsPt(+v.davor || 0) + ';margin-bottom:' + fsPt(+v.danach || 0) + vorlageZusatzCss(doc, v).replace(/;$/, '').replace(/^(.)/, ';$1') + (v.anGrundlinie === true ? ';' + grundlinieCss(doc, v).replace(/;$/, '') : '') + '}\n';
     });
     /* Runde 4: Tabellen, Kästen sowie Kopf- und Fusszeile tragen die Schrift der Formatvorlage «standard» (wie Word und PowerPoint);
        ohne diese Regel erben sie die Schrift der Oberfläche (Inter, var(--schrift)) von .lw-seite. */

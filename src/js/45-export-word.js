@@ -818,7 +818,24 @@
     var d = c.toDataURL('image/png');
     return { dataUrl: d, bytes: bytesAusDataUrl(d), bpx: c.width, hpx: c.height, mime: 'image/png' };
   }
+  /* Spiegeln (K-11a, spiegelH/spiegelV): Bild und Form tragen in Word transformation.flip (<a:xfrm flipH/flipV>), die Drehung bleibt unverändert,
+     denn auch Word spiegelt zuerst und dreht dann um die Mitte. Eine Form mit Text wird dagegen selbst gespiegelt gemalt (Form gespiegelt, Text darüber
+     ungespiegelt), sonst stünde der Text spiegelverkehrt im Bild; solche Bilder tragen gespiegelt = true und bekommen kein flip. */
+  function formMitTextGespiegelt(r, doc, ppmm) {
+    var def = LW.rahmentypen && LW.rahmentypen[r.typ];
+    if (r.typ !== 'form' || !(r.spiegelH || r.spiegelV) || !String(r.text || '').trim() || !def || !def.male) return null;
+    var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(r.b * ppmm)); c.height = Math.max(1, Math.round(r.h * ppmm));
+    var ctx = c.getContext('2d'), sx = r.spiegelH ? -1 : 1, sy = r.spiegelV ? -1 : 1;
+    ctx.save(); ctx.scale(ppmm, ppmm); ctx.translate(sx < 0 ? r.b : 0, sy < 0 ? r.h : 0); ctx.scale(sx, sy);
+    def.male(Object.assign({}, r, { text: '' }), doc, ctx, r.b, r.h); ctx.restore();
+    ctx.save(); ctx.scale(ppmm, ppmm);
+    def.male(r, doc, new Proxy(ctx, { get: function (t, k) { if (k === 'fill' || k === 'stroke') return function () {}; var v = t[k]; return typeof v === 'function' ? v.bind(t) : v; }, set: function (t, k, v) { t[k] = v; return true; } }), r.b, r.h);
+    ctx.restore();
+    var d = c.toDataURL('image/png');
+    return { dataUrl: d, bytes: bytesAusDataUrl(d), bpx: c.width, hpx: c.height, mime: 'image/png', gespiegelt: true };
+  }
   function objektAlsBild(r, doc) {
+    try { var fm = formMitTextGespiegelt(r, doc, 12); if (fm) return Promise.resolve(fm); } catch (e) { /* weiter mit dem gewöhnlichen Bild */ }
     var png = function () {
       return LW.objekte.alsPng(r, doc, { ppmm: 12 }).then(function (p) { if (!p || !p.bytes) throw new Error('leer'); return p; }, function (e) {
         if (r.typ === 'zeichnung') return zeichnungPng(r, 12);
@@ -841,6 +858,7 @@
       var o = { type: typ, data: p.bytes, transformation: { width: px(bMm), height: px(hMm) },
         altText: { name: objName(r), title: alt, description: alt } };
       var rot = drehWinkel(r); if (rot) o.transformation.rotation = rot;
+      if ((r.typ === 'bild' || r.typ === 'form') && !p.gespiegelt && (r.spiegelH || r.spiegelV)) o.transformation.flip = { horizontal: !!r.spiegelH, vertical: !!r.spiegelV };
       if (r.dekorativ) o.decorative = true;
       var link = objektLink(ctx, r, si); if (link) o.link = link;
       if (opt.anker) o.floating = floating(D, r, opt.hinten, opt.z);

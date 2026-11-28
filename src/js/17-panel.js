@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var LW = window.LW, E = LW.editor, el = LW.ui.el, ui = LW.ui;
-  var reiter = 'eigenschaften';
+  var reiter = 'eigenschaften', randWahl = null;   // randWahl: gewählter Abschnitt bei den Seitenrändern (K-13c)
 
   /* ---------- Panel ---------- */
   /* Eine Meldung = eine Kachel: Symbol, Art («Sperre:» / «Hinweis:»), Text, «Zeigen» (und, wenn es eine gibt, die Abhilfe). */
@@ -103,14 +103,51 @@
       paar(praes ? 'Folien' : 'Seiten', el('span', { id: 'lw-panel-seitenzahl', text: String(doc.seiten.length) }), 'div'),
       el('p', { class: 'lw-text-leise', text: (praes ? 'Präsentation' + (Math.abs(doc.format.b / doc.format.h - 16 / 9) < 0.01 ? ' 16:9' : Math.abs(doc.format.b / doc.format.h - 4 / 3) < 0.01 ? ' 4:3' : '') : 'Dokument A4') + ', ' + Math.round(doc.format.b) + ' × ' + Math.round(doc.format.h) + ' mm' })];
     if (doc.art === 'dokument') {
+      /* K-13c: Ränder je Abschnitt (Auswahl nur, wenn der Text mehr als einen änderbaren Abschnitt hat; gleich gelöst wie in 51-kopffuss.js) */
+      var abl = LW.abschnitte ? LW.abschnitte(doc) : [], wahlNr = [];
+      abl.forEach(function (a) { if (a.nr === 0 || (a.imText && a.angaben && typeof a.angaben === 'object')) wahlNr.push(a.nr); });
+      var mehr = wahlNr.length > 1, cur = 0;
+      if (mehr) {
+        var sIx = doc.seiten.map(function (q) { return q.id; }).indexOf(LW.zustand.seitenId);
+        abl.forEach(function (a) { if (sIx >= a.vonSeite && sIx <= a.bisSeite && wahlNr.indexOf(a.nr) >= 0) cur = a.nr; });
+        if (randWahl && randWahl.doc === doc.id && randWahl.seite === LW.zustand.seitenId && wahlNr.indexOf(randWahl.nr) >= 0) cur = randWahl.nr;
+      }
+      var eff = mehr ? LW.abschnittRaender(doc, cur, abl) : doc.raender, erbt = mehr && cur > 0 && !LW.abschnittHatRaender(doc, cur);
       var reihe = el('div', { class: 'lw-feld-reihe' });
       [['o', 'Oben'], ['u', 'Unten'], ['l', 'Links'], ['r', 'Rechts']].forEach(function (x) {
-        reihe.appendChild(zahlFeld(x[1] + ' (mm)', doc.raender[x[0]], function (z) {
+        var feld = zahlFeld(x[1] + ' (mm)', eff[x[0]], function (z) {
           z = Math.max(5, Math.min(80, z));
-          LW.aendern('Seitenränder ändern', function (d) { d.raender[x[0]] = z; LW.raenderAnwenden(d); });
-        }, { min: 5, max: 80, 'data-rand': x[0] }));
+          LW.aendern('Seitenränder ändern', function (d) {
+            var an = mehr && cur > 0 ? LW.abschnittAngaben(d, cur) : null;
+            if (an) { var r = LW.abschnittRaender(d, cur); r[x[0]] = z; an.raender = r; }
+            else d.raender[x[0]] = z;
+            LW.raenderAnwenden(d);
+          });
+        }, { min: 5, max: 80, 'data-rand': x[0] });
+        if (erbt) feld.querySelector('input').disabled = true;
+        reihe.appendChild(feld);
       });
-      gruppe.push(el('div', { class: 'lw-feld' }, [el('span', { text: 'Seitenränder' }), reihe]));
+      var randKinder = [el('span', { text: 'Seitenränder' })];
+      if (mehr) {
+        var ab = el('select', { class: 'lw-auswahl', 'aria-label': 'Abschnitt', 'data-feld': 'rand-abschnitt' }, wahlNr.map(function (nr) {
+          var op = el('option', { value: String(nr), text: 'Abschnitt ' + (nr + 1) }); if (nr === cur) op.selected = true; return op; }));
+        ab.addEventListener('change', function () { randWahl = { doc: doc.id, seite: LW.zustand.seitenId, nr: +ab.value }; ab.blur(); planePanel(); });
+        randKinder.push(ab);
+        if (cur > 0) {
+          var vk = el('input', { type: 'checkbox', class: 'lw-schalter', 'data-feld': 'rand-verknuepft' }); vk.checked = erbt;
+          vk.addEventListener('change', function () {
+            LW.aendern(vk.checked ? 'Seitenränder wie vorheriger Abschnitt' : 'Eigene Seitenränder im Abschnitt', function (d) {
+              var an = LW.abschnittAngaben(d, cur); if (!an) return;
+              if (vk.checked) delete an.raender; else an.raender = LW.abschnittRaender(d, cur);
+              LW.raenderAnwenden(d);
+            });
+            vk.blur(); planePanel();   // Fokus lösen, sonst zeichnet das Panel nicht neu (siehe imFeld): Felder neu freigeben oder sperren
+          });
+          randKinder.push(el('label', { class: 'lw-schalter-zeile' }, [vk, 'Wie vorheriger Abschnitt']));
+        }
+      }
+      randKinder.push(reihe);
+      gruppe.push(el('div', { class: 'lw-feld' }, randKinder));
     }
     ziel.appendChild(kachel('Dokument', gruppe));
   }

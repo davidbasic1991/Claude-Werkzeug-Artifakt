@@ -585,6 +585,7 @@
           info.rahmen = r; info.master = !!mid;
           info.objekt = !!(r.typ && r.typ !== 'text');
           info.drehung = (((+r.drehung || 0) % 360) + 360) % 360;
+          if (r.typ === 'bild' || r.typ === 'form') { info.spiegelH = !!r.spiegelH; info.spiegelV = !!r.spiegelV; }   // Spiegeln (K-11a): erst spiegeln, dann drehen
         }
         k.style.transform = 'none';
       }
@@ -1081,6 +1082,13 @@
     c = Math.abs(c) < 1e-9 ? 0 : c; s = Math.abs(s) < 1e-9 ? 0 : s;
     return [c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy];
   }
+  /* Spiegeln eines Objekts um die Mitte seines Rahmens (nur Bild und Form): Matrix für cm, null = nicht gespiegelt. Sie wird nach der Drehung gesetzt und wirkt
+     darum zuerst auf die Punkte: erst spiegeln, dann drehen (wie im Editor). */
+  function spiegelMatrix(info, X, Y) {
+    if (!info || !info.box || !(info.spiegelH || info.spiegelV)) return null;
+    var bx = info.box, cx = X(bx.x + bx.w / 2), cy = Y(bx.y + bx.h / 2), sx = info.spiegelH ? -1 : 1, sy = info.spiegelV ? -1 : 1;
+    return [sx, 0, 0, sy, cx - sx * cx, cy - sy * cy];
+  }
   function anwenden(m, p) { return m ? { x: m[0] * p.x + m[2] * p.y + m[4], y: m[1] * p.x + m[3] * p.y + m[5] } : p; }
   function zeichneSeite(pdf, page, d, fonts, metrik, extra) {
     var L = window.PDFLib, B = page.getWidth(), H = page.getHeight(), F = B / d.breite;
@@ -1227,7 +1235,14 @@
       if (m) page.pushOperators(L.concatTransformationMatrix(m[0], m[1], m[2], m[3], m[4], m[5]));
       if (deck) page.pushOperators(L.setGraphicsState(gs(deck)));   // Deckkraft des Rahmens gilt für alles darin
       deckF = deck || 1;
-      if (info && info.objekt) objekt(info);
+      if (info && info.objekt) {
+        var sm = spiegelMatrix(info, X, Y);
+        if (sm) page.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(sm[0], sm[1], sm[2], sm[3], sm[4], sm[5]));
+        objekt(info);
+        if (sm) page.pushOperators(L.popGraphicsState());
+        var te = sm && info.rahmen && extra.objekte && extra.objekte.get(info.rahmen);
+        if (te && te.textImg) page.drawImage(te.textImg, { x: X(info.box.x), y: Y(info.box.y + info.box.h), width: info.box.w * F, height: info.box.h * F });   // Formtext bleibt lesbar: ungespiegelt darüber
+      }
       if (inhalt) {
         inhalt.flaechen.forEach(rechteck); inhalt.linien.forEach(linie); inhalt.bilder.forEach(bildBlock); inhalt.svgs.forEach(svgItem);
         inhalt.zeichen.forEach(zeichen); inhalt.woerter.forEach(wort);
@@ -1454,7 +1469,27 @@
     var d = c.toDataURL('image/png');
     return { dataUrl: d, bytes: bytesAusDataUrl(d), bpx: c.width, hpx: c.height, mime: 'image/png' };
   }
-  function objektAlsBild(r, doc) {
+  /* Spiegeln einer Form mit Text: die Form (ohne Text) kommt als Bild, der Text als eigenes Bild (nur der Text, Form unsichtbar). Beide werden ungespiegelt gemalt;
+     gespiegelt wird beim Zeichnen nur das Formbild, so bleibt der Text lesbar. Voraussetzung: der Rahmentyp hat male (Leinwand). */
+  function formTextGetrennt(r, doc, ppmm) {
+    var def = LW.rahmentypen && LW.rahmentypen[r.typ];
+    if (!def || !def.male) return null;
+    function leinwand(f) {
+      var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(r.b * ppmm)); c.height = Math.max(1, Math.round(r.h * ppmm));
+      var ctx = c.getContext('2d'); ctx.scale(ppmm, ppmm); f(ctx); return c.toDataURL('image/png');
+    }
+    var ohne = Object.assign({}, r, { text: '' });
+    var form = leinwand(function (ctx) { def.male(ohne, doc, ctx, r.b, r.h); });
+    var nurText = leinwand(function (ctx) {
+      var stumm = new Proxy(ctx, { get: function (t, k) { if (k === 'fill' || k === 'stroke') return function () {}; var v = t[k]; return typeof v === 'function' ? v.bind(t) : v; }, set: function (t, k, v) { t[k] = v; return true; } });
+      def.male(r, doc, stumm, r.b, r.h);
+    });
+    return { bytes: bytesAusDataUrl(form), mime: 'image/png', textBytes: bytesAusDataUrl(nurText) };
+  }
+  function objektAlsBild(r, doc, mitTextTrennung) {
+    if (mitTextTrennung && r.typ === 'form' && (r.spiegelH || r.spiegelV) && String(r.text || '').trim()) {
+      try { var g = formTextGetrennt(r, doc, 12); if (g) return Promise.resolve(g); } catch (e) { console.warn('LW PDF Formtext getrennt', e); }
+    }
     var png = function () {
       return LW.objekte.alsPng(r, doc, { ppmm: 12 }).then(function (p) { if (!p || !p.bytes) throw new Error('leer'); return p; }, function (e) {
         if (r.typ === 'zeichnung') return zeichnungPng(r, 12);
@@ -1594,9 +1629,13 @@
               }));
               return;
             }
-            arbeit.push(Promise.resolve().then(function () { return objektAlsBild(r, doc); }).then(function (pn) {
+            arbeit.push(Promise.resolve().then(function () { return objektAlsBild(r, doc, true); }).then(function (pn) {
               if (!pn || !pn.bytes) throw new Error('leer');
-              return (pn.mime === 'image/jpeg' ? pdf.embedJpg(pn.bytes) : pdf.embedPng(pn.bytes)).then(function (img) { extra.objekte.set(r, { kind: 'raster', img: img, nb: img.width, nh: img.height }); });
+              return (pn.mime === 'image/jpeg' ? pdf.embedJpg(pn.bytes) : pdf.embedPng(pn.bytes)).then(function (img) {
+                var ent = { kind: 'raster', img: img, nb: img.width, nh: img.height };
+                if (!pn.textBytes) { extra.objekte.set(r, ent); return; }
+                return pdf.embedPng(pn.textBytes).then(function (ti) { ent.textImg = ti; extra.objekte.set(r, ent); });
+              });
             }).catch(function (e) {
               console.warn('LW PDF Objekt ' + r.typ, e);
               if (r.typ === 'bild') z.objBildFehlt++; else z.objKaputt++;
@@ -1708,6 +1747,7 @@
   /* Reine Umrechnungen für den Test (material-bau/werkzeug/export_test.js); im Werkzeug nicht benutzt */
   PDF.intern = { eckenRadien: eckenRadien, rundOps: rundOps, passeEin: passeEin, positionLesen: positionLesen, svgLies: svgLies, svgZeichne: svgZeichne, matLesen: matLesen, rechteckPfad: rechteckPfad,
     svgRasterGroesse: svgRasterGroesse, zeichneSeite: zeichneSeite, setzeFelder: setzeFelder, umwandeln: umwandeln, kapitaelchen: kapitaelchen, eingebettetWahl: eingebettetWahl, eingebetteteSchrift: eingebetteteSchrift, familieVon: familieVon, gebrauchteSchriften: gebrauchteSchriften };
+  PDF.intern.drehMatrix = drehMatrix; PDF.intern.spiegelMatrix = spiegelMatrix;   // für test-export-spiegeln.js
   PDF.erzeuge = function (doc) { return PDF.bytes(doc || LW.zustand.doc, { art: 'pdf' }); };
 
   /* ======================= Broschüre ======================= */
