@@ -2,7 +2,19 @@
 
 So arbeitest du mit deinem eigenen Claude genau wie David: gleiche Dateien, gleiche Regeln, gleicher Ablauf.
 
-## 1. Einmal einrichten
+## 0. Ohne Claude Desktop: Claude Code im Browser (claude.ai/code)
+
+1. Die Einladung ins GitHub-Repository `davidbasic91-coder/lernwerkzeug` annehmen.
+2. **claude.ai/code** öffnen, GitHub verbinden und das Repository `davidbasic91-coder/lernwerkzeug` wählen.
+3. Claude arbeitet dort in einer Cloud-Umgebung. Es liest `CLAUDE.md` und die Regeln aus `.claude/settings.json` automatisch.
+4. Am Anfang jeder Sitzung schreiben: «Lies CLAUDE.md und STAND.md. Ich übernehme <Aufgabe>.» Claude trägt dann unter «Belegt» in `STAND.md` ein, welche Dateien du übernimmst.
+5. Am Ende lässt du Claude bauen (`sh pruefen.sh`), die Änderungen auf einem eigenen Zweig hochladen und einen **Pull Request** öffnen. Nie direkt auf `main` schreiben.
+6. David prüft den Pull Request im Browser am gebauten Werkzeug und übernimmt ihn. In der Cloud gibt es keinen Browser zum Anklicken des Werkzeugs: Melde deshalb immer «gebaut, im Browser ungeprüft».
+7. Artifact hochladen macht David.
+
+Die Abschnitte 1 bis 4 unten gelten für die Arbeit am eigenen Mac mit Claude Desktop.
+
+## 1. Einmal einrichten (Mac mit Claude Desktop)
 
 **Programme (Mac):**
 - Claude Desktop mit eigenem Konto, darin der Code-Tab (Claude Code).
