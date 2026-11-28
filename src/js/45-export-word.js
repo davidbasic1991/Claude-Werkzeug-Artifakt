@@ -568,12 +568,88 @@
     }
     return arr;
   }
-  /* Je Rahmen: Liste von { ref, level } für jeden Block (oder null). */
+  /* ---------- Listen mit Definition (Runde 7, M2-E, EX-NF01): je doc.nummerierungen-Eintrag eine abstractNum, Instanzen für Neubeginn ---------- */
+  var DEF_FORMAT = { '1.': ['DECIMAL', '.'], '1)': ['DECIMAL', ')'], 'a)': ['LOWER_LETTER', ')'], 'a.': ['LOWER_LETTER', '.'], 'A.': ['UPPER_LETTER', '.'], 'i.': ['LOWER_ROMAN', '.'], 'I.': ['UPPER_ROMAN', '.'] };
+  /* Format der Definition -> { fmt: Name in LevelFormat, schluss: '.' | ')' } */
+  function defFormat(format) { var f = DEF_FORMAT[format] || DEF_FORMAT['1.']; return { fmt: f[0], schluss: f[1] }; }
+  /* Zeichen aus dem Werkzeug ('b)', 'IV.', '12.') -> Zahl nach dem Format der Ebene; null, wenn nicht lesbar */
+  function defWert(text, format) {
+    var t = String(text || '').replace(/[.)]$/, ''), k = String(format || '1.').charAt(0), n = 0, i;
+    if (k === '1') return /^-?\d+$/.test(t) ? parseInt(t, 10) : null;
+    if (k === 'a' || k === 'A') {
+      if (!/^[a-zA-Z]+$/.test(t)) return null;
+      t = t.toLowerCase();
+      for (i = 0; i < t.length; i++) n = n * 26 + (t.charCodeAt(i) - 96);
+      return n;
+    }
+    var R = { i: 1, v: 5, x: 10, l: 50, c: 100, d: 500, m: 1000 }; t = t.toLowerCase();
+    if (!/^[ivxlcdm]+$/.test(t)) return null;
+    for (i = 0; i < t.length; i++) { var w = R[t.charAt(i)], nx = R[t.charAt(i + 1)]; n += (nx && nx > w) ? -w : w; }
+    return n;
+  }
+  /* Die Ebenen einer Definition als docx-Ebenen (Einzug links = einzug + haengend, hängend = haengend, beides mm -> Twips).
+     starts: Anfangswert je Ebene (Vorgabe: start der Definition). */
+  function defEbenen(D, d, stil, doc, starts) {
+    var farbe = stil && stil.farbe ? farbHex(doc, stil.farbe, null) : null;
+    return d.ebenen.map(function (lv, e) {
+      var l = { level: e, alignment: D.AlignmentType.LEFT, style: { paragraph: { indent: { left: twipMm(lv.einzug + lv.haengend), hanging: twipMm(lv.haengend) } } } };
+      if (lv.art === 'punkt') { l.format = D.LevelFormat.BULLET; l.text = lv.zeichen; }
+      else {
+        var f = defFormat(lv.format);
+        l.format = D.LevelFormat[f.fmt]; l.text = '%' + (e + 1) + f.schluss;
+        l.start = starts && starts[e] != null ? starts[e] : lv.start;
+      }
+      var run = {};
+      if (farbe) run.color = farbe;
+      if (lv.art !== 'punkt' && stil && stil.nummerFett === true) run.bold = true;
+      if (Object.keys(run).length) l.style.run = run;
+      return l;
+    });
+  }
+  /* Planung eines Absatzes mit Definition, wie Word zählt: je Definition eine fortlaufende Zählung (Zustand st über das ganze Dokument).
+     d: Definition (LW.nummerierung), e: Ebene, neu: «Neu beginnen», soll: Zahl, die das Werkzeug an dieser Stelle zeigt (oder null).
+     Neubeginn = neue Instanz (num mit startOverride); stimmt die Zahl danach noch nicht (eine höhere Ebene läuft weiter), eine Variante
+     der Definition mit anderem start dieser Ebene. Ergebnis { ref, level, instance, neueRef: { ref, starts } | null } (neueRef: Konfiguration fehlt noch). */
+  function defSchritt(st, d, e, neu, soll) {
+    var lv = d.ebenen[e], i, neueRef = null, basisRef = 'lw-def-' + d.id, basis = d.ebenen.map(function (x) { return x.start; });
+    if (!st.ref) { st.ref = basisRef; st.starts = basis.slice(); st.zaehler = []; st.instanz = 0; st.naechste = {}; st.naechste[basisRef] = 1; st.bekannt = {}; st.bekannt[basisRef] = true; neueRef = { ref: basisRef, starts: basis.slice() }; }
+    function neueInstanz(ref, starts) {
+      if (!st.bekannt[ref]) { st.bekannt[ref] = true; neueRef = { ref: ref, starts: starts.slice() }; }
+      st.ref = ref; st.starts = starts.slice(); st.instanz = st.naechste[ref] || 0; st.naechste[ref] = st.instanz + 1; st.zaehler = [];
+    }
+    if (lv.art === 'nummer') {
+      if (neu === true && st.zaehler[e] !== undefined) neueInstanz(basisRef, basis);
+      var w = st.zaehler[e] === undefined ? st.starts[e] : st.zaehler[e] + 1;
+      if (soll != null && w !== soll) {
+        var starts = basis.slice(); starts[e] = soll;
+        var gleich = starts.every(function (x, k) { return x === basis[k]; });
+        neueInstanz(gleich ? basisRef : basisRef + '-s' + starts.join('_'), starts);
+        w = soll;
+      }
+      st.zaehler[e] = w;
+    }
+    for (i = e + 1; i < 9; i++) st.zaehler[i] = undefined;
+    return { ref: st.ref, level: e, instance: st.instanz, neueRef: neueRef };
+  }
+
+  /* Je Rahmen: Liste von { ref, level } für jeden Block (oder null); bei Listen mit Definition zusätzlich instance. */
   function listenZuordnung(D, bloecke, numbering) {
-    var eintraege = bloecke.map(function (b) { return { liste: (b && b.typ === 'absatz') ? b.liste : null }; });
+    // id: b.id, damit LW.listenZeichen die Definition auch auf einer Kopie findet (12c-nummerierung.js)
+    var eintraege = bloecke.map(function (b) { return { liste: (b && b.typ === 'absatz') ? b.liste : null, id: b ? b.id : undefined }; });
     var res = [], aktRef = null, zaehler = [0, 0, 0, 0];
     bloecke.forEach(function (b, i) {
       var l = eintraege[i].liste;
+      var d = (l && l.def && numbering.doc && LW.nummerierung) ? LW.nummerierung(numbering.doc, l.def) : null;
+      if (d) {
+        aktRef = null; zaehler = [0, 0, 0, 0];   // eine Liste mit Definition beendet die bisherige Liste
+        var de = Math.max(0, Math.min(d.ebenen.length - 1, parseInt(l.ebene, 10) || 0));
+        var sollD = d.ebenen[de].art === 'nummer' ? defWert(LW.listenZeichen(eintraege, i, numbering.doc), d.ebenen[de].format) : null;
+        var defs = numbering.defs || (numbering.defs = {});
+        var p = defSchritt(defs[d.id] || (defs[d.id] = {}), d, de, l.neu === true, sollD);
+        if (p.neueRef) numbering.konfig.push({ reference: p.neueRef.ref, levels: defEbenen(D, d, numbering.liste, numbering.doc, p.neueRef.starts) });
+        res.push({ ref: p.ref, level: p.level, instance: p.instance });
+        return;
+      }
       if (!l || !l.art) { res.push(null); aktRef = null; zaehler = [0, 0, 0, 0]; return; }
       var e = Math.max(0, Math.min(3, l.ebene || 0));
       if (l.art === 'punkt') {
@@ -606,7 +682,7 @@
     if (vor && vor.length) o.children = vor.concat(o.children);   // X-01a: verankerte Objekte der Seite am ersten Absatz, der auf ihr beginnt
     var al = ausrichtung(D, block.ausrichtung);
     if (al) o.alignment = al;
-    if (liste) o.numbering = { reference: liste.ref, level: liste.level };
+    if (liste) { o.numbering = { reference: liste.ref, level: liste.level }; if (liste.instance !== undefined) o.numbering.instance = liste.instance; }   // instance: nur Listen mit Definition (EX-NF01)
     if (extra) Object.assign(o, extra);
     if (+block.zeilenhoehe) o.spacing = Object.assign({}, o.spacing, { line: Math.round(+block.zeilenhoehe * 240), lineRule: 'auto' });   // direkter Zeilenabstand des Absatzes
     return new D.Paragraph(o);
@@ -1921,7 +1997,7 @@
   }
 
   /* Reine Umrechnungen für den Test (material-bau/werkzeug/export_test.js); im Werkzeug nicht benutzt */
-  LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen, ketteNachziehen: ketteNachziehen };
+  LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, listenZuordnung: listenZuordnung, defFormat: defFormat, defWert: defWert, defEbenen: defEbenen, defSchritt: defSchritt, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen, ketteNachziehen: ketteNachziehen };
 
   LW.docxExport.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
