@@ -30,6 +30,15 @@
     return haupt.concat(neben, B.kontext || [], B.verborgen || []);
   }
 
+  /* Zusätzliche Suchwörter für einzelne Befehle (zum Titel und zur Befehls-ID) */
+  var SUCHWOERTER = {
+    'kette.verknuepfen': 'verketten verkettung textfluss textrahmen',
+    'kette.trennen': 'verketten verkettung textfluss textrahmen',
+    'kette.zeigen': 'verketten verkettung textfluss textrahmen',
+    'absatz.seitenumbruch': 'seitenumbruch textfluss umbruch',
+    'absatz.zusammenhalten': 'zusammenhalten textfluss umbruch'
+  };
+
   function eintraege() {
     var out = [], gesehenF = {}, reiterVonBefehl = {};
     function merkeFunktion(t, r, verborgen) {
@@ -60,7 +69,7 @@
       var b = LW.befehle[id];
       if (id === 'befehlsfeld' || b.versteckt || b.funktion && LW.echt[b.funktion] === id) return;
       var rName = reiterVonBefehl[id] || '';
-      out.push({ gruppe: 'Befehle', titel: b.titel, such: (b.titel + ' ' + id + ' ' + rName).toLowerCase(), kuerzel: b.kuerzel,
+      out.push({ gruppe: 'Befehle', titel: b.titel, such: (b.titel + ' ' + id + ' ' + rName + ' ' + (SUCHWOERTER[id] || '')).toLowerCase(), kuerzel: b.kuerzel,
         unter: rName ? 'Reiter ' + rName : '', aktion: function () { LW.fuehreAus(id); }, gesperrt: LW.befehlAktiv(id) });
     });
     [['bibliothek', 'Bibliothek'], ['editor', 'Editor'], ['funktionen', 'Funktionsverzeichnis'], ['export', 'Export']].forEach(function (a) {

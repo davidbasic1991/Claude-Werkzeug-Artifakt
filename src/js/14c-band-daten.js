@@ -201,6 +201,12 @@
     ];
   }
 
+  /* ---------- Umbruchregeln (Layout): Schalterzustand des ersten gewählten Absatzes ---------- */
+  function umbruchAn(feld) {
+    var E = LW.editor, a = E && E.auswahl ? E.auswahl() : null, f = a && a.blockIds && a.blockIds.length ? LW.block(a.blockIds[0]) : null;
+    return !!(f && f.block && f.block.typ === 'absatz' && LW.umbruch && LW.umbruch(LW.zustand.doc, f.block)[feld]);
+  }
+
   /* ---------- Einzug / Abstand Zahlenfeld-Hilfen (Layout-Reiter) ---------- */
   function leseVorlageFeld(feld, faktor) {
     var d = LW.zustand.doc, id = LW.zielVorlage && LW.zielVorlage();
@@ -334,6 +340,16 @@
           }
         ], { name: 'Verknüpfungen', sym: 'verbindung', prio: 6 }),
 
+        G('verketten', [
+          T({ b: 'kette.verknuepfen', gr: 'g', kurz: 'Verknüpfung erstellen', sym: 'verbindung', taste: 'KV' }),
+          {
+            stapel: [
+              T({ b: 'kette.trennen', gr: 'k', kurz: 'Verknüpfung aufheben', sym: 'k-gruppe-auf', taste: 'KA' }),
+              T({ b: 'kette.zeigen', gr: 'k', kurz: 'Verkettungen zeigen', sym: 'auge', taste: 'KZ' })
+            ]
+          }
+        ], { name: 'Verknüpfen', sym: 'verbindung', prio: 6 }),
+
         G('kommentar', [
           T({ b: 'kommentar.neu', gr: 'g', kurz: 'Kommentar', sym: 'sprechblase', taste: 'L' })
         ], { name: 'Kommentare', sym: 'sprechblase', prio: 8 }),
@@ -432,6 +448,11 @@
             ]
           }
         ], { name: 'Absatz', sym: 'einzug', prio: 4 }),
+
+        G('umbruch', [
+          T({ b: 'absatz.seitenumbruch', gr: 'g', kurz: 'Seitenumbruch davor', sym: 'seite-plus', gedrueckt: function () { return umbruchAn('seiteVorher'); }, taste: 'SU' }),
+          T({ b: 'absatz.zusammenhalten', gr: 'g', kurz: 'Nicht vom nächsten Absatz trennen', sym: 'k-gruppieren', gedrueckt: function () { return umbruchAn('keepNext'); }, taste: 'ZH' })
+        ], { name: 'Umbrüche', sym: 'seite-plus', prio: 5 }),
 
         G('anordnen', [
           T({ b: 'objekt.vorn', gr: 'g', kurz: 'Nach vorn', sym: 'k-ebene-vor', geteilt: true, menu: menuEbeneVorn, taste: 'AF' }),
