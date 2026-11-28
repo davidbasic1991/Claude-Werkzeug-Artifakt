@@ -1959,6 +1959,32 @@
   LW.pptx.intern.autofitNachziehen = autofitNachziehen;   // X-02b, test-pptx-autofit.js
   LW.pptx.intern.spiegelSetzen = spiegelSetzen;   // für test-export-spiegeln.js
   LW.pptx.meldungen = [];
+  /* K1: Was beim PowerPoint-Export verloren geht oder anders wird, aus dem Dokument gelesen (ohne den Export auszuführen). -> Liste von Sätzen.
+     Zahlen kommen aus LW.pdf.vorabZahlen (40-export-pdf.js); fehlt es, bleibt die Liste leer. Beleg je Fall im Kommentar. */
+  LW.pptx.vorabVerlust = function (doc) {
+    var out = [], z = LW.pdf && LW.pdf.vorabZahlen ? LW.pdf.vorabZahlen(doc) : null;
+    if (!doc || !z) return out;
+    if (z.kommentare) out.push('Kommentare sind in der PowerPoint-Datei nicht enthalten.');   // 42-export-pptx.js:1972
+    if (z.ebenenWeg) out.push(z.ebenenWeg === 1 ? 'Ein Objekt auf einer ausgeblendeten oder nicht druckbaren Ebene fehlt in der Datei.' : z.ebenenWeg + ' Objekte auf ausgeblendeten oder nicht druckbaren Ebenen fehlen in der Datei.');   // :2034
+    var fn = LW.dossier && LW.dossier.fussnoten ? LW.dossier.fussnoten(doc).length : 0;
+    if (fn) out.push('Fussnoten stehen als Text unten auf der Folie; PowerPoint zählt sie nicht nach.');   // :1936
+    if (z.verzeichnisse) out.push('Verzeichnisse stehen als Text mit Seitenzahlen; PowerPoint führt sie nicht nach.');   // :1937
+    if (z.querverweise) out.push('Querverweise sind Text mit fester Seitenzahl (gleich der Foliennummer) und ein Link auf die Folie.');   // :1938
+    if (doc.art === 'dokument' && LW.dossier && LW.dossier.zeileLeer && (!LW.dossier.zeileLeer(doc.kopfzeile) || !LW.dossier.zeileLeer(doc.fusszeile))) out.push('Kopf- und Fusszeile sind Textfelder auf jeder Folie; PowerPoint führt die Seitenzahl nicht nach.');   // :1939
+    if (doc.art === 'dokument' && LW.dossier && LW.dossier.seitenFormat) {   // :2027-2030 (eine Foliengrösse für alle)
+      var fb = doc.format && +doc.format.b > 0 && +doc.format.h > 0 ? doc.format : { b: 338.67, h: 190.5 }, anders = 0;
+      (doc.seiten || []).forEach(function (sx, i) { var f = LW.dossier.seitenFormat(doc, i); if (f && (f.b !== fb.b || f.h !== fb.h)) anders++; });
+      if (anders) out.push('PowerPoint kennt nur eine Foliengrösse: ' + (anders === 1 ? 'Eine Seite steht' : anders + ' Seiten stehen') + ' quer oder hoch und kann über den Rand ragen.');
+    }
+    if (LW.bogenAktiv && LW.bogenAktiv(doc)) out.push('In PowerPoint ist jede Seite eine eigene Folie; linke und rechte Seite nebeneinander gibt es im PDF mit Doppelseiten.');   // :2033
+    var dreh = 0;   // :1100 (gedrehter Textrahmen mit Tabelle, Bild oder Feld steht ungedreht)
+    (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) {
+      if (r && r.typ === 'text' && (+r.drehung || 0) % 360 !== 0 && LW.rahmenBloecke(r, doc).some(function (b) { return b && (b.typ === 'tabelle' || b.typ === 'bild' || b.typ === 'feld'); })) dreh++;
+    }); });
+    if (dreh) out.push((dreh === 1 ? 'Ein gedrehter Textrahmen mit Tabelle, Bild oder Feld steht' : dreh + ' gedrehte Textrahmen mit Tabelle, Bild oder Feld stehen') + ' in PowerPoint ungedreht.');
+    if (LW.pptx.animationenSchreiben === false && (doc.seiten || []).some(function (s) { return s && Array.isArray(s.animationen) && s.animationen.length; })) out.push('Die Animationen sind in der PowerPoint-Datei nicht enthalten.');   // :1949
+    return out;
+  };
   LW.pptx.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
     if (!doc) return Promise.reject(new Error('Es ist kein Dokument offen.'));

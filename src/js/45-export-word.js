@@ -2272,6 +2272,28 @@
   LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, listenZuordnung: listenZuordnung, defFormat: defFormat, defWert: defWert, defEbenen: defEbenen, defSchritt: defSchritt, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen, ketteNachziehen: ketteNachziehen, spiegelSettings: spiegelSettings,
     formateAufloesen: formateAufloesen, ankerPlan: ankerPlan, ankerLage: ankerLage, ankerZielPruefer: ankerZielPruefer, tabWerte: tabWerte, textfeldStil: textfeldStil, zipText: zipText, zellPlan: zellPlan, tabellenStile: tabellenStile, stilNachziehen: stilNachziehen };
 
+  /* K1: Was beim Word-Export verloren geht oder anders wird, aus dem Dokument gelesen (ohne den Export auszuführen). -> Liste von Sätzen.
+     Zahlen kommen aus LW.pdf.vorabZahlen (40-export-pdf.js); fehlt es, bleibt die Liste leer. Beleg je Fall im Kommentar. */
+  LW.docxExport.vorabVerlust = function (doc) {
+    var out = [], z = LW.pdf && LW.pdf.vorabZahlen ? LW.pdf.vorabZahlen(doc) : null;
+    if (!doc || !z) return out;
+    var praes = doc.art === 'praesentation';
+    function n(k, eins, viele) { return k === 1 ? eins : k + ' ' + viele; }
+    if (z.felder && !(doc.schutz && doc.schutz.art === 'felder')) out.push(n(z.felder, 'Ein Ausfüllfeld wird', 'Ausfüllfelder werden') + ' in Word zu ' + (z.felder === 1 ? 'einer Linie' : 'Linien') + ' zum Schreiben von Hand.');   // 45-export-word.js:983-1004 (echte Formularfelder nur mit Schutz «felder», :2092)
+    if (z.ebenenWeg) out.push(z.ebenenWeg === 1 ? 'Ein Objekt auf einer ausgeblendeten oder nicht druckbaren Ebene fehlt in der Word-Datei.' : z.ebenenWeg + ' Objekte auf ausgeblendeten oder nicht druckbaren Ebenen fehlen in der Word-Datei.');   // :2220
+    if (z.spruenge) out.push(z.spruenge === 1 ? 'Ein Sprung an einem Objekt geht in Word nicht; Links auf Webadressen und E-Mail gehen.' : z.spruenge + ' Sprünge an Objekten gehen in Word nicht; Links auf Webadressen und E-Mail gehen.');   // :1198-1201
+    if (z.aufnahmen) out.push('Sprachaufnahmen sind in Word nicht enthalten.');   // :2125
+    if (z.medien) out.push((z.medien === 1 ? 'Ein Video oder Ton steht' : z.medien + ' Videos oder Töne stehen') + ' in Word nur als Vorschaubild.');   // :2127
+    if (praes && doc.master && (doc.master.elemente || []).length) out.push('Die Elemente des Folienmasters sind in Word nicht enthalten.');   // :2092
+    if (praes && (doc.seiten || []).some(function (s) { return s && ((Array.isArray(s.animationen) && s.animationen.length) || s.uebergang); })) out.push('Animationen und Übergänge gibt es in Word nicht.');   // :1265
+    if (LW.bogenAktiv && LW.bogenAktiv(doc)) out.push('Word zeigt die Seiten einzeln; der Bundsteg der Doppelseiten gilt nur in der Ansicht und im PDF.');   // :2224
+    if (LW.hintergrund && (doc.seiten || []).length > 1) {   // :2208-2218 (nur ein Hintergrund für das ganze Dokument)
+      var hgs = {};
+      (doc.seiten || []).forEach(function (sx) { hgs[String(LW.hintergrund(doc, sx) || '#FFFFFF').toUpperCase()] = true; });
+      if (Object.keys(hgs).length > 1) out.push('Word kennt nur einen Hintergrund für das ganze Dokument: Es gilt der von Seite 1.');
+    }
+    return out;
+  };
   LW.docxExport.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
     if (!doc) return Promise.reject(new Error('Es ist kein Dokument offen.'));
