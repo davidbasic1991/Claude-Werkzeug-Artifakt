@@ -196,6 +196,24 @@
      nichts geändert, endet der Lauf: der Rest bleibt, wie er war. Lange Läufe gehen in Zeitscheiben (opt.frist ms), ohne Frist am Stück.
      Rückweg: LW.fluss.immerVoll = true (immer alles messen, am Stück). */
   F.immerVoll = false;
+  /* A5: Wo darf ein Lauf ab dem Rahmen ab beginnen, wenn im Rahmen davor ein Absatz geteilt ist? Rückgabe { ab, versatz }:
+     versatz > 0 = der Startrahmen beginnt mit der Fortsetzung des Blocks vor seinem ersten Block, um versatz verschoben
+     (schnitt: Absatz unten geteilt; klemme: die Fortsetzung füllt den Rahmen davor und geht weiter). Beides ist genau der Wert,
+     den der volle Lauf als vorlauf weitergibt. Ein Rahmen mit Klemme hängt nur von seiner Fortsetzung ab. Ein Rahmen mit Schnitt
+     hängt über F.grenze auch vom Block danach ab (Seitenumbruch davor, Ende der Story): Der liegt im Startrahmen und ist unverändert,
+     wenn der Startrahmen ganze Blöcke hat (anzahl > 0). Sonst liegt er weiter hinten, wo sich etwas geändert haben kann: dann einen Rahmen
+     früher beginnen (der Rahmen mit dem Schnitt hat immer anzahl >= 1, also endet das spätestens dort). Reine Logik, ohne DOM. */
+  F.startNachTeil = function (alt, rids, ab) {
+    var teile = alt && alt.teile, anz = (alt && alt.anzahl) || {};
+    if (!teile || !(ab > 0)) return { ab: ab > 0 ? ab : 0, versatz: 0 };
+    while (ab > 0) {
+      var tv = teile[rids[ab - 1]];
+      if (tv && tv.schnitt && !tv.klemme && !((anz[rids[ab]] || 0) > 0)) { ab--; continue; }
+      break;
+    }
+    var t = ab > 0 ? teile[rids[ab - 1]] : null;
+    return { ab: ab, versatz: t ? (t.klemme || t.schnitt || 0) : 0 };
+  };
   function startKey(st, pos, vl) { return (pos < st.bloecke.length ? st.bloecke[pos].id : '') + (vl ? '|' + st.bloecke[vl.idx].id + ':' + Math.round(vl.versatz) : ''); }
   /* K-04b: geteilte Absätze zeichnen (nach jedem Verteilen; das Neuzeichnen einer Seite durch den Editor entfernt sie) */
   function zeichneTeile(id, st, liste) {
@@ -289,12 +307,19 @@
     var L = laeufe[id];
     if (!L || L.doc !== doc || L.n !== n || L.liste !== liste.map(function (x) { return x.rahmen.id; }).join(',')) {
       var ab = voll ? 0 : Math.max(0, Math.min(liste.length - 1, (opt.ab == null ? 0 : opt.ab) - 1));
+      var nt = voll ? { ab: 0, versatz: 0 } : F.startNachTeil(alt, liste.map(function (x) { return x.rahmen.id; }), ab);
+      ab = nt.ab;
       var pos0 = 0, anz0 = {}, start0 = {};
       for (var q = 0; q < ab; q++) { var rq = liste[q].rahmen.id, aq = Math.max(0, (alt.anzahl[rq] || 0)); anz0[rq] = aq; start0[rq] = pos0 < n ? st.bloecke[pos0].id : null; pos0 += aq; }
       if (pos0 > n) { ab = 0; pos0 = 0; anz0 = {}; start0 = {}; voll = true; }
       var teile0 = {}, vorlauf0 = null;
       for (var q2 = 0; q2 < ab; q2++) { var rq2 = liste[q2].rahmen.id; if (alt && alt.teile && alt.teile[rq2]) teile0[rq2] = alt.teile[rq2]; }
-      if (ab > 0 && alt && alt.teile) { var tv = alt.teile[liste[ab - 1].rahmen.id]; if (tv && (tv.schnitt || tv.klemme)) { ab = 0; pos0 = 0; anz0 = {}; start0 = {}; teile0 = {}; voll = true; } }   // vor einem geteilten Absatz: vorne beginnen
+      if (ab > 0 && nt.versatz) {   // A5: geteilter Absatz im Rahmen davor: dessen Fortsetzung oben im Startrahmen, wie im vollen Lauf
+        var vl0 = { idx: pos0 - 1, versatz: nt.versatz }, sk = alt.start && alt.start[liste[ab].rahmen.id];
+        var erw = pos0 > 0 && pos0 <= n ? startKey(st, pos0, vl0).slice(startKey(st, pos0, null).length) : '';   // Teil des Startschlüssels, der die Fortsetzung nennt
+        if (erw && typeof sk === 'string' && sk.length >= erw.length && sk.slice(-erw.length) === erw) vorlauf0 = vl0;
+        else { ab = 0; pos0 = 0; anz0 = {}; start0 = {}; teile0 = {}; voll = true; }   // passt nicht zum letzten Lauf: vorne beginnen
+      }
       L = laeufe[id] = { doc: doc, n: n, liste: liste.map(function (x) { return x.rahmen.id; }).join(','), i: ab, ab: ab, pos: pos0, anzahl: anz0, start: start0, sichtbar: 0, teile: teile0, vorlauf: vorlauf0,
         voll: voll, schmutzAb: opt.schmutzAb == null ? ab : opt.schmutzAb,
         vorher: liste.map(function (x) { return LW.story.anteil(doc, x.rahmen).map(function (b) { return b.id; }).join(','); }) };
