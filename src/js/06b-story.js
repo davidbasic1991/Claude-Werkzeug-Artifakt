@@ -16,6 +16,8 @@
     if (S.ist(doc, r)) { var st = doc.stories[r.story]; return { id: st.id, bloecke: st.bloecke, rahmen: st.rahmen.slice() }; }
     return { id: null, bloecke: (r && r.bloecke) || [], rahmen: r ? [r.id] : [] };
   };
+  /* Alle Blöcke einer Story (auch Übersatz), nur lesen; für Module ausserhalb (Prüfregel NX-03: kein direktes .bloecke ausserhalb dieser Datei) */
+  S.bloeckeVon = function (doc, storyId) { var st = doc && doc.stories && doc.stories[storyId]; return (st && st.bloecke) || []; };
   S.alle = function (doc) { return doc && doc.stories ? Object.keys(doc.stories).map(function (k) { return doc.stories[k]; }) : []; };
   /* Rahmen einer Story in Kettenfolge, mit Seite; ein Rahmen, den es nicht mehr gibt, wird übersprungen */
   S.rahmenListe = function (doc, id) {

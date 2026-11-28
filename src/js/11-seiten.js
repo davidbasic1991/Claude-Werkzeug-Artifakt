@@ -313,6 +313,7 @@
     s.rahmen.forEach(function (r) { var n = LW.neueId('r'); rk[r.id] = n; r.id = n; (r.bloecke || []).forEach(function (b) { alle.push(b); }); });
     var bk = LW.dossier.neueIds(alle, doc);
     LW.animationenNachfuehren(s, rk, bk);
+    Object.defineProperty(s, 'blockKarte', { value: bk, enumerable: false, writable: true });   // Runde 7: Anker der Kopie auf die kopierten Absätze (13i-anker.js), siehe seite.duplizieren
     return s;
   }
   /* K-03d: Seite im Textfluss duplizieren. Die Kopie s (kopieMitNeuenIds) bekommt einen Hauptrahmen in der Kette direkt hinter dem
@@ -324,7 +325,7 @@
     var von = an.length ? st.bloecke.indexOf(an[0]) : -1;
     if (von < 0) von = t ? t[0] : st.bloecke.length;
     var kopie = an.map(function (b) { return JSON.parse(JSON.stringify(b)); });
-    if (LW.dossier) LW.dossier.neueIds(kopie, doc);
+    if (LW.dossier) { var kk = LW.dossier.neueIds(kopie, doc); if (s.blockKarte) Object.keys(kk).forEach(function (k) { s.blockKarte[k] = kk[k]; }); }   // Runde 7: Karte für die Anker der Kopie
     if (kopie.length && !LW.umbruch(doc, kopie[0]).seiteVorher) {
       var u = {}; Object.keys(kopie[0].umbruch || {}).forEach(function (k) { u[k] = kopie[0].umbruch[k]; });
       u.seiteVorher = true; u.ausFluss = true; kopie[0].umbruch = u;
@@ -377,6 +378,7 @@
       var i = LW.seitenNr(id); if (i < 0) return;
       var s = kopieMitNeuenIds(doc.seiten[i], doc), fl = flussRahmen(doc, doc.seiten[i]);
       if (fl) flussAnteilKopieren(doc, doc.seiten[i], s, fl);   // K-03d: Textfluss: der Text der Seite wird mit kopiert und folgt ihr
+      if (LW.verankerung) LW.verankerung.kopieNachfuehren(s, s.blockKarte);   // Runde 7: verankerte Objekte der Kopie hängen an den kopierten Absätzen
       doc.seiten.splice(i + 1, 0, s); neuId = s.id;
     }, { seiten: [id] });
     if (neuId) E.zeige(neuId);
