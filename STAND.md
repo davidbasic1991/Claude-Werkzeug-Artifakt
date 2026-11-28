@@ -3,8 +3,6 @@
 Zuerst lesen: `AUFTRAG.md` (Davids Wünsche im Wortlaut, Stand je Punkt), `MATERIAL-REGELN.md`, `VORLAGEN-REGELN.md`, Berichte in `aenderungen/runde2-*.md` und `runde3-*.md`.
 
 ## Belegt (wer arbeitet gerade an welchen Dateien)
-- David (Sitzung «Werkzeug analysieren»): Bremse prüfen; geplant 04-ablage.js, 10-editor.js, 03-glas.js, 11-seiten.js, 17-panel.js
-- David (Sitzung «Bestandsaufnahme»): 16-rahmen.js
 - David (Sitzung «Hybrid-Vorschläge», 28.11. 11:18): 13-objekte.js (Auswahlrechteck), 14-band.js (Kontextreiter); eigener Zweig in getrennter Arbeitskopie
 
 ## Regeln, die David in dieser Runde gesetzt hat
