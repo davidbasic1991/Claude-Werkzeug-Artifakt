@@ -1679,7 +1679,9 @@
         function seite(i) {
           if (i >= n) return Promise.resolve();
           fort(i, 'Seite ' + (i + 1) + ' von ' + n);
-          var m = messeSeite(seiten[i], doc, behaelter, hat, fo), page = pdf.addPage([doc.format.b * MM, doc.format.h * MM]), F = page.getWidth() / m.breite;
+          // K-13d: Grösse je Seite (Abschnitt hoch/quer, LW.dossier.seitenFormat; das Seitenelement hat dieselbe Grösse, 07-dossier.js schmuecke)
+          var si0 = (doc.seiten || []).indexOf(seiten[i]), pf = doc.art === 'dokument' && si0 >= 0 && LW.dossier && LW.dossier.seitenFormat ? LW.dossier.seitenFormat(doc, si0) : doc.format;
+          var m = messeSeite(seiten[i], doc, behaelter, hat, fo), page = pdf.addPage([pf.b * MM, pf.h * MM]), F = page.getWidth() / m.breite;
           z.unbekannt += m.unbekannt;
           return seitenArbeit(m, F).then(function () {
             zeichneSeite(pdf, page, m, fonts, metrik, extra);

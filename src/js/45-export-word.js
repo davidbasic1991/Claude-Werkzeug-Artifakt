@@ -1624,6 +1624,16 @@
     var da = (doc.seiten || []).some(function (s) { return (s.rahmen || []).some(function (r) { return r && r.story === hs.id; }); });
     return da ? hs.id : null;
   }
+  /* K-13d: Format (b, h in mm) der Seite si: je Abschnitt hoch oder quer (LW.dossier.seitenFormat); sonst das Dokumentformat */
+  function formatVon(doc, si) {
+    var f = doc.art === 'dokument' && LW.dossier && LW.dossier.seitenFormat ? LW.dossier.seitenFormat(doc, si) : null;
+    return f && +f.b > 0 && +f.h > 0 ? f : { b: +doc.format.b || 210, h: +doc.format.h || 297 };
+  }
+  /* K-13d: Seitengrösse für Word (docx erwartet die Masse hochkant und dreht bei LANDSCAPE selbst) */
+  function wordGroesse(D, f) {
+    var quer = f.b > f.h;
+    return { width: twipMm(quer ? f.h : f.b), height: twipMm(quer ? f.b : f.h), orientation: quer ? D.PageOrientation.LANDSCAPE : D.PageOrientation.PORTRAIT };
+  }
   function storyBauen(D, ctx, doc, proSeite, liste, rDef, seitenBreite) {
     var hs = ctx.storyId && doc.stories && doc.stories[ctx.storyId];
     if (!hs) return Promise.resolve(null);
@@ -1669,8 +1679,8 @@
       var j1 = j0;
       while (j1 < n && abJe[seiteVon[j1]] <= a.nr) j1++;
       if (j1 <= j0) return;
-      var R = LW.dossier.seitenRaender(doc, a.vonSeite) || rDef;
-      ctx.textBreiteMm = Math.max(20, seitenBreite - (+R.l || 0) - (+R.r || 0)); ctx.textBreite = twipMm(ctx.textBreiteMm);
+      var R = LW.dossier.seitenRaender(doc, a.vonSeite) || rDef, fb = formatVon(doc, a.vonSeite).b;   // K-13d: Breite des Abschnitts (hoch/quer)
+      ctx.textBreiteMm = Math.max(20, fb - (+R.l || 0) - (+R.r || 0)); ctx.textBreite = twipMm(ctx.textBreiteMm);
       alle = alle.concat(bloeckeBauen(D, ctx, bl, j0, j1, zuordnung, opt));
       j0 = j1;
     });
@@ -1745,7 +1755,7 @@
       seiten.forEach(function (s, si) {
         folge = folge.then(function (acc) {
           // Ränder je Abschnitt (K-13c): Tabellen und Tabstopps dieser Seite richten sich nach der Breite ihres Abschnitts
-          if (!praes) { var rs = LW.dossier.seitenRaender(doc, si) || r; ctx.textBreiteMm = Math.max(20, seitenBreite - (+rs.l || 0) - (+rs.r || 0)); ctx.textBreite = twipMm(ctx.textBreiteMm); }
+          if (!praes) { var rs = LW.dossier.seitenRaender(doc, si) || r; ctx.textBreiteMm = Math.max(20, formatVon(doc, si).b - (+rs.l || 0) - (+rs.r || 0)); ctx.textBreite = twipMm(ctx.textBreiteMm); }
           return seiteInhalt(D, ctx, s, si).then(function (el) { acc.push(el); return acc; });
         });
       });
@@ -1810,13 +1820,13 @@
               Array.prototype.push.apply(kinder, el.inhalt);
               Array.prototype.push.apply(kinder, el.ende);
             }
-            var R = dd.seitenRaender(doc, a.vonSeite) || r;
-            var sEig = { size: seitenEig.size, margin: { top: twipMm(R.o), right: twipMm(R.r), bottom: twipMm(R.u), left: twipMm(R.l) } };
+            var R = dd.seitenRaender(doc, a.vonSeite) || r, PF = formatVon(doc, a.vonSeite);   // K-13d: Format des Abschnitts (hoch/quer)
+            var sEig = { size: wordGroesse(D, PF), margin: { top: twipMm(R.o), right: twipMm(R.r), bottom: twipMm(R.u), left: twipMm(R.l) } };
             if (k > 0) sEig.pageNumbers = { start: 1 };   // Seiten zählen je Abschnitt neu (wie D.index)
-            ctx.textBreiteMm = Math.max(20, seitenBreite - (+R.l || 0) - (+R.r || 0)); ctx.textBreite = twipMm(ctx.textBreiteMm);
+            ctx.textBreiteMm = Math.max(20, PF.b - (+R.l || 0) - (+R.r || 0)); ctx.textBreite = twipMm(ctx.textBreiteMm);
             var kfw = kopfFuss(D, ctx, doc, { nr: a.nr, von: a.vonSeite, bis: a.bisSeite, mehrere: mehrere }, zeilen[k].kopf, zeilen[k].fuss, vorher, gerade);
             if (kfw.hat.kopfzeile) sEig.margin.header = twipMm(dd.kopfOben(doc, R));
-            if (kfw.hat.fusszeile) sEig.margin.footer = twipMm(Math.max(5, seitenHoehe - dd.fussOben(doc, R) - dd.KF_HOEHE));
+            if (kfw.hat.fusszeile) sEig.margin.footer = twipMm(Math.max(5, PF.h - dd.fussOben(doc, R, PF) - dd.KF_HOEHE));
             var eig = { page: sEig };
             if (k > 0) eig.type = D.SectionType.NEXT_PAGE;
             if (kfw.titlePage) eig.titlePage = true;

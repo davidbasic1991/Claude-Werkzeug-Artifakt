@@ -736,3 +736,11 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster: neues Dokument, Felder ge
 - Neu **test-modellfelder.js (38)**: ohne Felder unverändert, gültige bleiben gleich, Bereinigung/Grenzen/Entfernen, Lesen ändert nichts, alle Gold-Dokumente nach `LW.migriere` gleich wie mit der alten Migration.
 - `sh werkzeuge/q01/alle-tests.sh`: 24 von 25 Reihen OK (alle Testreihen, Invarianten, gold SHA256 OK). ROT nur «rundgang-liste = REIHENFOLGE.json»: REIHENFOLGE.json ist gleich wie main, die Liste prüft auch Dateiinhalte (`liste-pruefen.js --schreiben` macht laut Regel 2 die Leitung bei der Übernahme).
 - **Hinweis an M1:** Ältere Programmfassungen kennen die Felder nicht (sie bleiben in der Datei, solange die alte Fassung sie beim Speichern mitnimmt; nicht geprüft). Wer mehr Felder braucht: Wunsch hier eintragen.
+
+## Mitarbeiter 2, K-13d Export-Teil: Querformat je Abschnitt in PDF und Word (`ma-export`) — **bereit** (Fehler aus der Abnahme 8. Runde)
+Stand: **im Browser geprüft** (Chromium ohne Fenster; echte Klicks: Seitenliste Seite 3 → Panel «Wie vorheriger Abschnitt» aus → «Quer» → «Exportieren» › PDF / Word; PDF mit pdfinfo, Word-XML mit Python, LibreOffice-Bild). Word selbst ungeprüft. Von mir selbst gebaut.
+- **40-export-pdf.js:** `pdf.addPage` je Seite mit `LW.dossier.seitenFormat(doc, si)` statt `doc.format` (das Seitenelement hat dieselbe Grösse, 07-dossier.js schmuecke).
+- **45-export-word.js:** neu `formatVon(doc, si)` und `wordGroesse(D, f)`; je Word-Abschnitt eigene Seitengrösse und Ausrichtung (`w:pgSz … w:orient="landscape"`), Textbreite (Tabellen, Tabstopps) und Fusszeilenabstand nach dem Format des Abschnitts, auch im Fluss-Weg (storyBauen).
+- **Gemessen:** Abschnitt 2 quer → Editor Seite 3 1122,51 px breit; PDF Seite 1–2 595×842 pt, Seite 3 842×595 pt; Word 2 sectPr: `w:w 11906 w:h 16838 portrait` und `w:w 16838 w:h 11906 landscape`; LibreOffice: Seite 3 quer mit breiterem Text, Kopf B. 0 Konsolenfehler. Vorher (Abnahme Leitung, gemessen): beide sectPr portrait, PDF A4 hoch.
+- `alle-tests.sh`: alle Testreihen, Invarianten, gold SHA OK; ROT nur «rundgang-liste» (siehe M2-A, macht die Leitung bei der Übernahme).
+- PowerPoint: nicht betroffen (Präsentationen haben keine Abschnitte; ein Dokument als PowerPoint hat eine Foliengrösse für alle – nicht gemessen, ob dort eine Meldung nötig ist).
