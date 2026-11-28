@@ -64,6 +64,7 @@
       return state[0][t].z;
     }
 
+    var bogenAn = !!(LW.bogenAktiv && LW.bogenAktiv(doc));   // NF-04: mit Doppelseiten gilt «gerade» für die linken Seiten (11b-bogen.js)
     var felder = { kopf: {}, fuss: {} }, schalter = {}, letztes = null, verkSchalter = {}, gruppen = {};
     function feldReihe(t, vor, quelle, text) {
       var reihe = el('div', { class: 'lw-kfd-felder' });
@@ -81,7 +82,7 @@
       var T = TEILE[t];
       felder[t].erste = {}; felder[t].gerade = {};
       var haupt = feldReihe(t, '', null, '');
-      var rErste = feldReihe(t, 'erste', null, 'erste Seite'), rGerade = feldReihe(t, 'gerade', null, 'gerade Seiten');
+      var rErste = feldReihe(t, 'erste', null, 'erste Seite'), rGerade = feldReihe(t, 'gerade', null, bogenAn ? 'linke Seiten' : 'gerade Seiten');
       rErste.setAttribute('data-reihe', t + '-erste'); rGerade.setAttribute('data-reihe', t + '-gerade');
       var sE = el('input', { type: 'checkbox', class: 'lw-schalter', 'data-feld': t + '-erste' });
       var sG = el('input', { type: 'checkbox', class: 'lw-schalter', 'data-feld': t + '-gerade' });
@@ -96,7 +97,7 @@
       vkZeile.hidden = true;
       kinder.push(vkZeile, haupt,
         el('label', { class: 'lw-schalter-zeile' }, [sE, 'Erste Seite anders']), rErste,
-        el('label', { class: 'lw-schalter-zeile' }, [sG, 'Gerade und ungerade Seiten anders']), rGerade);
+        el('label', { class: 'lw-schalter-zeile' }, [sG, bogenAn ? 'Linke und rechte Seiten anders' : 'Gerade und ungerade Seiten anders']), rGerade);
       var f = el('fieldset', { class: 'lw-feldgruppe lw-kfd-gruppe', 'data-gruppe': t }, kinder);
       gruppen[t] = vkZeile;
       return f;
@@ -179,7 +180,7 @@
         var qs = quellen[Math.min(q, quellen.length - 1)];
         pages.push(mehrere ? Object.assign({}, qs, { abschnitt: false }) : qs);
       }
-      var kopie = { art: 'dokument', titel: doc.titel, raender: doc.raender, format: doc.format, vorlagen: doc.vorlagen, fussnoten: doc.fussnoten, seiten: mehrere ? pages : doc.seiten.slice(), kopfzeile: w.kopf, fusszeile: w.fuss };
+      var kopie = { art: 'dokument', titel: doc.titel, raender: doc.raender, format: doc.format, vorlagen: doc.vorlagen, fussnoten: doc.fussnoten, seiten: mehrere ? pages : doc.seiten.slice(), kopfzeile: w.kopf, fusszeile: w.fuss, bogen: doc.bogen };
       if (!mehrere) while (kopie.seiten.length < n) kopie.seiten.push(kopie.seiten[0]);
       vorBox.textContent = '';
       for (var p = 0; p < n; p++) (function (si) {
@@ -191,7 +192,7 @@
           return r;
         }
         vorBox.appendChild(el('div', { class: 'lw-kfd-blatt lw-hell', 'data-seite-nr': String(si + 1) }, [
-          el('div', { class: 'lw-kfd-blattname', text: 'Seite ' + (si + 1) }), zeile(kf.kopf, 'kopf'),
+          el('div', { class: 'lw-kfd-blattname', text: 'Seite ' + (si + 1) + (bogenAn && LW.bogenLage ? ' (' + LW.bogenLage(kopie, si) + ')' : '') }), zeile(kf.kopf, 'kopf'),
           el('div', { class: 'lw-kfd-koerper', 'aria-hidden': 'true' }), zeile(kf.fuss, 'fuss')
         ]));
       })(p);

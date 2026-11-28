@@ -809,15 +809,16 @@
   }
   function stoppeZoomLauf() { if (zoomLauf) { cancelAnimationFrame(zoomLauf); zoomLauf = 0; } zoomZiel = null; }
   function merkeZoom() { clearTimeout(zoomMerkTimer); zoomMerkTimer = null; LW.ablage.merke('zoom', LW.zustand.zoom); }
+  function blattBreite(doc) { return LW.bogenBreiteMm ? LW.bogenBreiteMm(doc) : doc.format.b; }   // NF-04: mit Doppelseiten beide Seiten und der Bundsteg (11b-bogen.js)
   function zoomFuerBreite() {
     var fl = flaeche(), doc = LW.zustand.doc;
     if (!fl || !doc || !fl.clientWidth) return null;
-    return zoomGrenze(Math.min(ZOOM_START_MAX, (fl.clientWidth - RAND_QUER) / (doc.format.b * LW.MM)));
+    return zoomGrenze(Math.min(ZOOM_START_MAX, (fl.clientWidth - RAND_QUER) / (blattBreite(doc) * LW.MM)));
   }
   function zoomFuerBlatt() {
     var fl = flaeche(), doc = LW.zustand.doc;
     if (!fl || !doc || !fl.clientWidth || !fl.clientHeight) return null;
-    return zoomGrenze(Math.min((fl.clientWidth - RAND_QUER) / (doc.format.b * LW.MM), (fl.clientHeight - RAND_HOCH) / (doc.format.h * LW.MM)));
+    return zoomGrenze(Math.min((fl.clientWidth - RAND_QUER) / (blattBreite(doc) * LW.MM), (fl.clientHeight - RAND_HOCH) / (doc.format.h * LW.MM)));
   }
   /* Folgt der Breite, solange niemand selbst gezoomt hat. Wer LW.zustand.zoom von Hand setzt, hat auch selbst gezoomt. */
   function folgeBreite() {
