@@ -98,6 +98,27 @@
       knoepfe: [{ text: 'Abbrechen', art: 'ghost' }, { text: 'Eigene Farbe übernehmen', art: 'haupt', id: 'eigen', aktion: function () { SG.setzeFarbe(eigen.value.toUpperCase()); } }] });
   } });
 
+  /* Regler mit Zahlenfeld daneben (B7): Zahl tippen + Enter oder Feld verlassen setzt den Regler (Grenzen und Schritt wie beim Regler, Zahl ausserhalb wird auf die Grenze gesetzt); Regler bewegt -> Zahl folgt. */
+  function mitZahl(regler, einheit) {
+    var min = parseFloat(regler.min), max = parseFloat(regler.max), st = parseFloat(regler.step) || 1;
+    var z = el('input', { class: 'lw-eingabe lw-eingabe--zahl', type: 'number', min: String(min), max: String(max), step: String(st), 'aria-label': regler.getAttribute('aria-label'), inputmode: 'decimal', style: 'width:64px;flex:none' });
+    var feld = el('span', { class: 'lw-feld-reihe', style: 'display:flex;align-items:center;gap:8px' }, [regler, z].concat(einheit ? [el('span', { class: 'lw-text-leise', text: einheit })] : []));
+    regler.style.flex = '1'; regler.style.minWidth = '0';
+    function zeige() { z.value = String(Math.round(parseFloat(regler.value) * 1000) / 1000); }
+    function uebernehme() {
+      var v = parseFloat(String(z.value).replace(',', '.'));
+      if (!isFinite(v)) { zeige(); return; }
+      v = Math.max(min, Math.min(max, v)); v = min + Math.round((v - min) / st) * st; v = Math.round(v * 1000) / 1000;
+      if (parseFloat(regler.value) !== v) { regler.value = String(v); regler.dispatchEvent(new Event('input', { bubbles: true })); regler.dispatchEvent(new Event('change', { bubbles: true })); }
+      zeige();
+    }
+    regler.addEventListener('input', zeige);
+    z.addEventListener('change', uebernehme);
+    z.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); uebernehme(); } });
+    zeige();
+    return { el: feld, zahl: z };
+  }
+
   var TEXTE = ['ENTWURF', 'KOPIE', 'VERTRAULICH', 'MUSTER'];   // ENTWURF
   LW.befehl('seite.wasserzeichen', { titel: 'Wasserzeichen …', aktiv: nurDokument, ausfuehren: function () {
     var w = LW.wasserzeichen(LW.zustand.doc) || { text: 'ENTWURF', farbe: '#9E9E9E', groesse: 72, winkel: -45, deckkraft: 0.15 };
@@ -112,7 +133,7 @@
       el('label', { class: 'lw-feld' }, [el('span', { text: 'Text' }), text, liste]),
       el('label', { class: 'lw-feld' }, [el('span', { text: 'Grösse (pt)' }), gr]),
       el('label', { class: 'lw-feld' }, [el('span', { text: 'Lage' }), lage]),
-      el('label', { class: 'lw-feld' }, [el('span', { text: 'Deckkraft' }), deck]),
+      el('label', { class: 'lw-feld' }, [el('span', { text: 'Deckkraft' }), mitZahl(deck, '%').el]),
       el('label', { class: 'lw-feld' }, [el('span', { text: 'Farbe' }), farbe])],
       knoepfe: [
         LW.wasserzeichen(LW.zustand.doc) ? { text: 'Entfernen', art: 'ghost', id: 'entfernen', aktion: function () { SG.setzeWasserzeichen(null); } } : null,

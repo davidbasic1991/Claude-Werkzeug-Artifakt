@@ -131,13 +131,27 @@
       }, [ui.sym('plus')]);
       plusBtn.addEventListener('click', function () { schritt(1); });
 
-      wertBtn = el('button', {
-        type: 'button', class: 'lw-st-prozent lw-w', id: 'lw-status-zoom-wert',
-        'aria-label': 'Zoom 100 %. Klick setzt auf 100 %',
-        'data-tipp': 'Auf 100 % setzen', 'data-tipp-lage': 'oben',
-        text: '100 %'
+      /* Zoomwert als Zahlenfeld (B7): Zahl tippen + Enter oder Feld verlassen setzt den Zoom (40 bis 200 %); das «%» daneben setzt weiter auf 100 %. */
+      wertBtn = el('input', {
+        type: 'number', class: 'lw-eingabe lw-eingabe--zahl', id: 'lw-status-zoom-wert', inputmode: 'numeric',
+        min: String(Math.round(gr.min * 100)), max: String(Math.round(gr.max * 100)), step: '1', value: '100',
+        'aria-label': 'Zoom in Prozent', style: 'width:60px;min-height:24px;height:24px;padding:0 6px;font-size:inherit'
       });
-      wertBtn.addEventListener('click', function () { if (E && E.zoomGleiten) E.zoomGleiten(1); });
+      var zoomUebernehmen = function () {
+        var v = parseFloat(String(wertBtn.value).replace(',', '.'));
+        if (!isFinite(v)) { aktualisiereZoom(); return; }
+        v = Math.max(gr.min * 100, Math.min(gr.max * 100, Math.round(v)));
+        wertBtn.value = String(Math.round(v));
+        if (E && E.zoomGleiten) E.zoomGleiten(v / 100);
+        aktualisiereZoom();
+      };
+      wertBtn.addEventListener('change', zoomUebernehmen);
+      wertBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); zoomUebernehmen(); } });
+      var hundertBtn = el('button', {
+        type: 'button', class: 'lw-st-prozent lw-w', 'aria-label': 'Zoom auf 100 % setzen',
+        'data-tipp': 'Auf 100 % setzen', 'data-tipp-lage': 'oben', text: '%'
+      });
+      hundertBtn.addEventListener('click', function () { if (E && E.zoomGleiten) E.zoomGleiten(1); });
 
       var einpassenBtn = el('button', {
         type: 'button', class: 'lw-st-btn lw-w', 'aria-label': 'Seite einpassen',
@@ -152,7 +166,7 @@
       stimmungBtn.addEventListener('click', function () { if (LW.glas) LW.glas.naechsteStimmung(); });
 
       var zoomGruppe = el('div', { id: 'lw-status-zoom', class: 'lw-st-zoom', role: 'group', 'aria-label': 'Zoom' }, [
-        minusBtn, regler, plusBtn, wertBtn, einpassenBtn, stimmungBtn
+        minusBtn, regler, plusBtn, wertBtn, hundertBtn, einpassenBtn, stimmungBtn
       ]);
 
       boxRechts = el('div', { class: 'lw-st-rechts-neu' }, [
@@ -176,9 +190,7 @@
     var ziel = E && E.zoomZiel ? E.zoomZiel() : (LW.zustand.zoom || 1);
     var p = Math.round(ziel * 100);
     if (Number(regler.value) !== p && document.activeElement !== regler) regler.value = String(p);
-    var txt = p + ' %';
-    if (wertBtn.textContent !== txt) wertBtn.textContent = txt;
-    wertBtn.setAttribute('aria-label', 'Zoom ' + p + ' %. Klick setzt auf 100 %');
+    if (document.activeElement !== wertBtn && wertBtn.value !== String(p)) wertBtn.value = String(p);
     if (minusBtn) {
       if (ziel <= gr.min + 0.001) minusBtn.setAttribute('aria-disabled', 'true');
       else minusBtn.removeAttribute('aria-disabled');

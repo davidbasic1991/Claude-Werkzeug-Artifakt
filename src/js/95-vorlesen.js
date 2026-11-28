@@ -416,13 +416,23 @@
     var vor = knopf('vor', 'Einen Absatz vor', function () { absatz(1); });
     var aus = knopf('stopp', 'Vorlesen beenden', function () { beende(true); });
     Z.tempo = el('input', { type: 'range', class: 'lw-vl-tempo', min: '0.5', max: '2', step: '0.1', value: String(EINST.tempo), id: 'lw-vl-tempo', 'aria-valuetext': tempoText(EINST.tempo) });
-    Z.tempoText = el('output', { class: 'lw-vl-wert', 'for': 'lw-vl-tempo', text: tempoText(EINST.tempo) });
+    /* Zahlenfeld zum Tempo (B7): Zahl tippen + Enter oder Feld verlassen setzt den Regler; ausserhalb von 0,5 bis 2 wird auf die Grenze gesetzt. */
+    Z.tempoZahl = el('input', { class: 'lw-eingabe lw-eingabe--zahl', type: 'number', min: '0.5', max: '2', step: '0.1', value: String(EINST.tempo), id: 'lw-vl-tempo-zahl', 'aria-label': 'Tempo', inputmode: 'decimal', style: 'width:60px;flex:none' });
+    Z.tempoText = el('span', { class: 'lw-vl-wert', text: '-fach', style: 'min-width:0' });
+    function tempoUebernehmen() {
+      var v = parseFloat(String(Z.tempoZahl.value).replace(',', '.'));
+      if (!isFinite(v)) { Z.tempoZahl.value = String(EINST.tempo); return; }
+      v = tempoOk(v); Z.tempoZahl.value = String(v);
+      if (Number(Z.tempo.value) !== v) { Z.tempo.value = String(v); Z.tempo.dispatchEvent(new Event('input', { bubbles: true })); Z.tempo.dispatchEvent(new Event('change', { bubbles: true })); }
+    }
+    Z.tempoZahl.addEventListener('change', tempoUebernehmen);
+    Z.tempoZahl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); tempoUebernehmen(); } });
     Z.wahl = el('select', { class: 'lw-auswahl lw-auswahl--klein', id: 'lw-vl-stimme' });
     Z.fremd = el('p', { class: 'lw-vl-klein', hidden: 'hidden', text: 'Dieses Gerät hat keine deutsche Stimme. Der Text klingt darum fremd.' });
     Z.fremd.hidden = true;
     Z.tempo.addEventListener('input', function () {
       EINST.tempo = tempoOk(Z.tempo.value);
-      Z.tempoText.textContent = tempoText(EINST.tempo); Z.tempo.setAttribute('aria-valuetext', tempoText(EINST.tempo));
+      Z.tempoZahl.value = String(EINST.tempo); Z.tempo.setAttribute('aria-valuetext', tempoText(EINST.tempo));
       neuAnsetzen();
     });
     Z.tempo.addEventListener('change', merkeEinst);
@@ -433,7 +443,7 @@
     });
     Z.leiste = el('div', { class: 'lw-vorlesen lw-glas lw-glas--vorn', role: 'group', 'aria-label': 'Vorlesen' }, [
       el('div', { class: 'lw-vl-zeile' }, [zur, Z.knSpiel, vor, aus, Z.stand]),
-      el('div', { class: 'lw-vl-zeile' }, [el('label', { 'for': 'lw-vl-tempo', text: 'Tempo' }), Z.tempo, Z.tempoText]),
+      el('div', { class: 'lw-vl-zeile' }, [el('label', { 'for': 'lw-vl-tempo', text: 'Tempo' }), Z.tempo, Z.tempoZahl, Z.tempoText]),
       el('div', { class: 'lw-vl-zeile' }, [el('label', { 'for': 'lw-vl-stimme', text: 'Stimme' }), Z.wahl]),
       el('p', { class: 'lw-vl-klein', text: 'Stimme des Geräts' }),
       Z.fremd

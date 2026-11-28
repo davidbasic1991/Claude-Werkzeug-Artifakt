@@ -126,6 +126,27 @@
     if (Object.keys(s).length) r.stil = s; else delete r.stil;
   }
 
+  /* Regler mit Zahlenfeld daneben (B7): Zahl tippen + Enter oder Feld verlassen setzt den Regler (Grenzen und Schritt wie beim Regler, Zahl ausserhalb wird auf die Grenze gesetzt); Regler bewegt -> Zahl folgt. */
+  function mitZahl(regler, einheit) {
+    var min = parseFloat(regler.min), max = parseFloat(regler.max), st = parseFloat(regler.step) || 1;
+    var z = el('input', { class: 'lw-eingabe lw-eingabe--zahl', type: 'number', min: String(min), max: String(max), step: String(st), 'aria-label': regler.getAttribute('aria-label'), inputmode: 'decimal', style: 'width:64px;flex:none' });
+    var feld = el('span', { class: 'lw-feld-reihe', style: 'display:flex;align-items:center;gap:8px' }, [regler, z].concat(einheit ? [el('span', { class: 'lw-text-leise', text: einheit })] : []));
+    regler.style.flex = '1'; regler.style.minWidth = '0';
+    function zeige() { z.value = String(Math.round(parseFloat(regler.value) * 1000) / 1000); }
+    function uebernehme() {
+      var v = parseFloat(String(z.value).replace(',', '.'));
+      if (!isFinite(v)) { zeige(); return; }
+      v = Math.max(min, Math.min(max, v)); v = min + Math.round((v - min) / st) * st; v = Math.round(v * 1000) / 1000;
+      if (parseFloat(regler.value) !== v) { regler.value = String(v); regler.dispatchEvent(new Event('input', { bubbles: true })); regler.dispatchEvent(new Event('change', { bubbles: true })); }
+      zeige();
+    }
+    regler.addEventListener('input', zeige);
+    z.addEventListener('change', uebernehme);
+    z.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); uebernehme(); } });
+    zeige();
+    return { el: feld, zahl: z };
+  }
+
   /* ---------- Dialog «Rahmen gestalten» ---------- */
   function dialog() {
     var g = aktiv(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
@@ -193,7 +214,7 @@
     }
 
     /* Bild */
-    var selEin = null, sx = null, sy = null, lageInfo = null;
+    var selEin = null, sx = null, sy = null, lageInfo = null, sxZ = null, syZ = null;
     if (S.einpassen !== null) {
       var lage0 = S.bildlage || { x: 0.5, y: 0.5 };
       selEin = el('select', { class: 'lw-auswahl', 'aria-label': 'Bild im Rahmen', on: { change: function () { lageAn(); beruehre('einpassen'); } } },
@@ -203,10 +224,10 @@
           el('option', { value: 'fuellen', text: 'Füllen (Rahmen voll, Bild wird beschnitten)' })]));
       selEin.value = S.einpassen === undefined ? '' : S.einpassen;
       var rs = function (name, v) { return el('input', { type: 'range', min: '0', max: '100', step: '1', value: String(Math.round(v * 100)), 'aria-label': name, class: 'lw-rs-schieber', on: { input: function () { beruehre('bildlage'); } } }); };
-      sx = rs('Ausschnitt waagerecht', lage0.x); sy = rs('Ausschnitt senkrecht', lage0.y);
+      sx = rs('Ausschnitt waagerecht', lage0.x); sy = rs('Ausschnitt senkrecht', lage0.y); sxZ = mitZahl(sx, '%'); syZ = mitZahl(sy, '%');
       lageInfo = el('p', { class: 'lw-text-leise', text: 'Der Ausschnitt gilt nur bei «Füllen».' });
     }
-    function lageAn() { if (!sx) return; var ok = selEin.value === 'fuellen'; sx.disabled = !ok; sy.disabled = !ok; lageInfo.hidden = ok; }
+    function lageAn() { if (!sx) return; var ok = selEin.value === 'fuellen'; sx.disabled = !ok; sy.disabled = !ok; sxZ.zahl.disabled = !ok; syZ.zahl.disabled = !ok; lageInfo.hidden = ok; }
     if (sx) lageAn();
 
     function sammle() {   // nur berührte Gruppen
@@ -234,7 +255,7 @@
     ];
     if (vInnen) teile.push(gruppe('Text im Rahmen', [vInnen.el, el('label', { class: 'lw-feld' }, [el('span', { text: 'Senkrecht' }), selVert])]));
     if (selEin) teile.push(gruppe('Bild', [el('label', { class: 'lw-feld' }, [el('span', { text: 'Einpassen' }), selEin]),
-      el('label', { class: 'lw-feld' }, [el('span', { text: 'Ausschnitt waagerecht' }), sx]), el('label', { class: 'lw-feld' }, [el('span', { text: 'Ausschnitt senkrecht' }), sy]), lageInfo]));
+      el('label', { class: 'lw-feld' }, [el('span', { text: 'Ausschnitt waagerecht' }), sxZ.el]), el('label', { class: 'lw-feld' }, [el('span', { text: 'Ausschnitt senkrecht' }), syZ.el]), lageInfo]));
     var inhalt = el('div', { class: 'lw-rs-dialog' }, teile);
 
     ui.dialog({ titel: 'Rahmen gestalten', breite: 520, klasse: 'lw-dialog--rahmenstil', inhalt: inhalt, eingabe: true,
