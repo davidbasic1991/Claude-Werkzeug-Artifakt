@@ -1,0 +1,44 @@
+# Fortschritt Opus B (Vorschau-Fassung, Zweig `ma-analyse-b`)
+
+Auftrag: `aenderungen/PROMPT-VORSCHAU.md`. Gebaut werden die Vorschläge V1–V12 aus `aenderungen/analyse-b/BERICHT.md`. In Commits und Änderungsliste heissen sie **B1–B12** (B1 = V1 usw.). Opus B = Mitarbeiter 1 (Sitzung …YLducWYiV4NwdSEa); Opus A = Mitarbeiter 2 (Zweig `ma-analyse-a`, `ma-vorschau`, Port 8890, Änderungsliste).
+
+Hinweis: Eine gemeinsame Liste `aenderungen/analyse-gemeinsam/VORSCHLAEGE.md` gab es beim Start nicht (gemessen: `git fetch` 28.11. 23:20, kein Zweig `ma-analyse-a` auf GitHub). Deshalb gilt bis dahin die Dateiaufteilung unten. Überschneidungen mit A bitte in `BITTEN-AN-B.md` melden.
+
+## Dateien, die Opus B übernimmt (Belegt B)
+| Nr | Dateien |
+|---|---|
+| B1 | `src/js/59-lp-einfuegen.js`, `src/js/80-pruefregeln-lp.js`, `src/js/17-panel.js` (nur Fassungs-Knopf «Alles»), `werkzeuge/lp-vorlagen-pruefen.js` |
+| B2 | `src/js/14d-band-zeichner.js`, `src/css/31b-band-office.css`, `src/js/18-befehlsfeld.js`, `src/js/02-ui.js` (Menü) |
+| B3 | `src/css/00-werte.css`, `src/css/11c-statusleiste.css`, `src/css/31b-band-office.css`, `src/css/13f-ebenen.css`, neu `werkzeuge/q01/kontrast.js` |
+| B4 | neu `src/js/19c-bereichssprung.js`, `src/js/14d-band-zeichner.js`, `src/js/13-objekte.js` (nur Tab-Falle, Bitte an A falls A die Datei hat), `src/REIHENFOLGE.json` (eine Zeile) |
+| B5 | `src/js/14c-band-daten.js`, `src/js/14e-band-kontext.js`, `src/js/80-pruefregeln*.js`, `src/js/38-barrierefrei.js` |
+| B6 | `src/css/05-glas.css` |
+| B7 | `src/js/13c-rahmenstil.js`, `src/js/21b-seitengestalt.js`, `src/js/95-vorlesen.js`, `src/js/19b-statusleiste.js` |
+| B8 | `src/css/58-werkzeugleiste.css`, `src/css/13d-ketten.css`, `src/css/13d-objekte-plus.css`, `src/css/31b-band-office.css` |
+| B9 | `src/css/11-kopf.css` (und CSS der Schau, falls nötig) |
+| B10 | `src/css/32-seitenleiste.css`, `src/css/11c-statusleiste.css` |
+| B11 | `src/js/16-rahmen.js` (nur Dialog «Neues Dokument»), `src/js/59-lernpfad.js` |
+| B12 | `src/js/68b-vorlagenpakete.js` (Stufe 1: Vorlagen Lernkontrolle und Plakat A3) |
+
+`STAND.md` ändert Opus B während der Vorschau nicht.
+
+## Wellen (Dateien innerhalb einer Welle überschneiden sich nicht)
+- **Welle 1:** B1, B3, B6, B7, B9, B11
+- **Welle 2:** B2 (nach B3 wegen 31b), B5 (nach B1 wegen 80-pruefregeln-lp), B10 (nach B3 wegen 11c), B12
+- **Welle 3:** B4 (nach B2 wegen 14d), B8 (nach B2/B3 wegen 31b)
+
+## Plan je Vorschlag
+| Nr | Drin | Nicht drin | Hängt ab von | Stand |
+|---|---|---|---|---|
+| B1 | Neue Lösungsseite im Lernpfad = «Nur Lehrperson»; Prüfregel für alte Lösungsseiten ohne Fassung mit Knopf «Nur Lehrperson»; «Alles» heisst «Lehrperson und Lernende» | Änderung bestehender Dossiers ohne Klick | – | geplant |
+| B2 | Grund gesperrter Befehle: fester Tooltip ausserhalb des Bands, `aria-description`, zweite Zeile im Befehlsfeld, Menü | neue Sperrgründe | B3 (Datei 31b) | geplant |
+| B3 | Werte `--deck-vorn-innen`, `--aus`, `--linie`, `--text-3`; aktiver Statusknopf; Fokusring innen; `--flaeche`; Kontrasttest | Markenfarben des Lernpfad-Designs (Frage an David 3) | – | geplant |
+| B4 | F6 / Umschalt+F6 Bereichssprung; Band-Gruppen als Werkzeugleiste mit Pfeiltasten; Tab verlässt die Objektfläche | – | B2 | geplant |
+| B5 | Namenspaare angleichen, «&» → «und», Prüfregel-Meldungen ohne Kürzel, Titel-Hinweis erst beim Export | Wortliste-Seite der Leitung (`aenderungen/wortliste.html`): nur Bitte | B1 | geplant |
+| B6 | Menüs und Befehlsfeld deckend, höchstens eine Glasebene | Glas des Bands und der Bereiche | – | geplant |
+| B7 | Zahlenfeld neben jedem Schieberegler | – | – | geplant |
+| B8 | Klickziele unter 24 px auf mindestens 24 px | – | B2, B3 | geplant |
+| B9 | «?» immer am gleichen Ort, auch in der Präsentation | – | – | geplant |
+| B10 | Leeres Dokument ruhiger: Anleitung nur beim Überfahren, eine Speicheranzeige | – | B3 | geplant |
+| B11 | «Lernpfad-Dossier» als Art in «Neues Dokument»; Designliste gruppiert | – | – | geplant |
+| B12 | Stufe 1: Vorlagen «Lernkontrolle» und «Plakat A3» in «Neues Dokument > Vorlage»; ⌘K findet «Plakat» und «A3» | eigene Dokumentart (Empfehlung: keine) | B11 | geplant |
