@@ -12,8 +12,9 @@ Zuerst lesen: `AUFTRAG.md` (Davids Wünsche im Wortlaut, Stand je Punkt), `MATER
 - **28.11. abends, Leitung (stehende Erlaubnis Davids):** ma-erhalt in main übernommen (Bau, Tests, Invarianten-Selbsttest, SHA256 gold ok; Speichern im Browser ok). **ma-lernpfad NICHT übernommen:** M-07 am echten LS 1.05 bestanden (16/16 Vorlagen, 0 Defekte), aber M-04 Textmarker wirkt am echten LS 1.05 nicht (Seite 4, Feld «Mehr Wissen», Wort markiert, Band > Textmarker > Gelb: kein Marker, nichts im Modell, kein Verlaufseintrag; gemessen mit echten Klicks). M-06 von der Leitung nicht geprüft. Zurück an den Mitarbeiter.
 - **Craft Anything** (Zweige craft-word, craft-praesentation): 14c/14d/14e/14f-band-*.js, 14i-band-befehle.js, 31b-band-office.css, 16b-schnellzugriff.js, 79-lineal.js, 19-zoomleiste.js, 17-panel.js, 34-panel.css, 58-werkzeugleiste.*, 54-navigation.js, 32-seitenleiste.css.
 - Mitarbeiter (claude.ai/code, ab 28.11.), Bauplan Hybrid-Editor:
-  - Zweig `ma-lernpfad` (M-04, M-06, M-07, NM-01): 59-lernpfad.js, 59-lp-zeichner.js, 59-lp-einfuegen.js, 47-direktformat.js, 12-text.js (nur M-06), neu werkzeuge/lp-vorlagen-pruefen.js.
-  - Zweig `ma-erhalt` (goldene Testdokumente, Invarianten, 60-Seiten-Erzeuger, NK-04, X-06a): gebaut, im Browser geprüft (Chromium ohne Fenster), wartet auf Abnahme. Belegt bis zur Zusammenführung: src/js/06d-migrationen.js, 04-ablage.js, 34-fassungen.js, REIHENFOLGE.json (eine Zeile), werkzeuge/gold/*. **06-modell.js NICHT geändert** (siehe unten).
+  - Zweig `ma-lernpfad` (M-04, M-06, M-07, NM-01): Nachtrag zum Befund «Mehr Wissen» gepusht (9b2f605), wieder zur Abnahme. Belegt bis zur Zusammenführung: 59-lernpfad.js, 59-lp-zeichner.js, 59-lp-einfuegen.js, 47-direktformat.js, 12-text.js, werkzeuge/lp-vorlagen-pruefen.js.
+  - Zweig `ma-erhalt`: in main (e2fb65b).
+  - **Belegt: Zweig `ma-austausch` (ab 28.11. abends)**: 59-lp-export.js, 59-lernpfad.js (einziger Besitzer), 06d-migrationen.js, 04-ablage.js, werkzeuge/gold/*; Exporte auf `LW.story.kopie` (je Datei vor dem Ändern hier gemeldet). Enthält `ma-lernpfad` (hineingeführt, weil X-04 darauf aufbaut).
 - Erledigt (Sitzung «Hybrid-Vorschläge», 28.11.): Auswahlrechteck und Kontextreiter Objekt, Bild, Tabelle, gegengeprüft, von David getestet, in main (2bfa611), nicht gepusht. Frei: 13-objekte.js, 14-band.js, 31-band.css, 60-bilder.js.
 
 ## Regeln, die David in dieser Runde gesetzt hat
@@ -400,3 +401,27 @@ Stand: **im Browser geprüft (Chromium ohne Fenster)**. Die Leitung nimmt auf de
   - **Nicht drin / offen:** Messung «Tippen schreibt ≤ 2 Teile» ist am 60-Seiten-Dokument nicht aussagekräftig (175 KB = 1 Teil; gemessen 1 geschrieben). Grenze der Konto-Datenbank nicht gemessen (NX-04, später). Rückweg X-06e später. I6 (Zeichnung) nur im Browser-Werkzeug `werkzeuge/gold`, nicht im Trockenlauf. Nicht im echten Artifact (Konto-Datenbank) geprüft.
 
 **Befunde des Subagenten (nicht geändert):** `ausStudio` mit `seiten: []` legt eine leere Textseite an (59-lernpfad.js); Ids der Lernpfad-Vorlagen nicht reproduzierbar (Math.random); Projektdatei öffnen vergibt neue Dokument- und Medien-Ids; volles Inhaltsverzeichnis über 58 Überschriften macht Seite 2 zu voll.
+
+## Mitarbeiter, 28.11.: Spur Lernpfad (Zweig `ma-lernpfad`), Bauplan M-04, M-06, M-07, NM-01
+Stand: **im Browser geprüft (Chromium ohne Fenster, Playwright, 1440×900)**. Die Leitung nimmt im Browser auf dem Mac ab.
+Geprüft an **selbst angelegten Lernpfad-Dossiers** (`LW.lernpfad.ausStudio`, ohne Design-CSS). LS 1.05 liegt nicht im Repository: das Aussehen der Seiten ist darum nicht beurteilt.
+Prüfabläufe (Playwright) im Scratchpad der Sitzung; das Vorlagen-Prüfskript liegt im Repository: `node werkzeuge/lp-vorlagen-pruefen.js [URL]`.
+
+- **M-04 Textmarker** (2c90511). Vorher gemessen: `<mark>` nur im DOM, kein Verlaufseintrag, nach Neuzeichnen weg. Nachher gemessen: `marken.marker` im Modell, Verlauf «Textmarker», bleibt nach Neuzeichnen und Neuladen, ⌘Z/⌘⇧Z, Grün, Entfernen, Fett+Marker, Ansicht Lernende zeigt Gelb.
+- **M-06 Formatbefehle** (03d68b3, Stufen 1–3 in einem Commit). Vorher gemessen: Grösse/Schrift/Farbe = leerer Verlaufseintrag ohne Wirkung; Formatvorlage, Liste, Ausrichtung, Zeilenabstand = still nichts. Nachher gemessen:
+  - wirken (Modell, Neuzeichnen, Neuladen, ⌘Z): Schriftgrösse, Schriftart, Schriftfarbe (`marken.groesse/schrift/farbe`), Ausrichtung (`format.ausrichtung`, auch über 2 Absätze), Aufzählung/Nummerierung (`format.liste`, zweiter Klick schaltet aus), «Formatierung entfernen» und «Farbe automatisch» (neu: `data-fmt-weg`).
+  - gesperrt mit Grund (Knopf grau, Meldung, kein Verlaufseintrag): Formatvorlage, Zeilenabstand, Liste ein-/ausrücken, Formatvorlagen-Werte ohne Markierung.
+  - Ursache der Meldung «Setze zuerst die Schreibmarke …» bei Schriftfarbe gefunden: Farbknopf im Band prüft `vorlage.farbe`; im Lernpfad gibt es keine Formatvorlage. Behoben in 12-text.js (zielAktiv). Mit echten Klicks geprüft: Knopf frei, Menü wirkt.
+  - Normales Dokument unverändert (Grösse, Zentriert, Aufzählung, Formatvorlage, Zeilenabstand, Marker je ein Verlaufseintrag, gemessen).
+- **M-07 Vorlagen + NM-01** (fee897b). Vorher gemessen mit NM-01: 7 Vorlagen defekt (Landkarte, Kapitel, Wegweiser, Wissen, Zusammenfassung, Nachschlagen, Literatur), im leeren Dossier zusätzlich Kernfrage bei «Wissen». Nachher: 16/16 Vorlagen in beiden Dossiers 0 Defekte, auch nach Neuladen; ⌘Z entfernt jede neue Seite; Dialog bietet 16 Vorlagen (Titel ist dabei). Zusätzlicher, vorher verdeckter Defekt: «Nachschlagen» ohne Überzeile (`ueber`), behoben.
+
+**Für David zur Freigabe (Entwürfe):** Feldname `marken.marker`; Sperrtext «Im Lernpfad-Dossier hat jede Seite ihre eigene Gestaltung. Formatvorlagen, Zeilenabstand und Listenebenen des Werkzeugs gelten dort nicht.»; Vorgabe-Symbole `dossier/pencil` (Überzeile, Merksatz, Legende) und `dossier/target` (Kernfrage); Legenden-Kopf der Landkarte (Ton `w`, «Wissen»); Überzeile von «Nachschlagen» leer.
+
+**Befunde ausserhalb meiner Dateien (nicht geändert):**
+- Word-/PowerPoint-Export eines Lernpfads verliert Marker, Schriftgrösse/-art/-farbe: `laufHtml` in 59-lp-export.js kennt nur fett/kursiv/unterstrichen (gemessen: `flach()` liefert «Ein Wort …» ohne `<mark>`). Gehört zu X-04b (59-lp-export.js) oder eigenem Schritt: David entscheidet.
+- Band: Feld «Formatvorlage des Absatzes» wird nie grau (14-band.js, gilt auch für normale Dokumente); im Lernpfad kommt bei Wahl die Sperrmeldung. Knopfzustand (gedrückt) von Ausrichtung/Liste zeigt im Lernpfad nichts Richtiges (Lücke laut Bauplan).
+- Zeilenabstand: der Lernpfad-Zeichner kennt `format.zeilenabstand` schon; er liesse sich wie die Ausrichtung freischalten statt sperren. Bauplan sagt «gesperrt»: David entscheidet.
+
+**Nachtrag (Befund der Leitung an LS 1.05, Seite 4 «Mehr Wissen»):** Textmarker und Direktformat wirkten nur in Feldern innerhalb von `<p>`/Tabellenzelle. Gemessen an 10 Feldarten: vorher 2 von 10, nachher 10 von 10 (Marker im Modell, Schriftgrösse, Rückgängig). Ursache und Behebung: `12-text.js`/`47-direktformat.js` nehmen `[data-lp-edit]` als Hülle (`LW.TEXT_HUELLE`). Mit echten Klicks im neuen Band (main 0528624 + dieser Zweig) an `thfoot` «Mehr Wissen» geprüft; M-04, M-06, normales Dokument und NM-01 dort unverändert grün.
+
+**Ungeprüft:** echtes Dossier LS 1.05 und dessen Aussehen (Listenzeichen, Symbole, Seitenbilder der 16 Vorlagen); Eingabe in leere Felder (ohne Design-CSS 0 px breit, nicht klickbar: Titelseite, leere Kopfzeile, Lead); Lernpfad-PDF; Safari; Mac-App.
