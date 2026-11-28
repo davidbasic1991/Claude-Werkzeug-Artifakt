@@ -327,9 +327,11 @@
       if (jetzt !== L.vorher[j] && neuZeichnen.indexOf(x.seite.id) < 0) neuZeichnen.push(x.seite.id);
     });
     if (neuZeichnen.length) {
+      if (LW.dossier && LW.dossier.vergiss) LW.dossier.vergiss();   // Seiten der Blöcke haben sich verschoben: Verzeichnis (Seitenzahlen, Abschnitte) neu
       var m = E.merkeAuswahl();
       neuZeichnen.forEach(E.zeichneSeiteNeu);
       E.setzeAuswahl(m);
+      if (E.schmueckeAlle) { try { E.schmueckeAlle(null); } catch (e) { console.error('LW Fluss', e); } }   // Kopf/Fuss aller Seiten (Seitenzahlen, Abschnitte)
     }
     markiere(id, st, liste, L.sichtbar);
     zeichneTeile(id, st, liste);
