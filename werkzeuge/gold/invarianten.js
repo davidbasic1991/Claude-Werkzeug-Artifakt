@@ -1,6 +1,6 @@
-/* invarianten.js: Prüfer für die Invarianten I1 bis I10 (aenderungen/hybrid-bauplan/e-austausch.md, X-06b): Was beim Umbau eines Dokuments
+/* invarianten.js: Prüfer für die Invarianten I1 bis I11 (aenderungen/hybrid-bauplan/e-austausch.md, X-06b): Was beim Umbau eines Dokuments
    (Migration, Speichern, Laden) gleich bleiben muss. Eine Funktion für Node und Browser.
-     pruefe(vorher, nachher, opt) -> [{ regel: 'I1', ok: true | false | null, erste_abweichung: null | 'Text' [, hinweis] }, ...]   (10 Einträge)
+     pruefe(vorher, nachher, opt) -> [{ regel: 'I1', ok: true | false | null, erste_abweichung: null | 'Text' [, hinweis] }, ...]   (11 Einträge)
    vorher/nachher: ein Dokument (doc), eine ganze Projektdatei { format, doc, medien } oder { doc, render } (render aus GOLDH.messeRender()).
    ok === null heisst «nicht prüfbar» (Grund in erste_abweichung), nie stillschweigend bestanden.
    opt: { ignoriere: ['id', ...] weitere Dokumentfelder für I5, medienNurAnzahl: true (I7 vergleicht nur die Anzahl; nach dem Öffnen einer Projektdatei
@@ -9,6 +9,7 @@
    I4 Rahmengeometrie x y b h drehung, rolle, platzhalter, link gleich                               I5 alle Dokumentfelder ausser seiten, stories, v, migration gleich
    I6 gezeichnete Textlänge und Seitenzahl gleich (nur Browser, braucht .render)                      I7 Medien-Ids gleich
    I8 Lernpfad: zuStudio kanonisch gleich                    I9 zweimal migrieren = einmal (LW.migriere)    I10 v > MODELL_V bleibt nurLesen (LW.migriere)
+   I11 übrige Felder je Rahmen und Block gleich (z. B. anker, objektformat, liste.def; ohne die Felder aus I1 bis I4, ohne story; Ergänzen erlaubt wie I5)
    Befehlszeile:  node werkzeuge/gold/invarianten.js selbsttest [--browser] [--url=...]
                   node werkzeuge/gold/invarianten.js vergleiche vorher.lernwerk.json nachher.lernwerk.json */
 (function (wurzel, fabrik) {
@@ -17,6 +18,8 @@
   'use strict';
   var klon = KZ.klon, kanon = KZ.kanon;
   var GEO = ['x', 'y', 'b', 'h', 'drehung', 'rolle', 'platzhalter', 'link'];
+  var NICHT_I11_R = { id: 1, bloecke: 1, story: 1, x: 1, y: 1, b: 1, h: 1, drehung: 1, rolle: 1, platzhalter: 1, link: 1 }, NICHT_I11_B = { id: 1, typ: 1, html: 1 };
+  function uebrige(x, ohne) { var f = {}; Object.keys(x || {}).forEach(function (k) { if (!ohne[k]) f[k] = x[k]; }); return f; }
 
   function norm(x) {
     var datei = x && x.format === 'lernwerkzeug' ? x : null, doc = datei ? datei.doc : (x && x.doc && x.doc.seiten ? x.doc : x);
@@ -44,11 +47,13 @@
 
   /* ---------- Einsammeln ---------- */
   function sammle(doc) {
-    var o = { seiten: [], rahmen: [], bloecke: [], typ: {}, text: {}, geo: {}, geoRahmenTyp: {} };
+    var o = { seiten: [], rahmen: [], bloecke: [], typ: {}, text: {}, geo: {}, geoRahmenTyp: {}, felder: {} };
     function rahmenEin(r) {
       o.rahmen.push(r.id); var g = {}; GEO.forEach(function (k) { g[k] = r[k] === undefined ? null : r[k]; }); o.geo[r.id] = g;
+      o.felder['Rahmen ' + r.id] = uebrige(r, NICHT_I11_R);
       KZ.bloeckeVon(doc, r).forEach(function (b) {
         o.bloecke.push(b.id); o.typ[b.id] = b.typ || 'absatz';
+        o.felder['Block ' + b.id] = uebrige(b, NICHT_I11_B);
         if (b.typ === 'absatz' || !b.typ) o.text[b.id] = b.html || '';
         if (b.typ === 'tabelle') (b.zeilen || []).forEach(function (z, zi) { (z || []).forEach(function (c, ci) { if (c && !c.weg) o.text[b.id + '#' + zi + ',' + ci] = c.html || ''; }); });
       });
@@ -148,6 +153,13 @@
       } catch (e2) { abw = 'LW.migriere wirft bei v > MODELL_V: ' + e2.message; }
       erg.push(r('I10', !abw, abw));
     }
+    // I11
+    abw = null;
+    Object.keys(a.felder).sort().some(function (k) {
+      if (!(k in b.felder)) return false;
+      return Object.keys(a.felder[k]).sort().some(function (f) { if (kanon(a.felder[k][f]) !== kanon(b.felder[k][f])) { abw = k + ', Feld «' + f + '»: ' + kurz(kanon(a.felder[k][f])) + ' wurde ' + kurz(kanon(b.felder[k][f])); return true; } return false; });
+    });
+    erg.push(r('I11', !abw, abw));
     return erg;
   }
 
@@ -180,9 +192,10 @@
     mut('Text geändert (ein Absatz)', function (doc) { var f = ersterBlock(doc, 'absatz'); f.b.html = f.b.html + ' Mehr'; }, ['I3']);
     mut('Rahmen verschoben (x + 5)', function (doc) { doc.seiten[0].rahmen[0].x += 5; }, ['I4']);
     mut('Dokumentfeld geändert (titel)', function (doc) { doc.titel = doc.titel + ' (geändert)'; }, ['I5']);
-    mut('Bild ausgetauscht (medienId)', function (doc) { ersterBlock(doc, 'bild').b.medienId = 'm_anders'; }, ['I7']);
+    mut('Formatvorlage eines Absatzes geändert', function (doc) { var f = ersterBlock(doc, 'absatz'); f.b.vorlage = f.b.vorlage === 'zitat' ? 'standard' : 'zitat'; }, ['I11']);
+    mut('Bild ausgetauscht (medienId)', function (doc) { ersterBlock(doc, 'bild').b.medienId = 'm_anders'; }, ['I7', 'I11']);   // I11 sieht das Blockfeld medienId ebenfalls
     mut('Seite entfernt', function (doc) { doc.seiten.pop(); }, ['I1', 'I2'], 'gold-60-seiten');
-    mut('Lernpfad-Baustein geändert', function (doc) { var f = ersterBlock(doc, 'lp'); f.b.props = f.b.props || {}; f.b.props.gold = 'x'; }, ['I8'], 'gold-lernpfad-probe');
+    mut('Lernpfad-Baustein geändert', function (doc) { var f = ersterBlock(doc, 'lp'); f.b.props = f.b.props || {}; f.b.props.gold = 'x'; }, ['I8', 'I11'], 'gold-lernpfad-probe');   // I11 sieht die Baustein-Felder ebenfalls
     mut('Rahmen mit Animationsziel entfernt', function (doc) { var s = doc.seiten.filter(function (q) { return q.animationen; })[0]; s.rahmen.pop(); }, ['I1', 'I2'], 'gold-praesentation');   // sein Absatz verschwindet mit: I2 schlägt zu Recht mit an
     // I9 und I10 mit absichtlich falschen Migrationen
     var Lecht = ladeModell();

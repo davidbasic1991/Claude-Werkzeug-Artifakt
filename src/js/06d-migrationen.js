@@ -7,7 +7,7 @@
    Ein Dokument mit doc.v > LW.MODELL_V bleibt nurLesen (wie bisher).
    Sicherung vor dem ersten Speichern nach einer Umstellung: 04-ablage.js (A.laden merkt den Rohtext, A.speichern schreibt ihn als Fassung
    { sicherung: true, v }); LW.migrationNoetig(v) sagt, ob für ein Dokument der Version v eine Stufe aus dieser Tabelle läuft.
-   Prüfen ohne zu speichern: LW.migrationInvarianten(vorher, nachher) (I1–I5, I7, I8, I9; I6 braucht die Darstellung, I10 prüft
+   Prüfen ohne zu speichern: LW.migrationInvarianten(vorher, nachher) (I1–I5, I7, I8, I9, I11; I6 braucht die Darstellung, I10 prüft
    LW.migrationPruefen selbst) und der Befehl «ablage.migration-pruefen» (Trockenlauf über alle Dokumente der Ablage, auch Papierkorb). == */
 (function () {
   'use strict';
@@ -59,23 +59,29 @@
     if (LW.saeubern) { try { h = LW.saeubern(h); } catch (e) { /* roh vergleichen */ } }
     return h.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   }
+  /* I11: alle übrigen Felder je Rahmen und Block (z. B. rahmen.anker, rahmen.objektformat, block.liste.def, block.format aus Runde 7);
+     ohne die Felder, die I1 bis I4 schon prüfen, und ohne die Story-Zuordnung (darf sich bei einer Umstellung ändern) */
+  var NICHT_I11_R = { id: 1, bloecke: 1, story: 1, x: 1, y: 1, b: 1, h: 1, drehung: 1, rolle: 1, platzhalter: 1, link: 1 }, NICHT_I11_B = { id: 1, typ: 1, html: 1 };
+  function uebrige(o, ohne) { var f = {}; Object.keys(o || {}).sort().forEach(function (k) { if (!ohne[k]) f[k] = o[k]; }); return f; }
   function bild(doc) {
-    var ids = { seiten: [], rahmen: [], bloecke: [] }, typen = {}, texte = {}, geo = {};
+    var ids = { seiten: [], rahmen: [], bloecke: [] }, typen = {}, texte = {}, geo = {}, felder = {};
     (doc.seiten || []).forEach(function (s) {
       ids.seiten.push(s.id);
       (s.rahmen || []).forEach(function (r) {
         ids.rahmen.push(r.id);
         geo[r.id] = { x: r.x, y: r.y, b: r.b, h: r.h, drehung: r.drehung || 0, rolle: r.rolle || null, platzhalter: r.platzhalter || null, link: r.link || null };
+        felder['r ' + r.id] = uebrige(r, NICHT_I11_R);
         bloeckeVon(doc, r).forEach(function (b) {
           if (!b) return;
           ids.bloecke.push(b.id);
           typen[b.typ] = (typen[b.typ] || 0) + 1;
+          felder['b ' + b.id] = uebrige(b, NICHT_I11_B);
           if (b.typ === 'absatz') texte[b.id] = nurText(b.html);
         });
       });
     });
     ['seiten', 'rahmen', 'bloecke'].forEach(function (k) { ids[k].sort(); });
-    return { ids: ids, typen: typen, texte: texte, geo: geo };
+    return { ids: ids, typen: typen, texte: texte, geo: geo, felder: felder };
   }
   function ersteAbweichung(a, b, pfad) {
     if (gleich(a, b)) return null;
@@ -97,6 +103,12 @@
     var fa = {}, fb = {};   // I5: jedes Feld, das vorher da war, ist nachher gleich (die Migration darf Felder ergänzen, nicht ändern)
     Object.keys(vorher).forEach(function (k) { if (!OHNE_I5[k]) { fa[k] = vorher[k]; fb[k] = nachher[k]; } });
     regel('I5 übrige Felder gleich', fa, fb, '');
+    var f11a = {}, f11b = {};   // I11 nur für Rahmen und Blöcke, die es vorher und nachher gibt (fehlende meldet I1)
+    Object.keys(A.felder).forEach(function (k) {   // wie I5: Felder, die vorher da waren, bleiben gleich; ergänzen darf die Migration
+      if (!(k in B.felder)) return;
+      f11a[k] = A.felder[k]; f11b[k] = {}; Object.keys(A.felder[k]).forEach(function (f) { f11b[k][f] = B.felder[k][f]; });
+    });
+    regel('I11 Felder je Rahmen und Block gleich', f11a, f11b, '');
     if (LW.medienIds) regel('I7 Medien gleich', LW.medienIds(vorher).slice().sort(), LW.medienIds(nachher).slice().sort(), '');
     if (LW.lernpfad && LW.lernpfad.istLernpfadDoc && LW.lernpfad.istLernpfadDoc(vorher)) {
       var sa = null, sb = null, f = null;
