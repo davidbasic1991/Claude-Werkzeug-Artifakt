@@ -178,6 +178,9 @@
           if (cur === 0 || erbtAus) kb.disabled = true;
           kb.addEventListener('click', function () {
             if (x[0] === wirkAus) return;
+            /* B13: Steht die Auswahl auf dem Abschnitt der aktuellen Seite, gilt derselbe Befehl wie im Band (Layout > Ausrichtung). Nur wenn oben ein anderer Abschnitt gewählt ist, bleibt der eigene Weg (der Befehl kann nur die aktuelle Seite). */
+            var seiteAbschnitt = (LW.abschnittJeSeite(doc) || [])[LW.seitenNr(LW.zustand.seitenId)];
+            if (seiteAbschnitt === cur) { LW.fuehreAus('seite.quer', x[0]); kb.blur(); planePanel(); return; }
             LW.aendern('Seitenformat ' + (x[0] === 'quer' ? 'quer' : 'hoch'), function (d) {
               var an = LW.abschnittAngaben(d, cur); if (!an) return;
               an.ausrichtung = x[0];
