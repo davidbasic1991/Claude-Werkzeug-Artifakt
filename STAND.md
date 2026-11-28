@@ -529,3 +529,12 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Maus) und mit Libre
 - Browser (Leitung selbst): zwei Formen per Shift-Klick + ⌘G gruppiert, am Drehgriff mit der Maus gedreht (Gruppe 350,5°, Kinder 351°), «Exportieren» › «Als PowerPoint speichern»: `<a:xfrm rot="21030000">` an «Gruppe 1», Kinder ohne rot an der Ausgangslage; LibreOffice-PDF (pdftoppm) gleich wie Editor; 0 Konsolenfehler. Subagent (gemessen): verschachtelt 90°/45° wie Editor, Rundreise über den Import auf 0,01 mm/0,0°, gold-alles/gold-praesentation gleich wie Stufe 1.
 - Nicht im Browser gemessen: gespiegelte Gruppe, Tabellen-Rückfall (nur Node-Test/gelesen).
 - Alle Tests grün: fluss 52, story 103, kaskade 96, objekte 129, lpfrei 99, kern 24, import-pptx-gruppen 38, export-spiegeln 14, export_test 72, pptx-gruppen 62, Invarianten-Selbsttest.
+
+## Mitarbeiter 2, Runde 3 (28.11.), Zweig `ma-export`: X-02c Stufe 2, Import verschachtelter und gedrehter Gruppen — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, Import über das Befehlsfeld mit echtem Klick).
+- 46-import-pptx.js: jede `p:grpSp` mit ≥ 2 übernommenen Rahmen wird eine eigene Gruppe; `rahmen.gruppe` = unmittelbare Gruppe, `seite.gruppen[g] = { id, eltern, drehung (absolut wie K-11b), spiegelH:false, spiegelV:false }`; innere Gruppe mit 1 Rahmen löst sich in die äussere auf. Ohne Verschachtelung/Drehung kein `seite.gruppen` (wie Stufe 1). Hinweis im Bericht angepasst.
+- test-import-pptx-gruppen.js: 51 Prüfungen (verschachtelt 90°/45°, eine Gruppe 45°, Einzelkind innen), vorher 12 rot.
+- Browser (Leitung selbst): mit echter Maus gedrehte Gruppe (350,5°) exportiert, über «PowerPoint-Datei übernehmen» zurück: `seite.gruppen` eine Gruppe, drehung 351, eltern null, Wahl eines Kinds umfasst die Gruppe; 0 Konsolenfehler. Subagent (gemessen): verschachtelt (aussen 90°, innen absolut 135°) Rundreise exakt, Gruppenkasten an gleicher Stelle (Fotos verglichen).
+- **Befund (Bibliothek, vorbestehend):** pptxtojson rundet jede Drehung auf ganze Grad (`Math.round(t/6e4)`, gelesen); 350,5° kommt als 351° zurück. Gilt für alle importierten Drehungen.
+- Offen: Gruppen-Flip aus PowerPoint setzt Drehung d (nicht 360−d), nicht gegen PowerPoint gemessen; importierte Formen kommen weiter als Textrahmen ohne Füllung (vorbestehend).
+- Alle Tests grün: fluss 52, story 103, kaskade 96, objekte 129, lpfrei 99, kern 24, import-pptx-gruppen 51, export-spiegeln 14, export_test 72, pptx-gruppen 62, Invarianten-Selbsttest.

@@ -189,31 +189,43 @@
     rot = ((rot % 360) + 360) % 360;
     return { cx: cx, cy: cy, rot: rot < 0.01 || rot > 359.99 ? 0 : rot, fh: fh, fv: fv };
   }
-  /* aus.alle: je Blatt { e, x, y, b, h (pt, linke obere Ecke vor dem Drehen), rot, fh, fv, gruppe (Schlüssel der äussersten Gruppe oder ''), order }.
-     Verschachtelte Gruppen: alle Blätter gehören zur äussersten Gruppe (die innere Gliederung geht verloren). */
-  function sammle(liste, aus, kette, schluessel) {
+  /* aus.alle: je Blatt { e, x, y, b, h (pt, linke obere Ecke vor dem Drehen), rot, fh, fv, gruppe (Schlüssel der unmittelbaren Gruppe oder ''), order }.
+     aus.gk: je Gruppen-Schlüssel { eltern (Schlüssel der Gruppe darüber oder ''), rot (Drehung der Gruppe auf der Seite, Grad, alle äusseren Gruppen eingerechnet) }. */
+  function sammle(liste, aus, kette, eltern) {
     kette = kette || [];
     (liste || []).forEach(function (e) {
       if (!e) return;
       if (e.type === 'group') {
         aus.gruppen += 1;
-        var key = schluessel || ('g' + (aus.gruppen));
+        var key = 'g' + aus.gruppen;
+        if (!aus.gk) aus.gk = {};
+        aus.gk[key] = { eltern: eltern || '', rot: lageInSeite(e, kette).rot };
         sammle(e.elements, aus, [e].concat(kette), key);
         return;
       }
       var l = lageInSeite(e, kette), b = +e.width || 0, h = +e.height || 0;
-      aus.alle.push({ e: e, x: l.cx - b / 2, y: l.cy - h / 2, b: b, h: h, rot: l.rot, fh: l.fh, fv: l.fv, gruppe: schluessel || '', order: typeof e.order === 'number' ? e.order : 1e9 + aus.alle.length });
+      aus.alle.push({ e: e, x: l.cx - b / 2, y: l.cy - h / 2, b: b, h: h, rot: l.rot, fh: l.fh, fv: l.fv, gruppe: eltern || '', order: typeof e.order === 'number' ? e.order : 1e9 + aus.alle.length });
     });
   }
-  /* Gruppen-Id nur dort, wo mindestens zwei Rahmen übrig bleiben. eintraege: [{ r: rahmen, g: Schlüssel }] */
-  function gruppeVergeben(eintraege, neueId) {
-    var zahl = {}, ids = {};
-    eintraege.forEach(function (x) { if (x.g) zahl[x.g] = (zahl[x.g] || 0) + 1; });
-    eintraege.forEach(function (x) {
-      if (!x.g || zahl[x.g] < 2) return;
-      if (!ids[x.g]) ids[x.g] = neueId();
-      x.r.gruppe = ids[x.g];
+  /* Gruppen-Id nur dort, wo mindestens zwei Rahmen übrig bleiben (auch über innere Gruppen gezählt); eine innere Gruppe mit nur einem Rahmen löst sich auf,
+     der Rahmen hängt dann an der nächsten echten Gruppe darüber. eintraege: [{ r: rahmen, g: Schlüssel }], gk: aus.gk.
+     Ergebnis: seite.gruppen ({ id: { id, eltern, drehung, spiegelH, spiegelV } }) oder null, wenn weder verschachtelt noch gedreht (dann genügt rahmen.gruppe). */
+  function gruppeVergeben(eintraege, neueId, gk) {
+    var zahl = {}, ids = {}, echte = [], g, dreht = false, schachtel = false;
+    function oben(k) { return gk && gk[k] ? gk[k].eltern : ''; }
+    function echt(k) { var n = 0; while (k && !(zahl[k] >= 2) && n++ < 100) k = oben(k); return k; }
+    eintraege.forEach(function (x) { var k = x.g, n = 0; while (k && n++ < 100) { zahl[k] = (zahl[k] || 0) + 1; k = oben(k); } });
+    function idVon(k) { if (!ids[k]) { ids[k] = neueId(); echte.push(k); } return ids[k]; }
+    eintraege.forEach(function (x) { var k = echt(x.g); if (k) x.r.gruppe = idVon(k); });
+    for (var i = 0; i < echte.length; i++) { var h = echt(oben(echte[i])); if (h) idVon(h); }   // äussere Gruppen ohne eigenen unmittelbaren Rahmen
+    var aus = {};
+    echte.forEach(function (k) {
+      var e = echt(oben(k)), rot = gk && gk[k] ? Math.round((+gk[k].rot || 0) * 100) / 100 : 0;
+      if (e) schachtel = true;
+      if (rot) dreht = true;
+      aus[ids[k]] = { id: ids[k], eltern: e ? ids[e] : null, drehung: rot, spiegelH: false, spiegelV: false };
     });
+    return (schachtel || dreht) ? aus : null;
   }
   P._sammle = sammle; P._gruppeVergeben = gruppeVergeben;
   function medium(zip, e, cache, docId) {
@@ -248,10 +260,10 @@
     json.slides.forEach(function (sl, idx) {
       kette = kette.then(function () {
         var nr = idx + 1, inf = info[idx] || { ph: {}, alt: {}, zuschnitt: {}, uebergang: false, animation: false, ausgeblendet: false };
-        var sam = { alle: [], gruppen: 0 }, gruppenRahmen = [];
+        var sam = { alle: [], gruppen: 0, gk: {} }, gruppenRahmen = [];
         sammle(sl.elements, sam);
         sam.alle.sort(function (a, c) { return a.order - c.order; });
-        if (sam.gruppen) b.hinweise.push('Folie ' + nr + ': Gruppen bleiben Gruppen. Gruppen in Gruppen werden zu einer einzigen Gruppe (die innere Gliederung geht verloren); Drehung und Spiegelung von Gruppen sind in die Lage der Teile eingerechnet.');
+        if (sam.gruppen) b.hinweise.push('Folie ' + nr + ': Gruppen bleiben Gruppen, auch Gruppen in Gruppen; die Drehung von Gruppen bleibt erhalten. Spiegelung von Gruppen ist in die Lage der Teile eingerechnet.');
         var seite = { id: LW.neueId('s'), layout: 'titel-inhalt', rahmen: [], notizen: textVonNotiz(sl.note) };
         if (seite.notizen) b.notizen += 1;
         var titel = null, inhalt = null, titelTyp = '', rest = [];
@@ -323,7 +335,8 @@
         });
         return kettB.then(function () {
           rest.sort(function (a, c) { return a.order - c.order; });
-          gruppeVergeben(gruppenRahmen, function () { return LW.neueId('g'); });
+          var gr = gruppeVergeben(gruppenRahmen, function () { return LW.neueId('g'); }, sam.gk);
+          if (gr) seite.gruppen = gr;
           if (titel) seite.rahmen.push(titel);
           rest.forEach(function (o) { seite.rahmen.push(o.r); });
           if (!titel) b.ohneTitel.push(nr);

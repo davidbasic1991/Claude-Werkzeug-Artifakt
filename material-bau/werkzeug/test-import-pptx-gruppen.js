@@ -92,7 +92,9 @@ fall.push(lies(gruppe('Aussen', [0, 0], [200, 100], [0, 0], [200, 100], '',
   form('Z', 500, 400, 20, 20)).then(function (r) {
   var a = r.n.A, b = r.n.B, c = r.n.C, z = r.n.Z;
   pruefe('4: alle drei Blätter gesammelt', !!a && !!b && !!c);
-  pruefe('4: eine Id für alle Blätter der äussersten Gruppe', a.gruppe && a.gruppe === b.gruppe && b.gruppe === c.gruppe);
+  pruefe('4: B und C in der inneren Gruppe, A in der äusseren', b.gruppe && b.gruppe === c.gruppe && a.gruppe && a.gruppe !== b.gruppe);
+  var fr4 = [{ r: {}, g: a.gruppe }, { r: {}, g: b.gruppe }, { r: {}, g: c.gruppe }], g4 = I._gruppeVergeben(fr4, function () { return 'ID' + (++n); }, r.aus.gk);
+  pruefe('4: innere Gruppe hat eltern = äussere', !!g4 && g4[fr4[1].r.gruppe].eltern === fr4[0].r.gruppe && g4[fr4[0].r.gruppe].eltern === null);
   pruefe('4: Form ausserhalb ohne Gruppe', !z.gruppe);
   /* innere Gruppe, Mitte x=150: B (100..130) -> 170..200; C (170..200) -> 100..130 */
   nah('4: B.x gespiegelt', b.x, 170); nah('4: C.x gespiegelt', c.x, 100); nah('4: B.y', b.y, 0); nah('4: C.y', c.y, 30);
@@ -112,5 +114,33 @@ var fr = [{ r: {}, g: 'g1' }, { r: {}, g: 'g1' }, { r: {}, g: 'g2' }, { r: {}, g
 I._gruppeVergeben(fr, function () { return 'ID'; });
 pruefe('6: zwei Kinder: Gruppe', fr[0].r.gruppe === 'ID' && fr[1].r.gruppe === 'ID');
 pruefe('6: ein Kind: keine Gruppe', !fr[2].r.gruppe); pruefe('6: ohne Gruppe bleibt ohne', !fr[3].r.gruppe);
+
+/* 7: verschachtelt, aussen 90°, innen 45° (Summe 135 auf der Seite): Gruppen-Eintrag, eltern, absolute Drehung */
+fall.push(lies(gruppe('Aussen', [100, 100], [200, 100], [100, 100], [200, 100], ' rot="5400000"',
+  form('A', 100, 100, 40, 20) + gruppe('Innen', [200, 100], [100, 50], [200, 100], [100, 50], ' rot="2700000"', form('B', 200, 100, 30, 20) + form('C', 270, 130, 30, 20)))).then(function (r) {
+  var fr = [], g;
+  ['A', 'B', 'C'].forEach(function (nm) { fr.push({ r: {}, g: r.n[nm].gruppe }); });
+  g = I._gruppeVergeben(fr, function () { return 'G' + (++n); }, r.aus.gk);
+  pruefe('7: Eintrag vorhanden', !!g);
+  var ia = fr[0].r.gruppe, ib = fr[1].r.gruppe;
+  pruefe('7: A an äusserer, B und C an innerer', ia && ib && ia !== ib && fr[2].r.gruppe === ib);
+  pruefe('7: innere eltern = äussere, äussere oberste', g && g[ib].eltern === ia && g[ia].eltern === null);
+  nah('7: äussere drehung 90', g && g[ia].drehung, 90); nah('7: innere drehung 135 (absolut)', g && g[ib].drehung, 135);
+  pruefe('7: kein Spiegel', g && !g[ia].spiegelH && !g[ib].spiegelV);
+  nah('7: B.rot 135', r.n.B.rot, 135);
+}));
+/* 8: nur eine Gruppe, 45° gedreht, zwei Kinder: Eintrag mit Drehung, eltern null */
+fall.push(lies(gruppe('G8', [100, 100], [100, 50], [100, 100], [100, 50], ' rot="2700000"', form('A', 100, 100, 50, 50) + form('B', 150, 100, 50, 50))).then(function (r) {
+  var fr = [{ r: {}, g: r.n.A.gruppe }, { r: {}, g: r.n.B.gruppe }], g = I._gruppeVergeben(fr, function () { return 'H' + (++n); }, r.aus.gk);
+  pruefe('8: Eintrag', !!g && !!fr[0].r.gruppe && fr[0].r.gruppe === fr[1].r.gruppe);
+  nah('8: drehung 45', g && g[fr[0].r.gruppe].drehung, 45); pruefe('8: oberste', g && g[fr[0].r.gruppe].eltern === null);
+}));
+/* 9: innere Gruppe mit nur einem Rahmen: der Rahmen hängt direkt an der äusseren */
+fall.push(lies(gruppe('Aussen', [0, 0], [200, 100], [0, 0], [200, 100], '',
+  form('A', 0, 0, 40, 20) + form('B', 50, 0, 40, 20) + gruppe('Innen', [100, 0], [50, 50], [100, 0], [50, 50], ' rot="2700000"', form('C', 100, 0, 30, 20)))).then(function (r) {
+  var fr = ['A', 'B', 'C'].map(function (nm) { return { r: {}, g: r.n[nm].gruppe }; }), g = I._gruppeVergeben(fr, function () { return 'K' + (++n); }, r.aus.gk);
+  pruefe('9: alle drei an derselben Gruppe', fr[0].r.gruppe && fr[0].r.gruppe === fr[1].r.gruppe && fr[1].r.gruppe === fr[2].r.gruppe);
+  pruefe('9: einfache Gruppe ohne Drehung: kein Eintrag nötig', g === null);
+}));
 
 Promise.all(fall).then(function () { console.log(fehler ? fehler + ' FEHLER, ' + ok + ' ok' : 'import-pptx-gruppen: alles ok (' + ok + ')'); process.exit(fehler ? 1 : 0); }, function (e) { console.log('FEHLER (Ausnahme): ' + (e && e.stack || e)); process.exit(1); });
