@@ -65,6 +65,7 @@
     var w = LW.vorlageWerte ? LW.vorlageWerte(doc, block.vorlage) : (doc && doc.vorlagen ? doc.vorlagen[block.vorlage] : null), vu = w && w.umbruch;
     if (!vu && LW.standardVorlagen) { STD = STD || LW.standardVorlagen(); vu = STD[block.vorlage] && STD[block.vorlage].umbruch; }
     [vu, block.umbruch].forEach(function (q) { if (q && typeof q === 'object') Object.keys(aus).forEach(function (k) { if (typeof q[k] === 'boolean') aus[k] = q[k]; }); });
+    if (block.abschnitt) aus.seiteVorher = true;   // K-13a: ein neuer Abschnitt beginnt immer auf einer neuen Seite
     return aus;
   };
   F.regeln = true;   // Rückweg: LW.fluss.regeln = false

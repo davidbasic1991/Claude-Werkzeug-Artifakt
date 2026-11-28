@@ -90,8 +90,9 @@
        ix.nr[si] = Seitenzahl im Abschnitt, ix.anzahl[si] = Seiten des Abschnitts, ix.ab[si] = Nummer des Abschnitts, ix.abVon[blockId]. */
     var ix = { seiteVon: {}, ueberschriften: [], fussnoten: [], abbildungen: [], stichworte: [], ziel: {}, kapitel: [], nr: [], anzahl: [], ab: [], abVon: {}, bezuege: {} };
     var noten = doc.fussnoten || {}, stich = {}, kap = '', ab = 0, start = 0, fnNr = 0, abbNr = 0;
+    var abJe = LW.abschnittJeSeite ? LW.abschnittJeSeite(doc) : null;   // K-13a: Seite (seite.abschnitt) oder Marke im Text (block.abschnitt)
     (doc.seiten || []).forEach(function (s, si) {
-      if (si > 0 && s.abschnitt === true) { ab++; start = si; fnNr = 0; abbNr = 0; kap = ''; }
+      if (si > 0 && (abJe ? abJe[si] !== abJe[si - 1] : s.abschnitt === true)) { ab++; start = si; fnNr = 0; abbNr = 0; kap = ''; }
       var snr = si - start + 1;
       ix.nr.push(snr); ix.ab.push(ab);
       (s.rahmen || []).forEach(function (r) {
