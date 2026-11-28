@@ -23,7 +23,7 @@
      sonst wie bisher 0 bis 3 (Wunsch Mitarbeiter 2, Runde 7) */
   function maxEbene(p) {
     var def = p && p.getAttribute && p.getAttribute('data-def'), d = LW.zustand && LW.zustand.doc;
-    var n = def && d && d.nummerierungen && d.nummerierungen[def] && d.nummerierungen[def].ebenen ? d.nummerierungen[def].ebenen.length : 0;
+    var nd = def && d && LW.nummerierung ? LW.nummerierung(d, def) : null, n = nd && nd.ebenen ? nd.ebenen.length : 0;   // bereinigte Definition wie im Export (06-modell.js)
     return n ? Math.max(0, Math.min(8, n - 1)) : 3;
   }
   /* Nummerierung mit Definition: Zeichen aus 12c-nummerierung.js (zählt über das ganze Dokument); ohne 12c oder ohne data-def bleibt es beim bisherigen Zeichen */
