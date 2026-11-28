@@ -399,23 +399,25 @@
   /* Kopfzeile und Fusszeile: je ein Textfeld links, Mitte, rechts an der Stelle wie auf der Seite */
   function kopfFussFolie(folie, doc, si) {
     if (doc.art !== 'dokument' || !doc.raender) return;
-    var D = LW.dossier, kf = D.kopfFuss(doc, si), breite = doc.format.b - doc.raender.l - doc.raender.r, sp = (breite - 8) / 3;
+    // K-13: Ränder des Abschnitts der Seite (D.seitenRaender), Kopf/Fuss stehen an ihnen (Entscheid David)
+    var D = LW.dossier, kf = D.kopfFuss(doc, si), R = (D.seitenRaender && D.seitenRaender(doc, si)) || doc.raender, breite = doc.format.b - R.l - R.r, sp = (breite - 8) / 3;
     // Runde 3: Grösse, Farbe, Linie und Seitenzahl aus doc.stil.kopfFuss
     var KF = stilTeil(doc, 'kopfFuss'), kfG = KF && zahl(KF.groesse) > 0 ? zahl(KF.groesse) : 9, kfF = KF && KF.farbe ? farbHex(doc, KF.farbe, '6B5548') : '6B5548';
     var kfL = KF && KF.linie && typeof KF.linie === 'object' ? dekoLinie(doc, KF.linie, 0) : null;
     var SZ = KF && KF.seitenzahl && typeof KF.seitenzahl === 'object' ? KF.seitenzahl : null;
-    var roh = { kopf: doc.kopfzeile || {}, fuss: doc.fusszeile || {} };
-    [['kopf', 'Kopfzeile', D.kopfOben(doc)], ['fuss', 'Fusszeile', D.fussOben(doc)]].forEach(function (t) {
+    // Rohzeile (mit {seite}) des Abschnitts, erste/gerade Seite schon gewählt (D.kopfFuss), nicht mehr doc.kopfzeile
+    var roh = { kopf: kf.rohKopf || {}, fuss: kf.rohFuss || {} };
+    [['kopf', 'Kopfzeile', D.kopfOben(doc, R)], ['fuss', 'Fusszeile', D.fussOben(doc, R)]].forEach(function (t) {
       var z = kf[t[0]];
       if (!z) return;
       // Linie: wo 'unten' = unter der Kopfzeile, wo 'oben' = über der Fusszeile (wie am Bildschirm, 06-modell.js stilCss)
       if (kfL && ((t[0] === 'kopf' && KF.linie.wo === 'unten') || (t[0] === 'fuss' && KF.linie.wo !== 'unten'))) {
         var ly = t[0] === 'kopf' ? t[2] + D.KF_HOEHE : t[2];
-        folie.addShape('line', { x: mmZuIn(doc.raender.l), y: mmZuIn(ly), w: mmZuIn(breite), h: 0, line: { color: kfL.farbe, width: kfL.b, dashType: kfL.strich }, objectName: t[1] + ' Linie' });
+        folie.addShape('line', { x: mmZuIn(R.l), y: mmZuIn(ly), w: mmZuIn(breite), h: 0, line: { color: kfL.farbe, width: kfL.b, dashType: kfL.strich }, objectName: t[1] + ' Linie' });
       }
       ['links', 'mitte', 'rechts'].forEach(function (k, i) {
         if (!String(z[k] || '').trim()) return;
-        var o = textOpt(mmZuIn(doc.raender.l + i * (sp + 4)), mmZuIn(t[2]), mmZuIn(sp), mmZuIn(D.KF_HOEHE));
+        var o = textOpt(mmZuIn(R.l + i * (sp + 4)), mmZuIn(t[2]), mmZuIn(sp), mmZuIn(D.KF_HOEHE));
         o.valign = (t[0] === 'fuss' && kfL && KF.linie.wo !== 'unten') ? 'middle' : 'bottom'; o.objectName = t[1] + ' ' + k;
         var basis = { lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: kfG, color: kfF, align: { links: 'left', mitte: 'center', rechts: 'right' }[k] };
         // Seitenzahl als eigener Lauf: Farbe, fett; der Kasten wird zur Hervorhebung des Laufs (PowerPoint hat keinen Zeichenkasten)
@@ -906,6 +908,14 @@
     else if (noten.length) meldungen.push('Die Fussnotentexte auf Folie ' + masterNr + ' fehlen: Auf Folien ohne Satzspiegel gibt es keinen Platz dafür (die Ziffern bleiben im Text).');
     var info = { si: masterNr - 1, haupt: haupt, fnHoehe: fnHoehe, titelRahmen: titelRahmen };
     TITEL[masterNr - 1] = titelRahmen ? titelRahmen.id : null;
+    // K-09: Folie überschreibt Musterobjekte (rahmen.vonMuster): die übrigen Musterobjekte stehen auf der Folie selbst (Layout ohne Masterelemente)
+    var mu = musterFuer(doc, seite);
+    if (mu && mu.proFolie && !seite.ohneMaster) {
+      LW.muster.musterElemente(doc, seite).forEach(function (r) { rahmenAufFolie(pptx, folie, doc, r, info); });
+      MU_FOLIE.push(masterNr);
+    }
+    // K-07: PowerPoint kennt keinen Textumbruch um Objekte: Text läuft unter dem Objekt durch
+    if (LW.umfluss && LW.umfluss.hindernisse && seite.rahmen.some(function (r) { return r && r.typ === 'text' && LW.umfluss.hindernisse(doc, seite, r).length; })) UMFLUSS_FOLIE.push(masterNr);
     seite.rahmen.forEach(function (r) { rahmenAufFolie(pptx, folie, doc, r, info); });
     var aufn = aufnahmeRahmen(doc, seite);
     if (aufn) rahmenAufFolie(pptx, folie, doc, aufn, info);
@@ -1101,7 +1111,7 @@
      Je Kombination aus Titelplatzhalter, «ohne Masterelemente» und «mit/ohne Foliennummer» ein Layout. Hintergrund und Foliennummer
      stehen im Layout; die Masterelemente stehen im Folienmaster selbst (masterNachziehen). Ein Layout für Folien mit seite.ohneMaster
      blendet sie aus (showMasterSp="0", in PowerPoint «Hintergrundgrafiken ausblenden"). */
-  var LAY = null;
+  var LAY = null, MU_FOLIE = [], UMFLUSS_FOLIE = [];
   function nummerOptionen(doc) {
     var f = doc.foliennummer;
     if (!f || !f.an || doc.art !== 'praesentation') return null;
@@ -1111,29 +1121,52 @@
     return { x: mmZuIn(x), y: mmZuIn(H - 6 - 6), w: mmZuIn(bw), h: mmZuIn(6), fontFace: TEXT_SCHRIFT, fontSize: 11, color: hexOhne(LW.farbe(doc, '@text', '#2C100E'), '2C100E'),
       align: ort === 'ul' ? 'left' : ort === 'um' ? 'center' : 'right', valign: 'bottom', margin: 0 };
   }
+  /* K-09: Muster einer Folie (67b-muster.js). null = nur das Standardmuster (wie bisher im Folienmaster).
+     Sonst { kette, name, elemente (die Objekte der weiteren Muster, Basis zuerst), ohneStd (Kette ohne Standard: Masterobjekte ausblenden),
+     proFolie (die Folie überschreibt Musterobjekte: Musterobjekte stehen dann auf der Folie selbst, Master ausgeblendet) } */
+  function musterFuer(doc, seite) {
+    var M = LW.muster; if (!M || !M.musterVon || !seite) return null;
+    var kette = M.musterVon(doc, seite), eigene = kette.filter(function (k) { return k !== 'standard'; });
+    var ueber = (seite.rahmen || []).some(function (r) { return r && r.vonMuster; });
+    if (!eigene.length && !ueber) return null;
+    var el = [];
+    eigene.forEach(function (k) { ((M.hole(doc, k) || {}).elemente || []).forEach(function (r) { if (r) el.push(r); }); });
+    return { kette: kette.join('>'), name: M.name(doc, kette[kette.length - 1]), elemente: el, ohneStd: kette[0] !== 'standard', proFolie: ueber };
+  }
   function layoutFuer(pptx, doc, seite, si, titelRahmen) {
     var nummer = !!LAY.nummer && !(doc.foliennummer.ersteAuslassen && si === 0);
     // Runde 3: Layout mit eigenem Hintergrund oder eigenen Elementen (doc.stil.folie.layouts[seite.layout]). «Ohne Master» blendet
     // Master- und Layoutelemente aus, der Hintergrund bleibt (Ergänzung 2).
     var ls = layoutStil(doc, seite.layout), lsEl = ls && Array.isArray(ls.elemente) ? ls.elemente.filter(Boolean) : [];
-    var ohne = !!(seite.ohneMaster && (LAY.mitElementen || lsEl.length));
-    var key = (titelRahmen ? [titelRahmen.x, titelRahmen.y, titelRahmen.b, titelRahmen.h].join(',') : '-') + '|' + (ohne ? 1 : 0) + '|' + (nummer ? 1 : 0) + (ls ? '|L:' + seite.layout : '');
+    // K-09: weiteres Muster = eigenes Folienlayout mit seinen Objekten und seinem Hintergrund; ohne Basis «Standard» blendet es die Masterobjekte aus
+    var mu = musterFuer(doc, seite), muEl = mu && !mu.proFolie ? mu.elemente : [];
+    var ohne = !!(seite.ohneMaster && (LAY.mitElementen || lsEl.length || muEl.length));
+    var stdWeg = !!(!seite.ohneMaster && mu && (mu.ohneStd || mu.proFolie) && LAY.mitElementen);
+    var muHg = mu ? LW.hintergrund(doc, seite) : null; muHg = muHg && muHg !== '#FFFFFF' ? hexOhne(muHg, null) : null;
+    var key = (titelRahmen ? [titelRahmen.x, titelRahmen.y, titelRahmen.b, titelRahmen.h].join(',') : '-') + '|' + (ohne ? 1 : 0) + '|' + (nummer ? 1 : 0) + (ls ? '|L:' + seite.layout : '') +
+      (mu ? '|M:' + (mu.proFolie ? 'folie' : mu.kette) + '|' + (stdWeg ? 1 : 0) + '|' + (muHg || '') : '');
     if (LAY.namen[key]) return LAY.namen[key];
     var basis = titelRahmen ? ((LW.LAYOUTS[seite.layout] && LW.LAYOUTS[seite.layout].name) || 'Mit Titel') : 'Ohne Titel';
-    var name = basis + (ohne ? ' (ohne Masterelemente)' : '') + (LAY.nummer && !nummer ? ' (ohne Foliennummer)' : ''), n = 2, frei = name;
+    var name = basis + (mu && !mu.proFolie ? ' – Muster ' + mu.name : '') + (ohne || stdWeg ? ' (ohne Masterelemente)' : '') + (LAY.nummer && !nummer ? ' (ohne Foliennummer)' : ''), n = 2, frei = name;
     var vergeben = function (x) { return Object.keys(LAY.namen).some(function (k) { return LAY.namen[k] === x; }); };
     while (vergeben(frei)) frei = name + ' ' + (n++);
     var def = { title: frei, objects: [] };
     if (titelRahmen) def.objects.push({ placeholder: { options: Object.assign({ name: 'titel', type: 'title' }, textOpt(mmZuIn(titelRahmen.x), mmZuIn(titelRahmen.y), mmZuIn(titelRahmen.b), mmZuIn(titelRahmen.h))), text: '' } });
     if (LAY.hg) def.background = { color: LAY.hg };
+    if (muHg) def.background = { color: muHg };   // K-09: Hintergrund aus der Musterkette (LW.hintergrund kennt sie, 67b-muster.js)
     var lhg = ls && ls.hintergrund ? farbHex(doc, ls.hintergrund, null) : null;
     if (lhg) def.background = { color: lhg };
     if (nummer) def.slideNumber = Object.assign({}, LAY.nummer);
     pptx.defineSlideMaster(def);
     LAY.namen[key] = frei;
-    if (ohne && LAY.mitElementen) LAY.ohneMaster.push(frei);
-    // Elemente des Layouts: entstehen auf einer Hilfsfolie und wandern danach in dieses Folienlayout (layoutsNachziehen)
-    if (lsEl.length && !ohne) (LAY.layoutEl[seite.layout] = LAY.layoutEl[seite.layout] || []).push(frei);
+    if ((ohne || stdWeg) && LAY.mitElementen) LAY.ohneMaster.push(frei);
+    // Elemente des Layouts: entstehen auf einer Hilfsfolie und wandern danach in dieses Folienlayout (layoutsNachziehen).
+    // Reihenfolge wie im Editor: Objekte der Muster (Basis zuerst), darüber die festen Elemente des Layouts.
+    var alleEl = ohne ? [] : muEl.concat(lsEl);
+    if (alleEl.length) {
+      var ekey = (ls ? 'L:' + seite.layout : '') + '|' + (muEl.length ? 'M:' + mu.kette : '');
+      (LAY.layoutEl[ekey] = LAY.layoutEl[ekey] || []).push(frei); LAY.quelle[ekey] = alleEl;
+    }
     return frei;
   }
   function layoutStil(doc, layoutId) {
@@ -1801,6 +1834,13 @@
     // Etappe 6: Kommentare (und der Schutz) gehen nicht in die PowerPoint-Datei. Ein Satz, als erster, damit er in der Meldung nicht abgeschnitten wird.
     if (Array.isArray(doc.kommentare) && doc.kommentare.length) meldungen.push('Kommentare sind in der PowerPoint-Datei nicht enthalten.');
     var fb = doc.format && +doc.format.b > 0 && +doc.format.h > 0 ? doc.format : { b: 338.67, h: 190.5 };
+    // K-08: nur sichtbare und druckbare Rahmen, in der Zeichenfolge der Ebenen (13f-ebenen.js); ohne Ebenen und verborgene Objekte: doc selbst
+    var weg = 0;
+    if (LW.ebenen && LW.ebenen.ausgabe) {
+      (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { if (r && !LW.ebenen.ausgabe(doc, r)) weg++; }); });
+      doc = LW.ebenen.ausgabe(doc);
+    }
+    MU_FOLIE = []; UMFLUSS_FOLIE = [];
     objNamen = []; FOLIEN = doc.seiten || []; TITEL = []; AUFN = {}; AUTOFIT = {}; AF_NICHT = {};
     ZAEHL = { ersetzt: {}, nErsetzt: 0, absatzGanz: 0, aus: 0, medienAus: 0 };
     var elemente = ((doc.master && doc.master.elemente) || []).filter(Boolean);
@@ -1823,7 +1863,7 @@
       pptx.layout = 'LW_FORMAT';
       pptx.title = doc.titel || '';
       pptx.author = '';
-      LAY = { namen: {}, ohneMaster: [], mitElementen: elemente.length > 0, hg: hg && hg !== '#FFFFFF' ? hexOhne(hg, null) : null, nummer: nummerOptionen(doc), layoutEl: {} };
+      LAY = { namen: {}, ohneMaster: [], mitElementen: elemente.length > 0, hg: hg && hg !== '#FFFFFF' ? hexOhne(hg, null) : null, nummer: nummerOptionen(doc), layoutEl: {}, quelle: {} };
       (doc.seiten || []).forEach(function (s, i) { baueFolie(pptx, doc, s, i + 1); });
       nachInfo = { master: !!(elemente.length || LAY.hg || LAY.ohneMaster.length), hg: LAY.hg, ohneMaster: LAY.ohneMaster.slice(), hilfe: 0,
         form: LAY.nummer ? doc.foliennummer.form : null, N: (doc.seiten || []).length };
@@ -1837,12 +1877,15 @@
       nachInfo.layouts = [];
       Object.keys(LAY.layoutEl).forEach(function (lid) {
         var hf = pptx.addSlide(), nr = (doc.seiten || []).length + (elemente.length ? 1 : 0) + nachInfo.layouts.length + 1;
-        layoutStil(doc, lid).elemente.filter(Boolean).forEach(function (r) { rahmenAufFolie(pptx, hf, doc, r, { si: -1, haupt: null, fnHoehe: 0, titelRahmen: null }); });
+        (LAY.quelle[lid] || []).forEach(function (r) { rahmenAufFolie(pptx, hf, doc, r, { si: -1, haupt: null, fnHoehe: 0, titelRahmen: null }); });
         nachInfo.layouts.push({ nr: nr, namen: LAY.layoutEl[lid].slice(), id: lid });
       });
       if (nachInfo.layouts.length) nachInfo.master = true;
       if (LAY.nummer && doc.foliennummer.form === 'n/N') meldungen.push('Foliennummer «n / N»: Die Nummer n rechnet PowerPoint selbst, die Gesamtzahl N steht als fester Text und passt nach Einfügen oder Löschen von Folien nicht mehr.');
       dossierMeldungen(doc);
+      if (weg) meldungen.push(weg === 1 ? 'Ein Objekt auf einer ausgeblendeten oder nicht druckbaren Ebene (oder einzeln ausgeblendet) ist nicht in der Datei.' : weg + ' Objekte auf ausgeblendeten oder nicht druckbaren Ebenen (oder einzeln ausgeblendet) sind nicht in der Datei.');
+      if (UMFLUSS_FOLIE.length) meldungen.push('Textumbruch um Objekte gibt es in PowerPoint nicht: Der Text läuft auf ' + (UMFLUSS_FOLIE.length === 1 ? 'Folie ' : 'den Folien ') + UMFLUSS_FOLIE.join(', ') + ' unter dem Objekt durch.');
+      if (MU_FOLIE.length) meldungen.push('Auf ' + (MU_FOLIE.length === 1 ? 'Folie ' : 'den Folien ') + MU_FOLIE.join(', ') + ' sind Musterobjekte geändert: Die Musterobjekte stehen dort auf der Folie selbst, nicht im Layout.');
       return pptx.write({ outputType: 'arraybuffer' });
     }).then(function (ab) { return spracheNachziehen(ab, nachInfo); }).then(function (blob) {
       schauMeldungen();
