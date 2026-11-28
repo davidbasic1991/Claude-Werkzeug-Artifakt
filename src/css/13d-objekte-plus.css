@@ -26,6 +26,10 @@
 /* Mehrfachauswahl: gemeinsamer Rahmen mit vier Eckgriffen (proportional skalieren); nur die Griffe nehmen die Maus */
 #lw-seiten .lw-griff-kasten.lw-griff-gemeinsam{pointer-events:none;cursor:default;border-style:dashed;border-width:1px;z-index:1}
 #lw-seiten .lw-griff-gemeinsam .lw-griff{pointer-events:auto}
+/* B8 (WCAG 2.5.8): Eckgriffe, Seitengriffe und Drehgriff behalten ihre Optik, die Trefferfläche ist mindestens 24 x 24 px.
+   Eck- und Seitengriffe: Fläche mit --gz (1 / Seitenzoom) ausgeglichen; der Drehgriff ist selbst schon mit --gz skaliert. */
+#lw-seiten .lw-griff::before{content:"";position:absolute;left:50%;top:50%;width:calc(24px * var(--gz,1));height:calc(24px * var(--gz,1));transform:translate(-50%,-50%)}
+#lw-seiten .lw-dreh::before{content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%)}
 
 /* Gummiband: Rechteck beim Ziehen auf leerer Seitenfläche */
 #lw-seiten .lw-gummiband{position:absolute;z-index:6;box-sizing:border-box;pointer-events:none;

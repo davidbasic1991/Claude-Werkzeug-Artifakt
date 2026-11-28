@@ -67,7 +67,8 @@ body[data-lw-zieht="zeichnen"],body[data-lw-zieht="zeichnen"] *{cursor:crosshair
   #lw-werkzeugleiste .lw-wl-strich{margin:1px 0}
 }
 @media (max-height:740px){
-  #lw-werkzeugleiste .lw-wl-knopf,#lw-werkzeugleiste .lw-wl-mat{width:22px;height:22px}
+  /* B8 (WCAG 2.5.8): Knöpfe nie unter 24 x 24 px, auch bei niedrigem Fenster (vorher 22) */
+  #lw-werkzeugleiste .lw-wl-knopf,#lw-werkzeugleiste .lw-wl-mat{width:24px;height:24px}
   #lw-werkzeugleiste .lw-wl-knopf .lw-sym,#lw-werkzeugleiste .lw-wl-mat .lw-sym{width:15px;height:15px}
   #lw-werkzeugleiste,#lw-werkzeugleiste .lw-wl-kopf,#lw-werkzeugleiste .lw-wl-material{gap:0}
 }
