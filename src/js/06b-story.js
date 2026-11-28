@@ -43,7 +43,14 @@
     });
     return out;
   };
-  LW.braucheV3 = function (doc) { return hatStories(doc); };
+  /* K-09: Musterseiten (doc.muster, seite.muster, Rahmen mit vonMuster, Musterseiten der Musteransicht) kennen ältere Programme nicht: sie zeigten die
+     Musterobjekte doppelt oder gar nicht. Ohne diese Felder bleibt das Dokument v2. */
+  function hatMuster(doc) {
+    if (!doc) return false;
+    if (doc.muster && typeof doc.muster === 'object' && Object.keys(doc.muster).length) return true;
+    return (doc.seiten || []).some(function (s) { return !!(s && (s.muster || s.musterSeite || (s.rahmen || []).some(function (r) { return r && r.vonMuster; }))); });
+  }
+  LW.braucheV3 = function (doc) { return hatStories(doc) || hatMuster(doc); };
 
   /* ---------- Ansicht rahmen.bloecke (K-01b) ---------- */
   function teil(st, rid) { return LW.fluss && LW.fluss.teil ? LW.fluss.teil(st.id, rid, st) : null; }
