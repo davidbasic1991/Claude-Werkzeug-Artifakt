@@ -443,6 +443,7 @@
   LW.listenZeichen = function (eintraege, index, doc) {
     var e = eintraege[index];
     if (!e || !e.liste) return '';
+    if (e.liste.def && LW.nummerierungZeichen) { var nd = LW.nummerierungZeichen(eintraege, index, doc); if (nd !== null && nd !== undefined) return nd; }   // Runde 7, M2-B (NF-01): Zeichen aus der Definition (12c-nummerierung.js); ohne def oder ohne Definition die bisherige Regel
     var ebene = e.liste.ebene || 0;
     if (e.liste.art !== 'nummer') {
       var pk = LW.listenPunkte(doc !== undefined ? doc : (LW.zustand && LW.zustand.doc));
@@ -635,6 +636,7 @@
     css += W + ' [data-aus="mitte"]{text-align:center}' + W + ' [data-aus="rechts"]{text-align:right}' + W + ' [data-aus="block"]{text-align:justify}\n';
     if (Object.keys(doc.vorlagen).some(function (k) { return doc.vorlagen[k] && AUSRICHTUNG_CSS[doc.vorlagen[k].ausrichtung]; })) css += W + ' [data-aus="links"]{text-align:left}\n';
     css += W + ' p.lw-b[data-liste]::before{content:attr(data-nr) !important;counter-increment:none !important}\n';
+    if (LW.nummerierungCss) css += LW.nummerierungCss(doc, W);   /* Runde 7, M2-B (NF-01): Einzug und hängender Einzug je Ebene; nur mit doc.nummerierungen */
     css += W + ' p.lw-b:first-child{margin-top:0}\n';
     if (LW.stil(doc)) css += stilCss(doc, W);
     return css;
