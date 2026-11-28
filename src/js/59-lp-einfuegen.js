@@ -191,7 +191,7 @@
       if (!rahmen) throw new Error('Auf dieser Seite gibt es keinen Rahmen für den Baustein.');
       if (pos == null) pos = rahmen.bloecke.length;
       var b = erzeuge(doc); if (!b) throw new Error('Diesen Baustein gibt es nicht.');
-      rahmen.bloecke.splice(pos, 0, b); neu = b.id;
+      var nb = rahmen.bloecke.slice(); nb.splice(pos, 0, b); rahmen.bloecke = nb; neu = b.id;
     });
     if (ok && neu) waehle(neu);
     return ok && neu ? neu : false;
@@ -247,7 +247,7 @@
     var id = f.block.id, ziel = f.index + richtung, n = f.rahmen.bloecke.length;
     if (ziel < 0 || ziel >= n) { ui.toast(richtung < 0 ? 'Das ist schon der erste Baustein.' : 'Das ist schon der letzte Baustein.', 'hinweis'); return false; }
     var ok = LW.aendern('Baustein ' + (richtung < 0 ? 'nach oben' : 'nach unten'), function () {
-      var g = LW.block(id); var b = g.rahmen.bloecke.splice(g.index, 1)[0]; g.rahmen.bloecke.splice(g.index + richtung, 0, b);
+      var g = LW.block(id); var nb = g.rahmen.bloecke.slice(); var b = nb.splice(g.index, 1)[0]; nb.splice(g.index + richtung, 0, b); g.rahmen.bloecke = nb;
     });
     if (ok) waehle(id);
     return ok;
@@ -268,7 +268,7 @@
     var ok = LW.aendern('Baustein duplizieren', function (doc) {
       var g = LW.block(id), geber = idGeber(doc), b = kopie(g.block);
       b.id = geber('b'); feldIdsErneuern(b, geber);
-      g.rahmen.bloecke.splice(g.index + 1, 0, b); neu = b.id;
+      var nb = g.rahmen.bloecke.slice(); nb.splice(g.index + 1, 0, b); g.rahmen.bloecke = nb; neu = b.id;
     });
     if (ok && neu) waehle(neu);
     return ok && neu ? neu : false;
@@ -276,7 +276,7 @@
   H.loeschen = function () {
     var f = gewaehlterLp(); if (!f) return false;
     var id = f.block.id, nachbar = f.rahmen.bloecke[f.index + 1] || f.rahmen.bloecke[f.index - 1] || null, nid = nachbar ? nachbar.id : null;
-    var ok = LW.aendern('Baustein löschen', function () { var g = LW.block(id); g.rahmen.bloecke.splice(g.index, 1); });
+    var ok = LW.aendern('Baustein löschen', function () { var g = LW.block(id); var nb = g.rahmen.bloecke.slice(); nb.splice(g.index, 1); g.rahmen.bloecke = nb; });
     if (ok && nid) waehle(nid);
     if (ok) (ui.geloescht ? ui.geloescht('Baustein gelöscht.') : ui.toast('Baustein gelöscht.', 'ok'));
     return ok;
