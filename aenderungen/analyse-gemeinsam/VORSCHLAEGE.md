@@ -15,13 +15,31 @@ Nach Davids Vorgabe gab es nur eine Runde Gegenrede, ohne Antwortrunde. Freigabe
 - In Commits und Änderungsliste gelten nur noch A… und B….
 - Es gibt keine Doppel: Wo beide dasselbe meinen, ist es als Kombination (K1, K2) mit beiden Nummern verbunden.
 
+## 0. Entscheide David (28.11.2026, im Chat, Wortlaut gekürzt)
+Rollen: Mitarbeiter 1 = Opus B, Mitarbeiter 2 = Opus A.
+| Nr | Entscheid | Folge in der Liste |
+|---|---|---|
+| 1 | Plakat als Dokument-Vorlage A3/A2 hoch und quer | A9 + B12 bauen (K2), keine Präsentations-Stufe |
+| 2 | Lernkontrolle als Vorlage: ja | B12 |
+| 3 | Lösungsseiten im Lernpfad gehen an die Lernenden, nicht «Nur Lehrperson» setzen | **B1 nicht gebaut, Entscheid David** |
+| 4 | Lernpfad-Design bleibt unverändert (Gold und Mittelbraun bleiben) | keine Änderung der Markenfarben (B3 ohne Lernpfad-Design) |
+| 5 | Glas bleibt: V6 (deckende Menüs) nicht bauen; nur Kontrast-Paket V3 mit Bildern vorher und nachher | **B6 nicht gebaut, Entscheid David**; B3 bauen |
+| 6 | Kürzere Zeilen nur bei «Ohne Vorlage»: ja | A10 |
+| 7 | Mischdokumente: nein | kein Punkt (war nur Frage) |
+| 8 | Barrierefreies PDF: später | **A14 nicht gebaut, Entscheid David (später)** |
+| 9 | IDML: vorerst nicht | **A15 nicht gebaut, Entscheid David** |
+| 10 | Hell-Modus: später | kein Punkt (war nur Frage), in der Änderungsliste als «nicht gebaut, Entscheid David (später)» |
+| 11 | Foren freigeben: nicht nötig | keine weitere Recherche |
+
+Was «nicht» oder «später» heisst, steht in der Änderungsliste als `NICHT GEBAUT` mit «Entscheid David».
+
 ## 1. Geordnete Vorschlagsliste
 Reihenfolge nach Wirkung geteilt durch Aufwand. Abkürzungen für den Aufwand: S = klein (bis 2 h), M = mittel (bis 1 Tag), L = gross.
 
 | Rang | Nr | Vorschlag | Herkunft | Wirkung | Aufwand | Dateien | baut | hängt ab von |
 |---|---|---|---|---|---|---|---|---|
 | 1 | A1 | Wiederholen nach schnellem ⌘Z (Code fertig, `analyse-a/vorschlaege-V1-V3-V4.diff`) | A | hoch | S | 00-kern.js, test-verlauf-block.js neu | A | – |
-| 2 | B1 | Lösungsseite im Lernpfad automatisch «Nur Lehrperson», Export-Hinweis, «Alles» → «Lehrperson und Lernende» | B (A einverstanden) | hoch | S | 59-lp-einfuegen.js, 80-pruefregeln-lp.js, 17-panel.js, werkzeuge/lp-vorlagen-pruefen.js | B | – |
+| 2 | B1 | ~~Lösungsseite im Lernpfad automatisch «Nur Lehrperson»~~ **nicht gebaut, Entscheid David 3** (Lösungen gehen an die Lernenden) | B (A einverstanden) | hoch | S | 59-lp-einfuegen.js, 80-pruefregeln-lp.js, 17-panel.js, werkzeuge/lp-vorlagen-pruefen.js | B | – |
 | 3 | A4 | Broschüre und Doppelseiten melden verlorene Links, Lesezeichen, Formularfelder (Code fertig; Wortlaut nach B: «Links, Lesezeichen und Formularfelder fehlen in der Broschüre. Brauchst du sie, speichere mit ‹Als PDF speichern›.») | A | mittel | S | 40-export-pdf.js, test-pdf-verlust.js neu | A | – |
 | 4 | A3 | `LW.block` mit Merkzettel (Code fertig; Grundwert 368 erst auf `ma-vorschau` senken, nach dem Zusammenführen) | A | mittel | S | 00-kern.js, test-verlauf-block.js | A | A1 (gleiche Datei, nacheinander) |
 | 5 | B3 | Kontrast-Paket in den Werten, Fokusring, Kontrasttest | B | mittel | S | 00-werte.css, 11c-statusleiste.css, 31b-band-office.css, 13f-ebenen.css, werkzeuge/q01/kontrast.js neu | B | – |
@@ -30,11 +48,11 @@ Reihenfolge nach Wirkung geteilt durch Aufwand. Abkürzungen für den Aufwand: S
 | 8 | A5 | Fluss ohne Vollmessung nach geteiltem Absatz | A | hoch ab 60 Seiten | M | 10d-fluss.js | A | – |
 | 9 | A6 | Seitenzuordnung `story.verteilung`; Suche und Statuszeile zeigen die richtige Seite; solange eine Seite noch nicht gezeichnet ist, zeigt die Trefferliste «Seite wird berechnet» (Bitte B) | A | hoch | M | 10d-fluss.js, 06b-story.js, 54b-navigation-suchen.js | A | A5 (gleiche Datei) |
 | 10 | B5 + K1 | Ein Wort für eine Sache (auch die doppelten Titel aus A: «Neue Seite / Folie», «Abweichungen löschen», «Sicherungskopie jetzt schreiben»), Klartext in Prüfregeln, Titel-Warnung erst beim Export; dazu Export-Prüfung mit drei Gruppen (Prüfregeln laufen mit, Barrierefreiheit, «Geht verloren» je Ziel unter der Karte des Ziels, Knopf «Trotzdem speichern», kein Fenster vor jedem Export) | B und A | mittel bis hoch | M | B: 14c-band-daten.js, 14e-band-kontext.js, 80-pruefregeln*.js, 38-barrierefrei.js, 17-panel.js (Anzeige), 11-seiten.js, 16b-schnellzugriff.js, 12-text.js, 13i-objektformate.js, 20-app.js (nur Titeltexte); A: 40-export-pdf.js, 42-export-pptx.js, 45-export-word.js (Funktionen «geht verloren») | B (Anzeige), A (Daten) | B1 (80-pruefregeln-lp, 17-panel), A4 |
-| 11 | A9 + B12 = K2 | Plakat: Dokumentformat A3/A2 hoch und quer (A9), dazu Vorlagen «Plakat A3» und «Lernkontrolle», ⌘K findet «Plakat» und «A3» (B12) | A und B | hoch für Plakate | M | A: 06-modell.js, 66-folien.js, 07b-abschnitte.js; B: 68b-vorlagenpakete.js | A9 zuerst, dann B12 | B12 hängt von A9 und B11 ab |
+| 11 | A9 + B12 = K2 | Plakat: Dokumentformat A3/A2 hoch und quer (A9), dazu Dokument-Vorlagen «Plakat A3/A2 hoch und quer» und «Lernkontrolle», ⌘K findet «Plakat», «A3», «A2» (B12; Entscheid David 1 und 2) | A und B | hoch für Plakate | M | A: 06-modell.js, 66-folien.js, 07b-abschnitte.js; B: 68b-vorlagenpakete.js | A9 zuerst, dann B12 | B12 hängt von A9 und B11 ab |
 | 12 | B4 | F6-Bereichssprung, Band als Werkzeugleiste, Tab verlässt die Objektfläche | B | mittel | M–L | 19c-bereichssprung.js neu, 14d-band-zeichner.js, 13-objekte.js (nur Tab), REIHENFOLGE.json (eine Zeile) | B | B2 (14d) |
 | 13 | A7 | Ablage: Teile nach Blöcken, Auto-Fassungen nach Grösse begrenzen, Fehler sichtbar | A | mittel | M | 04-ablage.js | A | – |
 | 14 | A8 | Zweites Fenster sofort erkennen, Fassung vor «Meinen Stand behalten»; Anzeige als Band über dem Blatt mit «Neu laden» und «Meinen Stand behalten» (Vorschlag B) | A | mittel | S–M | 04-ablage.js; Anzeige über Bitte an B (16-rahmen.js) | A (Daten), B (Band) | A7 (gleiche Datei) |
-| 15 | B6 | Menüs und Befehlsfeld deckend, höchstens eine Glasebene | B | klein bis mittel | S | 05-glas.css | B | – |
+| 15 | B6 | ~~Menüs und Befehlsfeld deckend~~ **nicht gebaut, Entscheid David 5** (Glas bleibt) | B | klein bis mittel | S | 05-glas.css | B | – |
 | 16 | B7 | Zahlenfeld neben jedem Schieberegler | B | klein | S | 13c-rahmenstil.js, 21b-seitengestalt.js, 95-vorlesen.js, 19b-statusleiste.js | B | – |
 | 17 | B8 | Klickziele unter 24 px vergrössern | B | klein | S | 58-werkzeugleiste.css, 13d-ketten.css, 13d-objekte-plus.css, 31b-band-office.css | B | B2, B3 (31b) |
 | 18 | B9 | «?» immer am gleichen Ort, auch in der Präsentation | B | klein | S | 11-kopf.css (und CSS der Schau) | B | – |
@@ -47,8 +65,8 @@ Reihenfolge nach Wirkung geteilt durch Aufwand. Abkürzungen für den Aufwand: S
 | 25 | A16 | Kleinigkeiten: `umfluss.zeigen` öffnet in ⌘K dasselbe Menü wie im Band (Vorschlag B); Hinweis an die Leitung, STAND-Zeile 500 (Radio) zu berichtigen. Die doppelten Titel gehen an B5 | A | klein | S | 13e-umfluss.js | A | – |
 | 25a | A17 | Namen der Tipp-Schritte im Verlauf: «Tippen: ‹erste Wörter›» statt nur «Tippen» (Titel entsteht in 10-editor.js:545; Wortlaut von B) | A und B | klein | S | 10-editor.js | A | A13 (gleiche Datei) |
 | 25b | B13 | Hoch/Quer im Bereich rechts ruft den Befehl je Abschnitt auf statt eigenem `LW.aendern` (17-panel.js:176-184) | A (Befund), B | klein | S | 17-panel.js | B | B1 (gleiche Datei) |
-| 26 | A14 | Tagged PDF (Struktur für Vorleseprogramme) | A | hoch für Barrierefreiheit | L | 40-export-pdf.js | A (Stufe 1 von N) | A4 (gleiche Datei) |
-| 27 | A15 | IDML-Export als Spike (eine Story, ein Spread, Absatzformate) | A | klein bis mittel | M | neu 45b-export-idml.js, REIHENFOLGE.json (eine Zeile) | A (Stufe 1 von N) | – |
+| 26 | A14 | ~~Tagged PDF~~ **nicht gebaut, Entscheid David 8 (später)** | A | hoch für Barrierefreiheit | L | 40-export-pdf.js | A (Stufe 1 von N) | A4 (gleiche Datei) |
+| 27 | A15 | ~~IDML-Export als Spike~~ **nicht gebaut, Entscheid David 9** | A | klein bis mittel | M | neu 45b-export-idml.js, REIHENFOLGE.json (eine Zeile) | A (Stufe 1 von N) | – |
 
 Nicht in der Liste:
 - «Dauertippen wird nie gespeichert» (A2-Befund des Subagenten): von A nachgemessen und **nicht bestätigt** (7 Speichervorgänge in 10 s), darum kein Vorschlag (Bericht A §2.4).
@@ -110,7 +128,13 @@ Die Vorschau ändert sie nur auf unseren Zweigen. main bleibt unberührt, und di
 | 17 `umfluss.zeigen` in ⌘K Menü öffnen statt ausblenden | A16 |
 | 18 Neue Sperren von A geben einen Grund in Klartext | Regel für alle A-Punkte (A9, A11, A13 …); B2 zeigt ihn an |
 
-## 5. Fragen an David (zusammengeführt, ohne Doppel)
+## 4b. Freigabe B: Ergänzungen (4effe80)
+Alle sechs sind übernommen (A4-Wortlaut, A8-Band, A6, A11, A13, A16, Sperrgründe in Klartext). Abweichung zu Punkt 3 und 4 der Freigabe:
+- Hoch/Quer im Bereich rechts heisst **B13**, weil eine Nummer nur einen Besitzer haben soll (die Freigabe lässt das zu: «oder A16b»).
+- Die Schrittnamen sind **A17**. Den Teil in 10-editor.js baut A, den Teil in 59-lernpfad.js:365 B, beide nach dem Wortlaut von B5.
+- B12 baut gleich die Dokument-Vorlage (Entscheid David 1), keine Präsentations-Stufe.
+
+## 5. Fragen an David (beantwortet siehe §0; offen nur noch 1, 11 und das Beispiel LS 1.05) (zusammengeführt, ohne Doppel)
 1. **A1, A3, A4** sind fertig und geprüft. Sollen sie in die Vorschau? *Empfehlung:* ja.
 2. **Plakat (K2):** Soll ein Dokument A3/A2 hoch und quer können? *Empfehlung:* ja, als Format, keine eigene Dokumentart.
 3. **Lösungen im Lernpfad (B1):** Neue Lösungsseiten automatisch «Nur Lehrperson»? *Empfehlung:* ja, alte über einen Hinweis.
@@ -125,4 +149,4 @@ Die Vorschau ändert sie nur auf unseren Zweigen. main bleibt unberührt, und di
 12. **Rollen im Vorschau-Auftrag:** Die Tabelle in `PROMPT-VORSCHAU.md` §2 nennt «Opus A (Mitarbeiter 1)». Es gilt Davids Regel, dass Opus A ist, wer analyse-a geschrieben hat, also Mitarbeiter 2 (keine Frage, nur zur Kenntnis).
 
 ## 6. Freigabe
-- [ ] Freigegeben B (in `aenderungen/analyse-b/FREIGABE-B.md`, eine Runde Einwände möglich)
+- [x] Freigegeben B (`aenderungen/analyse-b/FREIGABE-B.md`, origin/ma-analyse-b 4effe80)
