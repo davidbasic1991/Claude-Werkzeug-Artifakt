@@ -862,3 +862,53 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster; Lernpfad-Dossier mit Befe
   - **Frage an David:** Seitenfarbe und Wasserzeichen im Lernpfad sperren (Vorschlag) oder sichtbar machen und in den Studio-Export aufnehmen?
 - Befehls-IDs für L1: keine.
 - **Offen (Teil 2):** Druckbogen und Lernpfad (Sperre und Felderhalt) prüfe ich, sobald M1-5 da ist.
+
+## Mitarbeiter 1, Runde 7, M1-5 Druckbogen (NF-04) (`ma-objekte`, 8a58d3d, zusammengeführt b663cd0) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, Befehlsfeld mit Strg+K, Dialog, Tippen, Ziehen, Strg+Z als Taste). Sonnet-Subagent; von mir Diff gelesen, zusammengeführt (Konflikt REIHENFOLGE.json: beide Zeilen behalten, Rundgangliste neu erzeugt), Probe auf dem zusammengeführten Stand selbst wiederholt, 2 Fotos angesehen, alle Tests selbst.
+- **Neu `11b-bogen.js` und `css/11b-bogen.css`:**
+  - Die Seiten stehen paarweise in einem Raster mit zwei Spalten; der Bundsteg ist der Spaltenabstand. Seiten, Zeichnen und Fluss bleiben unverändert, nur `data-lage` (links/rechts) kommt dazu. Nur am Bildschirm, der Druck ist unverändert.
+  - Die Lage folgt der physischen Position, nicht der Seitenzahl eines Abschnitts.
+  - Kein Bogen in Präsentation, Lernpfad und Musteransicht.
+- **Kopf/Fuss (51-kopffuss.js, Hülle um `D.kopfFuss`/`D.zeileFuerSeite` in 11b):** Mit Bogen gilt die Zeile «gerade» für die linken Seiten. Der Dialog heisst dann «Linke und rechte Seiten anders» (ENTWURF). Ohne Bogen gilt die alte Regel.
+- **10-editor.js:** Der Zoom rechnet mit der Bogenbreite (zwei Seiten plus Bundsteg).
+- **Gemessen (von mir):**
+  - Kopf/Fuss: Seiten 1–5 abwechselnd rechts und links mit der richtigen Zeile.
+  - Bundsteg 10 mm: 33,3 px bei Zoom 0,882 (Soll 33,3).
+  - Ziehen ist auf 0,1 mm genau. Ein Anker «eigen» folgt dem Absatz.
+  - Neue Seite (5 → 6) und Löschen (6 → 5): die Paare ordnen sich neu.
+  - Aus, Strg+Z, Strg+Umschalt+Z und nochmals Strg+Z gehen je in einem Schritt «Doppelseiten». Nach dem Neuladen ist der Bogen noch da (Foto: Seite 1 allein rechts, darunter 2|3). 0 Konsolenfehler.
+- **Vom Subagenten gemessen:**
+  - Ohne Bogen liegen die Seiten exakt wie vorher.
+  - Erste links: 1|2.
+  - Text fliesst von der linken auf die rechte Seite und aufs nächste Paar.
+  - gold-60-seiten: 31 Reihen, 30 links / 30 rechts.
+  - Sperrgrund bei Präsentation.
+- `alle-tests.sh` GRÜN, 36 Reihen (neu `test-bogen`, 37 Prüfungen).
+- **Befehls-ID für L1:** `seite.doppelseiten` «Doppelseiten (Druckbogen)» (Dialog; mit Objekt-Argument `{an, erste, bundsteg}` ohne Dialog). Vorschlag: Reiter Layout, nur Dokument. Wortlaute ENTWURF.
+- **Für M2-F (PDF-Paar):** `LW.boegen(doc)` liefert `[[{seite, index, lage}], …]`, Bundsteg aus `LW.bogen(doc).bundsteg`. Dazu gibt es `LW.bogenAktiv`, `LW.bogenLage(doc, si)` und `LW.bogenBreiteMm`.
+- **Nicht gebaut** (Grund des Subagenten, von mir gelesen):
+  - Gespiegelte Ränder innen/aussen. `normBogen` (06-modell.js, M2) entfernt unbekannte Felder, und die Hauptrahmen-Geometrie steht je Seite im Modell. **Wunsch an M2:** `gespiegelt: bool` in `normBogen`, danach könnte ich die Spiegelung bauen.
+  - Seitenleiste in Paaren.
+  - Abschnitt beginnt auf rechter Seite.
+- **Wunsch an M2 (45-export-word.js):** «gerade» nach Lage, wenn `erste: 'links'`.
+- **Offen:** Bei Zoom über etwa 60 % muss man mit Bogen seitwärts scrollen; der automatische Zoom wählt die passende Breite.
+
+## Mitarbeiter 1, Runde 7, M1-6 Lernpfad-Nachlauf, Teil 2 (Druckbogen) — **bereit**
+Stand: **im Browser geprüft** (gold-lernpfad-probe, echtes Befehlsfeld). Keine Codeänderung nötig.
+- **Gemessen:** «Doppelseiten» im Lernpfad ist gesperrt, mit dem Hinweis «Im Lernpfad-Dossier bleiben die Seiten einzeln.» Es öffnet sich kein Dialog.
+- Steht `doc.bogen` trotzdem im Dokument (wie aus einer Datei), bleibt das Feld erhalten, auch nach Speichern und Neuladen. Die Ansicht beachtet es nicht: keine `data-bogen`, alle Seiten bei derselben x-Lage, `LW.boegen` liefert Einzelseiten. 0 Fehler.
+- Der Felderhalt über Migration und Kopien ist in `test-nachlauf.js` geprüft (Teil 1). Damit ist M1-6 abgeschlossen.
+
+## Mitarbeiter 1: Rückgängig über viele kleine Schritte (Folge des Verlaufstitels «Absatz»), behoben (`ma-objekte`, 6ef88bd) — **bereit**
+Stand: **im Browser geprüft** (echte Tasten, 30 bis 50 Zeilen getippt, dann jeder Schritt einzeln Strg+Z und Strg+Umschalt+Z). Von mir selbst gebaut.
+- **Befund (gemessen):** Jedes Enter ist jetzt ein eigener Schritt, darum kommt man beim Rückgängig in viel mehr Zwischenstände.
+  - (a) Ein verankertes Objekt stand in 89 von 90 Zwischenständen auf der falschen Seite. Das war die bekannte Grenze aus M1-3.
+  - (b) Der Fluss legte in einem Zwischenstand eine leere Seite als eigenen Schritt «Seiten nachgeführt» an. Das löschte «Wiederholen», und das nächste Rückgängig holte die Seite zurück: 140 statt 90 Rückgängig-Schritte, und nur 54 liessen sich wiederholen. Ohne Anker tritt (b) genauso auf, es hängt nicht an 13i.
+- **10d-fluss.js:** Nach Rückgängig, solange es «Wiederholen» gibt, legt der Fluss keinen eigenen Schritt mehr an. Eine leere Seite bleibt bis zur nächsten Änderung stehen.
+- **13i-anker.js:** In diesem Fall wird nur die Darstellung richtiggestellt. Auf der richtigen Seite steht eine Anzeigekopie (ohne `data-rahmen`, nicht anklickbar, `aria-hidden`), das echte Element ist unsichtbar. Das Modell folgt bei der nächsten Änderung. Das PDF misst das Bild; der Word-Export rechnet laut M2 relativ zum Absatz.
+- **Gemessen nachher:**
+  - Je zwei Läufe mit und ohne Anker: 90 Rückgängig und 90 Wiederholen, keine fremden Schritte.
+  - Mit Anker 0 unstimmige Zwischenstände in beiden Richtungen.
+  - 50 Zeilen, 70× Rückgängig, dann «x» getippt: Seitenzahl und Text stimmen, keine leere Seite.
+  - test-anker 49, test-fluss 66, `alle-tests.sh` GRÜN, 35 Reihen.
+- **Hinweis für David:** 50 getippte Zeilen ergeben jetzt 100 Verlaufsschritte («Tippen» und «Absatz» je Zeile). Der Verlauf fasst höchstens 200 Schritte (M2-D).
