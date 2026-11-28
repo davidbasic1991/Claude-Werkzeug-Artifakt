@@ -60,6 +60,17 @@
   }
   function zahl(w) { var n = +w; return typeof w !== 'boolean' && w !== null && w !== '' && isFinite(n) ? n : null; }
   function grenzen(n, a, b) { return Math.max(a, Math.min(b, n)); }
+  /* Runde 7 (EX-NF03): Rahmen mit Objektformat (rahmen.objektformat) bekommen die Werte des Formats, wie im Editor (LW.rahmenMitFormat, 06c-kaskade.js).
+     Eine Kopie des Dokuments nur dort, wo es etwas zu tun gibt; ohne Formate oder ohne Rahmen mit Format kommt dasselbe Dokument zurück (Ausgabe unverändert). */
+  function formateAufloesen(doc) {
+    if (!doc || !LW.rahmenMitFormat || !doc.objektformate || typeof doc.objektformate !== 'object' || !Object.keys(doc.objektformate).length) return doc;
+    var hat = false;
+    function ma(l) { return (l || []).map(function (r) { if (r && r.objektformat) { hat = true; return LW.rahmenMitFormat(doc, r); } return r; }); }
+    var c = Object.assign({}, doc);
+    c.seiten = (doc.seiten || []).map(function (s) { if (!s || !s.rahmen) return s; var k = Object.assign({}, s); k.rahmen = ma(s.rahmen); return k; });
+    if (doc.master && Array.isArray(doc.master.elemente)) c.master = Object.assign({}, doc.master, { elemente: ma(doc.master.elemente) });
+    return hat ? c : doc;
+  }
   /* Linie aus dem Vertrag ({ breite pt, farbe, abstand pt, stil }) -> Rahmen eines Absatzes in Word (Breite in Achtelpunkt, Abstand in pt) */
   function wordLinie(D, doc, l, innen) {
     if (!l || typeof l !== 'object') return null;
@@ -695,7 +706,8 @@
     var gesamt = ctx.textBreite;
     var cw = sp.map(function (a) { return Math.max(200, Math.round(gesamt * (+a || 0) / summe)); });
     var kopf = Math.min(block.kopfzeilen || 0, zeilen.length);
-    var TF = tabStil(D, ctx.doc, block), rand = { style: D.BorderStyle.SINGLE, size: TF.size, color: TF.rand }, keine = { style: D.BorderStyle.NONE, size: 0, color: 'auto' };
+    var TF = tabStil(D, ctx.doc, block), keine = { style: D.BorderStyle.NONE, size: 0, color: 'auto' };
+    var rand = TF.ohneLinien ? keine : { style: D.BorderStyle.SINGLE, size: TF.size, color: TF.rand };
     var rows = zeilen.map(function (zeile, r) {
       var cells = [], istKopf = r < kopf, minMm = 0;
       zeile.forEach(function (z, c) {
@@ -703,9 +715,11 @@
         var cs = Math.max(1, z.cs || 1), rs = Math.max(1, z.rs || 1), w = 0;
         for (var k = c; k < c + cs && k < cw.length; k++) w += cw[k];
         var basis = { font: SCHRIFT, size: TAB.groesse * 2, color: TF.farbe, language: { value: 'de-CH' } };
-        var zs = LW.tabellen.zellStil(block, r, c);   // Tabellenstil (Paket T)
+        var zs = LW.tabellen.zellStil(block, r, c, ctx.doc);   // Tabellenstil (Paket T); Runde 7: mit zs.zf (Tabellen- und Zellenformat)
+        var zp = zellPlan(ctx.doc, block, r, c, TF, zs);   // null ohne Format und eigene Werte: dann alles wie bisher
         if (istKopf || zs.fett) basis.bold = true;
         if (istKopf && TF.kopfText) basis.color = TF.kopfText;   // Runde 3: Schriftfarbe im Tabellenkopf
+        if (zp) { if (zp.bold !== undefined) basis.bold = zp.bold; if (zp.color) basis.color = zp.color; }
         if (block.nichtPruefen === true) basis.noProof = true;
         ctx.kOrt = block.id + ':' + r + ':' + c;
         var kz = laeufe(D, z.html, basis, ctx);
@@ -713,14 +727,25 @@
         if (!cells.length && r === 0) kz = mitMarke(D, ctx, block.id, kz);
         var po = { style: ctx.ids.standard, spacing: { before: 0, after: 0, line: Math.round(TAB.zeilenhoehe * 240), lineRule: 'auto' }, children: kz };
         if (zs.ausrichtung === 'center') po.alignment = D.AlignmentType.CENTER;
+        if (zp && zp.align) po.alignment = zp.align === 'center' ? D.AlignmentType.CENTER : zp.align === 'right' ? D.AlignmentType.RIGHT : D.AlignmentType.LEFT;
         var p = new D.Paragraph(po);
         var zr = zs.gestrichelt ? { style: D.BorderStyle.DASHED, size: TF.size, color: TF.rand } : rand;
+        if (zp && (zp.linie || zp.linienbreite !== null)) {   // Linie der Zelle (oder der Tabelle, über das Zellenformat)
+          if (zp.linienbreite !== null && zp.linienbreite <= 0) zr = keine;
+          else if (zr !== keine) zr = { style: zr.style, size: zp.linienbreite > 0 ? grenzen(Math.round(zp.linienbreite * 8), 2, 96) : zr.size, color: zp.linie || zr.color };
+        }
         var o = { children: [p], width: { size: w || 200, type: D.WidthType.DXA }, borders: { top: zr, bottom: zr, left: TF.nurWaagrecht ? keine : zr, right: TF.nurWaagrecht ? keine : zr },
           margins: { top: 60, bottom: 60, left: 100, right: 100 } };
+        if (zp) {
+          if (zp.innenV !== null) { o.margins.top = twipMm(zp.innenV); o.margins.bottom = twipMm(zp.innenV); }
+          if (zp.innenH !== null) { o.margins.left = twipMm(zp.innenH); o.margins.right = twipMm(zp.innenH); }
+          if (zp.valign) o.verticalAlign = zp.valign === 'center' ? D.VerticalAlignTable.CENTER : zp.valign === 'bottom' ? D.VerticalAlignTable.BOTTOM : D.VerticalAlignTable.TOP;
+        }
         if (zs.minHoeheMm > minMm) minMm = zs.minHoeheMm;
         if (cs > 1) o.columnSpan = cs;
         if (rs > 1) o.rowSpan = rs;
-        if (istKopf) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: TF.kopfFlaeche };
+        if (zp && zp.fill !== undefined) { if (zp.fill) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: zp.fill }; }   // Füllung der Zelle (null = keine) oder Streifen vor der Füllung der Tabelle
+        else if (istKopf) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: TF.kopfFlaeche };
         else if (zs.fuellung) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: zs.fuellung };
         else if (TF.band && (r - kopf) % 2 === 1) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: TF.band };   // Runde 3: jede zweite Zeile
         cells.push(new D.TableCell(o));
@@ -731,16 +756,109 @@
       return new D.TableRow(ro);
     });
     var gs = cw.reduce(function (a, b) { return a + b; }, 0);
-    return new D.Table({ rows: rows, width: { size: gs, type: D.WidthType.DXA }, columnWidths: cw, layout: D.TableLayoutType.FIXED,
-      borders: { top: rand, bottom: rand, left: TF.nurWaagrecht ? keine : rand, right: TF.nurWaagrecht ? keine : rand, insideHorizontal: rand, insideVertical: TF.nurWaagrecht ? keine : rand } });
+    var stilId = block.format && ctx.tabStile && ctx.tabStile.ids[block.format];   // Runde 7 (EX-NF03): Tabellenformat als Word-Tabellenformatvorlage
+    var tf = stilId ? { style: stilId, tableLook: { firstRow: kopf > 0, lastRow: false, firstColumn: false, lastColumn: false, noHBand: false, noVBand: true } } : {};
+    return new D.Table(Object.assign(tf, { rows: rows, width: { size: gs, type: D.WidthType.DXA }, columnWidths: cw, layout: D.TableLayoutType.FIXED,
+      borders: { top: rand, bottom: rand, left: TF.nurWaagrecht ? keine : rand, right: TF.nurWaagrecht ? keine : rand, insideHorizontal: rand, insideVertical: TF.nurWaagrecht ? keine : rand } }));
+  }
+  /* Runde 7 (EX-NF03): Aussehen der Zelle aus Tabellen- und Zellenformat (zs.zf aus LW.tabellen.zellStil); null, wenn die Zelle kein Format und keine eigenen Werte hat.
+     { fill: undefined (bisherige Reihenfolge) | null (keine Füllung) | hex, color: hex|null, bold: undefined|bool, align: 'left'|'center'|'right'|null, valign: 'top'|'center'|'bottom'|null,
+       linie: hex|null, linienbreite: pt|null, innenV, innenH: mm|null }. Reihenfolge der Füllung wie im Editor: Füllung der Zelle, Kopf, Streifen, Füllung der Tabelle. */
+  var SENKR_W = { oben: 'top', mitte: 'center', unten: 'bottom' }, AUSR_W = { links: 'left', mitte: 'center', rechts: 'right' };
+  function zellPlan(doc, block, r, c, TF, zs) {
+    var zf = zs && zs.zf; if (!zf) return null;
+    var q = zf.quelle || {}, kopfN = Math.min(block.kopfzeilen || 0, (block.zeilen || []).length), istKopf = r < kopfN;
+    var p = { fill: undefined, color: null, bold: undefined, align: null, valign: null, linie: null, linienbreite: null, innenV: null, innenH: null };
+    if (q.fuellung === 'zelle') p.fill = farbHex(doc, zf.fuellung, null);
+    else if (q.fuellung === 'tabelle' && !istKopf && TF.band && (r - kopfN) % 2 === 1) p.fill = TF.band;
+    if (zf.farbe) p.color = farbHex(doc, zf.farbe, null);
+    if (q.fett === 'zelle') p.bold = zf.fett === true;
+    if (zf.ausrichtung && (q.ausrichtung === 'zelle' || !zs.ausrichtung) && AUSR_W[zf.ausrichtung]) p.align = AUSR_W[zf.ausrichtung];
+    if (zf.senkrecht && SENKR_W[zf.senkrecht]) p.valign = SENKR_W[zf.senkrecht];
+    if (zf.linie) p.linie = farbHex(doc, zf.linie, null);
+    if (zf.linienbreite != null && isFinite(+zf.linienbreite)) p.linienbreite = +zf.linienbreite;
+    if (zf.innenV != null && isFinite(+zf.innenV)) p.innenV = +zf.innenV;
+    if (zf.innenH != null && isFinite(+zf.innenH)) p.innenH = +zf.innenH;
+    return p;
+  }
+  /* Runde 7 (EX-NF03): Tabellenformate (doc.objektformate, art 'tabelle') als Word-Tabellenformatvorlagen (w:style w:type="table"). Die docx-Bibliothek 9.16 hat dafür keine Klasse
+     (Styles kennt nur Absatz- und Zeichenformate); darum entsteht das XML hier und wandert nach D.Packer.toBlob in word/styles.xml (stilDatei, wie die Gruppen).
+     Jede Vorlage trägt nur die Werte ihres Formats und ist auf die Vorlage ihrer Basis aufgebaut (w:basedOn); die Zellen tragen die aufgelösten Werte zusätzlich direkt,
+     das Aussehen hängt also nicht von der Formatvorlage ab. Zellenformate und Objektformate gibt es in Word nicht als Vorlage: dort stehen nur die Werte.
+     Rückgabe: { xml, ids: { formatId: styleId }, n } ; ohne Tabellenformate n = 0. */
+  function xmlText(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function tabellenStile(doc) {
+    var res = { xml: '', ids: {}, n: 0 }, fm = doc && doc.objektformate;
+    if (!fm || typeof fm !== 'object' || !LW.objektformatKette) return res;
+    var ids = Object.keys(fm).filter(function (k) { return fm[k] && fm[k].art === 'tabelle'; });
+    ids.forEach(function (k) { res.ids[k] = 'LWT' + String(k).replace(/[^a-zA-Z0-9]/g, ''); });
+    ids.forEach(function (k) {
+      var f = fm[k], w = f.werte || {}, kette = LW.objektformatKette(doc, k), basis = kette[1] && res.ids[kette[1]] ? res.ids[kette[1]] : 'TableNormal';
+      function hex(n) { return n in w ? farbHex(doc, w[n], null) : null; }
+      function shd(h) { return '<w:shd w:val="clear" w:color="auto" w:fill="' + h + '"/>'; }
+      var x = '<w:style w:type="table" w:customStyle="1" w:styleId="' + res.ids[k] + '"><w:name w:val="' + xmlText(f.name || k) + '"/><w:basedOn w:val="' + basis + '"/><w:uiPriority w:val="99"/><w:qFormat/>';
+      if (w.ausrichtung) x += '<w:pPr><w:jc w:val="' + AUSR_W[w.ausrichtung] + '"/></w:pPr>';
+      var tb = '', lh = hex('linie'), lb = 'linienbreite' in w ? +w.linienbreite : null, nw = w.nurWaagrecht === true;
+      if (lh || lb !== null || 'nurWaagrecht' in w) {
+        var sz = lb !== null && lb > 0 ? grenzen(Math.round(lb * 8), 2, 96) : 4;
+        var seite = function (n, aus) { return aus || lb === 0 ? '<w:' + n + ' w:val="nil"/>' : '<w:' + n + ' w:val="single" w:sz="' + sz + '" w:space="0" w:color="' + (lh || 'auto') + '"/>'; };
+        tb = '<w:tblBorders>' + seite('top') + seite('left', nw) + seite('bottom') + seite('right', nw) + seite('insideH') + seite('insideV', nw) + '</w:tblBorders>';
+      }
+      var iv = 'innenV' in w ? twipMm(w.innenV) : null, ih = 'innenH' in w ? twipMm(w.innenH) : null, cm = '';
+      if (iv !== null || ih !== null) cm = '<w:tblCellMar>' + (iv !== null ? '<w:top w:w="' + iv + '" w:type="dxa"/>' : '') + (ih !== null ? '<w:left w:w="' + ih + '" w:type="dxa"/>' : '') + (iv !== null ? '<w:bottom w:w="' + iv + '" w:type="dxa"/>' : '') + (ih !== null ? '<w:right w:w="' + ih + '" w:type="dxa"/>' : '') + '</w:tblCellMar>';
+      if (tb || cm) x += '<w:tblPr>' + tb + cm + '</w:tblPr>';
+      var fl = hex('fuellung'), tc = (fl ? shd(fl) : '') + (w.senkrecht && SENKR_W[w.senkrecht] ? '<w:vAlign w:val="' + SENKR_W[w.senkrecht] + '"/>' : '');
+      if (tc) x += '<w:tcPr>' + tc + '</w:tcPr>';
+      var kh = hex('kopf'), kt = hex('kopfText');
+      if (kh || kt) x += '<w:tblStylePr w:type="firstRow">' + (kt ? '<w:rPr><w:color w:val="' + kt + '"/></w:rPr>' : '') + (kh ? '<w:tcPr>' + shd(kh) + '</w:tcPr>' : '') + '</w:tblStylePr>';
+      var bh = hex('band');
+      if (bh) x += '<w:tblStylePr w:type="band2Horz"><w:tcPr>' + shd(bh) + '</w:tcPr></w:tblStylePr>';
+      res.xml += x + '</w:style>';
+      res.n += 1;
+    });
+    return res;
+  }
+  /* styles.xml um die Tabellenformatvorlagen ergänzen (vor dem Ende von w:styles); schon vorhandene Kennungen werden nicht doppelt geschrieben */
+  function stilNachziehen(xml, ts) {
+    if (!ts || !ts.n) return xml;
+    var neu = ts.xml, vorhanden = {};
+    String(xml).replace(/w:styleId="([^"]+)"/g, function (m, i) { vorhanden[i] = 1; return m; });
+    Object.keys(ts.ids).forEach(function (k) { if (vorhanden[ts.ids[k]]) neu = neu.replace(new RegExp('<w:style [^>]*w:styleId="' + ts.ids[k] + '"[\\s\\S]*?</w:style>'), ''); });
+    return String(xml).replace('</w:styles>', neu + '</w:styles>');
+  }
+  function stilDatei(ctx, blob) {
+    if (!ctx.tabStile || !ctx.tabStile.n) return Promise.resolve(blob);
+    var jz = window.JSZip ? Promise.resolve() : LW.ladeSkript('lib/jszip.min.js');
+    return jz.then(function () { return window.JSZip.loadAsync(blob); }).then(function (zip) {
+      return zip.file('word/styles.xml').async('string').then(function (x) {
+        zip.file('word/styles.xml', stilNachziehen(x, ctx.tabStile));
+        return zip.generateAsync({ type: 'blob', mimeType: blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+      });
+    }).catch(function (e) {
+      if (window.console) console.warn('LW Word Tabellenformate', e);
+      ctx.meldungen.push('Die Tabellenformate liessen sich nicht als Word-Tabellenformatvorlagen in die Datei schreiben; die Tabellen tragen ihre Werte direkt.');
+      return blob;
+    });
   }
   /* Tabellenfarben: wie bisher (tabFarben, Linie 0,5 pt), darüber doc.stil.tabelle (Runde 3): Kopf-Füllung, Kopf-Schriftfarbe, Band, Linie, Linienbreite, nur waagrecht */
+  /* Runde 7 (EX-NF03): wirksame Werte des Tabellenformats (Format, darüber block.abw und block.stil) oder null, wenn die Tabelle weder Format noch eigene Werte hat */
+  function tabWerte(doc, block) {
+    if (!block || !(block.format || block.abw) || !LW.wirksamWerte) return null;
+    return LW.wirksamWerte(doc, block, 'tabelle').werte;
+  }
   function tabStil(D, doc, block) {
-    var TF = tabFarben(doc), T = stilTeil(doc, 'tabelle');
+    var TF = tabFarben(doc), T = stilTeil(doc, 'tabelle'), W = tabWerte(doc, block);
     TF.size = 4; TF.kopfText = null; TF.band = null; TF.nurWaagrecht = false;
+    if (W) {   // Format und eigene Werte der Tabelle gehen vor doc.stil.tabelle
+      var T2 = Object.assign({}, T || {});
+      ['kopf', 'kopfText', 'band', 'linie', 'linienbreite', 'nurWaagrecht'].forEach(function (n) { if (n in W) T2[n] = W[n]; });
+      T = T2;
+      if ('linienbreite' in W && +W.linienbreite === 0) TF.ohneLinien = true;
+    }
     if (!T) return TF;
     // Tabellenstile gl, up, fill, ampel behalten ihr Aussehen und übernehmen nur Linienfarbe und -breite (Ergänzung 7)
-    var eigen = block && block.stil && block.stil !== 'standard';
+    var stil = W && W.stil !== undefined ? W.stil : block && block.stil;
+    var eigen = stil && stil !== 'standard';
     if (T.linie) TF.rand = farbHex(doc, T.linie, TF.rand);
     var lb = zahl(T.linienbreite); if (lb > 0) TF.size = grenzen(Math.round(lb * 8), 2, 96);
     if (eigen) return TF;
@@ -1801,6 +1919,7 @@
         (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (rr) { if (rr && !LW.ebenen.ausgabe(doc, rr)) wegZahl++; }); });
         if (wegZahl) doc = LW.ebenen.ausgabe(doc);
       }
+      doc = formateAufloesen(doc);   // Runde 7 (EX-NF03): Werte der Objektformate in die Rahmen (wie im Editor)
       var ix = LW.dossier.index(doc, true);
       var praes = doc.art === 'praesentation';
       var ids = vorlagenIds(doc), zeichen = zeichenIds(doc, ids);
@@ -1808,7 +1927,7 @@
       var r = praes ? { o: 20, r: 20, u: 20, l: 20 } : (doc.raender || { o: 20, r: 20, u: 20, l: 25 });
       var textMm = Math.max(20, seitenBreite - (+r.l || 0) - (+r.r || 0));
       var ctx = { ids: ids, zids: zeichen.ids, zwerte: zeichen.werte, meldungen: [], uebersprungen: {}, felder: { ankreuz: 0, linie: 0 }, numbering: { n: 0, konfig: [], liste: stilTeil(doc, 'liste'), doc: doc }, textBreite: twipMm(textMm), textBreiteMm: textMm,
-        doc: doc, ix: ix, marken: sammleMarken(doc, ix), gesetzt: {}, beschriftungen: 0, verzeichnisse: {}, kf: {}, kfFelder: { seite: 0, seiten: 0, kapitel: 0 }, umfluss: { rechteck: 0, obenUnten: 0, kontur: 0 }, umflussTeils: [], umflussTextfeld: [], gruppenMarken: [], gruppenSeiten: {},
+        doc: doc, ix: ix, marken: sammleMarken(doc, ix), gesetzt: {}, beschriftungen: 0, verzeichnisse: {}, kf: {}, kfFelder: { seite: 0, seiten: 0, kapitel: 0 }, umfluss: { rechteck: 0, obenUnten: 0, kontur: 0 }, umflussTeils: [], umflussTextfeld: [], gruppenMarken: [], gruppenSeiten: {}, tabStile: tabellenStile(doc),
         hatZiel: function (id) { return !!ix.seiteVon[id]; } };
       // Name der Formatvorlage «Überschrift 1» in Word (für STYLEREF in der Kopfzeile)
       Object.keys(doc.vorlagen || {}).forEach(function (id) {
@@ -1975,7 +2094,7 @@
           numbering: { config: ctx.numbering.konfig.length ? ctx.numbering.konfig : [{ reference: 'lw-leer', levels: listenEbenen(D, 'punkt') }] },
           sections: abschnitte
         });
-        return D.Packer.toBlob(d).then(function (blob) { return gruppenDatei(ctx, blob); }).then(function (blob) { return ketteDatei(ctx, blob); }).then(function (blob) {
+        return D.Packer.toBlob(d).then(function (blob) { return gruppenDatei(ctx, blob); }).then(function (blob) { return ketteDatei(ctx, blob); }).then(function (blob) { return stilDatei(ctx, blob); }).then(function (blob) {
           var m = [];
           ctx.meldungen.forEach(function (t) { m.push(t); });
           var u = Object.keys(ctx.uebersprungen).map(function (k) { return k + (ctx.uebersprungen[k] > 1 ? ' (' + ctx.uebersprungen[k] + ' mal)' : ''); });
@@ -1997,7 +2116,8 @@
   }
 
   /* Reine Umrechnungen für den Test (material-bau/werkzeug/export_test.js); im Werkzeug nicht benutzt */
-  LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, listenZuordnung: listenZuordnung, defFormat: defFormat, defWert: defWert, defEbenen: defEbenen, defSchritt: defSchritt, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen, ketteNachziehen: ketteNachziehen };
+  LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, listenZuordnung: listenZuordnung, defFormat: defFormat, defWert: defWert, defEbenen: defEbenen, defSchritt: defSchritt, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen, ketteNachziehen: ketteNachziehen,
+    formateAufloesen: formateAufloesen, tabWerte: tabWerte, zellPlan: zellPlan, tabellenStile: tabellenStile, stilNachziehen: stilNachziehen };
 
   LW.docxExport.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;

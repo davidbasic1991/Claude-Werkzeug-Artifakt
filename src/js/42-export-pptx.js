@@ -54,6 +54,18 @@
     return s && typeof s === 'object' && s[teil] && typeof s[teil] === 'object' ? s[teil] : null;
   }
   function zahl(w) { var n = +w; return typeof w !== 'boolean' && w !== null && w !== '' && isFinite(n) ? n : null; }
+  /* Runde 7 (EX-NF03): Rahmen mit Objektformat (rahmen.objektformat) bekommen die Werte des Formats, wie im Editor (LW.rahmenMitFormat, 06c-kaskade.js): bei Formen
+     fuellung, linie, linienbreite (formAufFolie liest sie), sonst stil/einpassen. Eine Kopie des Dokuments nur dort, wo es etwas zu tun gibt; ohne Formate
+     oder ohne Rahmen mit Format kommt dasselbe Dokument zurück (Ausgabe unverändert). Gilt für Folien und Folienmaster-Elemente. */
+  function formateAufloesen(doc) {
+    if (!doc || !LW.rahmenMitFormat || !doc.objektformate || typeof doc.objektformate !== 'object' || !Object.keys(doc.objektformate).length) return doc;
+    var hat = false;
+    function ma(l) { return (l || []).map(function (r) { if (r && r.objektformat) { hat = true; return LW.rahmenMitFormat(doc, r); } return r; }); }
+    var c = Object.assign({}, doc);
+    c.seiten = (doc.seiten || []).map(function (s) { if (!s || !s.rahmen) return s; var k = Object.assign({}, s); k.rahmen = ma(s.rahmen); return k; });
+    if (doc.master && Array.isArray(doc.master.elemente)) c.master = Object.assign({}, doc.master, { elemente: ma(doc.master.elemente) });
+    return hat ? c : doc;
+  }
   /* Schrift der Formatvorlage als Name in der Datei; Inter (nicht in Office) wird Arial wie bisher */
   function schriftName(name) { return (!name || /^inter$/i.test(String(name).trim())) ? SCHRIFT : String(name); }
   /* Was PptxGenJS nicht schreibt (Grossbuchstaben, Kapitälchen, Farbe des Aufzählungszeichens), trägt der Lauf als Marke in «lang»;
@@ -271,18 +283,49 @@
 
   /* ---------- Tabelle ---------- */
   /* Runde 3: Tabellenfarben aus doc.stil.tabelle. Die Stile gl, up, fill, ampel übernehmen nur Linienfarbe und -breite (Ergänzung 7). */
+  /* Runde 7 (EX-NF03): wirksame Werte des Tabellenformats (Format, darüber block.abw und block.stil) oder null, wenn die Tabelle weder Format noch eigene Werte hat */
+  function tabWerte(doc, block) {
+    if (!block || !(block.format || block.abw) || !LW.wirksamWerte) return null;
+    return LW.wirksamWerte(doc, block, 'tabelle').werte;
+  }
   function tabStil(doc, block) {
-    var TF = tabFarben(doc), T = stilTeil(doc, 'tabelle');
+    var TF = tabFarben(doc), T = stilTeil(doc, 'tabelle'), W = tabWerte(doc, block);
     TF.randPt = TAB.randPt; TF.kopfText = null; TF.band = null; TF.nurWaagrecht = false;
+    if (W) {   // Format und eigene Werte der Tabelle gehen vor doc.stil.tabelle
+      var T2 = Object.assign({}, T || {});
+      ['kopf', 'kopfText', 'band', 'linie', 'linienbreite', 'nurWaagrecht'].forEach(function (n) { if (n in W) T2[n] = W[n]; });
+      T = T2;
+      if ('linienbreite' in W && +W.linienbreite === 0) TF.ohneLinien = true;
+    }
     if (!T) return TF;
     if (T.linie) TF.rand = farbHex(doc, T.linie, TF.rand);
     var lb = zahl(T.linienbreite); if (lb > 0) TF.randPt = lb;
-    if (block && block.stil && block.stil !== 'standard') return TF;
+    if ((W && W.stil !== undefined ? W.stil : block && block.stil) && (W && W.stil !== undefined ? W.stil : block && block.stil) !== 'standard') return TF;
     if (T.kopf) TF.kopfFlaeche = farbHex(doc, T.kopf, TF.kopfFlaeche);
     if (T.kopfText) TF.kopfText = farbHex(doc, T.kopfText, null);
     if (T.band) TF.band = farbHex(doc, T.band, null);
     TF.nurWaagrecht = T.nurWaagrecht === true;
     return TF;
+  }
+  /* Runde 7 (EX-NF03): Aussehen der Zelle aus Tabellen- und Zellenformat (zs.zf aus LW.tabellen.zellStil); null, wenn die Zelle kein Format und keine eigenen Werte hat.
+     { fill: undefined (bisherige Reihenfolge) | null (keine Füllung) | hex, color: hex|null, bold: undefined|bool, align: 'left'|'center'|'right'|null, valign: 'top'|'middle'|'bottom'|null,
+       linie: hex|null, linienbreite: pt|null, innenV, innenH: mm|null }. Reihenfolge der Füllung wie im Editor: Füllung der Zelle, Kopf, Streifen, Füllung der Tabelle. */
+  var SENKR_P = { oben: 'top', mitte: 'middle', unten: 'bottom' }, AUSR_P = { links: 'left', mitte: 'center', rechts: 'right' };
+  function zellPlan(doc, block, r, c, TF, zs) {
+    var zf = zs && zs.zf; if (!zf) return null;
+    var q = zf.quelle || {}, kopfN = Math.min(block.kopfzeilen || 0, (block.zeilen || []).length), istKopf = r < kopfN;
+    var p = { fill: undefined, color: null, bold: undefined, align: null, valign: null, linie: null, linienbreite: null, innenV: null, innenH: null };
+    if (q.fuellung === 'zelle') p.fill = farbHex(doc, zf.fuellung, null);
+    else if (q.fuellung === 'tabelle' && !istKopf && TF.band && (r - kopfN) % 2 === 1) p.fill = TF.band;
+    if (zf.farbe) p.color = farbHex(doc, zf.farbe, null);
+    if (q.fett === 'zelle') p.bold = zf.fett === true;
+    if (zf.ausrichtung && (q.ausrichtung === 'zelle' || !zs.ausrichtung) && AUSR_P[zf.ausrichtung]) p.align = AUSR_P[zf.ausrichtung];
+    if (zf.senkrecht && SENKR_P[zf.senkrecht]) p.valign = SENKR_P[zf.senkrecht];
+    if (zf.linie) p.linie = farbHex(doc, zf.linie, null);
+    if (zf.linienbreite != null && isFinite(+zf.linienbreite)) p.linienbreite = +zf.linienbreite;
+    if (zf.innenV != null && isFinite(+zf.innenV)) p.innenV = +zf.innenV;
+    if (zf.innenH != null && isFinite(+zf.innenH)) p.innenH = +zf.innenH;
+    return p;
   }
   function tabelle(doc, block, rahmenBreiteIn) {
     var TF = tabStil(doc, block);
@@ -292,15 +335,16 @@
     var kopf = block.kopfzeilen || 0, hoeheIn = 0, rowH = [];
     var zeilen = [];
     (block.zeilen || []).forEach(function (zeile, r) {
-      var zellen = [], maxPt = TAB.groesse * TAB.zeilenhoehe, minMm = 0;
+      var zellen = [], maxPt = TAB.groesse * TAB.zeilenhoehe, minMm = 0, padPt = TAB.polsterPt;
       zeile.forEach(function (z, c) {
         if (!z || z.weg) return;
-        var istKopf = r < kopf, zs = LW.tabellen.zellStil(block, r, c);   // Tabellenstil (Paket T)
+        var istKopf = r < kopf, zs = LW.tabellen.zellStil(block, r, c, doc);   // Tabellenstil (Paket T); Runde 7: mit zs.zf (Tabellen- und Zellenformat)
+        var zp = zellPlan(doc, block, r, c, TF, zs);   // null ohne Format und eigene Werte: dann alles wie bisher
         var stuecke = zerlege(z.html), laeufe = [], weich = false, zeichen = 0;
         stuecke.forEach(function (s) {
           if (s.br) { if (!laeufe.length) laeufe.push({ text: ' ', options: { lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: TAB.groesse } }); weich = true; return; }
-          var st = s.st, o = { lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: TAB.groesse, color: st.farbe || (istKopf && TF.kopfText) || TF.farbe };
-          if (istKopf || st.fett || zs.fett) o.bold = true;
+          var st = s.st, o = { lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: TAB.groesse, color: st.farbe || (zp && zp.color) || (istKopf && TF.kopfText) || TF.farbe };
+          if ((zp && zp.bold !== undefined ? zp.bold : (istKopf || zs.fett)) || st.fett) o.bold = true;
           if (st.kursiv) o.italic = true;
           if (st.unter) o.underline = { style: 'sng' };
           if (st.streich) o.strike = 'sngStrike';
@@ -321,18 +365,32 @@
         var zl = Math.max(1, Math.ceil(zeichen / proZeile));
         if (rs === 1) maxPt = Math.max(maxPt, zl * TAB.groesse * TAB.zeilenhoehe);
         var opt = { valign: 'top', border: { type: zs.gestrichelt ? 'dash' : 'solid', pt: TF.randPt, color: TF.rand } };
+        if (TF.ohneLinien) opt.border = { type: 'none' };
+        if (zp && (zp.linie || zp.linienbreite !== null) && opt.border.type !== 'none') {   // Linie der Zelle (oder der Tabelle, über das Zellenformat)
+          if (zp.linienbreite !== null && zp.linienbreite <= 0) opt.border = { type: 'none' };
+          else opt.border = { type: opt.border.type, pt: zp.linienbreite > 0 ? zp.linienbreite : opt.border.pt, color: zp.linie || opt.border.color };
+        }
         if (TF.nurWaagrecht) { var bw = opt.border, kein = { type: 'none' }; opt.border = [bw, kein, bw, kein]; }   // oben, rechts, unten, links
         if (zs.ausrichtung === 'center') opt.align = 'center';
+        if (zp) {
+          if (zp.align) opt.align = zp.align;
+          if (zp.valign) opt.valign = zp.valign;
+          if (zp.innenV !== null || zp.innenH !== null) {   // PptxGenJS: Rand der Zelle in pt (oben, rechts, unten, links), ab 1 pt gilt die Zahl als pt
+            var mv = zp.innenV !== null ? Math.max(1, zp.innenV * 72 / 25.4) : TAB.polsterPt, mh = zp.innenH !== null ? Math.max(1, zp.innenH * 72 / 25.4) : TAB.polsterPt;
+            opt.margin = [mv, mh, mv, mh]; if (zp.innenV !== null && mv > padPt) padPt = mv;
+          }
+        }
         if (zs.minHoeheMm > minMm) minMm = zs.minHoeheMm;
         if (cs > 1) opt.colspan = cs;
         if (rs > 1) opt.rowspan = rs;
-        if (istKopf) opt.fill = { color: TF.kopfFlaeche };
+        if (zp && zp.fill !== undefined) { if (zp.fill) opt.fill = { color: zp.fill }; }   // Füllung der Zelle (null = keine) oder Streifen vor der Füllung der Tabelle
+        else if (istKopf) opt.fill = { color: TF.kopfFlaeche };
         else if (zs.fuellung) opt.fill = { color: zs.fuellung };
         else if (TF.band && (r - kopf) % 2 === 1) opt.fill = { color: TF.band };   // Runde 3: jede zweite Zeile
         zellen.push({ text: laeufe, options: opt });
       });
       zeilen.push(zellen);
-      var h = Math.max((maxPt + 2 * TAB.polsterPt) / 72, minMm / 25.4);
+      var h = Math.max((maxPt + 2 * padPt) / 72, minMm / 25.4);
       rowH.push(h); hoeheIn += h;
     });
     return { zeilen: zeilen, colW: colW, rowH: rowH, hoeheIn: hoeheIn };
@@ -1815,7 +1873,7 @@
   }
 
   /* Reine Umrechnungen für den Test (material-bau/werkzeug/export_test.js); im Werkzeug nicht benutzt */
-  LW.pptx.intern = { tabStil: tabStil, zeichenCode: zeichenCode, marke: marke, markenNachziehen: function (t, farbe, spr) { var a = LISTE_FARBE, b = SPR; LISTE_FARBE = farbe || null; SPR = spr || 'de-CH'; try { return markenNachziehen(t); } finally { LISTE_FARBE = a; SPR = b; } }, layoutStil: layoutStil, dekoVon: dekoVon,
+  LW.pptx.intern = { tabStil: tabStil, formateAufloesen: formateAufloesen, tabWerte: tabWerte, zellPlan: zellPlan, zeichenCode: zeichenCode, marke: marke, markenNachziehen: function (t, farbe, spr) { var a = LISTE_FARBE, b = SPR; LISTE_FARBE = farbe || null; SPR = spr || 'de-CH'; try { return markenNachziehen(t); } finally { LISTE_FARBE = a; SPR = b; } }, layoutStil: layoutStil, dekoVon: dekoVon,
     einzugNachziehen: function (t, einzuege) { var a = EINZUEGE; EINZUEGE = einzuege || []; try { return markenNachziehen(t); } finally { EINZUEGE = a; } } };
 
   LW.pptx.intern.gruppenNachziehen = gruppenNachziehen;   // X-02a, test-pptx-gruppen.js
@@ -1841,6 +1899,7 @@
       (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { if (r && !LW.ebenen.ausgabe(doc, r)) weg++; }); });
       doc = LW.ebenen.ausgabe(doc);
     }
+    doc = formateAufloesen(doc);   // Runde 7 (EX-NF03): Werte der Objektformate in die Rahmen (wie im Editor)
     MU_FOLIE = []; UMFLUSS_FOLIE = [];
     objNamen = []; FOLIEN = doc.seiten || []; TITEL = []; AUFN = {}; AUTOFIT = {}; AF_NICHT = {};
     ZAEHL = { ersetzt: {}, nErsetzt: 0, absatzGanz: 0, aus: 0, medienAus: 0 };
