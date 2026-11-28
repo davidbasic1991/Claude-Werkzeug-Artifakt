@@ -146,6 +146,12 @@
       el('ul', { class: 'lw-geprueft' }, geprueftePunkte().map(function (t) { return el('li', { text: t }); }))]);
   }
   var gezeichnet = null;   // Reiter, der zuletzt gezeichnet wurde: nur ein neuer Reiterinhalt schwebt herein
+  var letzteSig = null;    // Fingerabdruck des gezeigten Blatts (F2)
+  function blattSig(b) {
+    var w = [];
+    Array.prototype.forEach.call(b.querySelectorAll('input, select, textarea'), function (f) { w.push(f.type === 'checkbox' || f.type === 'radio' ? String(f.checked) : String(f.value)); });
+    return b.outerHTML + '\u0001' + w.join('\u0002');
+  }
   function zeichnePanel() {
     var kopf = document.getElementById('lw-panel-reiter'), ziel = document.getElementById('lw-panel-inhalt');
     if (!kopf || !ziel) return;
@@ -193,7 +199,6 @@
       return;
     }
     var rolle = ziel.scrollTop;
-    ziel.textContent = '';
     var blatt = el('div', { class: 'lw-panel-blatt' + (gezeichnet !== reiter ? ' lw-herein' : ''), data: { blatt: reiter } });
     var name0 = REITER_P.filter(function (y) { return y[0] === reiter; })[0];
     blatt.appendChild(el('h2', { class: 'lw-panel-kopfzeile', text: name0 ? name0[1] : '' }));
@@ -202,6 +207,14 @@
     else if (reiter === 'vaults') { if (LW.vaultPanel) LW.vaultPanel(blatt); else blatt.appendChild(el('p', { class: 'lw-kachel', text: 'Die Vault-Suche ist hier nicht eingebaut.' })); }
     else if (!hinweise.length) blatt.appendChild(keineHinweise());
     else hinweise.forEach(function (h) { blatt.appendChild(hinweisZeile(h)); });
+    /* F2 (28.11.2026): Beim Tippen meldet jede Taste eine Doc-Änderung, das Blatt wurde jedes Mal ersetzt. Das Ersetzen (Stil, Layout,
+       Gleiter der Knopfgruppen) kostete gemessen ~60 ms je Taste. Sieht das neue Blatt genau gleich aus wie das gezeigte (gleiches HTML,
+       gleiche Feldwerte), bleibt das gezeigte stehen. Nur Eigenschaften und Hinweise: Claude-Hilfen und Vaults haben eigenen Zustand. */
+    var sig = (reiter === 'eigenschaften' || reiter === 'hinweise') ? blattSig(blatt) : null;
+    var alt0 = ziel.firstElementChild;
+    if (sig && gezeichnet === reiter && sig === letzteSig && alt0 && alt0.getAttribute('data-blatt') === reiter && ziel.children.length === 1) { panelAlt = false; return; }
+    letzteSig = sig;
+    ziel.textContent = '';
     ziel.appendChild(blatt);
     if (gezeichnet === reiter) ziel.scrollTop = rolle;
     gezeichnet = reiter;

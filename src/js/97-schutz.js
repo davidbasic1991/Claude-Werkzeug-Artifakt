@@ -256,14 +256,16 @@
   }
 
   /* ---------- Hinweis: Ausgefüllte Felder bleiben im Werkzeug ----------
-     Die Werte (block.wert) stehen in keinem Export. Das sagt ein ruhiger Satz über der Arbeitsfläche, sobald ein Feld ausgefüllt ist,
+     Die Werte (block.wert) stehen im PDF in den Feldern («Als PDF speichern», «Ausfüllbares PDF»; Davids Entscheid 28.11.2026),
+     nicht in Word, PowerPoint, Broschüre und Seriendruck. Das sagt ein ruhiger Satz über der Arbeitsfläche, sobald ein Feld ausgefüllt ist,
      und ein Toast beim Start eines Exports (Ereignis 'befehl' des Kerns, falls es das gibt; siehe Bericht). */
-  var SATZ_WERTE = 'Was du hier in die Felder schreibst, bleibt im Werkzeug. In PDF, Word und PowerPoint sind die Felder leer.';
+  var SATZ_WERTE = 'Was du hier in die Felder schreibst, steht auch im PDF. In Word und PowerPoint sind die Felder leer.';
   var feldHinweis = null;
   function hatWerte(d) {
     var ja = false;
     ((d && d.seiten) || []).some(function (s) { return (s.rahmen || []).some(function (r) { return (r.bloecke || []).some(function (b) {
-      if (b && b.typ === 'feld' && (b.wert === true || (typeof b.wert === 'string' && b.wert !== ''))) ja = true;
+      // «auswahl» (Radioknopf): wert ist der Wert der Option, nicht etwas Ausgefülltes (28.11.2026: sonst stand der Satz bei jedem Dossier mit Radioknöpfen)
+      if (b && b.typ === 'feld' && b.art !== 'auswahl' && (b.wert === true || (typeof b.wert === 'string' && b.wert !== ''))) ja = true;
       return ja;
     }); }); });
     return ja;

@@ -58,7 +58,7 @@ Stand-Wörter: **im Browser geprüft** · **nur gelesen** · **ungeprüft** · *
 | E1 | Openclipart: politische Aufkleber (346252, 345755, 355222, 355518, 355223, 355239, 355398) und fünf Kinderfiguren (348532, 348534, 348535, 348536, 348537) raus | Daten gemessen (623 Einträge, keine der Nummern mehr); im Browser geprüft (Reiterzahl 2841, Suche ohne Treffer) |
 | E2 | Neues Feld «Vorlage je Layout» bauen, damit Titelfolie (48 pt) und Abschnittsfolie (60 pt mit Zusatzzeile) dem Original der PowerPoint-Vorlage entsprechen | im Browser geprüft (Titelfolie 48 pt, Abschnittsfolie 60 pt + Zusatzzeile 25 pt, PPTX-Export gelesen); Rückgängig, Layoutwechsel zurück, PDF ungeprüft |
 | E3 | Reiter «Im Web suchen» bleibt ohne Hinweise zu Nutzungsbedingungen | so gebaut, im Browser geprüft |
-| E4 | Claude-Hilfen nur als Reiter der rechten Leiste, kein Knopf oben (Wortlaut David: «Nein, Reiter reicht») | so gebaut, im Browser geprüft |
+| E4 | Claude-Hilfen nur als Reiter der rechten Leiste, kein Knopf oben (Wortlaut David: «Nein, Reiter reicht»). **Geändert 28.11.:** Knopf oben doch (David: «Knopf Claude oben ja», auf Rückfrage «Ja, neu gilt») | Knopf im Kopf zwischen «Befehle suchen» und «?», öffnet den Reiter «Claude-Hilfen» (16-rahmen.js); im Browser geprüft (Testkopie), nicht im Artifact |
 
 ## Prüfung und Korrekturen vom 28.11.2026 (Runde 4)
 | Nr | Befund | Stand |
@@ -81,8 +81,8 @@ Stand-Wörter: **im Browser geprüft** · **nur gelesen** · **ungeprüft** · *
 | E7 | Textordner aus inhalte und Karteikarten: «eher nicht» | nicht gebaut (Davids Entscheid) |
 | E8 | Bildschirmfotos und Doppel «ja kannst du löschen» | in den Papierkorb verschoben (~/.Trash/lernwerkzeug-aufraeumen-0636) |
 | E9 | Lernpfad-Dossier «alles umgestalten können wie bei InDesign», Vaults BFS, Didaktik, Aufgaben (= BKU1), Ausgabe PDF | Umgesetzt (Runde 6), hochgeladen als 1795847583-c3d1. Übernahme «Frei gestalten», Rahmen gestalten, Objekte (Gruppieren, Sperren, Kopieren, Drehen), Vaults-Reiter, PDF mit Feldern: im Browser geprüft. Vaults: nur in der Mac-App, ungeprüft. Gruppieren/Sperren mit der Maus: nur Test der Subagenten |
-| E10 | Feldwerte im PDF | Leer lassen (wie heute) |
+| E10 | Feldwerte im PDF. **Geändert 28.11.:** «Feldwerte ins PDF … ja» | «Als PDF speichern» und «Ausfüllbares PDF» übernehmen Ausgefülltes (40-export-pdf.js mitWerten); Satz für Lernende angepasst (97-schutz.js). Im Browser geprüft (Testkopie: Textfeld und Ankreuzfeld im PDF gefüllt). Offen: ausgefüllte Auswahlknöpfe (Radio) werden im Werkzeug wie Textfelder geschrieben und kommen nicht ins PDF |
 | E11 | Titel der Teil-Opener als zweite Gliederungsebene (Lernpfad) | Gebaut, im Browser geprüft, hochgeladen als 1795848044-aaca |
 | E12 | Folientitel und Abschnittstitel wieder als Überschrift (Gliederung, PDF-Lesezeichen) | Gebaut (17 Präsentationsvorlagen), im Browser geprüft, hochgeladen als 1795848044-aaca |
-| E13 | Mulberry feiner runden | Nein, so lassen |
+| E13 | Mulberry feiner runden. **Geändert 28.11.:** «Mulberry-Piktogramme feiner runden ja», auf Rückfrage «Ja, neu gilt» | 1 statt 0 Nachkommastellen, nur Feld s ersetzt (Namen, Kategorien unverändert); 10 statt 8 Teile, 27,3 statt 18,7 MB; pikto_pruefen.py 0 Probleme; im Werkzeug geprüft (Testkopie). Alte Dateien im Scratchpad mulberry-alt/ |
 | E14 | Aus pruefung/nicht-eingebaut.md einbauen (16 Punkte): Nr. 1+4, 2, 25, 13, 3, 9, 27, 16, 6, 7, 8, 32 (Arbeitsphasen, Lektionsuhr), 5, 12, 11, 15 | Gewählt 28.11.; Plan vorgelegt, wartet auf Davids OK |

@@ -1359,7 +1359,7 @@
   /* Echte Formularfelder aus den gemessenen Flächen. Aussehen: Rand in der Farbe des Feldrahmens im Editor (sonst hellgrau), Füllung wie dort.
      Arten: text, mehrzeilig, ankreuz, auswahl (Radiogruppe: Blöcke mit gleicher «gruppe» gehören zusammen, «wert» ist der Wert der Option).
      Vorbelegung: «vorgabe» (Text; bei Ankreuzfeldern true; bei «auswahl» gewaehlt: true). Was beim Ausfüllen im Werkzeug in «wert» steht,
-     kommt nur mit opt.mitWerten ins PDF (das Werkzeug sagt Lernenden, dass diese Werte in keinem Export stehen). */
+     kommt mit opt.mitWerten ins PDF («Als PDF speichern» und «Ausfüllbares PDF» setzen es; der Satz in 97-schutz.js sagt das den Lernenden). */
   function setzeFelder(pdf, seitenPdf, messungen, karte, ff, opt) {
     opt = opt || {};
     var L = window.PDFLib, form = pdf.getForm(), namen = {}, anzahl = 0, gruppen = {}, ohneZeichen = 0, gesetzt = opt.gesetzt || {};
@@ -1770,7 +1770,8 @@
     // Fortschritt je Seite im Toast («Seite 12 von 115»)
     var meldung = fort ? function (anteil, text) { fort.text(w.start.replace(/ …$/, '') + ': ' + text); fort.anteil(anteil); } : null;
     // «Als PDF speichern» gibt Ausfüllfelder als echte Formularfelder aus, sobald das Dokument welche hat (felder: 'auto'); die Broschüre bleibt flach
-    (wie === 'broschuere' ? PDF.broschuere(doc, { fortschritt: meldung }) : PDF.bytes(doc, { art: wie === 'formular' ? 'formular' : 'pdf', felder: wie === 'pdf' ? 'auto' : null, fortschritt: meldung })).then(function (bytes) {
+    // Davids Entscheid 28.11.2026: Was im Werkzeug in die Felder geschrieben wurde (block.wert), steht im PDF in den Feldern (mitWerten).
+    (wie === 'broschuere' ? PDF.broschuere(doc, { fortschritt: meldung }) : PDF.bytes(doc, { art: wie === 'formular' ? 'formular' : 'pdf', felder: wie === 'pdf' ? 'auto' : null, fortschritt: meldung, mitWerten: true })).then(function (bytes) {
       var hinweise = (PDF.letzterBericht || []).slice();
       return LW.herunterladen(dname, bytes).then(function (ok) {
         var fertigText = w.name + ' ist gespeichert: ' + dname;

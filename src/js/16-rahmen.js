@@ -171,8 +171,14 @@
         [ui.sym('suche'), el('span', { text: 'Befehle suchen' }), el('kbd', { 'aria-hidden': 'true', text: kuerzelK() })]);
       w.insertBefore(s, w.firstChild);
     }
-    /* M21: Der Knopf «Claude-Hilfen» steht nicht mehr im Kopf; die Hilfen sind der dritte Reiter der rechten Leiste (17-panel.js, 92-hilfe.js). */
-    if (c) c.remove();
+    /* Davids Entscheid 28.11.2026 (ersetzt E4): Knopf «Claude-Hilfen» wieder im Kopf, links vom «?». Er öffnet den Reiter «Claude-Hilfen»
+       der rechten Leiste (Befehl hilfe.fenster, 92-hilfe.js); ohne den Befehl kein Knopf. */
+    if (!LW.befehle['hilfe.fenster']) { if (c) c.remove(); }
+    else if (!c) {
+      c = el('button', { type: 'button', class: 'lw-symbolknopf', id: 'lw-kopf-claude', 'aria-label': 'Claude-Hilfen', data: { tipp: 'Claude-Hilfen' },
+        on: { click: function () { LW.fuehreAus('hilfe.fenster'); } } }, [ui.sym('funken')]);
+      w.insertBefore(c, h);
+    }
   }
   function zeichneKopf() {
     var akt = document.getElementById('lw-kopf-aktion'), modus = document.getElementById('lw-modus');

@@ -10,35 +10,43 @@
   "teile": [
    {
     "datei": "material/mulberry-01.json",
-    "anzahl": 426
+    "anzahl": 625
    },
    {
     "datei": "material/mulberry-02.json",
-    "anzahl": 582
+    "anzahl": 383
    },
    {
     "datei": "material/mulberry-03.json",
-    "anzahl": 648
+    "anzahl": 402
    },
    {
     "datei": "material/mulberry-04.json",
-    "anzahl": 342
+    "anzahl": 470
    },
    {
     "datei": "material/mulberry-05.json",
-    "anzahl": 303
+    "anzahl": 123
    },
    {
     "datei": "material/mulberry-06.json",
-    "anzahl": 388
+    "anzahl": 212
    },
    {
     "datei": "material/mulberry-07.json",
-    "anzahl": 198
+    "anzahl": 207
    },
    {
     "datei": "material/mulberry-08.json",
-    "anzahl": 549
+    "anzahl": 267
+   },
+   {
+    "datei": "material/mulberry-09.json",
+    "anzahl": 340
+   },
+   {
+    "datei": "material/mulberry-10.json",
+    "anzahl": 407
    }
   ],
   "index": "material/mulberry.index.json",
