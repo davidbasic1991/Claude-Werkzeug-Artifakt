@@ -33,3 +33,5 @@ body[data-stimmung="Warmgrau"] #lw-werkzeugleiste .lw-wl-knopf[aria-pressed="tru
 body[data-stimmung="Warmgrau"] #lw-werkzeugleiste .lw-wl-knopf:hover:not([aria-pressed="true"],[aria-disabled="true"]){background-color:var(--wg-k);color:var(--wg-k-text)}
 /* Fokusring auf Cognac: Rand dunkelt auf Cognac, damit der helle Ring nicht neben dem hellen Rand verschwindet */
 body[data-stimmung="Warmgrau"] :is(.lw-knopf,.lw-bo-knopf--g,.lw-bo-knopf--k):focus-visible:not([aria-pressed="true"],.lw-knopf--haupt){border-color:var(--wg-k)}
+/* Ruhiger (Wunsch David «zu viele Brauntöne»): grosse Band-Knöpfe ohne Cognac-Fläche und ohne hellen Rand; Cognac erst beim Überfahren, Rostbraun wenn gewählt. Normale Text-Knöpfe ausserhalb des Bands bleiben Cognac. */
+body[data-stimmung="Warmgrau"] #lw-band :is(.lw-bo-knopf--g,.lw-bo-knopf--k):not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],:hover,:focus-visible){background-color:transparent;border-color:transparent;box-shadow:none;color:var(--text)}
