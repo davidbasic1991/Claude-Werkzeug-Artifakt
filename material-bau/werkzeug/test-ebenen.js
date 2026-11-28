@@ -129,5 +129,11 @@ LW.objekte = { finde: function (id, doc) { doc = doc || LW.zustand.doc; var t = 
 LW.aendern('g', function (doc) { E.legeAuf(doc, [doc.seiten[0].rahmen[0]], e3); }, { seiten: ['s1'] });
 gleich('Gruppe: a und b auf Ebene 2', d3.seiten[0].rahmen.map(function (x) { return x.ebene || '-'; }), [e3, e3, '-']);
 
+/* PDF-Export (nur Quelltext gelesen, kein Browser): ausgeblendete und nicht druckbare Rahmen dürfen nicht als Objekt (Füllung, Bild, Kontur) gemessen werden.
+   Die Wirkung im PDF ist nur im Browser prüfbar (Messreihe a/b/c, siehe Bericht). */
+var pdfQ = fs.readFileSync(path.join(P, 'src', 'js', '40-export-pdf.js'), 'utf8'), pdfCss = fs.readFileSync(path.join(P, 'src', 'css', '13f-ebenen.css'), 'utf8');
+pruefe('PDF: verborgener Rahmen wird nicht als Objekt gemessen', /kcs\.visibility === 'hidden' \|\| kcs\.display === 'none'\) \{ inf\.objekt = false; inf\.verborgen = true; \}\s*\n\s*if \(inf\.objekt\) objektMasse\(/.test(pdfQ));
+pruefe('PDF: Messbehälter blendet nicht druckbare Ebenen aus (CSS)', /\.lw-pdf-mess \.lw-rahmen\[data-ebene-druck="aus"\]\{visibility:hidden !important\}/.test(pdfCss));
+
 console.log(fehler ? fehler + ' FEHLER, ' + ok + ' ok' : 'test-ebenen: alle ' + ok + ' Prüfungen ok');
 process.exit(fehler ? 1 : 0);
