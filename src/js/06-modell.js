@@ -293,13 +293,13 @@
   /* Satzspiegel der A4-Seiten an geänderte Ränder anpassen */
   /* K-13c: je Seite die Ränder ihres Abschnitts (07b-abschnitte.js LW.raenderJeSeite); ohne Abschnitte überall doc.raender */
   LW.raenderAnwenden = function (doc) {
-    var je = doc.art === 'dokument' && LW.raenderJeSeite ? LW.raenderJeSeite(doc) : null;
+    var je = doc.art === 'dokument' && LW.raenderJeSeite ? LW.raenderJeSeite(doc) : null, fj = doc.art === 'dokument' && LW.formatJeSeite ? LW.formatJeSeite(doc) : null;   // K-13d: Format je Seite
     doc.seiten.forEach(function (s, si) {
-      var ra = je && je[si] || doc.raender;
+      var ra = je && je[si] || doc.raender, pf = fj && fj[si] || doc.format;
       s.rahmen.forEach(function (r) {
         if (r.rolle !== 'haupt') return;
         r.x = ra.l; r.y = ra.o;
-        r.b = doc.format.b - ra.l - ra.r; r.h = doc.format.h - ra.o - ra.u;
+        r.b = pf.b - ra.l - ra.r; r.h = pf.h - ra.o - ra.u;
       });
     });
   };
