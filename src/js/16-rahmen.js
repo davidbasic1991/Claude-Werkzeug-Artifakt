@@ -564,6 +564,8 @@
     if (LW.zustand.ansicht !== 'bibliothek') zeichnePfad();   // Titel und Seitenzahl; die Knöpfe bleiben stehen
   });
   LW.an('tippt', function () { if (LW.zustand.speicher === 'gespeichert') setzeSpeicher('offen'); });
+  /* Original-1:1-Dossier (35-htmldossier.js): hat keinen Kern-Speicherlauf, meldet nur seinen Stand. Die Statuszeile folgt ihm; gespeichert wird dort nur über D.speichern. */
+  LW.an('htmldossier-stand', function (offenSein) { if (LW.zustand.doc && LW.zustand.speicher !== 'konflikt') setzeSpeicher(offenSein ? 'offen' : 'gespeichert'); });
 
   /* ---------- Statuszeile ---------- */
   function zeichneAuswahlStatus() {

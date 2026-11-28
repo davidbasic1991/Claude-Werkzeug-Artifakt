@@ -67,6 +67,7 @@
   /* ---------- Änderung im DOM mit einem Rückgängig-Schritt ---------- */
   var letzte = null;
   function domAendern(titel, schluessel, zusammen, fn) {
+    if (E.stelleAuswahlWieder) E.stelleAuswahlWieder();   // M-06: ein Feld im Band (Schriftgrösse in Punkt) hat die Markierung aus dem Text genommen
     var a = E.auswahl();
     if (!a.rahmenId || !a.text) { ui.toast('Markiere zuerst den Text, den du formatieren willst.', 'hinweis'); return false; }
     var grund = LW.gesperrt(); if (grund) { ui.toast(grund, 'hinweis'); return false; }
