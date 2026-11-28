@@ -246,7 +246,9 @@
     });
     return s;
   };
-  LW.neuesDokument = function (titel, art) {
+  /* A10: opt.ohneVorlage (nur Dokument, nur wenn kein Vorlagenpaket gewählt ist, setzt LW.neu): Standardtext 12 pt, Ränder links/rechts 35 mm = Satzspiegel 140 mm,
+     etwa 66 Zeichen je Zeile (Inter ≈ 0,5 em je Zeichen). Ohne die Option bleibt alles wie bisher (Pakete, Importe, Lernpfad, Präsentation). */
+  LW.neuesDokument = function (titel, art, opt) {
     art = art === 'praesentation' ? 'praesentation' : 'dokument';
     var doc = {
       id: LW.neueId('d'), titel: titel || 'Ohne Titel', art: art,
@@ -255,6 +257,7 @@
       vorlagen: LW.standardVorlagen(), seiten: [],
       sprache: 'de-CH', erstellt: LW.jetzt(), geaendert: LW.jetzt(), v: 2   /* v3 erst mit Stories (K-01d) */
     };
+    if (opt && opt.ohneVorlage && art === 'dokument') { doc.raender = { o: 20, r: 35, u: 20, l: 35 }; doc.vorlagen.standard.groesse = 12; }
     doc.seiten.push(LW.neueSeite(doc, art === 'praesentation' ? 'titel' : 'text'));
     return doc;
   };
