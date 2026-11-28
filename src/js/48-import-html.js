@@ -616,7 +616,7 @@
           huelle.removeChild(sEl); return u;
         } finally { doc.seiten.pop(); LW.dossier.vergiss(); }
       }
-      var ergebnis = [], zuVoll = [];
+      var ergebnis = [], zuVoll = [], fortsetzung = [];   // fortsetzung[i]: Seite i setzt den Text der Vorseite fort (Rest desselben Abschnitts)
       try {
         abschnitte.forEach(function (items) {
           var cur = [], teile = [];
@@ -634,22 +634,28 @@
             if (cur.length === 1 && ueberlauf(cur) > 2) zuVoll.push(ergebnis.length + teile.length);
           });
           abschliessen(false);
-          teile.forEach(function (t) { ergebnis.push(t); });
+          teile.forEach(function (t, ti) { ergebnis.push(t); fortsetzung.push(ti > 0); });
         });
       } finally { huelle.remove(); doc.seiten = behalten; }
       doc.seiten = ergebnis.map(function (bl) { var s = LW.neueSeite(doc, 'text'); s.rahmen[0].bloecke = bl; return s; });
       LW.dossier.vergiss();
-      return { zuVoll: zuVoll };
+      /* voll[seitenId]: die Seite lief über, ihr Rest steht auf der nächsten (für den Textfluss: dort kein Seitenumbruch davor, 06b-story.js hauptstoryBilden) */
+      var voll = {};
+      doc.seiten.forEach(function (s, i) { if (i > 0 && fortsetzung[i]) voll[doc.seiten[i - 1].id] = true; });
+      return { zuVoll: zuVoll, voll: voll };
     });
   };
 
   /* X-04a: Einzige Stelle nach dem Bauen des Dokuments und vor dem Speichern. Heute: getrennte Rahmen je Seite (rahmen.bloecke nur
-     ganz zugewiesen, nie push/splice: Story-sicher, 06b-story.js). Sobald K-03 und E5 in main sind, schaltet die Leitung
-     H.MIT_FLUSS ein: dann wird der Text aller Seiten zu einer Hauptstory (LW.story.hauptstoryBilden) und fliesst. */
-  H.MIT_FLUSS = false;
-  H.fertigstellen = function (doc) {
-    if (H.MIT_FLUSS && LW.story && typeof LW.story.hauptstoryBilden === 'function') LW.story.hauptstoryBilden(doc);
-    return doc;
+     ganz zugewiesen, nie push/splice: Story-sicher, 06b-story.js). H.MIT_FLUSS (seit M1-1 an): der Text aller Seiten wird eine Hauptstory
+     (LW.story.hauptstoryBilden) und fliesst. opt.voll (aus H.verteilen): Seiten, deren Rest auf der nächsten steht; dort setzt der Fluss
+     keinen Seitenumbruch (sonst bliebe jede Folgeseite eines langen Abschnitts bei ihrem Block stehen). Jeder Abschnitt beginnt weiter auf einer neuen Seite.
+     Rückweg: LW.importHtml.MIT_FLUSS = false. Gibt zurück, ob der Fluss eingeschaltet wurde (false auch bei Fehler; der Text bleibt dann auf getrennten Seiten). */
+  H.MIT_FLUSS = true;
+  H.fertigstellen = function (doc, opt) {
+    if (!H.MIT_FLUSS || !LW.story || typeof LW.story.hauptstoryBilden !== 'function') return false;
+    try { LW.story.hauptstoryBilden(doc, { voll: (opt && opt.voll) || {} }); return true; }
+    catch (e) { console.warn('LW HTML-Import: Textfluss nicht eingeschaltet', e); return false; }
   };
   H.ausText = function (htmlText, dateiname, opt) {
     opt = opt || {};
@@ -660,10 +666,11 @@
       if (!d.seiten.length) throw fehler('Das Dokument enthält nur Bilder, die der Browser nicht lesen kann. Es wurde nichts übernommen.');
       var vorher = d.seiten.length;
       return H.verteilen(d).then(function (v) {
-        if (d.seiten.length !== vorher) res.bericht.hinweise.push('Der Text brauchte mehr Platz: ' + vorher + ' Abschnitte sind jetzt ' + d.seiten.length + ' Seiten.');
+        var fliesst = H.fertigstellen(d, v);
+        if (d.seiten.length !== vorher) res.bericht.hinweise.push('Der Text brauchte mehr Platz: ' + vorher + ' Abschnitte sind jetzt ' + (fliesst ? 'rund ' : '') + d.seiten.length + ' Seiten' + (fliesst ? '; der Textfluss führt die Seitenzahl beim Öffnen nach.' : '.'));
         if (v.zuVoll.length) res.bericht.hinweise.push('Seite ' + v.zuVoll.map(function (n) { return n + 1; }).join(', ') + ': ein einzelner Block (z. B. eine lange Tabelle) ist höher als eine Seite. Das Werkzeug meldet dort «Seite zu voll».');
         res.bericht.zahlen.seiten = d.seiten.length;
-        H.fertigstellen(d);
+        if (fliesst) res.bericht.hinweise.push('Der Text fliesst durch alle Seiten (Textfluss): Wenn du vorne etwas einfügst, rutscht der Rest nach.');
         return LW.ablage.speichern(d);
       });
     }).then(function () {

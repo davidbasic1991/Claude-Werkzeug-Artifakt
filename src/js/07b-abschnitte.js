@@ -15,7 +15,7 @@
     if (s.abschnitt === true) return {};
     var h = hauptRahmen(s);
     if (!h || !h.story || !doc.stories || !doc.stories[h.story]) return null;
-    var bl = h.bloecke, b = bl && bl[0];
+    var b = LW.rahmenBloecke(h, doc)[0];
     return b && b.abschnitt && typeof b.abschnitt === 'object' ? b.abschnitt : null;
   }
   function imText(s) { return s.abschnitt !== true; }
