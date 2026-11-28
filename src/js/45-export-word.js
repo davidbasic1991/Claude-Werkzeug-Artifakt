@@ -95,8 +95,8 @@
         if (k.nodeType !== 1) return;
         var tag = k.nodeName.toLowerCase(), n = Object.assign({}, st);
         if (tag === 'br') { aus.push({ br: true }); return; }
-        if (tag === 'b' || tag === 'strong') n.fett = true;
-        else if (tag === 'i' || tag === 'em') n.kursiv = true;
+        if (tag === 'b' || tag === 'strong') { n.fett = true; if (n.zv) n.fettIn = true; }   // fettIn: innerhalb einer Zeichenvorlage (X-01a Teil 2)
+        else if (tag === 'i' || tag === 'em') { n.kursiv = true; if (n.zv) n.kursivIn = true; }
         else if (tag === 'u') n.unter = true;
         else if (tag === 's' || tag === 'strike' || tag === 'del') n.streich = true;
         else if (tag === 'sup') { n.hoch = true; n.tief = false; }
@@ -110,6 +110,7 @@
           if (k.hasAttribute('data-lw-fn')) { aus.push({ fn: k.getAttribute('data-lw-fn'), st: st }); return; }
           var ref = k.getAttribute('data-lw-ref');
           if (ref && ctx && ctx.hatZiel(ref) && !n.link) n.anker = marke(ref);
+          if (k.hasAttribute('data-zv')) { n.zv = k.getAttribute('data-zv'); n.fettIn = false; n.kursivIn = false; }   // Zeichenvorlage (K-05c); eine Stelle trägt höchstens eine
           var tf = hexOhne(k.getAttribute('data-tf'), null);
           if (tf) n.farbe = tf;
           if (k.hasAttribute('data-fmt') && k.style) {   // direkte Formatierung (Modul direktformat): Schrift, Grösse, Farbe des Laufs
@@ -138,7 +139,7 @@
 
   /* Stücke -> docx-Kinder (TextRun, ExternalHyperlink, InternalHyperlink, FootnoteReferenceRun, XE-Feld).
      basis: Zusatzeigenschaften jedes Laufs (z. B. fett in der Kopfzeile). ctx.inNote: im Fussnotentext (keine Fussnoten, keine XE). */
-  function laeufe(D, html, basis, ctx) {
+  function laeufe(D, html, basis, ctx, vorl) {
     var kinder = [], gruppe = null, gruppeZiel = null;
     function schliesse() { gruppe = null; gruppeZiel = null; }
     var stuecke = zerlege(html, ctx);
@@ -171,6 +172,7 @@
       var st = s.st, o = Object.assign({}, basis || {}, { text: s.text });
       if (st.fett) o.bold = true;
       if (st.kursiv) o.italics = true;
+      if (st.zv && ctx && ctx.zids && ctx.zids[st.zv]) zeichenLauf(o, st, ctx, basis, vorl);
       if (st.unter) o.underline = {};
       if (st.streich) o.strike = true;
       if (st.hoch) o.superScript = true;
@@ -191,6 +193,22 @@
       } else { kinder.push(lauf); schliesse(); }
     }
     return kinder;
+  }
+  /* X-01a Teil 2: Lauf in einer Zeichenvorlage. rStyle = Zeichenstil. Fett und kursiv sind in Word «umschaltende» Eigenschaften:
+     direkt am Lauf gewinnt, sonst XOR aus Absatzstil und Zeichenstil. Das Werkzeug (LW.zeichenvorlagenCss) zeigt: setzt die Zeichenvorlage fett (kursiv)
+     ausdrücklich, gilt ihr Wert, ausser der Absatz ist schon fett (kursiv) und sie auch: dann normal. Weicht Word davon ab, steht der Wert des Werkzeugs direkt am Lauf. */
+  function zeichenLauf(o, st, ctx, basis, vorl) {
+    o.style = ctx.zids[st.zv];
+    var zw = (ctx.zwerte && ctx.zwerte[st.zv]) || {};
+    var pw = vorl && ctx.doc && LW.vorlageWerte ? LW.vorlageWerte(ctx.doc, vorl) : null;
+    [['fett', 'bold', 'fettIn'], ['kursiv', 'italics', 'kursivIn']].forEach(function (f) {
+      if (basis && basis[f[1]] !== undefined) return;                       // direkt vorgegeben (z. B. Tabellenkopf): gewinnt in beiden
+      if (typeof zw[f[0]] !== 'boolean') return;                           // Zeichenvorlage schweigt: Absatz und Direktes gelten in beiden gleich
+      var absatz = !!(pw && pw[f[0]] === true), direkt = !!st[f[0]];
+      var werkzeug = st[f[2]] ? true : (zw[f[0]] ? !absatz : false);          // was der Editor zeigt (direkt innerhalb der Zeichenvorlage: gewinnt; sonst ihre Regel)
+      var word = direkt ? true : (absatz !== zw[f[0]]);                     // was Word aus den Stilen macht
+      if (werkzeug !== word) o[f[1]] = werkzeug;
+    });
   }
   /* Kinder eines Absatzes in eine Textmarke legen, wenn der Block ein Ziel ist */
   function mitMarke(D, ctx, blockId, kinder) {
@@ -355,6 +373,7 @@
     var ids = {};
     Object.keys(doc.vorlagen || {}).forEach(function (id) {
       var v = doc.vorlagen[id], f = FEST[id];
+      if (!alt() && (!v || typeof v !== 'object' || v.art === 'zeichen')) return;   // X-01a Teil 2: Zeichenvorlagen sind keine Absatzstile (sie gehen in zeichenStile)
       if (f && (id === 'titel' || (+v.ebene || 0) === +id.charAt(1))) ids[id] = f[0];
       else ids[id] = styleId(id);
     });
@@ -388,25 +407,140 @@
     return (F.witwen | 0) >= 2 || (F.waisen | 0) >= 2;
   }
 
-  function baueStile(doc, ids, D, numbering) {
-    var liste = [];
-    Object.keys(doc.vorlagen || {}).forEach(function (id) {
-      var v = doc.vorlagen[id], e = vorlageEigenschaften(v, D, doc), f = FEST[id], ebene = +v.ebene || 0;
-      var s = { id: ids[id], name: (f && ids[id] === f[0]) ? f[1] : (v.name || id), basedOn: 'Normal', next: 'Normal', quickFormat: true, run: e.run, paragraph: Object.assign({}, e.paragraph) };
-      if (ebene > 0) s.paragraph.outlineLevel = ebene - 1;
-      // X-01a: Umbruchregeln der Vorlage (aufgelöst wie im Werkzeug) stehen in der Formatvorlage; am Absatz nur noch Abweichungen
-      var ur = vorlagenRegel(doc, id);
-      if (ur.keepNext) s.paragraph.keepNext = true;
-      if (ur.keepLines) s.paragraph.keepLines = true;
-      // Runde 3: gezählte Überschrift (Feld «nummer»)
-      if (D && numbering && NUMMER_EBENE[v.nummer] != null) {
-        if (!numbering.ueberschrift) { numbering.ueberschrift = true; numbering.konfig.push(nummerListe(D, doc)); }
-        s.paragraph.numbering = { reference: 'lw-ueberschrift', level: NUMMER_EBENE[v.nummer] };
+  /* ---------- X-01a Teil 2: Vererbung («Basiert auf», Folgevorlage) und Zeichenvorlagen ---------- */
+  function gleichWert(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function einfach(x) { return !!x && typeof x === 'object' && !Array.isArray(x) && Object.getPrototypeOf(x) === Object.prototype; }
+  /* Basis der Vorlage, wenn sie gilt (es gibt sie, gleiche Art, kein Zyklus); sonst null (= Normal) */
+  function elternVon(doc, id) {
+    var v = doc.vorlagen && doc.vorlagen[id], b = v && v.basis;
+    return b && LW.vorlageBasisMoeglich && LW.vorlageBasisMoeglich(doc, id, b) ? b : null;
+  }
+  /* Eigenschaften einer Absatzvorlage, vollständig und aufgelöst (wie das Werkzeug sie zeigt) */
+  function stilTeile(doc, id, D, numbering) {
+    var v = doc.vorlagen[id], vw = (!alt() && LW.vorlageWerte && LW.vorlageWerte(doc, id)) || v;
+    var e = vorlageEigenschaften(vw, D, doc), ebene = +vw.ebene || 0;
+    var p = Object.assign({}, e.paragraph);
+    if (ebene > 0) p.outlineLevel = ebene - 1;
+    // X-01a: Umbruchregeln der Vorlage (aufgelöst wie im Werkzeug) stehen in der Formatvorlage; am Absatz nur noch Abweichungen
+    var ur = vorlagenRegel(doc, id);
+    if (ur.keepNext) p.keepNext = true;
+    if (ur.keepLines) p.keepLines = true;
+    // Runde 3: gezählte Überschrift (Feld «nummer»)
+    if (D && numbering && NUMMER_EBENE[vw.nummer] != null) {
+      if (!numbering.ueberschrift) { numbering.ueberschrift = true; numbering.konfig.push(nummerListe(D, doc)); }
+      p.numbering = { reference: 'lw-ueberschrift', level: NUMMER_EBENE[vw.nummer] };
+    }
+    return { run: e.run, paragraph: p };
+  }
+  /* Nur die Abweichung des Kindes zum Elternstil. Was der Elternstil hat und das Kind nicht (zurückgesetzt), wird ausdrücklich ausgeschaltet. */
+  function abweichung(D, kind, eltern, art) {
+    var aus = {}, TEILE = { spacing: 1, indent: 1, border: 1 };
+    Object.keys(kind).forEach(function (k) {
+      if (gleichWert(kind[k], eltern[k])) return;
+      if (TEILE[k] && einfach(kind[k]) && einfach(eltern[k])) {
+        var t = {};
+        Object.keys(kind[k]).forEach(function (s) { if (!gleichWert(kind[k][s], eltern[k][s])) t[s] = kind[k][s]; });
+        if (k === 'border') Object.keys(eltern[k]).forEach(function (s) { if (!kind[k][s]) t[s] = { style: D.BorderStyle.NONE, size: 0, color: 'auto', space: 0 }; });
+        if (Object.keys(t).length) aus[k] = t;
+        return;
       }
-      if (id !== 'standard' && ids[id] === f && f) s.next = ids.standard || 'Normal';
+      aus[k] = kind[k];
+    });
+    Object.keys(eltern).forEach(function (k) {
+      if (kind[k] !== undefined) return;
+      if (k === 'keepNext' || k === 'keepLines' || k === 'allCaps' || k === 'smallCaps') aus[k] = false;
+      else if (k === 'characterSpacing') aus[k] = 0;
+      else if (k === 'underline') aus[k] = { type: D.UnderlineType.NONE };
+      else if (k === 'alignment') aus[k] = D.AlignmentType.LEFT;
+      else if (k === 'shading') aus[k] = { type: D.ShadingType.CLEAR, color: 'auto', fill: 'auto' };
+      else if (k === 'indent') aus[k] = { left: 0, right: 0, firstLine: 0 };
+      else if (k === 'border') { var b = {}; Object.keys(eltern[k]).forEach(function (s) { b[s] = { style: D.BorderStyle.NONE, size: 0, color: 'auto', space: 0 }; }); aus[k] = b; }
+    });
+    return aus;
+  }
+  function baueStile(doc, ids, D, numbering) {
+    var liste = [], vs = doc.vorlagen || {};
+    if (alt()) {   // bisheriger Weg: alles in jedem Stil, basedOn und next «Normal»
+      Object.keys(vs).forEach(function (id) {
+        var v = vs[id], e = vorlageEigenschaften(v, D, doc), f = FEST[id], ebene = +v.ebene || 0;
+        var s = { id: ids[id], name: (f && ids[id] === f[0]) ? f[1] : (v.name || id), basedOn: 'Normal', next: 'Normal', quickFormat: true, run: e.run, paragraph: Object.assign({}, e.paragraph) };
+        if (ebene > 0) s.paragraph.outlineLevel = ebene - 1;
+        var ur = vorlagenRegel(doc, id);
+        if (ur.keepNext) s.paragraph.keepNext = true;
+        if (ur.keepLines) s.paragraph.keepLines = true;
+        if (D && numbering && NUMMER_EBENE[v.nummer] != null) {
+          if (!numbering.ueberschrift) { numbering.ueberschrift = true; numbering.konfig.push(nummerListe(D, doc)); }
+          s.paragraph.numbering = { reference: 'lw-ueberschrift', level: NUMMER_EBENE[v.nummer] };
+        }
+        liste.push(s);
+      });
+      return liste;
+    }
+    // Eltern vor Kindern (die Bibliothek schreibt in Listenreihenfolge); Zyklen sind in elternVon schon ausgeschlossen
+    var gesehen = {}, reihe = [];
+    function besuche(id) {
+      if (gesehen[id]) return;
+      gesehen[id] = true;
+      var el = elternVon(doc, id);
+      if (el && ids[el]) besuche(el);
+      reihe.push(id);
+    }
+    Object.keys(vs).forEach(function (id) { if (ids[id]) besuche(id); });
+    reihe.forEach(function (id) {
+      var v = vs[id], f = FEST[id], el = elternVon(doc, id), t = stilTeile(doc, id, D, numbering), run = t.run, par = t.paragraph;
+      if (el && ids[el]) {
+        var et = stilTeile(doc, el, D, numbering);
+        run = abweichung(D, t.run, et.run, 'run'); par = abweichung(D, t.paragraph, et.paragraph, 'paragraph');
+      } else el = null;
+      var fo = LW.folgeVorlage ? LW.folgeVorlage(doc, id) : null;
+      var s = { id: ids[id], name: (f && ids[id] === f[0]) ? f[1] : (v.name || id), basedOn: el ? ids[el] : 'Normal', next: (fo && ids[fo]) || (LW.folgeVorlage ? ids[id] : 'Normal'), quickFormat: true };
+      if (Object.keys(run).length) s.run = run;
+      if (Object.keys(par).length) s.paragraph = par;
       liste.push(s);
     });
     return liste;
+  }
+  /* Zeichenvorlagen (art 'zeichen'): die des Dokuments und die eingebauten, die der Text braucht. Id in Word: 'LWZ' + Id ohne Sonderzeichen.
+     Rückgabe { ids: {Werkzeug-Id: Word-Id}, werte: {Werkzeug-Id: aufgelöste Werte}, reihe: [Ids, Eltern vor Kindern], ganz: {vorlagen} }. Alter Weg: leer. */
+  function zeichenIds(doc, absatzIds) {
+    var aus = { ids: {}, werte: {}, reihe: [], ganz: null };
+    if (alt() || !LW.zeichenvorlagen || !LW.vorlageWerte) return aus;
+    var zl = LW.zeichenvorlagen(doc), vs = doc.vorlagen || {}, benutzt = {}, m, re = /data-zv=\\"([^"\\]+)\\"/g, txt = JSON.stringify(doc);
+    while ((m = re.exec(txt))) benutzt[m[1]] = true;
+    var ganz = { vorlagen: zl }, belegt = {};
+    Object.keys(absatzIds || {}).forEach(function (k) { belegt[String(absatzIds[k]).toLowerCase()] = true; });
+    Object.keys(zl).forEach(function (id) {
+      if (!vs[id] && !benutzt[id]) return;          // eingebaute nur, wenn ein Text sie braucht
+      var w = 'LWZ' + String(id).replace(/[^a-zA-Z0-9]/g, ''), n = 1, basis = w;
+      while (belegt[w.toLowerCase()]) w = basis + (++n);
+      belegt[w.toLowerCase()] = true; aus.ids[id] = w; aus.werte[id] = LW.vorlageWerte(ganz, id);
+    });
+    var gesehen = {};
+    function besuche(id) {
+      if (gesehen[id]) return;
+      gesehen[id] = true;
+      var b = zl[id].basis;
+      if (b && aus.ids[b] && LW.vorlageBasisMoeglich(ganz, id, b)) besuche(b);
+      aus.reihe.push(id);
+    }
+    Object.keys(aus.ids).forEach(besuche);
+    aus.ganz = ganz;
+    return aus;
+  }
+  function zeichenStile(doc, z) {
+    return z.reihe.map(function (id) {
+      var v = z.ganz.vorlagen[id], b = v.basis, run = {}, f;
+      if (v.schrift) run.font = schrift(v.schrift);
+      if (+v.groesse) run.size = Math.round(+v.groesse * 2);
+      if (typeof v.fett === 'boolean') run.bold = v.fett;
+      if (typeof v.kursiv === 'boolean') run.italics = v.kursiv;
+      f = v.farbe ? farbHex(doc, v.farbe, null) : null;
+      if (f) run.color = f;
+      var s = { id: z.ids[id], name: v.name || id, quickFormat: true };
+      if (b && z.ids[b] && LW.vorlageBasisMoeglich(z.ganz, id, b)) s.basedOn = z.ids[b];
+      if (Object.keys(run).length) s.run = run;
+      return s;
+    });
   }
 
   /* ---------- Listen (Nummerierung beginnt bei jeder neuen Liste wieder bei 1, wie LW.listenZeichen am Bildschirm) ---------- */
@@ -468,7 +602,7 @@
     ctx.kOrt = block.id;
     var vor = extra && extra.vorLaeufe;
     if (extra && 'vorLaeufe' in extra) { extra = Object.assign({}, extra); delete extra.vorLaeufe; }
-    var o = { style: ctx.ids[block.vorlage] || ctx.ids.standard || undefined, children: mitMarke(D, ctx, block.id, laeufe(D, block.html, block.nichtPruefen === true ? { noProof: true } : null, ctx)) };   // «nicht prüfen»: w:noProof an jedem Lauf
+    var o = { style: ctx.ids[block.vorlage] || ctx.ids.standard || undefined, children: mitMarke(D, ctx, block.id, laeufe(D, block.html, block.nichtPruefen === true ? { noProof: true } : null, ctx, block.vorlage)) };   // «nicht prüfen»: w:noProof an jedem Lauf
     if (vor && vor.length) o.children = vor.concat(o.children);   // X-01a: verankerte Objekte der Seite am ersten Absatz, der auf ihr beginnt
     var al = ausrichtung(D, block.ausrichtung);
     if (al) o.alignment = al;
@@ -1247,11 +1381,11 @@
       }
       var ix = LW.dossier.index(doc, true);
       var praes = doc.art === 'praesentation';
-      var ids = vorlagenIds(doc);
+      var ids = vorlagenIds(doc), zeichen = zeichenIds(doc, ids);
       var seitenBreite = praes ? 210 : (+doc.format.b || 210), seitenHoehe = praes ? 297 : (+doc.format.h || 297);
       var r = praes ? { o: 20, r: 20, u: 20, l: 20 } : (doc.raender || { o: 20, r: 20, u: 20, l: 25 });
       var textMm = Math.max(20, seitenBreite - (+r.l || 0) - (+r.r || 0));
-      var ctx = { ids: ids, meldungen: [], uebersprungen: {}, felder: { ankreuz: 0, linie: 0 }, numbering: { n: 0, konfig: [], liste: stilTeil(doc, 'liste'), doc: doc }, textBreite: twipMm(textMm), textBreiteMm: textMm,
+      var ctx = { ids: ids, zids: zeichen.ids, zwerte: zeichen.werte, meldungen: [], uebersprungen: {}, felder: { ankreuz: 0, linie: 0 }, numbering: { n: 0, konfig: [], liste: stilTeil(doc, 'liste'), doc: doc }, textBreite: twipMm(textMm), textBreiteMm: textMm,
         doc: doc, ix: ix, marken: sammleMarken(doc, ix), gesetzt: {}, beschriftungen: 0, verzeichnisse: {}, kf: {}, kfFelder: { seite: 0, seiten: 0, kapitel: 0 }, umfluss: { rechteck: 0, obenUnten: 0, kontur: 0 }, umflussTeils: [], umflussTextfeld: [],
         hatZiel: function (id) { return !!ix.seiteVon[id]; } };
       // Name der Formatvorlage «Überschrift 1» in Word (für STYLEREF in der Kopfzeile)
@@ -1259,7 +1393,7 @@
         if (!ctx.h1Name && (+doc.vorlagen[id].ebene || 0) === 1) ctx.h1Name = ids[id] === 'Heading1' ? 'Heading 1' : String(doc.vorlagen[id].name || id).replace(/"/g, '');
       });
       // Fussnoten: je Ziffer im Text eine echte Word-Fussnote, nummeriert in der Reihenfolge des Dokuments
-      var noten = doc.fussnoten || {}, wordNoten = {}, notenZahl = 0, notenCtx = { inNote: true, hatZiel: ctx.hatZiel };
+      var noten = doc.fussnoten || {}, wordNoten = {}, notenZahl = 0, notenCtx = { inNote: true, hatZiel: ctx.hatZiel, zids: ctx.zids, zwerte: ctx.zwerte, doc: doc };
       ctx.fussnote = function (D_, fnId) {
         notenZahl += 1;
         var html = noten[fnId] ? (noten[fnId].html || '') : '';
@@ -1390,7 +1524,7 @@
               kfStile.Footer,
               { id: 'TOCHeading', name: 'TOC Heading', basedOn: 'Normal', next: 'Normal', quickFormat: true,
                 run: { bold: true, size: 28, color: hexOhne(normal.run.color, '2C100E') }, paragraph: { spacing: { before: 120, after: 160 } } }]),
-            characterStyles: [{ id: 'IndexLink', name: 'Index Link' }]
+            characterStyles: [{ id: 'IndexLink', name: 'Index Link' }].concat(zeichenStile(doc, zeichen))
           },
           // Silbentrennung (Schalter je Dokument): Word trennt dann selbst, nach seinen eigenen Regeln
           hyphenation: doc.silbentrennung === true ? { autoHyphenation: true } : undefined,
@@ -1424,7 +1558,7 @@
   }
 
   /* Reine Umrechnungen für den Test (material-bau/werkzeug/export_test.js); im Werkzeug nicht benutzt */
-  LW.docxExport.intern = { vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex };
+  LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex };
 
   LW.docxExport.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
