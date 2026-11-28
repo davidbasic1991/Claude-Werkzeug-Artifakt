@@ -335,7 +335,7 @@
 
   /* ---------- flach ---------- */
   X.flach = function (doc) {
-    var d = kopie(doc);
+    var d = LW.story && LW.story.kopie ? LW.story.kopie(doc) : kopie(doc);   // Story-sicher (06b-story.js)
     if (!d.lernpfad) return d;
     var k = rechne(d);
     (d.seiten || []).forEach(function (s) {

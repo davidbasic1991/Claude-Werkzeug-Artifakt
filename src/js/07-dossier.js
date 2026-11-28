@@ -210,7 +210,7 @@
   /* ---------- Abgeleitete Texte in eine Kopie schreiben (für Exporte, die vom Modell ausgehen: Word, PowerPoint) ----------
      Ziffer in span[data-lw-fn], Text in span[data-lw-ref]. Das Original bleibt unverändert. */
   D.aufloesen = function (doc) {
-    var k = JSON.parse(JSON.stringify(doc)), ix = D.index(k, true), fi = 0;
+    var k = LW.story.kopie(doc), ix = D.index(k, true), fi = 0;   // Story-sicher (06b-story.js)
     D.jederBlock(k, function (b) {
       D.htmlStellen(b).forEach(function (st) {
         if (!hatMarke(st.html)) return;
@@ -272,7 +272,7 @@
     return ja;
   };
   F.filtere = function (doc, welche) {
-    var k = JSON.parse(JSON.stringify(doc));
+    var k = LW.story.kopie(doc);   // Story-sicher (06b-story.js)
     if (welche !== 'lehr' && welche !== 'lern') return k;
     var weg = welche === 'lern' ? 'lehr' : 'lern';
     var seiten = k.seiten.filter(function (s) { return s.fassung !== weg; });

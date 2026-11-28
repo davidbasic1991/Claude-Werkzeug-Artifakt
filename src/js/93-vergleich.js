@@ -685,7 +685,7 @@
   function fassungName(f) { return (f.name || (f.auto ? 'Automatisch' : 'Ohne Namen')) + ', ' + LW.datum(f.zeit); }
   function offenesDoc() {
     LW.editor.syncAusDom();
-    return JSON.parse(JSON.stringify(LW.zustand.doc));   // Kopie: Der Vergleich arbeitet nie am offenen Dokument
+    return LW.story.kopie(LW.zustand.doc);   // Story-sichere Kopie (06b-story.js): Der Vergleich arbeitet nie am offenen Dokument
   }
 
   function zeigen() {
