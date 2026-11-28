@@ -1,5 +1,5 @@
 /* test-word-import.js: Test X-01c, Word-Import: Zuordnung der Word-Stile, nur benutzte Stile plus basedOn-Kette werden Vorlagen, Umbruchregeln der Vorlage,
-   Folgevorlage, Seitenschätzung. Aufruf: node material-bau/werkzeug/test-word-import.js   (aus dem Ordner Lernwerkzeug-Ueberarbeitung)
+   Folgevorlage, Seitenschätzung, Nummerierungen (numbering.xml: Formate, Definitionen, Neu beginnen). Aufruf: node material-bau/werkzeug/test-word-import.js   (aus dem Ordner Lernwerkzeug-Ueberarbeitung)
    Lädt src/js/00-kern.js, 06-modell.js, 06b-story.js, 06c-kaskade.js, 10d-fluss.js (LW.umbruch) und 44-import-word.js ohne Browser.
    NICHT geprüft (braucht DOM und mammoth, gemessen im Browser): styles.xml und document.xml lesen, Marker, Abschnitte, Textfelder, Bericht. */
 'use strict';
@@ -93,6 +93,46 @@ for (var i = 0; i < 200; i++) bl.push({ typ: 'absatz', html: new Array(3000).joi
 var s = T.seitenSchaetzung(haupt, bl);
 pruefe('Schätzung für 200 Absätze à 3000 Zeichen ist plausibel (50 bis 200 Seiten): ' + s, s > 50 && s < 200);
 pruefe('kurzer Text: unter 45 Seiten', T.seitenSchaetzung(haupt, [{ typ: 'absatz', html: 'a' }]) < 45);
+
+/* ---------- Teil 2 (M2-E, EX-NF01): Nummerierungen aus numbering.xml (Struktur von Hand, wie nummerierungLesen sie baut) ---------- */
+function lv(fmt, text, extra) { var o = { fmt: fmt, text: text, start: 1, left: null, hanging: null, firstLine: null, pStyle: null }; Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; }); return o; }
+gleich('Format decimal %1. -> 1.', [T.formatAus('decimal', '%1.').format, T.formatAus('decimal', '%1.').genau], ['1.', true]);
+gleich('Format lowerLetter %2) -> a)', T.formatAus('lowerLetter', '%2)').format, 'a)');
+gleich('Format upperRoman %1. -> I.', T.formatAus('upperRoman', '%1.').format, 'I.');
+gleich('Format lowerRoman %1) -> i. (ungefähr)', [T.formatAus('lowerRoman', '%1)').format, T.formatAus('lowerRoman', '%1)').genau], ['i.', false]);
+gleich('Format (%1) -> 1) ungefähr', [T.formatAus('decimal', '(%1)').format, T.formatAus('decimal', '(%1)').genau], ['1)', false]);
+gleich('Format decimalZero -> 1. ungefähr', [T.formatAus('decimalZero', '%1.').format, T.formatAus('decimalZero', '%1.').genau], ['1.', false]);
+gleich('Format %1.%2 mehrstufig ungefähr', T.formatAus('decimal', '%1.%2.').genau, false);
+gleich('Ebene: Einzug aus left/hanging (680/510 Twips)', (function () { var e = T.ebeneAus(lv('upperRoman', '%1.', { left: 680, hanging: 510 }), 0); return [e.einzug, e.haengend, e.format]; })(), [3, 9, 'I.']);
+gleich('Ebene: Punkt, Symbolzeichen -> •', T.ebeneAus(lv('bullet', '', { left: 720, hanging: 360 }), 0).zeichen, '•');
+gleich('Ebene: Anfangszahl 5', T.ebeneAus(lv('decimal', '%1.', { start: 5 }), 0).start, 5);
+var wordPunkt = { id: '1', name: null, lvl: { 0: lv('bullet', '●', { left: 720, hanging: 360 }), 1: lv('bullet', '○', { left: 1440, hanging: 360 }) } };
+pruefe('Words Standardaufzählung: keine Definition', T.istStandardListe(wordPunkt, { 0: 1, 1: 1 }));
+var werkListe = { id: '3', lvl: { 0: lv('decimal', '%1.', { left: 567, hanging: 360 }), 1: lv('lowerLetter', '%2)', { left: 1134, hanging: 360 }) } };
+pruefe('Liste ohne Definition aus dem Werkzeug: keine Definition', T.istStandardListe(werkListe, { 0: 1, 1: 1 }));
+pruefe('Nummernliste mit Römisch: Definition', !T.istStandardListe({ id: '4', lvl: { 0: lv('upperRoman', '%1.', { left: 567, hanging: 360 }) } }, { 0: 1 }));
+pruefe('Punkt mit eigenem Zeichen (Pfeil): Definition', !T.istStandardListe({ id: '5', lvl: { 0: lv('bullet', '→', { left: 720, hanging: 360 }) } }, { 0: 1 }));
+var nb = { abs: { 1: wordPunkt,
+  2: { id: '2', name: 'Gliederung', lvl: { 0: lv('upperRoman', '%1.', { left: 680, hanging: 510 }), 1: lv('lowerLetter', '%2)', { left: 680, hanging: 340 }), 2: lv('bullet', '•', { left: 1020, hanging: 340 }) } } },
+  nums: { 1: { abs: '1', ueber: {} }, 2: { abs: '2', ueber: { 0: 1, 1: 1, 2: 1 } }, 3: { abs: '2', ueber: { 0: 1, 1: 1, 2: 1 } }, 4: { abs: '2', ueber: {} } }, link: {} };
+function ref(n, i) { return { numId: String(n), ilvl: i, kette: [] }; }
+var pl = T.listenPlanen(nb, [ref(2, 0), ref(2, 0), ref(2, 1), ref(3, 1), ref(3, 2), ref(3, 0), null, ref(1, 0), ref(4, 0)]);
+gleich('eine Definition, Standardaufzählung zählt nicht', [pl.defReihe.length, pl.standard], [1, 1]);
+gleich('Name aus abstractNum', pl.defs[pl.defReihe[0]].name, 'Gliederung');
+gleich('Ebene je Absatz', pl.je.map(function (x) { return x ? x.ebene : null; }), [0, 0, 1, 1, 2, 0, null, null, 0]);
+gleich('Neu beginnen: neue Instanz mit startOverride beim ersten Gebrauch der Ebene (nur wo weitergezählt würde)', pl.je.map(function (x) { return x ? !!x.neu : null; }), [false, false, false, true, false, true, null, null, false]);
+gleich('neue numId ohne startOverride zählt in Word weiter (kein Neubeginn)', pl.je[8].neu, false);
+gleich('Art je Ebene', [pl.je[0].art, pl.je[4].art], ['nummer', 'punkt']);
+gleich('mindestens vier Ebenen in der Definition', pl.defs[pl.defReihe[0]].ebenen.length, 4);
+var nb2 = { abs: { 7: { id: '7', name: null, lvl: { 0: lv('decimal', '%1.', { left: 720, hanging: 360 }) } }, 8: { id: '8', name: null, lvl: { 0: lv('decimal', '%1.', { left: 720, hanging: 360 }) } } },
+  nums: { 1: { abs: '7', ueber: {} }, 2: { abs: '8', ueber: { 0: 4 } } }, link: {} };
+var p2 = T.listenPlanen(nb2, [ref(1, 0), ref(2, 0)]);
+gleich('gleiche abstractNums werden eine Definition, Name «Liste 1»', [p2.defReihe.length, p2.defs[p2.defReihe[0]].name], [1, 'Liste 1']);
+gleich('startOverride 4 ≠ Anfangszahl: gezählt, Neubeginn gesetzt', [p2.startAbw, p2.je[1].neu], [1, true]);
+gleich('ohne numbering.xml: nichts', T.listenPlanen(null, [ref(1, 0)]).je, [null]);
+gleich('numId ohne num-Eintrag: keine Liste', T.listenPlanen(nb2, [ref(9, 0)]).je, [null]);
+var nb3 = { abs: { 2: nb.abs[2] }, nums: { 2: { abs: '2', ueber: {} } }, link: { 2: { Gliederung1: 1 } } };
+gleich('Ebene über pStyle der Ebene (ilvl fehlt)', T.listenPlanen(nb3, [{ numId: '2', ilvl: null, kette: ['Gliederung1'] }]).je[0].ebene, 1);
 
 console.log((fehler ? 'FEHLER: ' + fehler + ' von ' : '') + (ok + fehler) + ' Prüfungen' + (fehler ? '' : ' bestanden'));
 process.exit(fehler ? 1 : 0);
