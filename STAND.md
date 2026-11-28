@@ -979,3 +979,7 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster; Rundreise mit echten Klic
 - 44-import-word.js: die zwei neuen Stellen sind Schreibzugriffe beim Aufbau der Hauptstory (`st.bloecke = fertig`, `delete h.bloecke` für Folgeseiten vor `ansichtAnbringen`); 06b hat dafür keine Setz-Funktion, darum bleiben sie (gelesen).
 - 45-export-word.js: Umstellung läuft mit EX-NF02 (eigener Schritt).
 - Geprüft: alle Tests grün ausser «rundgang-liste» (erwartet, macht die Leitung); test-nummerierung 68/68; im Browser mit echten Klicks: Liste tippen, «Neue Liste aus dieser Liste», «Neu beginnen», Word-Export – Zeichen 1. 2. a) a) b), keine Fehler (gemessen).
+
+## Leitung, Abnahme Runde 13 (`abn-r13`) — **geprüft, nicht gepusht**
+- Zusammengeführt: ma-objekte (d7eac71), ma-austausch (fd091ce), ma-export (7e4f64f). STAND.md-Konflikte beide Seiten behalten; Grundwert NX-03 gemessen **373** (main 384, ma-export 371: dort fehlten 2 Stellen in 59-lp-einfuegen.js aus main); rundgang-Liste neu geschrieben.
+- `alle-tests.sh` GRÜN, 36 Reihen. Browser (echte Tasten): schnelles Enter getrennte Schritte, 3-Ebenen-Liste ohne falsches `liste.neu`, Word-Rundreise mit Nummerierung; 0 Konsolenfehler.
