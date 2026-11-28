@@ -717,6 +717,9 @@
     O.aendere('Drehen', function (liste) { liste.forEach(function (r) { if (d.jetzt) r.drehung = d.jetzt; else delete r.drehung; }); }, [d.id]);
     zeichneGriffe(true);
   }
+  /* F418 (wie PowerPoint/Word): Eckgriff behält das Seitenverhältnis bei Bildern immer (def.verhaeltnis), bei allen anderen Objekten mit Umschalt.
+     Umschalt kehrt es bei Bildern NICHT mehr um. Seitengriffe verzerren immer (so geht es bei Bildern weiter). */
+  function festVerhaeltnis(def, griff, shift) { return !!griff && griff.length === 2 && !!(shift || (def && def.verhaeltnis)); }
   function rechne(s, dx, dy, griff, shift) {
     var n = { x: s.x, y: s.y, b: s.b, h: s.h };
     if (!griff) { n.x = mm(s.x + dx); n.y = mm(s.y + dy); return n; }
@@ -727,7 +730,7 @@
     if (griff.indexOf('s') >= 0) n.h = Math.max(minH, s.h + dy);
     if (griff.indexOf('w') >= 0) { n.b = Math.max(minB, s.b - dx); n.x = s.x + s.b - n.b; }
     if (griff.indexOf('n') >= 0) { n.h = Math.max(minH, s.h - dy); n.y = s.y + s.h - n.h; }
-    var fest = griff.length === 2 && (def.verhaeltnis ? !shift : shift);   // Ecke: Bilder behalten das Verhältnis, Umschalt dreht das um
+    var fest = festVerhaeltnis(def, griff, shift);
     if (fest && s.b > 0 && s.h > 0) {
       var v = s.h / s.b, b2 = Math.max(n.b, n.h / v), h2 = b2 * v;
       if (griff.indexOf('w') >= 0) n.x = s.x + s.b - b2;
@@ -812,7 +815,7 @@
       aus.dx += r.x - opt.rect.x; aus.dy += r.y - opt.rect.y; aus.fl = r.guides; return aus;
     }
     if (zug.start.length !== 1 || (+zug.start[0].drehung || 0)) return aus;   // Grösse: nur ein ungedrehtes Objekt
-    var s = zug.start[0], def = LW.rahmentypen[s.typ] || {}, fest = g.length === 2 && (def.verhaeltnis ? !e.shiftKey : e.shiftKey);
+    var s = zug.start[0], def = LW.rahmentypen[s.typ] || {}, fest = festVerhaeltnis(def, g, e.shiftKey);
     var n = rechne(s, aus.dx, aus.dy, g, e.shiftKey);
     opt.mode = 'resize'; opt.handle = g; opt.rect = { id: '#zug', x: n.x, y: n.y, width: n.b, height: n.h }; opt.minSize = 1;
     if (fest) opt.alt = true;   // festes Verhältnis: nur Masse zeigen, nicht einrasten
@@ -831,7 +834,7 @@
       rx = naechstes(zug.ziele.x, [x1 + dx, (x1 + x2) / 2 + dx, x2 + dx], tol); ry = naechstes(zug.ziele.y, [y1 + dy, (y1 + y2) / 2 + dy, y2 + dy], tol);
     } else {    // Grösse: nur die gezogene Kante, nur bei einem ungedrehten Objekt
       if (zug.start.length !== 1 || (+zug.start[0].drehung || 0)) return aus;
-      var s = zug.start[0], def = LW.rahmentypen[s.typ] || {}, fest = g.length === 2 && (def.verhaeltnis ? !e.shiftKey : e.shiftKey);
+      var s = zug.start[0], def = LW.rahmentypen[s.typ] || {}, fest = festVerhaeltnis(def, g, e.shiftKey);
       if (g.indexOf('e') >= 0) rx = naechstes(zug.ziele.x, [s.x + s.b + dx], tol); else if (g.indexOf('w') >= 0) rx = naechstes(zug.ziele.x, [s.x + dx], tol);
       if (g.indexOf('s') >= 0) ry = naechstes(zug.ziele.y, [s.y + s.h + dy], tol); else if (g.indexOf('n') >= 0) ry = naechstes(zug.ziele.y, [s.y + dy], tol);
       if (fest && rx && ry) { if (Math.abs(rx.d) <= Math.abs(ry.d)) ry = null; else rx = null; }   // festes Verhältnis: nur eine Achse kann genau treffen
