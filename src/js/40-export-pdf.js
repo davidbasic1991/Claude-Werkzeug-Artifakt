@@ -542,6 +542,18 @@
     if (trennt) { s.classList.add('lw-pdf-trennt'); try { weicheTrenner(s); } catch (e) { console.error('LW PDF Silbentrennung', e); } }
     kastenErgaenzen(s, blockKarte(doc));
     behaelter.appendChild(s);
+    /* K-07 im PDF: rendereSeite setzt die Umfluss-Platzhalter erst nach dem Einhängen (Mikroaufgabe); gemessen wird aber sofort. Darum hier gleich setzen
+       (13e-umfluss.js U.setze arbeitet bei eingehängtem Rahmen sofort und ersetzt vorhandene Platzhalter). */
+    if (LW.umfluss && LW.umfluss.setze) Array.prototype.forEach.call(s.querySelectorAll(':scope > .lw-rahmen[data-rahmen]'), function (rEl) {
+      var id = rEl.getAttribute('data-rahmen'), r = (seite.rahmen || []).filter(function (x) { return x && x.id === id; })[0];
+      if (r && r.typ === 'text') { try { LW.umfluss.setze(rEl, r, seite, doc); } catch (e) { console.error('LW PDF Umfluss', e); } }
+    });
+    /* K-08 im PDF: Rahmen auf ausgeblendeten oder nicht druckbaren Ebenen und einzeln verborgene Objekte gehören nicht ins PDF (LW.ebenen.ausgabe).
+       Sie fallen erst nach dem Umfluss weg: Der Text bleibt so umbrochen wie im Editor, wo das Objekt (unsichtbar) weiter Platz nimmt. */
+    if (LW.ebenen && LW.ebenen.ausgabe) Array.prototype.slice.call(s.querySelectorAll(':scope > .lw-rahmen[data-rahmen]')).forEach(function (rEl) {
+      var id = rEl.getAttribute('data-rahmen'), r = (seite.rahmen || []).filter(function (x) { return x && x.id === id; })[0];
+      if (r && !LW.ebenen.ausgabe(doc, r)) rEl.remove();
+    });
     // Listenzeichen und Nummern sind per CSS gemalt (::before). Hier echte Elemente an gleicher Stelle, damit sie messbar sind.
     Array.prototype.forEach.call(s.querySelectorAll('p.lw-b[data-liste]'), function (p) {
       var e = +p.getAttribute('data-ebene') || 0;
@@ -570,6 +582,8 @@
        Gezeichnet wird Ebene für Ebene, so deckt ein Objekt einen Textrahmen dahinter ab und umgekehrt (wie in der Anzeige).
        Gemessen wird ungedreht; die Drehung setzt das PDF beim Zeichnen um die Mitte des Rahmens. */
     var masterListe = (doc.master && doc.master.elemente) || [], ebenen = [], ebeneVon = new Map();
+    // K-09: weitere Muster (seite.muster, mit Basis) zeichnet der Kern über LW.muster; hier dieselben Objekte zum Wiederfinden
+    if (LW.muster && LW.muster.musterElemente) masterListe = masterListe.concat(LW.muster.musterElemente(doc, seite));
     // Runde 3: Elemente der Layouts (doc.stil.folie.layouts[..].elemente) zeichnet der Kern wie Masterelemente; hier dieselbe Suche nach dem Rahmen
     var lays = doc.stil && doc.stil.folie && doc.stil.folie.layouts;
     if (lays && typeof lays === 'object') {
