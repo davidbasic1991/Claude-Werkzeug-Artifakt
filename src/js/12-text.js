@@ -191,6 +191,27 @@
       return aendereBloecke('Formatvorlage «' + d.vorlagen[id].name + '»', function (b) { b.vorlage = id; });
     }
   });
+  /* K-05b Folgevorlage: Enter in einem Absatz (nicht in einer Liste) gibt dem neuen, leeren Absatz die «folge» der Formatvorlage (LW.folgeVorlage, 06c-kaskade.js),
+     in jedem Rahmen (auch frei und auf Folien). Fehlt «folge»: gleiche Vorlage, der Editor ändert dann nichts. Der Hörer rechnet erst nach der Regel des Editors
+     (10-editor.js, Überschrift im Hauptrahmen -> Standard), damit er sie nicht überholt. */
+  E.taste(function (e) {
+    if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || !LW.folgeVorlage) return false;
+    var d = LW.zustand.doc, sel = window.getSelection(), k = sel && sel.rangeCount ? sel.getRangeAt(0).startContainer : null;
+    var p = k && (k.nodeType === 3 ? k.parentNode : k).closest ? (k.nodeType === 3 ? k.parentNode : k).closest('.lw-rahmen > p') : null;
+    if (!d || !p || p.hasAttribute('data-liste') || imLernpfadText()) return false;
+    var von = p.getAttribute('data-vorlage'), folge = von ? LW.folgeVorlage(d, von) : null;
+    if (!folge || folge === von) return false;
+    setTimeout(function () { setTimeout(function () {
+      var s2 = window.getSelection(), n = s2 && s2.rangeCount ? s2.getRangeAt(0).startContainer : null;
+      n = n && (n.nodeType === 3 ? n.parentNode : n).closest ? (n.nodeType === 3 ? n.parentNode : n).closest('.lw-rahmen > p') : null;
+      if (n && n !== p && n.textContent === '' && n.getAttribute('data-vorlage') !== folge) {
+        n.setAttribute('data-vorlage', folge);
+        var r = n.closest('.lw-rahmen'), sp = r && r.parentNode && r.parentNode.getAttribute('data-seite');
+        if (sp) E.markiereSchmutzig(sp);
+      }
+    }, 0); }, 0);
+    return false;
+  });
   LW.aktuelleVorlage = function () {
     var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]);
     return f && f.block.typ === 'absatz' ? f.block.vorlage : null;

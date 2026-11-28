@@ -197,10 +197,10 @@
   }
   LW.standardVorlagen = function () {
     var l = [
-      vorlage('titel', 'Titel', 26, { fett: true, zeilenhoehe: 1.15, danach: 12, umbruch: { keepNext: true, keepLines: true } }),
-      vorlage('u1', 'Überschrift 1', 18, { fett: true, zeilenhoehe: 1.2, davor: 12, danach: 6, ebene: 1, umbruch: { keepNext: true, keepLines: true } }),   // K-04a: Überschriften bleiben beim nächsten Absatz
-      vorlage('u2', 'Überschrift 2', 14, { fett: true, zeilenhoehe: 1.25, davor: 10, danach: 4, ebene: 2, umbruch: { keepNext: true, keepLines: true } }),
-      vorlage('u3', 'Überschrift 3', 12, { fett: true, zeilenhoehe: 1.3, davor: 8, danach: 3, ebene: 3, umbruch: { keepNext: true, keepLines: true } }),
+      vorlage('titel', 'Titel', 26, { fett: true, zeilenhoehe: 1.15, danach: 12, folge: 'standard', umbruch: { keepNext: true, keepLines: true } }),
+      vorlage('u1', 'Überschrift 1', 18, { fett: true, zeilenhoehe: 1.2, davor: 12, danach: 6, ebene: 1, folge: 'standard', umbruch: { keepNext: true, keepLines: true } }),   // K-04a: Überschriften bleiben beim nächsten Absatz
+      vorlage('u2', 'Überschrift 2', 14, { fett: true, zeilenhoehe: 1.25, davor: 10, danach: 4, ebene: 2, folge: 'standard', umbruch: { keepNext: true, keepLines: true } }),
+      vorlage('u3', 'Überschrift 3', 12, { fett: true, zeilenhoehe: 1.3, davor: 8, danach: 3, ebene: 3, folge: 'standard', umbruch: { keepNext: true, keepLines: true } }),
       vorlage('standard', 'Standard', 11, {}),
       vorlage('hinweis', 'Hinweis', 10, { farbe: '#764A21' }),
       vorlage('zitat', 'Zitat', 11, { kursiv: true }),

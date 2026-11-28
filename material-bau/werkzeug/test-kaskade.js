@@ -92,5 +92,31 @@ pruefe('ohne id: Grösse aus der Mitte', kw.groesse === 14);
 dn.vorlagen.w.basis = 'k';   // Zyklus
 pruefe('ohne id: Zyklus endet', LW.vorlageWerte(dn, 'k').farbe === '#ff0000');
 
+/* --- 5. K-05b Folgevorlage --- */
+var df = LW.neuesDokument('T', 'dokument');
+pruefe('folgeVorlage vorhanden', typeof LW.folgeVorlage === 'function');
+if (LW.folgeVorlage) {
+  gleich('Vorgaben: u1/u2/u3/titel -> standard', ['u1', 'u2', 'u3', 'titel'].map(function (i) { return LW.folgeVorlage(df, i); }), ['standard', 'standard', 'standard', 'standard']);
+  gleich('ohne folge: gleiche Vorlage', [LW.folgeVorlage(df, 'standard'), LW.folgeVorlage(df, 'hinweis'), LW.folgeVorlage(df, 'folientitel')], ['standard', 'hinweis', 'folientitel']);
+  /* Dokumente ohne Feld «folge» (vor K-05b gespeichert): Vorgabe der gleichnamigen Standardvorlage, damit sich nichts ändert */
+  var alt = LW.neuesDokument('T', 'dokument'); Object.keys(alt.vorlagen).forEach(function (k) { delete alt.vorlagen[k].folge; });
+  pruefe('altes Dokument ohne folge: u1 -> standard', LW.folgeVorlage(alt, 'u1') === 'standard');
+  df.vorlagen.u1.folge = 'hinweis';
+  pruefe('eigene folge gewinnt', LW.folgeVorlage(df, 'u1') === 'hinweis');
+  df.vorlagen.u1.folge = 'gibtsnicht';
+  pruefe('folge auf unbekannte Vorlage: gleiche Vorlage', LW.folgeVorlage(df, 'u1') === 'u1');
+  df.vorlagen.zz2 = { id: 'zz2', name: 'z', art: 'zeichen', fett: true }; df.vorlagen.u1.folge = 'zz2';
+  pruefe('folge auf Zeichenvorlage: gleiche Vorlage', LW.folgeVorlage(df, 'u1') === 'u1');
+  df.vorlagen.u1.folge = 'standard';
+  /* Kind erbt folge der Basis */
+  df.vorlagen.u1k = { id: 'u1k', name: 'k', art: 'absatz', basis: 'u1', farbe: '#00ff00' };
+  pruefe('Kind erbt folge der Basis', LW.folgeVorlage(df, 'u1k') === 'standard');
+  df.vorlagen.u1k.folge = 'u1k';
+  pruefe('folge = sich selbst', LW.folgeVorlage(df, 'u1k') === 'u1k');
+  pruefe('unbekannte Vorlage: null', LW.folgeVorlage(df, 'nix') === null);
+  var dpr = LW.neuesDokument('T', 'praesentation');
+  pruefe('Folie: Folientitel bleibt gleich (wie bisher)', LW.folgeVorlage(dpr, 'folientitel') === 'folientitel');
+}
+
 console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' ok' : 'GRUEN: ' + ok + ' Prüfungen ok');
 process.exit(fehler ? 1 : 0);

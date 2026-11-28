@@ -2,6 +2,9 @@
    LW.vorlageWerte(doc, id)               vollständiges Wertobjekt: Wurzel zuerst, Kind überschreibt nur Felder, die es gesetzt hat (nicht undefined).
                                           null, wenn es die Vorlage nicht gibt. Eine fehlende, gleichartige oder zyklische Basis wird ignoriert (Kette endet dort).
    LW.vorlageBasisMoeglich(doc, id, basisId)   darf basisId Basis von id werden? Gleiche Art, kein Zyklus, nicht sich selbst. Leere basisId (= keine Basis) geht immer.
+   LW.folgeVorlage(doc, id)               K-05b: Vorlage des neuen Absatzes nach Enter am Ende eines Absatzes mit Vorlage id (Feld «folge», von der Basis geerbt).
+                                          Fehlt «folge» (auch in Dokumenten, die vor K-05b gespeichert wurden: dann gilt die Vorgabe der gleichnamigen Standardvorlage),
+                                          oder meint es keine Absatzvorlage dieses Dokuments: dieselbe Vorlage. null, wenn es id nicht gibt.
    Die Vorlage selbst wird nie verändert; Absätze halten weiter nur ihre Vorlagen-Id. */
 (function () {
   'use strict';
@@ -33,5 +36,20 @@
       gesehen[x] = 1; x = vs[x].basis;
     }
     return true;
+  };
+
+  var STD = null;
+  LW.folgeVorlage = function (doc, id) {
+    var vs = doc && doc.vorlagen;
+    if (!vs || !vs[id] || typeof vs[id] !== 'object') return null;
+    if (!STD && LW.standardVorlagen) STD = LW.standardVorlagen();
+    var k = id, gesehen = {}, folge;
+    while (k && vs[k] && typeof vs[k] === 'object' && !gesehen[k] && (k === id || art(vs[k]) === art(vs[id]))) {
+      gesehen[k] = 1;
+      folge = vs[k].folge !== undefined ? vs[k].folge : (STD && STD[k] ? STD[k].folge : undefined);
+      if (folge !== undefined) break;
+      k = vs[k].basis;
+    }
+    return folge && vs[folge] && typeof vs[folge] === 'object' && art(vs[folge]) === 'absatz' ? folge : id;
   };
 })();
