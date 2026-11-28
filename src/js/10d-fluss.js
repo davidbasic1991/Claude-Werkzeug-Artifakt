@@ -124,9 +124,25 @@
       E.setzeAuswahl(m);
     }
     markiere(id, st, liste, sichtbar);
+    nummeriere(st, liste);
     LW.melde('fluss-fertig', { story: id, uebersatz: F.uebersatz(id), seitenIds: neuZeichnen });
     return true;
   };
+  /* Listen zählen über die ganze Kette weiter (der Editor nummeriert jeden Rahmen für sich, 10-editor.js nummeriereDom) */
+  function nummeriere(st, liste) {
+    var eintraege = st.bloecke.map(function (b) { return { liste: b.typ === 'absatz' ? b.liste : null }; }), stelle = {};
+    st.bloecke.forEach(function (b, i) { stelle[b.id] = i; });
+    liste.forEach(function (x) {
+      var rEl = rahmenEl(LW.editor.seiteEl(x.seite.id), x.rahmen.id);
+      if (!rEl) return;
+      Array.prototype.forEach.call(rEl.children, function (k) {
+        var i = stelle[k.getAttribute('data-block')];
+        if (i === undefined || !eintraege[i].liste || !k.hasAttribute('data-nr')) return;
+        var nr = LW.listenZeichen(eintraege, i);
+        if (k.getAttribute('data-nr') !== nr) k.setAttribute('data-nr', nr);
+      });
+    });
+  }
   function meldeHinweise(doc) {
     if (!LW.hinweise || !LW.hinweise.melde) return;
     var liste = [];

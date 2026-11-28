@@ -10,3 +10,5 @@
   font:700 calc(16px * var(--gz,1))/calc(20px * var(--gz,1)) var(--schrift);text-align:center;cursor:pointer}
 .lw-fluss-plus:focus-visible{outline:2px solid var(--fokus-auf-sand);outline-offset:2px}
 @media print{.lw-fluss-plus{display:none !important}}
+/* Vorschau Lernende: kein Bearbeitungszeichen */
+body[data-modus="lernende"] .lw-fluss-plus{display:none}
