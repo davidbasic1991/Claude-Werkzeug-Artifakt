@@ -70,6 +70,7 @@
     var a = E.auswahl();
     if (!a.rahmenId || !a.text) { ui.toast('Markiere zuerst den Text, den du formatieren willst.', 'hinweis'); return false; }
     var grund = LW.gesperrt(); if (grund) { ui.toast(grund, 'hinweis'); return false; }
+    if (LW.lernpfad && LW.lernpfad.imText && LW.lernpfad.imText()) return E.domBefehl(titel, fn) !== false;   // M-06: der Lernpfad-Umhang (59-lernpfad.js) liest die Spans ins Modell und zeichnet neu
     E.syncAusDom(); a = E.auswahl();
     if (!a.text) return false;
     var st = LW.verlaufStand(), jetzt = Date.now();
@@ -83,14 +84,18 @@
   /* Alle Textknoten der Markierung: bisherige direkte Spans lösen, mit den neuen Werten in einen Span packen (Werte aus Spans aussen bleiben erhalten) */
   function setzeWerte(range, neu) {
     var knoten = LW.textKnoten(range);
+    /* M-06: Im Lernpfad-Text stehen Schrift, Grösse und Farbe am Lauf des Modells. Ein ausdrücklich gelöschter Wert wird darum als
+       data-fmt-weg vermerkt, damit 59-lernpfad.js (leseAbsatz) ihn auch am Lauf entfernt. Normale Dokumente: unverändert. */
+    var lpWeg = LW.lernpfad && LW.lernpfad.imText && LW.lernpfad.imText() ? Object.keys(neu).filter(function (n) { return neu[n] == null; }) : [];
     knoten.forEach(function (k) {
       var alt = lesePunkt(k), w = { f: alt.f, g: alt.g, c: alt.c };
       Object.keys(neu).forEach(function (n) { w[n] = neu[n]; });
       var h = huelleVon(k), v;
       while ((v = k.parentNode.closest('span[data-fmt]')) && h && h.contains(v) && v !== h) LW.textLoeseAus(k, v);
-      if (w.f || w.g || w.c) {
+      if (w.f || w.g || w.c || lpWeg.length) {
         var e = document.createElement('span'), t = [];
         e.setAttribute('data-fmt', '1');
+        if (lpWeg.length) e.setAttribute('data-fmt-weg', lpWeg.join(' '));
         if (w.f) t.push('font-family:' + LW.schriftCss(w.f));
         if (w.g) t.push('font-size:' + w.g + 'pt');
         if (w.c) t.push('color:' + w.c);
@@ -107,7 +112,9 @@
 
   /* ---------- Befehle ---------- */
   function imTextAktiv() { var g = LW.gesperrt(); if (g) return g; return markiert() ? true : 'Markiere zuerst Text.'; }
-  function absatzAktiv() { var g = LW.gesperrt(); if (g) return g; return E.auswahl().blockIds.length ? true : 'Setze zuerst die Schreibmarke in einen Text.'; }
+  function absatzAktiv() { var g = LW.gesperrt(); if (g) return g;
+    if (LW.lernpfad && LW.lernpfad.imText && LW.lernpfad.imText()) return LW.LP_GRUND || 'Im Lernpfad-Dossier gilt der Zeilenabstand der Seite.';   // M-06
+    return E.auswahl().blockIds.length ? true : 'Setze zuerst die Schreibmarke in einen Text.'; }
   function zahl(w, min, max, schritt) { w = parseFloat(String(w).replace(',', '.')); return isNaN(w) ? null : Math.max(min, Math.min(max, Math.round(w / schritt) * schritt)); }
   function komma(z) { return String(z).replace('.', ','); }
 

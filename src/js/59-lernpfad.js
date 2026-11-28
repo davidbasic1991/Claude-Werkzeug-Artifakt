@@ -262,6 +262,11 @@
   }
 
   /* DOM -> Textwert. snap = der gezeichnete Wert (Bezug der Läufe über data-lauf), alt = der Wert im Modell. */
+  function rgbHex(c) {   // wie rgbZuHex in 47-direktformat.js
+    var m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(c || '');
+    if (m) return '#' + [m[1], m[2], m[3]].map(function (z) { return ('0' + (+z).toString(16)).slice(-2); }).join('').toUpperCase();
+    return /^#[0-9a-f]{6}$/i.test(c || '') ? c.toUpperCase() : null;
+  }
   function aussehenSchluessel(l) { var o = {}; Object.keys(l).forEach(function (k) { if (k !== 'text') o[k] = l[k]; }); return JSON.stringify(sortiert(o)); }
   function zusammenlegen(laeufe) {
     var aus = [];
@@ -286,6 +291,16 @@
       else if (tag === 'i' || tag === 'em') f = Object.assign({}, f, { kursiv: true });
       else if (tag === 'u') f = Object.assign({}, f, { unterstrichen: true });
       else if (tag === 'mark') f = Object.assign({}, f, { marker: LW.MARKERFARBEN.indexOf(n.getAttribute('data-farbe')) >= 0 ? n.getAttribute('data-farbe') : 'gelb' });   // M-04: Textmarker ins Modell
+      else if (tag === 'span' && n.hasAttribute('data-fmt')) {   // M-06: Schriftart, -grösse, -farbe aus «Direkt formatieren» (47-direktformat.js)
+        var st = n.style, fm = String(st.fontFamily || '').split(',')[0].replace(/^\s*["']|["']\s*$/g, '').trim();
+        var gp = parseFloat(st.fontSize), fc = rgbHex(st.color);
+        f = Object.assign({}, f);
+        String(n.getAttribute('data-fmt-weg') || '').split(' ').forEach(function (x) {   // ausdrücklich entfernte Werte (47-direktformat.js)
+          var feld = { f: 'schrift', g: 'groesse', c: 'farbe' }[x]; if (!feld) return;
+          delete f[feld]; f.weg = Object.assign({}, f.weg); f.weg[feld] = true;
+        });
+        if (fm) f.schrift = fm; if (gp > 0) f.groesse = Math.round(gp * 2) / 2; if (fc) f.farbe = fc;
+      }
       Array.prototype.forEach.call(n.childNodes, function (c) { geh(c, f, basis); });
     }
     quelle.forEach(function (n) { geh(n, {}, null); });
@@ -302,6 +317,8 @@
       Object.keys(basis.marken || {}).forEach(function (k) { if (k !== 'fett' && k !== 'kursiv' && k !== 'unterstrichen' && k !== 'marker') m[k] = basis.marken[k]; });
       if (b.f.fett) m.fett = true; if (b.f.kursiv) m.kursiv = true; if (b.f.unterstrichen) m.unterstrichen = true;
       if (b.f.marker) m.marker = b.f.marker;
+      Object.keys(b.f.weg || {}).forEach(function (k) { delete m[k]; });
+      if (b.f.schrift) m.schrift = b.f.schrift; if (b.f.groesse) m.groesse = b.f.groesse; if (b.f.farbe) m.farbe = b.f.farbe;   // M-06: Span gewinnt über die Basis
       if (Object.keys(m).length) o.marken = m;
       laeufe.push(o);
     });
@@ -349,6 +366,37 @@
       var f2 = LW.block(info.blockId); if (f2) setzeAm(f2.block.props, info.zeiger, neu);
     }, { seiten: [f.seite.id], ausSync: true, ohneRendern: !titel, tippen: !titel });
   }
+
+  /* M-06: Steht die Schreibmarke (oder Markierung) in einem bearbeitbaren Lernpfad-Text? */
+  function textAnMarke() {
+    var s = window.getSelection(), n = s && s.rangeCount ? s.getRangeAt(0).startContainer : null, e = n && (n.nodeType === 1 ? n : n.parentNode);
+    return e && e.closest ? e.closest('[data-lp-edit]') : null;
+  }
+  L.imText = function () { return !!textAnMarke(); };
+  /* M-06: Absatzformat (format.ausrichtung, format.liste) der Absätze in der Markierung ändern, ein Rückgängig-Schritt.
+     fn(format, alleFormateVorher) ändert format; null = Schreibmarke nicht im Lernpfad-Text, false = nichts geändert. */
+  L.absatzAendern = function (titel, fn) {
+    var t = textAnMarke(); if (!t) return null;
+    if (LW.gesperrt && LW.gesperrt()) { LW.ui.toast(LW.gesperrt(), 'hinweis'); return false; }
+    var r = window.getSelection().getRangeAt(0);
+    spuelen();
+    var info = infos.get(t), f = info && LW.block(info.blockId); if (!f) return false;
+    var alt = holeAm(f.block.props, info.zeiger); if (!istText(alt)) return false;
+    var lese = leseText(t, snaps.get(t), alt), neu = klon(lese.text), welche = [];
+    lese.quellen.forEach(function (q, i) { if (!q || r.intersectsNode(q)) welche.push(i); });
+    if (!welche.length) return false;
+    var vorher = welche.map(function (i) { return klon(neu.absaetze[i].format || {}); });
+    welche.forEach(function (i) {
+      var a = neu.absaetze[i], fm = a.format ? klon(a.format) : {};
+      fn(fm, vorher);
+      if (Object.keys(fm).length) a.format = fm; else delete a.format;
+    });
+    if (gleich(neu, alt)) return false;
+    var sid = f.seite.id, bid = info.blockId, zg = info.zeiger;
+    var ok = LW.aendern(titel, function () { var f2 = LW.block(bid); if (f2) setzeAm(f2.block.props, zg, neu); }, { seiten: [sid], ausSync: true });
+    if (ok) setzeMarke(bid, zg, welche[0], 0);
+    return ok;
+  };
 
   /* Schreibmarke: Stelle im Absatz <-> DOM (Zeichen: Text, Zeilenumbruch und Insel zählen je 1) */
   function laenge(k) {
