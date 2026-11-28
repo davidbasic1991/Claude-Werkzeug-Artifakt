@@ -884,10 +884,16 @@
     return Promise.resolve(LW.medien.hole(block.medienId)).then(function (m) {
       if (!m) return fehlt('die Bilddatei fehlt in der Ablage');
       var typ = /jpe?g/i.test(m.typ || '') ? 'jpg' : /png/i.test(m.typ || '') ? 'png' : null;
-      if (!typ) return fehlt('Bildtyp ' + (m.typ || 'unbekannt') + ' wird nicht unterstützt');
       var bMm = Math.min(+block.b || 60, ctx.textBreiteMm), v = +block.v || ((m.hpx && m.bpx) ? m.hpx / m.bpx : 0.75);
       var wPx = Math.max(1, Math.round(bMm * 96 / 25.4)), hPx = Math.max(1, Math.round(bMm * v * 96 / 25.4));
-      var o = { type: typ, data: m.bytes(), transformation: { width: wPx, height: hPx } };
+      // SVG kennt Word-Export nicht überall: als PNG gerastert einbetten (wie Formen), statt «[Bild fehlt]»
+      if (!typ && istSvg(m)) {
+        return svgAlsPng(m, wPx, hPx).then(function (png) { return mitBild(png.bytes, 'png'); }, function () { return fehlt('das SVG-Bild liess sich nicht in ein PNG umrechnen'); });
+      }
+      if (!typ) return fehlt('Bildtyp ' + (m.typ || 'unbekannt') + ' wird nicht unterstützt');
+      return mitBild(m.bytes(), typ);
+      function mitBild(daten, art) {
+      var o = { type: art, data: daten, transformation: { width: wPx, height: hPx } };
       var alt = block.dekorativ ? '' : String(block.alt || '');
       o.altText = { name: block.dekorativ ? '' : (m.name || 'Bild'), title: alt ? alt : '', description: alt };
       if (block.dekorativ) o.decorative = true;
@@ -897,7 +903,17 @@
       var al = ausrichtung(D, block.ausrichtung);
       if (al) p.alignment = al;
       return cap ? [new D.Paragraph(p), cap] : [new D.Paragraph(p)];
+      }
     }, function (e) { console.warn('LW Word-Export: Bild', e); return fehlt('Bild konnte nicht gelesen werden'); });
+  }
+  /* SVG-Medium (typ image/svg+xml) -> PNG-Bytes über LW.objekte.svgZuPng (Dreifachauflösung, damit es scharf bleibt) */
+  function istSvg(m) { return /svg/i.test((m && m.typ) || ''); }
+  function svgAlsPng(m, wPx, hPx) {
+    return Promise.resolve().then(function () {
+      var svg = new TextDecoder('utf-8').decode(m.bytes());
+      if (!LW.objekte || !LW.objekte.svgZuPng) throw new Error('keine Rasterung');
+      return LW.objekte.svgZuPng(svg, wPx * 3, hPx * 3);
+    }).then(function (p) { if (!p || !p.bytes) throw new Error('leer'); return p; });
   }
 
   /* Bildbeschriftung: «Abbildung N: Text» direkt unter dem Bild, Formatvorlage «Caption» (Beschriftung), N als SEQ-Feld mit vorbelegter Zahl */
@@ -1293,6 +1309,12 @@
   }
   function objektBild(D, ctx, r, si, opt) {
     return Promise.resolve().then(function () { return objektAlsBild(r, ctx.doc); }).then(function (p) {
+      // Bildrahmen mit SVG-Medium: als PNG gerastert einbetten
+      if (p && p.bytes && /svg/i.test(String(p.mime || ''))) {
+        return svgAlsPng({ bytes: function () { return p.bytes; } }, px(+r.b || 10), px(+r.h || 10)).then(function (q) { return { bytes: q.bytes, mime: 'image/png' }; });
+      }
+      return p;
+    }).then(function (p) {
       var mime = String((p && p.mime) || ''), typ = /jpe?g/i.test(mime) ? 'jpg' : /png/i.test(mime) ? 'png' : null;
       if (!p || !p.bytes || !typ) throw new Error('kein Bild');
       var bMm = +r.b || 10, hMm = +r.h || 10;
