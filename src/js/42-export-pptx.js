@@ -674,12 +674,13 @@
   function drehWinkel(r) { var d = +r.drehung || 0; d = ((d % 360) + 360) % 360; return d ? Math.round(d * 100) / 100 : 0; }
   /* Marke für Name, Alternativtext und «dekorativ» eines Objekts (PptxGenJS schreibt bei Formen keinen Alternativtext) */
   function objMarke(name, alt, deko, behalte) {
-    objNamen.push({ name: name, alt: deko ? '' : String(alt || ''), deko: !!deko, behalte: !!behalte, rahmen: AKT_RAHMEN });
+    objNamen.push({ name: name, alt: deko ? '' : String(alt || ''), deko: !!deko, behalte: !!behalte, rahmen: AKT_RAHMEN, gruppe: AKT_GRUPPE });
     return 'LWOBJ_' + (objNamen.length - 1);
   }
   /* Jede Form auf einer Folie bekommt eine Marke im Namen (auch Textfelder, Tabellen, Bilder in Textrahmen). So weiss das Nachziehen, welche
      Form-ID (<p:cNvPr id>) zu welchem Rahmen gehört (Ziel der Animationen). Vorhandene Namen bleiben (behalte: nur der Name wird zurückgesetzt). */
   var AKT_RAHMEN = null;    // ID des Rahmens, der gerade auf die Folie kommt
+  var AKT_GRUPPE = null;    // Gruppen-ID dieses Rahmens (X-02a; später evtl. ein Pfad aus mehreren Ids)
   var TITEL = [];           // je Folie die ID des Titelrahmens (Titel-Platzhalter)
   function markiert(folie) {
     var VOR = { addText: 'Textrahmen', addImage: 'Bild', addShape: 'Form', addTable: 'Tabelle', addMedia: 'Medium' }, f = {};
@@ -874,8 +875,8 @@
   /* Ein Rahmen der Seite (oder des Masters, si = -1) in Stapelfolge */
   function rahmenAufFolie(pptx, folie, doc, r, info) {
     if (!r) return;
-    var vorher = AKT_RAHMEN; AKT_RAHMEN = info.si >= 0 ? r.id : null;
-    try { return rahmenAufFolie2(pptx, folie, doc, r, info); } finally { AKT_RAHMEN = vorher; }
+    var vorher = AKT_RAHMEN, vg = AKT_GRUPPE; AKT_RAHMEN = info.si >= 0 ? r.id : null; AKT_GRUPPE = info.si >= 0 && r.gruppe ? r.gruppe : null;
+    try { return rahmenAufFolie2(pptx, folie, doc, r, info); } finally { AKT_RAHMEN = vorher; AKT_GRUPPE = vg; }
   }
   function rahmenAufFolie2(pptx, folie, doc, r, info) {
     var wo = info.si < 0 ? 'im Folienmaster' : 'auf Folie ' + (info.si + 1);
@@ -1314,6 +1315,7 @@
      <p:sld> = cSld, clrMapOvr, transition, timing, extLst. Aufbau wie ihn PowerPoint selbst schreibt (tmRoot -> mainSeq -> Klick-Gruppen -> Effekte).
      LW.pptx.animationenSchreiben = false: keine <p:timing> (Animationen, automatischer Start, Schleife, stumm fallen weg, mit Hinweis). */
   LW.pptx.animationenSchreiben = true;
+  LW.pptx.ohneGruppen = false;   // X-02a: true = Gruppen nicht als <p:grpSp> schreiben (Formen einzeln, wie vor X-02a)
   var NS_MC = 'http://schemas.openxmlformats.org/markup-compatibility/2006', NS_P14 = 'http://schemas.microsoft.com/office/powerpoint/2010/main';
   var ZAEHL = null;         // Zähler für zusammenfassende Hinweise eines Exports
 
@@ -1472,6 +1474,52 @@
     return xml;
   }
 
+  /* X-02a Stufe 1: Formen mit gleicher Gruppe in <p:grpSp> einhüllen (nur Verschiebung: off = chOff, ext = chExt = Umhüllende der Kinder in EMU).
+     t: Folien-XML nach der Id-Neunummerierung; gruppeVon(formXml) liefert den Schlüssel der Gruppe oder null (ein Pfad aus mehreren Ids wäre später
+     ein Schlüssel für verschachtelte Hüllen); naechsteId: erste freie cNvPr-Id. Die Gruppe steht an der Stelle ihres untersten Kinds, die Kinder
+     behalten ihre Reihenfolge; Ungruppiertes dazwischen bleibt, wo es war (obere Kinder rücken damit unter das Ungruppierte). Eine Gruppe mit nur
+     einer Form und Platzhalter (<p:ph>) werden nicht eingehüllt. Ohne Gruppe bleibt t unverändert. */
+  function gruppenNachziehen(t, gruppeVon, naechsteId) {
+    var baum = /<p:spTree>[\s\S]*<\/p:spTree>/.exec(t);
+    if (!baum) return t;
+    var re = /<p:(sp|pic|cxnSp|graphicFrame)>[\s\S]*?<\/p:\1>/g, x, teile = [], pos = 0, gruppen = {}, ordnung = [];
+    while ((x = re.exec(baum[0]))) {
+      var key = /<p:ph\b/.test(x[0]) ? null : gruppeVon(x[0]), it = { von: x.index, bis: x.index + x[0].length, xml: x[0], key: key };
+      teile.push(it);
+      if (key != null) { if (!gruppen[key]) { gruppen[key] = []; ordnung.push(key); } gruppen[key].push(it); }
+    }
+    var echt = ordnung.filter(function (k) { return gruppen[k].length > 1; });
+    if (!echt.length) return t;
+    var id = naechsteId, nr = 0, huelle = {};
+    echt.forEach(function (k) {
+      var l = null, o = null, r = null, u = null;
+      gruppen[k].forEach(function (it) {
+        var m = /<(?:a|p):xfrm\b([^>]*)>\s*<a:off x="(-?\d+)" y="(-?\d+)"\s*\/>\s*<a:ext cx="(\d+)" cy="(\d+)"/.exec(it.xml);
+        if (!m) return;
+        var x0 = +m[2], y0 = +m[3], w = +m[4], h = +m[5], d = /\brot="(-?\d+)"/.exec(m[1]);
+        if (d && +d[1] % 21600000) {   // gedrehtes Kind: Umhüllende der gedrehten Fläche (um die Mitte)
+          var a = (+d[1] / 60000) * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), mx = x0 + w / 2, my = y0 + h / 2, w2 = w * c + h * s, h2 = w * s + h * c;
+          w = Math.round(w2); h = Math.round(h2); x0 = Math.round(mx - w2 / 2); y0 = Math.round(my - h2 / 2);
+        }
+        l = l === null ? x0 : Math.min(l, x0); o = o === null ? y0 : Math.min(o, y0);
+        r = r === null ? x0 + w : Math.max(r, x0 + w); u = u === null ? y0 + h : Math.max(u, y0 + h);
+      });
+      if (l === null) return;
+      nr++;
+      var off = '<a:off x="' + l + '" y="' + o + '"/>', ext = '<a:ext cx="' + (r - l) + '" cy="' + (u - o) + '"/>';
+      huelle[k] = '<p:grpSp><p:nvGrpSpPr><p:cNvPr id="' + (id++) + '" name="Gruppe ' + nr + '"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm>' +
+        off + ext + off.replace('a:off', 'a:chOff') + ext.replace('a:ext', 'a:chExt') + '</a:xfrm></p:grpSpPr>' + gruppen[k].map(function (it) { return it.xml; }).join('') + '</p:grpSp>';
+    });
+    var aus = '', gesehen = {};
+    teile.forEach(function (it) {
+      aus += baum[0].slice(pos, it.von); pos = it.bis;
+      if (it.key != null && huelle[it.key]) { if (!gesehen[it.key]) { gesehen[it.key] = 1; aus += huelle[it.key]; } }
+      else aus += it.xml;
+    });
+    aus += baum[0].slice(pos);
+    return t.slice(0, baum.index) + aus + t.slice(baum.index + baum[0].length);
+  }
+
   /* Eine Folie nachziehen: Form-IDs eindeutig neu (PptxGenJS vergibt bei Medien IDs, die mit anderen zusammenfallen können), Formen den Rahmen
      zuordnen, Ton als <a:audioFile>, dann Übergang und Ablauf an der Stelle nach <p:clrMapOvr>. */
   function folieNachziehen(t, si) {
@@ -1501,6 +1549,18 @@
       if (neu !== x[0]) tausch.push([x[0], neu]);
     }
     tausch.forEach(function (p) { t = t.split(p[0]).join(p[1]); });   // jedes Stück enthält eine eindeutige Form-ID: kommt genau einmal vor
+    if (!LW.pptx.ohneGruppen) {
+      // X-02a: Gruppen. Eine Gruppe mit animiertem Mitglied oder mit Medium bleibt einzeln (Animationen und Medienabläufe zielen auf Formen, nicht auf Gruppenmitglieder)
+      var sperr = {}, gr = {}, gesperrt = 0;
+      (seite.rahmen || []).forEach(function (r) { if (r) { gr[r.id] = r; if (r.gruppe && r.typ === 'medium') sperr[r.gruppe] = 1; } });
+      if (LW.pptx.animationenSchreiben !== false) (seite.animationen || []).forEach(function (a) { var r = a && gr[a.ziel]; if (r && r.gruppe) sperr[r.gruppe] = 1; });
+      t = gruppenNachziehen(t, function (xml) {
+        var m = /<p:cNvPr id="\d+" name="LWOBJ_(\d+)"/.exec(xml), o = m && objNamen[+m[1]];
+        return o && o.gruppe && !sperr[o.gruppe] ? o.gruppe : null;
+      }, n + 1);
+      Object.keys(sperr).forEach(function (k) { if ((seite.rahmen || []).filter(function (r) { return r && r.gruppe === k; }).length > 1) gesperrt++; });
+      if (gesperrt) meldungen.push('Auf Folie ' + (si + 1) + ' ' + (gesperrt === 1 ? 'bleibt eine Gruppe' : 'bleiben ' + gesperrt + ' Gruppen') + ' in PowerPoint einzelne Formen, weil ein Mitglied animiert ist oder ein Video oder Ton ist.');
+    }
     var zus = uebergangXml(seite) + timingXml(seite, formen, si);
     if (!zus) return t;
     if (t.indexOf('</p:clrMapOvr>') >= 0) return t.replace('</p:clrMapOvr>', '</p:clrMapOvr>' + zus);
@@ -1587,6 +1647,7 @@
   LW.pptx.intern = { tabStil: tabStil, zeichenCode: zeichenCode, marke: marke, markenNachziehen: function (t, farbe, spr) { var a = LISTE_FARBE, b = SPR; LISTE_FARBE = farbe || null; SPR = spr || 'de-CH'; try { return markenNachziehen(t); } finally { LISTE_FARBE = a; SPR = b; } }, layoutStil: layoutStil, dekoVon: dekoVon,
     einzugNachziehen: function (t, einzuege) { var a = EINZUEGE; EINZUEGE = einzuege || []; try { return markenNachziehen(t); } finally { EINZUEGE = a; } } };
 
+  LW.pptx.intern.gruppenNachziehen = gruppenNachziehen;   // X-02a, test-pptx-gruppen.js
   LW.pptx.intern.spiegelSetzen = spiegelSetzen;   // für test-export-spiegeln.js
   LW.pptx.meldungen = [];
   LW.pptx.erzeuge = function (doc) {
