@@ -85,7 +85,7 @@
   function seitenWort() {
     var doc = LW.zustand.doc; if (!doc) return '';
     var nr = LW.seitenNr(LW.zustand.seitenId) + 1;
-    return (doc.art === 'praesentation' ? 'Folie ' : 'Seite ') + (nr || 1);
+    return (doc.art === 'praesentation' ? 'Folie ' : 'Seite ') + (nr > 0 ? nr : 'wird berechnet');   // A6
   }
   function zeichnePfad() {
     var pfad = document.getElementById('lw-pfad'); if (!pfad) return;
@@ -606,7 +606,7 @@
     var doc = LW.zustand.doc;
     if (!doc || LW.zustand.ansicht !== 'editor') { s.textContent = ''; return; }
     var a = E.auswahl(), z = LW.seitenZaehlung(doc, LW.zustand.seitenId), nr = z.nr, wort = doc.art === 'praesentation' ? 'Folie' : 'Seite';
-    var t = z.muster ? 'Muster ' + z.mnr + ' von ' + z.mn : wort + ' ' + (nr || 1) + ' von ' + z.n;
+    var t = z.muster ? 'Muster ' + z.mnr + ' von ' + z.mn : (nr ? wort + ' ' + nr + ' von ' + z.n : wort + ' wird berechnet');   // A6: unbekannte Seite nicht still als «Seite 1» zeigen
     if (a.rahmenId && a.blockIds.length) {
       var f = LW.block(a.blockIds[0]);
       if (f) t += ' · ' + (f.block.typ === 'tabelle' ? 'Tabelle' : (doc.vorlagen[f.block.vorlage] ? doc.vorlagen[f.block.vorlage].name : 'Absatz'));
