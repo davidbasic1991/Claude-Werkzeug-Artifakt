@@ -33,18 +33,18 @@ Hinweis: Eine gemeinsame Liste `aenderungen/analyse-gemeinsam/VORSCHLAEGE.md` ga
 | Nr | Drin | Nicht drin | Hängt ab von | Stand |
 |---|---|---|---|---|
 | B1 | ~~Neue Lösungsseite im Lernpfad = «Nur Lehrperson»; Prüfregel; «Alles» umbenennen~~ | Änderung bestehender Dossiers ohne Klick | – | **nicht gebaut, Entscheid David 28.11.** |
-| B2 | Grund gesperrter Befehle: fester Tooltip ausserhalb des Bands, `aria-description`, zweite Zeile im Befehlsfeld, Menü | neue Sperrgründe | B3 (Datei 31b) | geplant |
-| B3 | Werte `--deck-vorn-innen`, `--aus`, `--linie`, `--text-3`; aktiver Statusknopf; Fokusring innen; `--flaeche`; Kontrasttest | Markenfarben des Lernpfad-Designs (Frage an David 3) | – | geplant |
-| B4 | F6 / Umschalt+F6 Bereichssprung; Band-Gruppen als Werkzeugleiste mit Pfeiltasten; Tab verlässt die Objektfläche | – | B2 | geplant |
-| B5 | Namenspaare angleichen, «&» → «und», Prüfregel-Meldungen ohne Kürzel, Titel-Hinweis erst beim Export | Wortliste-Seite der Leitung (`aenderungen/wortliste.html`): nur Bitte | B1 | geplant |
+| B2 | Grund gesperrter Befehle: fester Tooltip ausserhalb des Bands, `aria-description`, zweite Zeile im Befehlsfeld, Menü | neue Sperrgründe | B3 (Datei 31b) | fertig (siehe AENDERUNGEN-B.md) |
+| B3 | Werte `--deck-vorn-innen`, `--aus`, `--linie`, `--text-3`; aktiver Statusknopf; Fokusring innen; `--flaeche`; Kontrasttest | Markenfarben des Lernpfad-Designs (Frage an David 3) | – | fertig (siehe AENDERUNGEN-B.md) |
+| B4 | F6 / Umschalt+F6 Bereichssprung; Band-Gruppen als Werkzeugleiste mit Pfeiltasten; Tab verlässt die Objektfläche | – | B2 | fertig (siehe AENDERUNGEN-B.md) |
+| B5 | Namenspaare angleichen, «&» → «und», Prüfregel-Meldungen ohne Kürzel, Titel-Hinweis erst beim Export | Wortliste-Seite der Leitung (`aenderungen/wortliste.html`): nur Bitte | B1 | fertig (siehe AENDERUNGEN-B.md) |
 | B6 | ~~Menüs und Befehlsfeld deckend~~ | – | – | **nicht gebaut, Entscheid David 28.11.** |
-| B7 | Zahlenfeld neben jedem Schieberegler | – | – | geplant |
-| B8 | Klickziele unter 24 px auf mindestens 24 px | – | B2, B3 | geplant |
-| B9 | «?» immer am gleichen Ort, auch in der Präsentation | – | – | geplant |
-| B10 | Leeres Dokument ruhiger: Anleitung nur beim Überfahren, eine Speicheranzeige | – | B3 | geplant |
-| B11 | «Lernpfad-Dossier» als Art in «Neues Dokument»; Designliste gruppiert | – | – | geplant |
-| B13 | Knopf Hoch/Quer im Bereich rechts ruft den Befehl statt eigenem `LW.aendern` | – | B5 (17-panel.js) | geplant |
-| B12 | Dokument-Vorlagen «Plakat A3/A2 hoch und quer» und «Lernkontrolle» in «Neues Dokument > Vorlage»; ⌘K findet «Plakat» und «A3» (Entscheid David 28.11.) | eigene Dokumentart | A9, B11 | geplant |
+| B7 | Zahlenfeld neben jedem Schieberegler | – | – | fertig (siehe AENDERUNGEN-B.md) |
+| B8 | Klickziele unter 24 px auf mindestens 24 px | – | B2, B3 | fertig (siehe AENDERUNGEN-B.md) |
+| B9 | «?» immer am gleichen Ort, auch in der Präsentation | – | – | fertig (siehe AENDERUNGEN-B.md) |
+| B10 | Leeres Dokument ruhiger: Anleitung nur beim Überfahren, eine Speicheranzeige | – | B3 | fertig (siehe AENDERUNGEN-B.md) |
+| B11 | «Lernpfad-Dossier» als Art in «Neues Dokument»; Designliste gruppiert | – | – | fertig (siehe AENDERUNGEN-B.md) |
+| B13 | Knopf Hoch/Quer im Bereich rechts ruft den Befehl statt eigenem `LW.aendern` | – | B5 (17-panel.js) | fertig (siehe AENDERUNGEN-B.md) |
+| B12 | Dokument-Vorlagen «Plakat A3/A2 hoch und quer» und «Lernkontrolle» in «Neues Dokument > Vorlage»; ⌘K findet «Plakat» und «A3» (Entscheid David 28.11.) | eigene Dokumentart | A9, B11 | fertig (siehe AENDERUNGEN-B.md) |
 
 ## Entscheide David (28.11. spät), für B
 - B1 nicht bauen (Lösungsseiten gehen an die Lernenden).
@@ -53,3 +53,9 @@ Hinweis: Eine gemeinsame Liste `aenderungen/analyse-gemeinsam/VORSCHLAEGE.md` ga
 - B12: Plakat als Dokument-Vorlage A3/A2 hoch und quer, Lernkontrolle als Vorlage.
 - Hell-Modus später: nicht gebaut.
 - Rollen: Mitarbeiter 1 = Opus B, Mitarbeiter 2 = Opus A.
+
+## Stand 29.11. ca. 00:10
+Alle B-Punkte fertig: B2, B3, B4 (Teil 1 und 2), B5 (mit K1 und Korrektur 35b3d61), B7, B8, B9, B10, B11 (Stufe 1 von 2), B12, B13 (Stufe 1 von 2), B14. B1 und B6 nicht gebaut (Entscheid David).
+Für A gebaut (Bitten, in Dateien von B): [A10] 05f6563, [A8] 7cd82d3, [A18] fbbb707, [A9] 62826fd (Formatname im Bereich rechts).
+Streichproben: alle grün (gemessen). werkzeuge/q01/browser-rundgang.js wird ab jetzt nur von A auf ma-vorschau neu geschrieben.
+Zusätzlich (kein Programm): aenderungen/analyse-b/farbmuster/ mit 8 Farbkombinationen zum Anschauen (Wunsch David).
