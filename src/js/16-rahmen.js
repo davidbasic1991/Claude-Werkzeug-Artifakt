@@ -671,7 +671,9 @@
   });
   LW.an('auswahl', function () { zeichneAuswahlStatus(); zeichnePfadSeite(); });
   LW.an('seiten-wahl', zeichnePfadSeite);
-  LW.an('doc-geaendert', zeichneAuswahlStatus);   // K-09: Musteransicht öffnen/schliessen ändert die Seitenzahl, ohne dass sich die Auswahl ändert
+  // K-09: Musteransicht öffnen/schliessen ändert die Seitenzahl, ohne dass sich die Auswahl ändert; nur dann neu zeichnen (nicht bei jedem Tastendruck)
+  var statusN = -1;
+  LW.an('doc-geaendert', function () { var d = LW.zustand.doc, n = d ? d.seiten.length : 0; if (n !== statusN) { statusN = n; zeichneAuswahlStatus(); } });
   LW.an('befehl-neu', function (d) { if (d && d.id === 'hilfe.fenster') zeichneWerkzeug(); });
   LW.an('doc-geladen', function () { zeichneSchiene(); zeichneKopf(); zeichneAuswahlStatus(); });
   var passeEin = false;

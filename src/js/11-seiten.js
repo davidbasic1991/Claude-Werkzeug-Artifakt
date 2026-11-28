@@ -5,6 +5,16 @@
 (function () {
   'use strict';
   var LW = window.LW, E = LW.editor, el = LW.ui.el, ui = LW.ui;
+  /* Seitenzahlen fuer Anzeigen (K-09; steht hier statt in 00-kern.js, das die Leitung für K-01 behält): ohne die Musterseiten der offenen Musteransicht.
+     -> { n: Anzahl echter Seiten, nr: Nummer der Seite id unter den echten (1-basiert, 0 = fehlt oder Musterseite), muster: id ist eine Musterseite, mn: Anzahl Musterseiten, mnr: Nummer unter ihnen } */
+  LW.seitenZaehlung = function (d, id) {
+    var z = { n: 0, nr: 0, muster: false, mn: 0, mnr: 0 }; if (!d) return z;
+    for (var i = 0; i < d.seiten.length; i++) {
+      var s = d.seiten[i];
+      if (s.musterSeite) { z.mn++; if (s.id === id) { z.muster = true; z.mnr = z.mn; } } else { z.n++; if (s.id === id) z.nr = z.n; }
+    }
+    return z;
+  };
   function wort() { return LW.zustand.doc && LW.zustand.doc.art === 'praesentation' ? 'Folie' : 'Seite'; }
   function nurBearbeiten() { return LW.zustand.modus === 'bearbeiten' ? true : 'Nur im Modus «Bearbeiten» möglich.'; }
 

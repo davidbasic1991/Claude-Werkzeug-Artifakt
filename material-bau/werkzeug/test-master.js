@@ -10,6 +10,8 @@ var kontext = { console: { log: console.log, warn: function () {}, error: consol
   document: { createElement: function () { return { content: { textContent: '' } }; }, head: { appendChild: function () {} } }, navigator: {}, setTimeout: setTimeout };
 kontext.window = kontext; vm.createContext(kontext);
 ['00-kern.js', '06-modell.js', '06b-story.js', '67b-muster.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
+// K-09-Rest: LW.seitenZaehlung steht in 11-seiten.js (braucht sonst das DOM): nur diese Funktion aus der Datei holen
+(function () { var q = fs.readFileSync(path.join(P, 'src', 'js', '11-seiten.js'), 'utf8'), m = /  LW\.seitenZaehlung = function[\s\S]*?\n  \};\n/.exec(q); if (!m) throw new Error('LW.seitenZaehlung in 11-seiten.js nicht gefunden'); vm.runInContext('(function(){var LW=window.LW;' + m[0] + '})();', kontext, { filename: '11-seiten.js (Auszug)' }); })();
 var LW = kontext.LW, M = LW.muster;
 LW.ui.toast = function () {};
 function el(id, x) { return { id: id, typ: 'form', rolle: 'frei', x: x || 0, y: 0, b: 10, h: 10, farbe: '#111111' }; }
