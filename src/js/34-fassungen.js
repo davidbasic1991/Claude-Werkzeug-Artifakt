@@ -379,7 +379,12 @@
     function loeschen(f) {
       ui.frage('Fassung löschen', 'Die Fassung «' + (f.name || (f.auto ? 'Automatisch' : 'Ohne Namen')) + '» vom ' + LW.datum(f.zeit) + ' wird gelöscht. Das lässt sich nicht rückgängig machen.', 'Löschen', 'sperre').then(function (ja) {
         if (!ja) return;
-        return A.fassungLoeschen(doc.id, f.fid).then(function () { ui.toast('Fassung gelöscht.', 'ok'); return laden(); });
+        /* X-06a: Die Sicherung vor der Umstellung ist der Rückweg zum alten Stand: zweite Rückfrage */
+        var zweite = f.sicherung ? ui.frage('Sicherung wirklich löschen?', 'Das ist der Stand vor der Umstellung auf das neue Format. Ohne ihn gibt es keinen Weg zurück zum alten Stand.', 'Sicherung löschen', 'sperre') : Promise.resolve(true);
+        return zweite.then(function (ja2) {
+          if (!ja2) return;
+          return A.fassungLoeschen(doc.id, f.fid, { sicherungAuch: !!f.sicherung }).then(function () { ui.toast('Fassung gelöscht.', 'ok'); return laden(); });
+        });
       }).catch(function (e) { fehler('Die Fassung liess sich nicht löschen', e); });
     }
     function festhalten() {

@@ -1,0 +1,702 @@
+{
+ "kennzahlenVersion": 1,
+ "titel": "Gold Alles",
+ "art": "dokument",
+ "modellVersion": 2,
+ "format": {
+  "b": 210,
+  "h": 297
+ },
+ "seiten": 18,
+ "rahmen": 22,
+ "rahmenJeTyp": {
+  "bild": 1,
+  "form": 1,
+  "text": 20
+ },
+ "bloecke": 87,
+ "bloeckeJeTyp": {
+  "absatz": 55,
+  "bild": 1,
+  "feld": 7,
+  "kasten": 17,
+  "tabelle": 5,
+  "verzeichnis": 2
+ },
+ "absatzLaengen": [
+  {
+   "id": "b_g00009",
+   "laenge": 19
+  },
+  {
+   "id": "b_g0000a",
+   "laenge": 29
+  },
+  {
+   "id": "b_g0000b",
+   "laenge": 5
+  },
+  {
+   "id": "b_g0000c",
+   "laenge": 7
+  },
+  {
+   "id": "b_g0000d",
+   "laenge": 6
+  },
+  {
+   "id": "b_g0000i",
+   "laenge": 9
+  },
+  {
+   "id": "b_g0000j",
+   "laenge": 60
+  },
+  {
+   "id": "b_g0000l",
+   "laenge": 0
+  },
+  {
+   "id": "b_g0000p",
+   "laenge": 18
+  },
+  {
+   "id": "b_g0000r",
+   "laenge": 0
+  },
+  {
+   "id": "b_g0000v",
+   "laenge": 7
+  },
+  {
+   "id": "b_g0000w",
+   "laenge": 32
+  },
+  {
+   "id": "b_g0000x",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0000y",
+   "laenge": 0
+  },
+  {
+   "id": "b_g00012",
+   "laenge": 7
+  },
+  {
+   "id": "b_g00014",
+   "laenge": 20
+  },
+  {
+   "id": "b_g00016",
+   "laenge": 0
+  },
+  {
+   "id": "b_g0001a",
+   "laenge": 15
+  },
+  {
+   "id": "b_g0001b",
+   "laenge": 43
+  },
+  {
+   "id": "b_g0001e",
+   "laenge": 0
+  },
+  {
+   "id": "b_g0001i",
+   "laenge": 9
+  },
+  {
+   "id": "b_g0001l",
+   "laenge": 0
+  },
+  {
+   "id": "b_g0001p",
+   "laenge": 7
+  },
+  {
+   "id": "b_g0001w",
+   "laenge": 0
+  },
+  {
+   "id": "b_g00020",
+   "laenge": 6
+  },
+  {
+   "id": "b_g00021",
+   "laenge": 11
+  },
+  {
+   "id": "b_g00022",
+   "laenge": 12
+  },
+  {
+   "id": "b_g00023",
+   "laenge": 13
+  },
+  {
+   "id": "b_g00024",
+   "laenge": 13
+  },
+  {
+   "id": "b_g00026",
+   "laenge": 0
+  },
+  {
+   "id": "b_g0002a",
+   "laenge": 15
+  },
+  {
+   "id": "b_g0002d",
+   "laenge": 0
+  },
+  {
+   "id": "b_g0002h",
+   "laenge": 17
+  },
+  {
+   "id": "b_g0002l",
+   "laenge": 0
+  },
+  {
+   "id": "b_g0002p",
+   "laenge": 9
+  },
+  {
+   "id": "b_g0002q",
+   "laenge": 25
+  },
+  {
+   "id": "b_g0002s",
+   "laenge": 0
+  },
+  {
+   "id": "b_g0002w",
+   "laenge": 6
+  },
+  {
+   "id": "b_g0002x",
+   "laenge": 75
+  },
+  {
+   "id": "b_g0002z",
+   "laenge": 0
+  },
+  {
+   "id": "b_g00033",
+   "laenge": 12
+  },
+  {
+   "id": "b_g00035",
+   "laenge": 0
+  },
+  {
+   "id": "b_g00039",
+   "laenge": 7
+  },
+  {
+   "id": "b_g0003b",
+   "laenge": 0
+  },
+  {
+   "id": "b_g0003f",
+   "laenge": 9
+  },
+  {
+   "id": "b_g0003g",
+   "laenge": 45
+  },
+  {
+   "id": "b_g0003i",
+   "laenge": 0
+  },
+  {
+   "id": "b_g0003m",
+   "laenge": 15
+  },
+  {
+   "id": "b_g0003n",
+   "laenge": 55
+  },
+  {
+   "id": "b_g0003v",
+   "laenge": 0
+  },
+  {
+   "id": "b_g0003z",
+   "laenge": 32
+  },
+  {
+   "id": "b_g00040",
+   "laenge": 84
+  },
+  {
+   "id": "b_g00041",
+   "laenge": 78
+  },
+  {
+   "id": "b_g00042",
+   "laenge": 64
+  },
+  {
+   "id": "b_g00045",
+   "laenge": 17
+  }
+ ],
+ "absatzLaengeSumme": 925,
+ "tabellen": [
+  {
+   "id": "b_g0000k",
+   "zeilen": 4,
+   "spalten": 3,
+   "textlaenge": 18
+  },
+  {
+   "id": "b_g0002y",
+   "zeilen": 4,
+   "spalten": 2,
+   "textlaenge": 16
+  },
+  {
+   "id": "b_g00034",
+   "zeilen": 4,
+   "spalten": 3,
+   "textlaenge": 26
+  },
+  {
+   "id": "b_g0003a",
+   "zeilen": 5,
+   "spalten": 2,
+   "textlaenge": 16
+  },
+  {
+   "id": "b_g0003o",
+   "zeilen": 3,
+   "spalten": 2,
+   "textlaenge": 31
+  }
+ ],
+ "ids": {
+  "seiten": [
+   "s_g00006",
+   "s_g0000f",
+   "s_g0000m",
+   "s_g0000s",
+   "s_g0000z",
+   "s_g00017",
+   "s_g0001f",
+   "s_g0001m",
+   "s_g0001x",
+   "s_g00027",
+   "s_g0002e",
+   "s_g0002m",
+   "s_g0002t",
+   "s_g00030",
+   "s_g00036",
+   "s_g0003c",
+   "s_g0003j",
+   "s_g0003w"
+  ],
+  "rahmen": [
+   "r_g00007",
+   "r_g0000e",
+   "r_g0000g",
+   "r_g0000n",
+   "r_g0000t",
+   "r_g00010",
+   "r_g00018",
+   "r_g0001g",
+   "r_g0001n",
+   "r_g0001y",
+   "r_g00028",
+   "r_g0002f",
+   "r_g0002n",
+   "r_g0002u",
+   "r_g00031",
+   "r_g00037",
+   "r_g0003d",
+   "r_g0003k",
+   "r_g0003x",
+   "r_g00046",
+   "r_g00047",
+   "r_g00048"
+  ],
+  "bloecke": [
+   "b_g00009",
+   "b_g0000a",
+   "b_g0000b",
+   "b_g0000c",
+   "b_g0000d",
+   "b_g0000i",
+   "b_g0000j",
+   "b_g0000k",
+   "b_g0000l",
+   "b_g0000p",
+   "b_g0000q",
+   "b_g0000r",
+   "b_g0000v",
+   "b_g0000w",
+   "b_g0000x",
+   "b_g0000y",
+   "b_g00012",
+   "b_g00013",
+   "b_g00014",
+   "b_g00015",
+   "b_g00016",
+   "b_g0001a",
+   "b_g0001b",
+   "b_g0001c",
+   "b_g0001d",
+   "b_g0001e",
+   "b_g0001i",
+   "b_g0001j",
+   "b_g0001k",
+   "b_g0001l",
+   "b_g0001p",
+   "b_g0001q",
+   "b_g0001r",
+   "b_g0001s",
+   "b_g0001t",
+   "b_g0001u",
+   "b_g0001v",
+   "b_g0001w",
+   "b_g00020",
+   "b_g00021",
+   "b_g00022",
+   "b_g00023",
+   "b_g00024",
+   "b_g00025",
+   "b_g00026",
+   "b_g0002a",
+   "b_g0002b",
+   "b_g0002c",
+   "b_g0002d",
+   "b_g0002h",
+   "b_g0002i",
+   "b_g0002j",
+   "b_g0002k",
+   "b_g0002l",
+   "b_g0002p",
+   "b_g0002q",
+   "b_g0002r",
+   "b_g0002s",
+   "b_g0002w",
+   "b_g0002x",
+   "b_g0002y",
+   "b_g0002z",
+   "b_g00033",
+   "b_g00034",
+   "b_g00035",
+   "b_g00039",
+   "b_g0003a",
+   "b_g0003b",
+   "b_g0003f",
+   "b_g0003g",
+   "b_g0003h",
+   "b_g0003i",
+   "b_g0003m",
+   "b_g0003n",
+   "b_g0003o",
+   "b_g0003p",
+   "b_g0003q",
+   "b_g0003r",
+   "b_g0003s",
+   "b_g0003t",
+   "b_g0003u",
+   "b_g0003v",
+   "b_g0003z",
+   "b_g00040",
+   "b_g00041",
+   "b_g00042",
+   "b_g00045"
+  ]
+ },
+ "medienIds": [
+  "m_g00005"
+ ],
+ "medienInDatei": [
+  "m_g00005"
+ ],
+ "kommentare": [
+  {
+   "id": "k_g00049",
+   "ankerTyp": "text",
+   "seite": "s_g0003w",
+   "rahmen": "r_g0003x",
+   "block": "b_g00040",
+   "antworten": 1,
+   "erledigt": true,
+   "markeImText": true
+  },
+  {
+   "id": "k_g0004b",
+   "ankerTyp": "text",
+   "seite": "s_g0003w",
+   "rahmen": "r_g0003x",
+   "block": "b_g00041",
+   "antworten": 2,
+   "erledigt": false,
+   "markeImText": true
+  },
+  {
+   "id": "k_g0004e",
+   "ankerTyp": "objekt",
+   "seite": "s_g0003w",
+   "rahmen": "r_g00046",
+   "block": null,
+   "antworten": 0,
+   "erledigt": false,
+   "markeImText": false
+  }
+ ],
+ "kommentarMarkenImText": [
+  "k_g00049",
+  "k_g0004b"
+ ],
+ "fussnoten": {
+  "ziffernFolge": [
+   {
+    "nr": 1,
+    "id": "f_g00043"
+   },
+   {
+    "nr": 2,
+    "id": "f_g00044"
+   }
+  ],
+  "eintraege": [
+   "f_g00043",
+   "f_g00044"
+  ],
+  "ohneZiffer": []
+ },
+ "animationsziele": [],
+ "weitere": {
+  "gruppen": {},
+  "uebergaenge": [],
+  "master": null,
+  "felder": [
+   {
+    "id": "b_g00015",
+    "art": "mehrzeilig",
+    "name": "mein_vorwissen"
+   },
+   {
+    "id": "b_g0001d",
+    "art": "mehrzeilig",
+    "name": "meine_ueberlegungen"
+   },
+   {
+    "id": "b_g0001s",
+    "art": "mehrzeilig",
+    "name": "meine_antwort"
+   },
+   {
+    "id": "b_g0002k",
+    "art": "mehrzeilig",
+    "name": "mein_ergebnis"
+   },
+   {
+    "id": "b_g0003q",
+    "art": "text",
+    "name": "name"
+   },
+   {
+    "id": "b_g0003r",
+    "art": "mehrzeilig",
+    "name": "bemerkung"
+   },
+   {
+    "id": "b_g0003s",
+    "art": "ankreuz",
+    "name": "einverstanden"
+   }
+  ],
+  "verzeichnisse": [
+   {
+    "id": "b_g0000q",
+    "art": "inhalt"
+   },
+   {
+    "id": "b_g0003t",
+    "art": "abbildungen"
+   }
+  ],
+  "seitenMitNotizen": 16,
+  "foliennummer": null,
+  "kopfzeile": {
+   "links": "{titel}",
+   "mitte": "",
+   "rechts": "{kapitel}",
+   "ersteAnders": true
+  },
+  "fusszeile": {
+   "links": "",
+   "mitte": "Seite {seite} von {seiten}",
+   "rechts": "",
+   "ersteAnders": false
+  },
+  "serie": {
+   "spalten": [
+    "Name",
+    "Klasse"
+   ],
+   "zeilen": 3
+  },
+  "schutz": {
+   "art": "felder",
+   "kennwort": false
+  },
+  "seitenMitFassung": 1,
+  "dokumentFelder": [
+   "art",
+   "erstellt",
+   "format",
+   "fussnoten",
+   "fusszeile",
+   "geaendert",
+   "id",
+   "kommentare",
+   "kopfzeile",
+   "raender",
+   "schutz",
+   "seiten",
+   "serie",
+   "sprache",
+   "titel",
+   "v",
+   "vorlagen"
+  ]
+ },
+ "seitenListe": [
+  {
+   "nr": 1,
+   "id": "s_g00006",
+   "layout": "text",
+   "rahmen": 2,
+   "bloecke": 5
+  },
+  {
+   "nr": 2,
+   "id": "s_g0000f",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 3,
+   "id": "s_g0000m",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 4,
+   "id": "s_g0000s",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 5,
+   "id": "s_g0000z",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 5
+  },
+  {
+   "nr": 6,
+   "id": "s_g00017",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 5
+  },
+  {
+   "nr": 7,
+   "id": "s_g0001f",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 8,
+   "id": "s_g0001m",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 8
+  },
+  {
+   "nr": 9,
+   "id": "s_g0001x",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 7
+  },
+  {
+   "nr": 10,
+   "id": "s_g00027",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 11,
+   "id": "s_g0002e",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 5
+  },
+  {
+   "nr": 12,
+   "id": "s_g0002m",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 13,
+   "id": "s_g0002t",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 14,
+   "id": "s_g00030",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 15,
+   "id": "s_g00036",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 16,
+   "id": "s_g0003c",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 17,
+   "id": "s_g0003j",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 10
+  },
+  {
+   "nr": 18,
+   "id": "s_g0003w",
+   "layout": "text",
+   "rahmen": 4,
+   "bloecke": 5
+  }
+ ],
+ "lernpfad": null
+}
