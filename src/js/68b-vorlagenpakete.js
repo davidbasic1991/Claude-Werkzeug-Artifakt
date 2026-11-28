@@ -2,6 +2,8 @@
    Daten: LW.vorlagenpakete.daten (Vertrag 3, Modul 68c-vorlagenpakete-daten.js, Paket «daten»). Dieses Modul liest sie nur.
    Anwenden (ein Rückgängig-Schritt): Farben, Formatvorlagen (überschreiben, fehlende anlegen mit fest:false), doc.stil, Ränder (nur mit Schalter),
    Master und Layout-Elemente bei Präsentationen, doc.vorlagenpaket. Direktformatierungen im Text bleiben.
+   Kaskade (K-05, 06c-kaskade.js): Paketformate setzen alle Felder selbst und die Basis ausdrücklich auf null («keine»); neue Formate bekommen folge = sich selbst (Überschriften: «standard»).
+   Zeichenvorlagen (art 'zeichen') kommen in Paketen nicht vor und werden vom Anwenden nicht berührt.
    Miniatur: zeichnet eine Probeseite mit LW.editor.rendereSeite und dem CSS aus LW.vorlagenCss(doc, wurzel): dieselben Regeln wie der Editor.
    Befehl: vorlagenpaket.zeigen (Dialog «Vorlagen und Designsysteme»). Schnittstelle: LW.vorlagenpakete.{ liste, finde, aufDoc, plan, anwenden, zeigen, waehlen, miniatur }. */
 (function () {
@@ -122,21 +124,27 @@
     /* 1. Vorlagen des Pakets: überschreiben oder neu anlegen */
     Object.keys(pv).forEach(function (id) {
       var q = pv[id]; if (!q || typeof q !== 'object' || !/^[a-zA-Z0-9_-]+$/.test(id)) return;
-      var v = doc.vorlagen[id];
-      if (!v) { v = kopie(std); v.id = id; v.name = id; v.fest = false; NEUFELDER.forEach(function (k) { delete v[k]; }); doc.vorlagen[id] = v; }
+      var v = doc.vorlagen[id], neuAngelegt = !v;
+      if (v && (typeof v !== 'object' || v.art === 'zeichen')) return;   /* K-05c: eine Zeichenvorlage gleicher Id wird nicht zur Absatzvorlage umgebaut */
+      if (!v) { v = kopie(std); v.id = id; v.name = id; v.fest = false; NEUFELDER.forEach(function (k) { delete v[k]; }); delete v.folge; doc.vorlagen[id] = v; }
       KERNFELDER.forEach(function (k) { if (q[k] !== undefined && q[k] !== null) v[k] = kopie(q[k]); });
       if (!q.schrift) v.schrift = (istUeberschrift(id, v) && p.schriftTitel) ? p.schriftTitel : (p.schrift || v.schrift);
       if (q.farbe !== undefined && q.farbe !== null) v.farbe = LW.stilFarbe(doc, q.farbe, null) || v.farbe;
       else v.farbe = istUeberschrift(id, v) ? f.ueberschrift : f.text;
       NEUFELDER.forEach(function (k) { if (q[k] !== undefined && q[k] !== null) v[k] = kopie(q[k]); else delete v[k]; });
       v.ebene = Math.max(0, Math.min(3, parseInt(v.ebene, 10) || 0));
+      /* K-05a/b: Das Paket setzt alle Felder selbst. Die Basis-Vorlage ist ausdrücklich «keine» (null), damit das Aussehen genau dem Paket entspricht und eine
+         spätere Änderung einer anderen Vorlage (z. B. «Standard») das Paketformat nicht unbemerkt verändert. Die Folgevorlage (Feld «folge») ändert das Paket
+         nur bei neu angelegten Formaten: sie selbst, Überschriften «Standard» (wie Word). Vorhandene Formate behalten ihre Folge. */
+      v.basis = null;
+      if (neuAngelegt) v.folge = (istUeberschrift(id, v) && id !== 'standard' && doc.vorlagen.standard && doc.vorlagen.standard.art !== 'zeichen') ? 'standard' : id;
       df[id] = v.farbe;
     });
     /* 2. Übrige Vorlagen: Schrift des Pakets; Farbe wie im Dialog «Designs» (nur, wenn sie nicht von Hand geändert ist) */
     Object.keys(doc.vorlagen).forEach(function (id) {
       if (pv[id]) return;
-      var v = doc.vorlagen[id]; if (!v || typeof v !== 'object') return;
-      if (p.schrift) v.schrift = (istUeberschrift(id, v) && p.schriftTitel) ? p.schriftTitel : p.schrift;
+      var v = doc.vorlagen[id]; if (!v || typeof v !== 'object' || v.art === 'zeichen') return;   /* Zeichenvorlagen (K-05c) setzen nur ihre eigenen Felder: keine Paketschrift, keine Paketfarbe */
+      if (p.schrift && !(v.basis && v.schrift === undefined)) v.schrift = (istUeberschrift(id, v) && p.schriftTitel) ? p.schriftTitel : p.schrift;   /* ohne eigene Schrift erbt sie von der Basis (K-05a) */
       if (designPlan.setze[id]) { v.farbe = designPlan.setze[id]; df[id] = v.farbe; }
     });
     doc.designFarben = df;
