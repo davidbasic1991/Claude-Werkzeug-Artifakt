@@ -754,6 +754,8 @@
     var c = Math.abs(Math.cos(w)), si = Math.abs(Math.sin(w)), b = n.b * c + n.h * si, h = n.b * si + n.h * c;
     return { x: n.x + n.b / 2 - b / 2, y: n.y + n.h / 2 - h / 2, b: b, h: h };
   }
+  /* K-10: weitere Rastziele von aussen (13g-hilfslinien.js): Liste von Funktionen (seite, doc) -> { x: [mm], y: [mm] } */
+  O.rastQuellen = [];
   function rastZiele() {
     var d = LW.zustand.doc, f = O.finde(wahl[0]), zx = [], zy = [];
     if (!d || !f) return { x: zx, y: zy };
@@ -764,6 +766,7 @@
       var h = huelle(r, r);
       zx.push(h.x, h.x + h.b / 2, h.x + h.b); zy.push(h.y, h.y + h.h / 2, h.y + h.h);
     });
+    O.rastQuellen.forEach(function (q) { try { var z = q(f.seite, d); if (z) { zx.push.apply(zx, z.x || []); zy.push.apply(zy, z.y || []); } } catch (e) { console.error('LW rastQuellen', e); } });
     return { x: zx, y: zy };
   }
   function naechstes(ziele, kanten, tol) {   // -> { d: Korrektur, ziel } | null

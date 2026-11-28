@@ -1,0 +1,125 @@
+/* test-abschnitte.js: Test von Abschnitten und Kopf-/Fusszeile je Abschnitt (K-13a, K-13b), ohne Browser.
+   Aufruf: node material-bau/werkzeug/test-abschnitte.js   (aus dem Ordner Lernwerkzeug-Ueberarbeitung)
+   Geprüft: LW.abschnitte, LW.abschnittAngaben, D.kopfFuss (Vererbung, erste Seite, gerade Seiten, Platzhalter), D.zeileLeer, D.stand.
+   Der Dialog (51-kopffuss.js) und das Zeichnen sind hier NICHT geprüft, nur im Browser. */
+'use strict';
+var fs = require('fs'), vm = require('vm'), path = require('path');
+var P = path.resolve(__dirname, '..', '..');
+var fehler = 0, ok = 0;
+function pruefe(name, bed) { if (bed) ok++; else { fehler++; console.log('FEHLER: ' + name); } }
+function gleich(name, a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); pruefe(name + (x === y ? '' : '\n   ist:  ' + x + '\n   soll: ' + y), x === y); }
+
+var kontext = { console: { log: console.log, warn: function () {}, error: function () {} }, Date: Date, Math: Math, JSON: JSON, Object: Object, Array: Array,
+  document: { createElement: function () { return { content: { textContent: '' } }; }, head: { appendChild: function () {} } }, navigator: {},
+  setTimeout: function () { return 0; }, clearTimeout: function () {} };
+kontext.window = kontext;
+vm.createContext(kontext);
+['00-kern.js', '06-modell.js', '07-dossier.js', '07b-abschnitte.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
+var LW = kontext.LW, D = LW.dossier;
+
+function abs(id, ab) { var b = { id: id, typ: 'absatz', vorlage: 'standard', html: id }; if (ab) b.abschnitt = ab; return b; }
+/* Flussdokument: n Seiten, die Hauptstory 'st'; jede Seite hat einen Haupt-Rahmen, dessen erster Block die Marke trägt, wenn marken[si] gesetzt ist */
+function dok(n, marken, extra) {
+  var d = { v: 3, id: 'd', titel: 'Titel', art: 'dokument', fluss: 'an', format: { b: 210, h: 297 }, raender: { o: 25, r: 20, u: 25, l: 20 }, vorlagen: {}, stories: { st: { id: 'st', art: 'text', rahmen: [], bloecke: [] } }, seiten: [] };
+  for (var i = 0; i < n; i++) {
+    var b = abs('b' + i, marken && marken[i]);
+    d.seiten.push({ id: 's' + i, rahmen: [{ id: 'r' + i, typ: 'text', rolle: 'haupt', story: 'st', bloecke: [b] }] });
+    d.stories.st.rahmen.push('r' + i); d.stories.st.bloecke.push(b);
+  }
+  Object.keys(extra || {}).forEach(function (k) { d[k] = extra[k]; });
+  return d;
+}
+function kf(d, si) { D.vergiss(); var r = D.kopfFuss(d, si); return [r.kopf, r.fuss]; }
+function z(l, m, r, mehr) { var o = { links: l, mitte: m, rechts: r, ersteAnders: false }; Object.keys(mehr || {}).forEach(function (k) { o[k] = mehr[k]; }); return o; }
+
+/* --- Dokument ohne Abschnitte und ohne neue Felder: wie bisher --- */
+var d0 = dok(3, null, { kopfzeile: z('{titel}', '', 'S. {seite}'), fusszeile: z('', 'Seite {seite} von {seiten}', '') });
+gleich('ein Abschnitt', LW.abschnitte(d0).map(function (a) { return a.nr + ':' + a.vonSeite + '-' + a.bisSeite; }), ['0:0-2']);
+gleich('S1 Kopf', kf(d0, 0)[0], { links: 'Titel', mitte: '', rechts: 'S. 1' });
+gleich('S3 Fuss', kf(d0, 2)[1], { links: '', mitte: 'Seite 3 von 3', rechts: '' });
+var d1 = dok(2, null, { kopfzeile: z('K', '', '', { ersteAnders: true }) });
+gleich('ersteAnders ohne eigene Zeile: Seite 1 leer', kf(d1, 0)[0], null);
+gleich('ersteAnders: Seite 2 normal', kf(d1, 1)[0], { links: 'K', mitte: '', rechts: '' });
+gleich('keine Zeile gesetzt', kf(dok(2), 0), [null, null]);
+gleich('Praesentation: nichts', D.kopfFuss({ art: 'praesentation', seiten: [] }, 0), { kopf: null, fuss: null });
+pruefe('zeileLeer: leer', D.zeileLeer(z('', ' ', '')) && D.zeileLeer(null));
+pruefe('zeileLeer: Text', !D.zeileLeer(z('a', '', '')));
+pruefe('zeileLeer: nur erste Seite hat Text', !D.zeileLeer(z('', '', '', { ersteAnders: true, erste: { links: 'x' } })));
+pruefe('zeileLeer: erste ohne Schalter zählt nicht', D.zeileLeer(z('', '', '', { erste: { links: 'x' } })));
+
+/* --- Abschnitte: Seiten 0-1 Abschnitt 1, 2-3 Abschnitt 2 (erbt), 4-5 Abschnitt 3 (eigene Zeile) --- */
+var K = z('Kopf A', '', '{seite}'), F = z('', 'Fuss A', '');
+var d2 = dok(6, { 2: {}, 4: { kopf: z('Kopf C', 'mitte', ''), fuss: z('', '', '') } }, { kopfzeile: K, fusszeile: F });
+gleich('drei Abschnitte', LW.abschnitte(d2).map(function (a) { return a.nr + ':' + a.vonSeite + '-' + a.bisSeite + (a.imText ? 't' : ''); }), ['0:0-1', '1:2-3t', '2:4-5t']);
+gleich('Abschnitt 1 liest das Dokument', kf(d2, 1)[0], { links: 'Kopf A', mitte: '', rechts: '2' });
+gleich('Abschnitt 2 erbt Kopf, Seitenzahl zählt neu', kf(d2, 2)[0], { links: 'Kopf A', mitte: '', rechts: '1' });
+gleich('Abschnitt 2 erbt Fuss', kf(d2, 3)[1], { links: '', mitte: 'Fuss A', rechts: '' });
+gleich('Abschnitt 3 eigener Kopf', kf(d2, 4)[0], { links: 'Kopf C', mitte: 'mitte', rechts: '' });
+gleich('Abschnitt 3 leerer eigener Fuss: keine Zeile', kf(d2, 5)[1], null);
+gleich('Abschnitt 3 erbt nichts vom Fuss davor', kf(d2, 4)[1], null);
+/* Vererbung über einen Abschnitt hinweg */
+var d3 = dok(6, { 2: { kopf: z('Mitte B', '', '') }, 4: {} }, { kopfzeile: K });
+gleich('Abschnitt 3 erbt vom Abschnitt 2, nicht vom Dokument', kf(d3, 5)[0], { links: 'Mitte B', mitte: '', rechts: '' });
+gleich('Abschnitt 1 bleibt unberührt', kf(d3, 0)[0], { links: 'Kopf A', mitte: '', rechts: '1' });
+
+/* --- erste Seite anders (mit eigenem Inhalt), je Abschnitt --- */
+var d4 = dok(4, { 2: { kopf: z('B', '', '', { ersteAnders: true, erste: { mitte: 'Kapitelanfang' } }) } }, { kopfzeile: K });
+gleich('Abschnitt 2, erste Seite: eigener Inhalt', kf(d4, 2)[0], { links: '', mitte: 'Kapitelanfang', rechts: '' });
+gleich('Abschnitt 2, zweite Seite: normal', kf(d4, 3)[0], { links: 'B', mitte: '', rechts: '' });
+gleich('Abschnitt 1, erste Seite: normal', kf(d4, 0)[0], { links: 'Kopf A', mitte: '', rechts: '1' });
+/* Abschnitt 1 mit erste Seite anders, Abschnitt 2 erbt: dessen erste Seite zählt auch als erste */
+var d5 = dok(4, { 2: {} }, { kopfzeile: z('K', '', '', { ersteAnders: true, erste: { rechts: 'Titel' } }) });
+gleich('erbt samt erste Seite', [kf(d5, 0)[0].rechts, kf(d5, 1)[0].links, kf(d5, 2)[0].rechts, kf(d5, 3)[0].links], ['Titel', 'K', 'Titel', 'K']);
+
+/* --- gerade und ungerade --- */
+var d6 = dok(5, null, { fusszeile: z('', '', 'ungerade {seite}', { geradeAnders: true, gerade: { links: 'gerade {seite}' } }) });
+gleich('ungerade Seite', kf(d6, 0)[1], { links: '', mitte: '', rechts: 'ungerade 1' });
+gleich('gerade Seite', kf(d6, 1)[1], { links: 'gerade 2', mitte: '', rechts: '' });
+gleich('gerade, aber ohne Zeile für gerade: leer', kf(dok(3, null, { kopfzeile: z('x', '', '', { geradeAnders: true }) }), 1)[0], null);
+/* Zählung je Abschnitt: Abschnitt 2 beginnt auf Seite 3 des Dokuments und ist dort ungerade (Nr. 1) */
+var d7 = dok(5, { 3: {} }, { kopfzeile: z('u', '', '', { geradeAnders: true, gerade: { links: 'g' } }) });
+gleich('je Abschnitt gezählt', [0, 1, 2, 3, 4].map(function (i) { return kf(d7, i)[0].links; }), ['u', 'g', 'u', 'u', 'g']);
+/* erste Seite und gerade zusammen */
+var d8 = dok(3, null, { kopfzeile: z('n', '', '', { ersteAnders: true, erste: { links: 'e' }, geradeAnders: true, gerade: { links: 'g' } }) });
+gleich('erste, gerade, ungerade', [0, 1, 2].map(function (i) { return kf(d8, i)[0].links; }), ['e', 'g', 'n']);
+/* roh für Kasten: gewählte Zeile mit Platzhaltern */
+D.vergiss(); gleich('rohKopf', D.kopfFuss(d6 && d8, 0).rohKopf.links, 'e');
+
+/* --- Hilfen und Stand --- */
+pruefe('abschnittAngaben Abschnitt 1: nicht änderbar', LW.abschnittAngaben(d2, 0) === null);
+pruefe('abschnittAngaben Abschnitt 2: das Objekt der Marke', LW.abschnittAngaben(d2, 1) === d2.stories.st.bloecke[2].abschnitt);
+pruefe('abschnittAngaben ausserhalb: null', LW.abschnittAngaben(d2, 9) === null);
+var ser = dok(3, null, { kopfzeile: K }); ser.seiten[2].abschnitt = true;
+pruefe('Seriendruck-Abschnitt (seite.abschnitt): nicht änderbar', LW.abschnitte(ser).length === 2 && LW.abschnittAngaben(ser, 1) === null);
+gleich('Seriendruck-Abschnitt erbt das Dokument', kf(ser, 2)[0], { links: 'Kopf A', mitte: '', rechts: '1' });
+var s1 = D.stand(d3); d3.stories.st.bloecke[2].abschnitt.kopf = z('anders', '', ''); D.vergiss();
+pruefe('Stand ändert sich, wenn die Angaben eines Abschnitts ändern', D.stand(d3) !== s1);
+
+/* --- K-13c: Seitenränder je Abschnitt --- */
+var R0 = { o: 25, r: 20, u: 25, l: 20 };
+function hr(d, si) { var h = d.seiten[si].rahmen[0]; return [h.x, h.y, h.b, h.h]; }
+var dr = dok(6, { 2: { raender: { o: 30, r: 10, u: 30, l: 40 } }, 4: {} });
+gleich('Ränder: Abschnitt 1 = doc.raender', LW.abschnittRaender(dr, 0), R0);
+gleich('Ränder: Abschnitt 2 eigene', LW.abschnittRaender(dr, 1), { o: 30, r: 10, u: 30, l: 40 });
+gleich('Ränder: Abschnitt 3 erbt vom vorigen', LW.abschnittRaender(dr, 2), { o: 30, r: 10, u: 30, l: 40 });
+pruefe('Ränder: hatRaender', !LW.abschnittHatRaender(dr, 0) && LW.abschnittHatRaender(dr, 1) && !LW.abschnittHatRaender(dr, 2));
+gleich('Ränder je Seite', LW.raenderJeSeite(dr).map(function (r) { return r.l; }), [20, 20, 40, 40, 40, 40]);
+LW.raenderAnwenden(dr);
+gleich('raenderAnwenden S1', hr(dr, 0), [20, 25, 170, 247]);
+gleich('raenderAnwenden S3 (Abschnitt 2)', hr(dr, 2), [40, 30, 160, 237]);
+gleich('raenderAnwenden S5 (Abschnitt 3 erbt)', hr(dr, 5), [40, 30, 160, 237]);
+pruefe('unstimmig = false nach Anwenden', hr(dr, 3)[0] === 40);
+/* neue Seite im Abschnitt 2 */
+var ns = { id: 'sn', rahmen: [{ id: 'rn', typ: 'text', rolle: 'haupt', x: 20, y: 25, b: 170, h: 247 }] };
+dr.seiten.splice(4, 0, ns);
+pruefe('raenderFuerSeite meldet Änderung', LW.raenderFuerSeite(dr, ns) === true);
+gleich('neue Seite hat Ränder des Abschnitts', [ns.rahmen[0].x, ns.rahmen[0].b], [40, 160]);
+pruefe('raenderFuerSeite zweites Mal: nichts', LW.raenderFuerSeite(dr, ns) === false);
+/* ohne eigene Ränder: wie bisher */
+var dn = dok(4, { 2: {} }); LW.raenderAnwenden(dn);
+gleich('ohne eigene Ränder: überall doc.raender', [0, 1, 2, 3].map(function (i) { return hr(dn, i); }), [0, 1, 2, 3].map(function () { return [20, 25, 170, 247]; }));
+var dk = dok(2); dk.fluss = 'aus'; dk.stories = undefined; dk.seiten.forEach(function (s) { s.rahmen[0].story = undefined; });
+LW.raenderAnwenden(dk); gleich('ohne Story: doc.raender', hr(dk, 1), [20, 25, 170, 247]);
+
+console.log(fehler ? fehler + ' Fehler, ' + ok + ' ok' : 'alle ' + ok + ' Prüfungen ok');
+process.exit(fehler ? 1 : 0);

@@ -147,7 +147,7 @@
       var ix = D.index(doc), bez = {};
       Object.keys(ix.bezuege).sort().forEach(function (id) { bez[id] = [ix.seiteVon[id] || 0, ix.abVon[id] || 0]; });
       return JSON.stringify([ix.ueberschriften, ix.fussnoten, ix.abbildungen, ix.stichworte, ix.kapitel, ix.nr, ix.anzahl, ix.ab, bez,
-        doc.seiten.map(function (s) { return s.id; }), new Date().toDateString()]);
+        doc.seiten.map(function (s) { return s.id; }), kopfFussStand(doc), new Date().toDateString()]);
     } catch (e) { return null; }
   };
   D.ueberschriften = function (doc) { return D.index(doc).ueberschriften; };
@@ -173,18 +173,39 @@
 
   /* ---------- Kopf- und Fusszeile ----------
      doc.kopfzeile / doc.fusszeile = { links: '', mitte: '', rechts: '', ersteAnders: false } (nur art 'dokument').
-     Platzhalter im Text: {seite} {seiten} {titel} {kapitel} {datum}. ersteAnders: auf Seite 1 steht nichts. */
+     Platzhalter im Text: {seite} {seiten} {titel} {kapitel} {datum}. ersteAnders: auf der ersten Seite steht nichts, ausser es gibt erste: { links, mitte, rechts }.
+     K-13b, je Abschnitt: wie doc.kopfzeile, plus optional  erste: { links, mitte, rechts } (nur mit ersteAnders),  geradeAnders: true  und
+     gerade: { links, mitte, rechts } (Zeile der geraden Seiten, gezählt je Abschnitt; fehlt sie, steht dort nichts).
+     Der Abschnitt 1 liest doc.kopfzeile / doc.fusszeile; ab Abschnitt 2 liest er block.abschnitt.kopf / .fuss (07b-abschnitte.js).
+     Fehlt dort das Feld, erbt der Abschnitt vom vorigen (ganz, samt erste/gerade); ein Objekt mit leeren Texten heisst «hier keine Zeile». */
   D.PLATZHALTER = [['{seite}', 'Seitenzahl'], ['{seiten}', 'Anzahl Seiten'], ['{titel}', 'Titel des Dokuments'], ['{kapitel}', 'Aktuelle Überschrift 1'], ['{datum}', 'Datum von heute']];
   function datumHeute() { var d = new Date(); return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear(); }
-  D.zeileLeer = function (z) { return !z || !(String(z.links || '').trim() || String(z.mitte || '').trim() || String(z.rechts || '').trim()); };
+  function textLeer(z) { return !z || !(String(z.links || '').trim() || String(z.mitte || '').trim() || String(z.rechts || '').trim()); }
+  D.zeileLeer = function (z) { return !z || (textLeer(z) && !(z.ersteAnders && !textLeer(z.erste)) && !(z.geradeAnders && !textLeer(z.gerade))); };
+  /* Die Zeile (roh, mit Platzhaltern), die auf der Seite mit der Nummer nr (im Abschnitt, ab 1) steht, oder null */
+  D.zeileFuerSeite = function (z, nr) {
+    if (!z) return null;
+    var r = z.ersteAnders && nr === 1 ? z.erste : z.geradeAnders && nr % 2 === 0 ? z.gerade : z;
+    return textLeer(r) ? null : r;
+  };
+  /* Die Zeile, die im Abschnitt ab (ab 0) gilt: eigene, sonst die des nächsten vorigen Abschnitts mit eigener, sonst doc.kopfzeile / doc.fusszeile.
+     teil: 'kopf' | 'fuss'. liste = LW.abschnitte(doc) (nur nötig für ab > 0). */
+  D.abschnittZeile = function (doc, liste, ab, teil) {
+    for (var k = Math.min(ab || 0, (liste ? liste.length : 0) - 1); k > 0; k--) {
+      var a = liste[k] && liste[k].angaben;
+      if (a && a[teil] && typeof a[teil] === 'object') return a[teil];
+    }
+    return teil === 'kopf' ? doc.kopfzeile : doc.fusszeile;
+  };
   function ersetze(doc, t, si, ix) {
     return String(t || '').replace(/\{seite\}/g, String(ix.nr[si] || si + 1)).replace(/\{seiten\}/g, String(ix.anzahl[si] || doc.seiten.length))
       .replace(/\{titel\}/g, doc.titel || '').replace(/\{kapitel\}/g, ix.kapitel[si] || '').replace(/\{datum\}/g, datumHeute());
   }
   function zeileAuf(doc, z, si, ix) {
-    if (D.zeileLeer(z) || (z.ersteAnders && (ix.nr[si] || si + 1) === 1)) return null;
+    var r = D.zeileFuerSeite(z, ix.nr[si] || si + 1);
+    if (!r) return null;
     function auf(t) { return ersetze(doc, t, si, ix); }
-    return { links: auf(z.links), mitte: auf(z.mitte), rechts: auf(z.rechts) };
+    return { links: auf(r.links), mitte: auf(r.mitte), rechts: auf(r.rechts) };
   }
   /* Runde 3 (doc.stil.kopfFuss.seitenzahl): Teile eines Felds mit der Seitenzahl als eigener Span (Kasten). [{ text, nr: true|false }] oder null */
   D.kopfFussTeile = function (doc, roh, si) {
@@ -196,11 +217,20 @@
     });
     return out;
   };
+  /* Werte für die Seite si: { kopf, fuss } (Platzhalter ersetzt, null = keine Zeile) und rohKopf / rohFuss (die gewählte Zeile mit Platzhaltern).
+     Nimmt die Zeile des Abschnitts der Seite (mit Vererbung), die erste Seite des Abschnitts und gerade Seiten, falls gesetzt. */
   D.kopfFuss = function (doc, si) {
     if (!doc || doc.art !== 'dokument') return { kopf: null, fuss: null };
-    var ix = D.index(doc);
-    return { kopf: zeileAuf(doc, doc.kopfzeile, si, ix), fuss: zeileAuf(doc, doc.fusszeile, si, ix) };
+    var ix = D.index(doc), ab = ix.ab[si] || 0, liste = null;
+    if (ab > 0 && LW.abschnitte) liste = ix.abschnitte || (ix.abschnitte = LW.abschnitte(doc));
+    var zk = D.abschnittZeile(doc, liste, ab, 'kopf'), zf = D.abschnittZeile(doc, liste, ab, 'fuss'), nr = ix.nr[si] || si + 1;
+    return { kopf: zeileAuf(doc, zk, si, ix), fuss: zeileAuf(doc, zf, si, ix), rohKopf: D.zeileFuerSeite(zk, nr), rohFuss: D.zeileFuerSeite(zf, nr) };
   };
+  /* Stand der Zeilen aller Abschnitte (für D.stand: eine Änderung der Angaben eines Abschnitts muss alle Seiten neu schmücken) */
+  function kopfFussStand(doc) {
+    var l = LW.abschnitte && doc.art === 'dokument' && doc.seiten && doc.seiten.length ? LW.abschnitte(doc) : [];
+    return [doc.kopfzeile || null, doc.fusszeile || null, l.map(function (a) { return a.angaben ? [a.angaben.kopf || null, a.angaben.fuss || null] : null; })];
+  }
 
   /* ---------- Verzeichnis-Block ----------
      { id, typ: 'verzeichnis', art: 'inhalt' | 'stichwort' | 'abbildungen', titel: '', ebenen: 1..3 }
@@ -402,8 +432,8 @@
     Array.prototype.forEach.call(sEl.querySelectorAll(':scope > .lw-zusatz'), function (z) { z.remove(); });
     // Kopf- und Fusszeile
     var kf = D.kopfFuss(doc, si);
-    if (kf.kopf) sEl.appendChild(zeileEl('lw-kopfzeile', kf.kopf, doc, D.kopfOben(doc), doc.kopfzeile, si));
-    if (kf.fuss) sEl.appendChild(zeileEl('lw-fusszeile', kf.fuss, doc, D.fussOben(doc), doc.fusszeile, si));
+    if (kf.kopf) sEl.appendChild(zeileEl('lw-kopfzeile', kf.kopf, doc, D.kopfOben(doc), kf.rohKopf, si));
+    if (kf.fuss) sEl.appendChild(zeileEl('lw-fusszeile', kf.fuss, doc, D.fussOben(doc), kf.rohFuss, si));
     // Ziffern der Fussnoten
     var noten = ix.fussnoten.filter(function (f) { return f.seitenId === seite.id; });
     var spans = sEl.querySelectorAll('.lw-rahmen span[data-lw-fn]');

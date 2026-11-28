@@ -571,6 +571,7 @@
       id: 'ansicht', name: 'Ansicht', taste: 'W', gruppen: [
         G('ansichten', [
           T({ f: 'P6', gr: 'g', kurz: 'Seiten sortieren', taste: 'SO' }),
+          T({ b: 'muster.ansicht', gr: 'g', kurz: 'Musteransicht', sym: 'master', taste: 'MA' }),
           T({ b: 'pdfwerkstatt.zeigen', gr: 'g', kurz: 'PDF-Werkstatt', taste: 'PW' })
         ], { name: 'Ansichten', sym: 'sortieren', prio: 3 }),
 
@@ -582,6 +583,11 @@
               { haken: 'objekt.einrasten', kurz: 'Führungslinien', taste: 'G', gedrueckt: function () { return !!(LW.objekte && LW.objekte.einrasten && LW.objekte.einrasten()); } }
             ]
           },
+          { stapel: [
+            { haken: 'hilfslinien.zeigen', kurz: 'Hilfslinien', taste: 'H' },
+            { haken: 'raster.zeigen', kurz: 'Raster', taste: 'RA' },
+            { haken: 'hilfslinien.sperren', kurz: 'Hilfslinien sperren', taste: 'HS' }
+          ] },
           T({ f: 'P19', gr: 'g', kurz: 'Notizen', taste: 'NO' })
         ], { name: 'Anzeigen', sym: 'lineal', prio: 2, fest: true }),
 

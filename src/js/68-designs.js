@@ -37,6 +37,9 @@
     var setze = {}, unber = [], n = 0;
     Object.keys(doc.vorlagen || {}).forEach(function (id) {
       var v = doc.vorlagen[id]; if (!v || typeof v !== 'object') return;
+      /* K-05: Zeichenvorlagen setzen nur ihre eigenen Felder und erben sonst die Farbe des Absatzes, der hier umgefärbt wird; eine eigene Farbe ist bewusst gesetzt: nie umfärben.
+         Ein Absatzformat «basiert auf» ohne eigene Farbe erbt die Farbe der Basis und folgt ihr, wenn diese umgefärbt wird. */
+      if (v.art === 'zeichen' || (v.basis && (v.farbe === undefined || v.farbe === null || v.farbe === ''))) return;
       var neu = istUeberschrift(id, v) ? farben.ueberschrift : farben.text;
       var cur = String(v.farbe || '').toUpperCase(), zuletzt = doc.designFarben && doc.designFarben[id] ? String(doc.designFarben[id]).toUpperCase() : null;
       if (cur === neu || cur === kernFarbe(id) || (zuletzt && cur === zuletzt)) { setze[id] = neu; if (cur !== neu) n++; }

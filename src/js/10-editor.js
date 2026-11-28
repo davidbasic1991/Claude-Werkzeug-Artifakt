@@ -146,7 +146,8 @@
     if (rahmen.stil) r.setAttribute('data-stil', 'an'); else r.removeAttribute('data-stil');
   };
   function setzeLeer(rEl, rahmen) {
-    var leer = rEl.children.length === 1 && rEl.firstElementChild.tagName === 'P' && rEl.firstElementChild.textContent === '';
+    var kids = Array.prototype.filter.call(rEl.children, function (k) { return !k.classList.contains('lw-umfluss'); });   // K-07: Umfluss-Platzhalter zählen nicht
+    var leer = kids.length === 1 && kids[0].tagName === 'P' && kids[0].textContent === '';
     if (leer && rahmen && rahmen.rolle === 'frei' && rahmen.name) leer = false;   /* Runde 6: benannte freie Rahmen (Flächen, Register aus «Frei gestalten») zeigen keinen Schreib-Hinweis, auch nicht über den Rahmen-Ersatz in 40-seite.css */
     function setze(e, n, w) { if (e.getAttribute(n) !== w) e.setAttribute(n, w); }   // nur schreiben, wenn anders: sonst rechnet der Browser die Seite bei jedem Tastendruck neu
     function weg(e, n) { if (e.hasAttribute(n)) e.removeAttribute(n); }
@@ -156,7 +157,7 @@
     setze(rEl, 'data-platzhalter', hinweis);
     /* Runde 4: Den Hinweis malt der leere Absatz selbst (::before am Absatz), nicht der Rahmen. So erbt er Schriftgrösse, Schrift, Farbe und Ausrichtung
        des Feldes, das er vertritt (helle wie dunkle Folien); die Deckkraft senkt ihn nur ab (40-seite.css). Nur Bildschirm, nie im Modell oder in Exporten. */
-    Array.prototype.forEach.call(rEl.children, function (k, i) {
+    kids.forEach(function (k, i) {
       if (k.tagName !== 'P') return;
       if (leer && i === 0) { setze(k, 'data-leer', 'true'); setze(k, 'data-platzhalter', hinweis); }
       else { weg(k, 'data-leer'); weg(k, 'data-platzhalter'); }
@@ -177,7 +178,8 @@
     LW.layoutElemente(doc, seite).forEach(function (r) {
       var m = zeichneRahmen(r, false, doc); m.classList.add('lw-master'); m.removeAttribute('data-rahmen'); m.setAttribute('data-master', r.id); m.setAttribute('data-layout-element', 'true'); m.setAttribute('aria-hidden', 'true'); s.appendChild(m);
     });
-    seite.rahmen.forEach(function (r) { s.appendChild(zeichneRahmen(r, !!opt.bearbeitbar, doc)); });
+    /* K-08a: Zeichenfolge nach Ebene, dann nach Stapelfolge (ohne doc.ebenen: seite.rahmen wie bisher); ausgeblendet/gesperrt markiert 13f-ebenen.js */
+    (LW.ebenen ? LW.ebenen.zeichenfolge(doc, seite) : seite.rahmen).forEach(function (r) { var rEl = zeichneRahmen(r, !!opt.bearbeitbar, doc); if (LW.ebenen) LW.ebenen.markiere(rEl, r, doc); s.appendChild(rEl); if (LW.umfluss && r.typ === 'text') LW.umfluss.setze(rEl, r, seite, doc); });   // K-07a: Umfluss-Platzhalter
     E.nummernSetzen(s, doc);
     if (!opt.ohneSchmuck && LW.objekte) { try { LW.objekte.schmuecke(s, seite, { doc: doc }); } catch (e) { console.error('LW Objekte', e); } }
     /* Kopf- und Fusszeile, Fussnoten, Verweise, Verzeichnisse (07-dossier.js) */
@@ -366,6 +368,7 @@
     // lose Textstücke und fremde Blockelemente in Absätze fassen, Listen flach machen
     var lauf = null;
     Array.prototype.slice.call(rEl.childNodes).forEach(function (k) {
+      if (k.nodeType === 1 && k.classList.contains('lw-umfluss')) { lauf = null; return; }   // K-07: Platzhalter bleiben, wie sie sind
       if (k.nodeType === 1 && (BLOCKTAGS.test(k.tagName) || k.tagName === 'TABLE' || k.tagName === 'UL' || k.tagName === 'OL' || k.classList.contains('lw-fest'))) { lauf = null; return; }
       if (k.nodeType === 3 && !k.nodeValue.trim() && !lauf) { k.remove(); return; }
       if (k.nodeType !== 1 && k.nodeType !== 3) { k.remove(); return; }
@@ -373,6 +376,7 @@
       lauf.appendChild(k);
     });
     Array.prototype.slice.call(rEl.children).forEach(function (k) {
+      if (k.classList.contains('lw-umfluss')) return;
       if (k.tagName === 'UL' || k.tagName === 'OL') {
         var art = k.tagName === 'OL' ? 'nummer' : 'punkt';
         Array.prototype.slice.call(k.querySelectorAll('li')).forEach(function (li) {
@@ -417,10 +421,13 @@
     return b;
   }
   function leseRahmen(rEl, rahmen) {
+    /* K-04b: Fortsetzung eines geteilten Absatzes (10d-fluss.js) gehört dem vorigen Rahmen; zeigt der Rahmen nur sie, gibt es nichts zu lesen */
+    if (rEl.querySelector(':scope > .lw-fortsetzung') && !Array.prototype.some.call(rEl.children, function (k) { return !k.classList.contains('lw-fortsetzung') && !k.classList.contains('lw-umfluss'); })) return;
     ordneRahmen(rEl);
     var alt = {}, gesehen = {}, neu = [], std = LW.rahmenVorlage(rahmen);
     rahmen.bloecke.forEach(function (b) { alt[b.id] = b; });
     Array.prototype.slice.call(rEl.children).forEach(function (k) {
+      if (k.classList.contains('lw-fortsetzung') || k.classList.contains('lw-umfluss')) return;   // K-04b, K-07: steht im Modell beim vorigen Rahmen
       var id = k.getAttribute('data-block'), quelle = id ? alt[id] : null, b;
       if (k.classList.contains('lw-fest')) {   // fester Block: unverändert weitertragen; ohne Vorbild im Modell (z. B. fremd eingefügt) entfernen
         if (!quelle) { k.remove(); return; }
@@ -705,7 +712,7 @@
     var imFluss = !!(hs && doc0.fluss === 'an' && r.story === hs.id && LW.story.ist(doc0, r));   // K-03d: Textfluss
     if (LW.story && LW.story.ist(doc0, r) && !imFluss) { LW.ui.toast('Dieser Rahmen ist verkettet: Der Text fliesst von selbst in den nächsten Rahmen.', 'hinweis'); return false; }
     var ab = -1;
-    Array.prototype.forEach.call(rEl.children, function (k, i) { if (ab < 0 && i > 0 && k.offsetTop + k.offsetHeight > rEl.clientHeight + 1) ab = i; });
+    Array.prototype.filter.call(rEl.children, function (k) { return !k.classList.contains('lw-umfluss'); }).forEach(function (k, i) { if (ab < 0 && i > 0 && k.offsetTop + k.offsetHeight > rEl.clientHeight + 1) ab = i; });
     if (ab < 0) { LW.ui.toast('Hier lässt sich nichts verschieben: Schon der erste Absatz ist zu hoch.', 'hinweis'); return false; }
     if (imFluss) {   // Textfluss: Seitenumbruch vor den ersten Absatz, der nicht mehr passt; der Fluss zeigt den Rest auf der nächsten Seite
       var blk = r.bloecke[ab], bid = blk && blk.id;
