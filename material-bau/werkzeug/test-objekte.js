@@ -182,6 +182,13 @@ var seite = LW.seite('s1');
 gleich('Gummiband berührt Rand gilt (a: 10..30, b: 40..60)', L.beruehrt(seite, { x: 30, y: 12, b: 10, h: 2 }, function (x) { return x.id !== 'haupt'; }).sort(), ['a', 'b']);
 gleich('Gummiband trifft nichts auf leerer Fläche', L.beruehrt(seite, { x: 150, y: 150, b: 5, h: 5 }, function (x) { return x.id !== 'haupt'; }), []);
 gleich('Gummiband ohne Filter trifft auch den Hauptrahmen', L.beruehrt(seite, { x: 150, y: 150, b: 5, h: 5 }), ['haupt']);
+(function () {
+  var s2 = { id: 's1', rahmen: [r('g1', 10, 10, 20, 20, { gesperrt: true }), r('g2', 40, 10, 20, 20), r('g3', 70, 10, 20, 20)] }, rc = { x: 0, y: 0, b: 100, h: 50 };
+  gleich('Gummiband wählt gesperrte Objekte nicht mit (g1 gesperrt)', L.beruehrt(s2, rc, O.gummiFilter(s2)).sort(), ['g2', 'g3']);
+  var alt = L.gesperrt; L.gesperrt = function (x) { return alt(x) || x.id === 'g3'; };   // wie 13f-ebenen.js: gesperrte Ebene
+  gleich('Gummiband wählt Objekte auf gesperrter Ebene nicht mit', L.beruehrt(s2, rc, O.gummiFilter(s2)).sort(), ['g2']);
+  L.gesperrt = alt;
+})();
 gleich('Gummiband berücksichtigt Drehung (90°: 40x10 bei Mitte 50/50 ist senkrecht)', L.beruehrt({ rahmen: [r('d', 30, 45, 40, 10, { drehung: 90 })] }, { x: 48, y: 28, b: 4, h: 4 }), ['d']);
 
 /* ---------- 6. Mehrfach-Anfasser und Drehgriff ---------- */

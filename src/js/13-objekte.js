@@ -654,6 +654,8 @@
     if (!g.el) { g.el = el('div', { class: 'lw-gummiband lw-beigabe', 'aria-hidden': 'true', contenteditable: 'false' }); g.sEl.appendChild(g.el); document.body.classList.add('lw-gummiband-aktiv'); }
     g.el.style.left = rc.x + 'mm'; g.el.style.top = rc.y + 'mm'; g.el.style.width = rc.b + 'mm'; g.el.style.height = rc.h + 'mm';
   }
+  /* Welche Objekte das Gummiband wählen darf: beweglich, kein Flächenrahmen, nicht gesperrt (auch nicht über eine gesperrte Ebene, wie Word und PowerPoint). */
+  O.gummiFilter = function (seite) { return function (r) { return O.beweglich(r) && !istFlaechenRahmen(r, seite) && !L.gesperrt(r); }; };
   function beiGummiAuf(e) {
     document.removeEventListener('mousemove', beiGummiZug, true);
     document.removeEventListener('mouseup', beiGummiAuf, true);
@@ -662,7 +664,7 @@
     if (g.el) g.el.remove();
     if (!g.bewegt) return;
     var seiteG = LW.seite(g.sid);
-    var ids = L.beruehrt(seiteG, gummiRechteck(g, e), function (r) { return O.beweglich(r) && !istFlaechenRahmen(r, seiteG); });
+    var ids = L.beruehrt(seiteG, gummiRechteck(g, e), O.gummiFilter(seiteG));
     ids = g.basis.concat(ids.filter(function (id) { return g.basis.indexOf(id) < 0; }));
     if (ids.length) O.waehle(ids); else if (wahl.length) O.abwaehlen();
   }
