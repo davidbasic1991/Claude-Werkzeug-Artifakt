@@ -64,8 +64,9 @@
   };
 
   /* ---------- Raum und Stimmung ---------- */
-  G.stimmungen = ['Abend', 'Kamin', 'Nebel'];
-  G.stimmung = function () { return doc.body.getAttribute('data-stimmung') || 'Abend'; };
+  G.stimmungen = ['Warmgrau', 'Abend', 'Kamin', 'Nebel'];   // B15: «Warmgrau» (Muster 11c, Entscheid David) ist die Vorgabe; die alten bleiben wählbar
+  G.stimmung = function () { return doc.body.getAttribute('data-stimmung') || 'Warmgrau'; };
+  if (doc.body && !doc.body.getAttribute('data-stimmung')) doc.body.setAttribute('data-stimmung', 'Warmgrau');
   G.setzeStimmung = function (name) {
     if (G.stimmungen.indexOf(name) < 0) return false;
     doc.body.setAttribute('data-stimmung', name); LW.melde('stimmung', name); return true;
