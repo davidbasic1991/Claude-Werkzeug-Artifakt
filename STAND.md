@@ -508,3 +508,7 @@ Stand: **im Browser geprüft (Chromium ohne Fenster)**. Sonnet-Subagent; von mir
 - Anwenden bei offener Musteransicht gesperrt mit Grund (vorher gemessen: Mischzustand, Paket-Master beim Schliessen überschrieben). Der Knopf ist dabei nicht grau, der Grund kommt beim Klick.
 - **Für `ma-export`:** Exporte lesen nur `doc.master`; Folien mit weiterem Muster (`seite.muster`) zeigen im Export nur das Standardmuster. Je Folie über `LW.muster.musterElemente(doc, seite)` und `LW.muster.hintergrundWert(doc, seite)` holen; Seiten mit `musterSeite` nie exportieren (nur bei offener Ansicht in `doc.seiten`).
 - Offen: Pakete (68c) kennen nur ein Muster (Datenformat).
+
+## Mitarbeiter: NX-04 Speicherbedarf der Ablage (`ma-austausch`) – **bereit**
+- `LW.ablage.speicherbedarf()` (nur lesen): Bytes der Dokumente, Fassungen (davon Sicherungen), Bilder in der Datenbank, Videos in der Datei-Ablage, je Dokument. Der Trockenlauf «Umstellung der Dokumente prüfen» zeigt eine Zeile «Speicherbedarf: …».
+- Gemessen gegen eine unabhängige Zählung im localStorage (`werkzeuge/pruefe-speicherbedarf.js`): Medien gleich, Fassungen 15187 zu 15163, Dokumente 112310 zu 111763 (Bytes gegen Zeichen, Umlaute); Trockenlauf weiter 0 Schreibvorgänge. In der Konto-Datenbank des Artifacts **ungeprüft** (liest jedes Teil einmal: bei vielen Dokumenten langsam). Die Grenze der Konto-Datenbank selbst ist weiter unbekannt; mit dieser Zahl kann David vor der Übernahme (X-06f) sehen, wie viel die Sicherungen dazu brauchen.
