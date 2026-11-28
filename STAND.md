@@ -548,5 +548,6 @@ Stand: **im Browser geprüft (Chromium ohne Fenster)**. Sonnet-Subagent; von mir
 
 ## Mitarbeiter 2: Wortliste zum Abhaken (`ma-lernpfad`, `aenderungen/wortliste.html`) — **bereit**
 Stand: **im Browser geprüft** (Chromium, 390 px breit: 2 Häkchen per Klick → «2 von 37 abgehakt», nach Neuladen weiter 2, keine waagrechte Rollleiste, 0 Fehler).
-- 37 Wörter mit Fundstelle, nach Thema: 22 aus STAND.md (main, ma-austausch, ma-export; ein Haiku-Subagent hat gesammelt, von mir Stichproben in den Zeilen 35 und 519 nachgelesen), 13 aus dem Code ergänzt, wo STAND die Liste mit «…» abkürzt (K-08 Ebenen, K-09 Muster), 2 neue aus K-09-Rest.
+- **Nachtrag (Befund Mitarbeiter 1, von mir per grep nachgeprüft):** 7 Einträge ergänzt (Lernpfad-Entwürfe aus «Für David zur Freigabe (Entwürfe)»: Sperrtext, «Wissen», leere Überzeile «Nachschlagen»; sichtbar neu ohne Vermerk: «Vor Umstellung auf Modell N», «Die Musteransicht ist offen …», «Umstellung der Dokumente prüfen», «Text lässt sich nicht spiegeln …»). Jetzt 44, im Browser geprüft (2 Häkchen bleiben nach Neuladen).
+- Erste Fassung: 37 Wörter mit Fundstelle, nach Thema: 22 aus STAND.md (main, ma-austausch, ma-export; ein Haiku-Subagent hat gesammelt, von mir Stichproben in den Zeilen 35 und 519 nachgelesen), 13 aus dem Code ergänzt, wo STAND die Liste mit «…» abkürzt (K-08 Ebenen, K-09 Muster), 2 neue aus K-09-Rest.
 - Häkchen im Browser gespeichert (localStorage, Schlüssel `lw-wortliste-v1`); «Alle Häkchen entfernen» mit Rückfrage. Neue Wörter späterer Schritte: Liste neu erzeugen oder Eintrag von Hand ergänzen.
