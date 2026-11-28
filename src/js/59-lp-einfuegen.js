@@ -319,16 +319,18 @@
      Ein Griff ausserhalb des Textes (ein Element im body, nicht im bearbeitbaren Dokument) erscheint am Rand des Bausteins unter der Maus. Nur der Griff ist ziehbar,
      darum bleiben Tippen und Markieren im Text unberührt. Beim Ziehen zeigt eine Linie die Einfügestelle; verschoben wird nur innerhalb des Rahmens einer
      Seite (nicht zwischen Seiten). Der Weg ist derselbe wie bei «nach oben/unten»: LW.aendern, ein Rückgängig-Schritt «Baustein verschieben». */
+  /* Lesen über LW.rahmenBloecke (Prüfregel NX-03 in ma-objekte); auf Ständen ohne diese Funktion direkt. Schreiben nur «Kopie ändern, dann r.bloecke = n». */
+  function bloeckeLesen(r) { return LW.rahmenBloecke ? LW.rahmenBloecke(r) : r.bloecke || []; }
   H.verschiebeZu = function (id, zielId, davor) {
     var g = lpAktiv(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
     var q = LW.block(id), z = LW.block(zielId);
     if (!q || !z || id === zielId || q.block.typ !== 'lp' || q.rahmen.id !== z.rahmen.id) return false;
-    var ids = q.rahmen.bloecke.map(function (b) { return b.id; }), von = ids.indexOf(id);
+    var ids = bloeckeLesen(q.rahmen).map(function (b) { return b.id; }), von = ids.indexOf(id);
     ids.splice(von, 1);
     var nach = ids.indexOf(zielId) + (davor ? 0 : 1);
     if (nach === von) return false;   // bleibt an derselben Stelle: kein Schritt im Verlauf
     var ok = LW.aendern('Baustein verschieben', function () {
-      var a = LW.block(id), nb = a.rahmen.bloecke.slice(), b = nb.splice(a.index, 1)[0], p = -1;
+      var a = LW.block(id), nb = bloeckeLesen(a.rahmen).slice(), b = nb.splice(a.index, 1)[0], p = -1;
       nb.forEach(function (x, i) { if (x.id === zielId) p = i; });
       nb.splice(p + (davor ? 0 : 1), 0, b); a.rahmen.bloecke = nb;
     });
