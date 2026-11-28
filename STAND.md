@@ -388,4 +388,6 @@ Prüfabläufe (Playwright) im Scratchpad der Sitzung; das Vorlagen-Prüfskript l
 - Band: Feld «Formatvorlage des Absatzes» wird nie grau (14-band.js, gilt auch für normale Dokumente); im Lernpfad kommt bei Wahl die Sperrmeldung. Knopfzustand (gedrückt) von Ausrichtung/Liste zeigt im Lernpfad nichts Richtiges (Lücke laut Bauplan).
 - Zeilenabstand: der Lernpfad-Zeichner kennt `format.zeilenabstand` schon; er liesse sich wie die Ausrichtung freischalten statt sperren. Bauplan sagt «gesperrt»: David entscheidet.
 
+**Nachtrag (Befund der Leitung an LS 1.05, Seite 4 «Mehr Wissen»):** Textmarker und Direktformat wirkten nur in Feldern innerhalb von `<p>`/Tabellenzelle. Gemessen an 10 Feldarten: vorher 2 von 10, nachher 10 von 10 (Marker im Modell, Schriftgrösse, Rückgängig). Ursache und Behebung: `12-text.js`/`47-direktformat.js` nehmen `[data-lp-edit]` als Hülle (`LW.TEXT_HUELLE`). Mit echten Klicks im neuen Band (main 0528624 + dieser Zweig) an `thfoot` «Mehr Wissen» geprüft; M-04, M-06, normales Dokument und NM-01 dort unverändert grün.
+
 **Ungeprüft:** echtes Dossier LS 1.05 und dessen Aussehen (Listenzeichen, Symbole, Seitenbilder der 16 Vorlagen); Eingabe in leere Felder (ohne Design-CSS 0 px breit, nicht klickbar: Titelseite, leere Kopfzeile, Lead); Lernpfad-PDF; Safari; Mac-App.
