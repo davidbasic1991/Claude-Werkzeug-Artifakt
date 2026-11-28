@@ -1016,6 +1016,51 @@
     schliesse();
     return teile;
   }
+  /* TEIL-ANFANG (A13) Riesige Absätze beim Einfügen teilen. Ein Absatz mit 400 000 Zeichen liess die Seite über 5 Minuten hängen.
+     Gewählt: Teilen im HTML-Text, nur an Stellen ausserhalb von Tags und Entities; offene Inline-Tags (fett, kursiv, Spanne mit Stil …) werden am
+     Schnitt geschlossen und im nächsten Stück wieder geöffnet. So bleibt die Formatierung erhalten und jedes Stück ist für sich gültiges HTML.
+     Schnitt bevorzugt nach Satzende (». « «! « «? »), sonst nach einem Leerzeichen, nur ohne beides hart (Wort ohne Lücke). Reine Funktion, kein DOM. */
+  E._teileLangenAbsatz = function (html, grenze, ziel) {
+    grenze = grenze || 20000; ziel = ziel || 5000;
+    var n = html.length;
+    if (n <= grenze) return [html];
+    var satz = [], leer = [], letztes = '', i = 0, c, j;
+    while (i < n) {
+      c = html.charAt(i);
+      if (c === '<') { j = html.indexOf('>', i); i = j < 0 ? n : j + 1; continue; }
+      if (c === '&') { j = html.indexOf(';', i); if (j > 0 && j - i <= 10) { letztes = 'x'; i = j + 1; continue; } }
+      if ((c === ' ' || c === '\n' || c === '\t') && letztes !== '' && letztes !== ' ') { leer.push(i + 1); if (/[.!?]/.test(letztes)) satz.push(i + 1); }
+      letztes = (c === ' ' || c === '\n' || c === '\t') ? ' ' : c;
+      i++;
+    }
+    function bis(feld, lim) {   // grösster Eintrag <= lim (binäre Suche), sonst -1
+      var a = 0, b = feld.length - 1, r = -1, m;
+      while (a <= b) { m = (a + b) >> 1; if (feld[m] <= lim) { r = feld[m]; a = m + 1; } else b = m - 1; }
+      return r;
+    }
+    var stuecke = [], start = 0, stapel = [];
+    while (n - start > ziel) {
+      var lim = start + ziel, ende = bis(satz, lim);
+      if (ende <= start + ziel / 2) { ende = bis(leer, lim); if (ende <= start) ende = -1; }
+      if (ende < 0) {   // kein Satzende, kein Leerzeichen: hart schneiden, aber nie mitten in einem Tag oder einer Entity
+        ende = lim;
+        var lt = html.lastIndexOf('<', ende - 1), gt = html.lastIndexOf('>', ende - 1);
+        if (lt > start && lt > gt) ende = lt;
+        else { var am = html.lastIndexOf('&', ende - 1); if (am > start && ende - am <= 10 && html.slice(am, ende).indexOf(';') < 0) ende = am; }
+      }
+      var stueck = html.slice(start, ende), vorn = stapel.map(function (t) { return t.s; }).join('');
+      var re = /<(\/?)([a-zA-Z0-9]+)([^>]*)>/g, m;
+      while ((m = re.exec(stueck))) {
+        if (/^(br|img|hr|wbr)$/i.test(m[2]) || /\/$/.test(m[3])) continue;
+        if (m[1]) { if (stapel.length) stapel.pop(); } else stapel.push({ n: m[2], s: m[0] });
+      }
+      stuecke.push(vorn + stueck + stapel.slice().reverse().map(function (t) { return '</' + t.n + '>'; }).join(''));
+      start = ende;
+    }
+    stuecke.push(stapel.map(function (t) { return t.s; }).join('') + html.slice(start));
+    return stuecke;
+  };
+  /* TEIL-ENDE */
   function beiEinfuegen(e) {
     var rEl = rahmenElVon(e.target);
     if (!rEl || !rEl.isContentEditable) return;
@@ -1026,7 +1071,12 @@
     if (!teile.length) return;
     var seitenId = rEl.parentNode.getAttribute('data-seite');
     E.syncAusDom();
-    var a = E.auswahl(), inZelle = !!a.inTabelle;
+    var a = E.auswahl(), inZelle = !!a.inTabelle, geteilt = false;
+    if (!inZelle) {   // A13: Absätze über 20 000 Zeichen an Satzgrenzen in Stücke von höchstens ~5 000 teilen (in Zellen bleibt es ein Absatz)
+      var neu = [];
+      teile.forEach(function (h) { var s = E._teileLangenAbsatz(h); if (s.length > 1) geteilt = true; neu = neu.concat(s); });
+      if (geteilt) teile = neu;
+    }
     if (teile.length === 1 || inZelle) document.execCommand('insertHTML', false, teile.join('<br>'));
     else {
       var p = blockElVon(window.getSelection().getRangeAt(0).startContainer);
@@ -1034,7 +1084,8 @@
       document.execCommand('insertHTML', false, teile.map(function (h) { return '<p class="lw-b" data-vorlage="' + LW.esc(vorl) + '">' + (h || '<br>') + '</p>'; }).join(''));
     }
     schmutzig[seitenId] = true;
-    E.syncAusDom('Einfügen');
+    E.syncAusDom('Einfügen');   // ein einziger Rückgängig-Schritt, auch mit geteilten Absätzen
+    if (geteilt) LW.ui.toast('Der eingefügte Text war sehr lang. Er steht jetzt in ' + teile.length + ' Absätzen, damit das Tippen flüssig bleibt. ⌘Z macht es rückgängig.', 'hinweis');
   }
 
   /* ---------- Anschluss an den Kern ---------- */
