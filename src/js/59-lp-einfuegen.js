@@ -434,7 +434,7 @@
     ['wegweiser', 'Wegweiser', 'Agenda des Teils', true], ['auftrag', 'Einstieg/Auftrag', 'Auftrag mit Schritten und «Fertig, wenn»', true],
     ['wissen', 'Wissen (Folienstil)', 'Wissensseite mit Kernfrage', true], ['zusammenfassung', 'Zusammenfassung', 'Wissen kurz gefasst', true],
     ['ergebnissicherung', 'Ergebnissicherung', 'Ergebnisse festhalten', true], ['lerncheck', 'Lerncheck', 'Selbsteinschätzung mit Skala', true],
-    ['loesung', 'Lösung', 'Lösung zu einem Auftrag, nur Lehrperson und Anhang', true], ['nachschlagen', 'Nachschlagen', 'Einstieg in den Nachschlageteil', true],
+    ['loesung', 'Lösung', 'Lösung zu einem Auftrag, für Lernende und Lehrperson', true], ['nachschlagen', 'Nachschlagen', 'Einstieg in den Nachschlageteil', true],
     ['glossar', 'Glossar', 'Begriffe und Definitionen', true], ['literatur', 'Literatur', 'Quellen und Literatur', true]
   ].map(function (v) { return { id: v[0], name: v[1], beschreibung: v[2], rahmen: v[3] }; });
   var ZAEHLT = { auftrag: 'auftrag', wissen: 'wissen', loesung: 'loesung' };   // wie ZAEHLT_VORLAGE im Studio (Seite aus Vorlage zählt mit)
