@@ -898,6 +898,7 @@
       if (!titelRahmen && r.typ === 'text' && r.rolle === 'titel' && !(r.bloecke || []).some(function (b) { return !b || b.typ !== 'absatz'; })) titelRahmen = r;
     });
     var folie = markiert(pptx.addSlide({ masterName: layoutFuer(pptx, doc, seite, masterNr - 1, titelRahmen) }));
+    if (WZ_BILD) folie.addImage({ data: WZ_BILD, x: 0, y: 0, w: mmZuIn(+doc.format.b || 210), h: mmZuIn(+doc.format.h || 297), altText: 'Wasserzeichen', objectName: 'Wasserzeichen' });   // NO-05, hinter allem
 
     // Dossier: Kopf- und Fusszeile, Fussnoten der Seite (der Haupttext bekommt entsprechend weniger Höhe, wie auf der Seite)
     var si = doc.seiten.indexOf(seite), haupt = null, fnHoehe = 0, noten = [];
@@ -1111,7 +1112,7 @@
      Je Kombination aus Titelplatzhalter, «ohne Masterelemente» und «mit/ohne Foliennummer» ein Layout. Hintergrund und Foliennummer
      stehen im Layout; die Masterelemente stehen im Folienmaster selbst (masterNachziehen). Ein Layout für Folien mit seite.ohneMaster
      blendet sie aus (showMasterSp="0", in PowerPoint «Hintergrundgrafiken ausblenden"). */
-  var LAY = null, MU_FOLIE = [], UMFLUSS_FOLIE = [];
+  var LAY = null, MU_FOLIE = [], UMFLUSS_FOLIE = [], WZ_BILD = null;
   function nummerOptionen(doc) {
     var f = doc.foliennummer;
     if (!f || !f.an || doc.art !== 'praesentation') return null;
@@ -1845,6 +1846,9 @@
     ZAEHL = { ersetzt: {}, nErsetzt: 0, absatzGanz: 0, aus: 0, medienAus: 0 };
     var elemente = ((doc.master && doc.master.elemente) || []).filter(Boolean);
     var hg = LW.hintergrund(doc), nachInfo = null;
+    // NO-05: Seitenfarbe eines Dokuments als Folienhintergrund (wo kein eigener Hintergrund ist); Wasserzeichen als Bild auf jeder Folie, hinter allem
+    if ((!hg || String(hg).toUpperCase() === '#FFFFFF') && LW.seitengestalt && LW.seitengestalt.farbe(doc)) hg = LW.seitengestalt.farbe(doc);
+    WZ_BILD = LW.seitengestalt && LW.seitengestalt.wasserzeichenPng ? LW.seitengestalt.wasserzeichenPng(doc, fb.b, fb.h, 150) : null;
     // Runde 3: Aufzählung (Zeichen, Farbe) aus doc.stil.liste, Nummern gezählter Überschriften
     var LS = stilTeil(doc, 'liste');
     LISTE_ZEICHEN = LS && Array.isArray(LS.zeichen) ? LS.zeichen : [];

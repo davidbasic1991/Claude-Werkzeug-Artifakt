@@ -548,6 +548,8 @@
       var id = rEl.getAttribute('data-rahmen'), r = (seite.rahmen || []).filter(function (x) { return x && x.id === id; })[0];
       if (r && r.typ === 'text') { try { LW.umfluss.setze(rEl, r, seite, doc); } catch (e) { console.error('LW PDF Umfluss', e); } }
     });
+    /* NO-05: Das Wasserzeichen der Anzeige (21b-seitengestalt.js) wird nicht gemessen; es kommt als Bild hinter die Rahmen (zeichneSeite) */
+    Array.prototype.slice.call(s.querySelectorAll(':scope > .lw-wasserzeichen')).forEach(function (w) { w.remove(); });
     /* K-08 im PDF: Rahmen auf ausgeblendeten oder nicht druckbaren Ebenen und einzeln verborgene Objekte gehören nicht ins PDF (LW.ebenen.ausgabe).
        Sie fallen erst nach dem Umfluss weg: Der Text bleibt so umbrochen wie im Editor, wo das Objekt (unsichtbar) weiter Platz nimmt. */
     if (LW.ebenen && LW.ebenen.ausgabe) Array.prototype.slice.call(s.querySelectorAll(':scope > .lw-rahmen[data-rahmen]')).forEach(function (rEl) {
@@ -1243,7 +1245,11 @@
     d.zeichen.forEach(function (x) { fach(x.e).zeichen.push(x); });
     d.woerter.forEach(function (x) { fach(x.e).woerter.push(x); });
     if (LW.lpPdf) LW.lpPdf.zeichne(page, d, extra);   // Haken Lernpfad (59-lp-pdf.js): Unterlage (Hintergründe, Verläufe, Symbole) ganz unten
+    // NO-05: Wasserzeichen (21b-seitengestalt.js) als Bild über der Seitenfläche, hinter allen Rahmen (wie im Editor)
+    var wzDa = false;
+    function wasserzeichen() { if (wzDa) return; wzDa = true; if (extra && extra.wzBild) page.drawImage(extra.wzBild, { x: 0, y: 0, width: B, height: H }); }
     [-1].concat(ebenen.map(function (x) { return x.i; })).forEach(function (i) {
+      if (i >= 0) wasserzeichen();
       var info = i >= 0 ? ebenen[i] : null, inhalt = je[i], m = drehMatrix(info, X, Y);
       if (!(info && info.objekt) && !inhalt) return;
       var deck = info && info.deck, umhuellt = !!(m || deck);
@@ -1267,6 +1273,7 @@
       if (umhuellt) page.pushOperators(L.popGraphicsState());
       deckF = 1;
     });
+    wasserzeichen();
     sicherInhalt(page);
   }
   /* Eine Seite ohne Inhaltsstrom (leere Seite) lässt sich nicht einbetten (Broschüre). Darum immer einen, notfalls leeren, Inhaltsstrom. */
@@ -1683,7 +1690,18 @@
           var si0 = (doc.seiten || []).indexOf(seiten[i]), pf = doc.art === 'dokument' && si0 >= 0 && LW.dossier && LW.dossier.seitenFormat ? LW.dossier.seitenFormat(doc, si0) : doc.format;
           var m = messeSeite(seiten[i], doc, behaelter, hat, fo), page = pdf.addPage([pf.b * MM, pf.h * MM]), F = page.getWidth() / m.breite;
           z.unbekannt += m.unbekannt;
-          return seitenArbeit(m, F).then(function () {
+          // NO-05: Wasserzeichen als Bild je Seitengrösse (hoch/quer), einmal eingebettet
+          var wzSchl = pf.b + 'x' + pf.h, wzArbeit = Promise.resolve();
+          extra.wzBild = null;
+          if (LW.seitengestalt && LW.seitengestalt.wasserzeichen(doc)) {
+            extra.wzBilder = extra.wzBilder || {};
+            if (!(wzSchl in extra.wzBilder)) {
+              var wzUrl = LW.seitengestalt.wasserzeichenPng(doc, pf.b, pf.h, 150);
+              extra.wzBilder[wzSchl] = wzUrl ? pdf.embedPng(wzUrl) : Promise.resolve(null);
+            }
+            wzArbeit = Promise.resolve(extra.wzBilder[wzSchl]).then(function (img) { extra.wzBild = img; });
+          }
+          return Promise.all([seitenArbeit(m, F), wzArbeit]).then(function () {
             zeichneSeite(pdf, page, m, fonts, metrik, extra);
             seitenPdf.push(page);
             // Schwere Messdaten sofort freigeben; Links, Blöcke, Felder und die Ebenen (für Links an Objekten) bleiben

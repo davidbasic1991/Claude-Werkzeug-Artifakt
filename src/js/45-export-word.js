@@ -1583,15 +1583,17 @@
     var o = {}, erste = false, dd = LW.dossier;
     var ART = [['kopfzeile', 'headers', D.Header, 'Header', zk], ['fusszeile', 'footers', D.Footer, 'Footer', zf]];
     var leerAbs = function (x) { return new D.Paragraph({ style: x[3], children: [] }); };
+    // NO-05: Wasserzeichen (ctx.wzAbsatz) steht in jeder Kopfzeile des Abschnitts, wie in Word (verankertes Bild hinter dem Text, Lage zur Seite)
+    var mach = function (x, kinder) { if (x[0] === 'kopfzeile' && ctx.wzAbsatz) kinder = kinder.concat([ctx.wzAbsatz()]); return new x[2]({ children: kinder }); };
     ART.forEach(function (x) {
       var z = x[4];
       if (!z || dd.zeileLeer(z)) {
-        if (vorher[x[0]]) { o[x[1]] = { default: new x[2]({ children: [leerAbs(x)] }) }; if (gerade) o[x[1]].even = new x[2]({ children: [leerAbs(x)] }); }
+        if (vorher[x[0]]) { o[x[1]] = { default: mach(x, [leerAbs(x)]) }; if (gerade) o[x[1]].even = mach(x, [leerAbs(x)]); }
         return;
       }
-      var w = { default: new x[2]({ children: [kfAbsatz(D, ctx, doc, z, x[3], ab)] }) };
-      if (z.ersteAnders) { erste = true; w.first = new x[2]({ children: [dd.zeileFuerSeite(z, 1) ? kfAbsatz(D, ctx, doc, z.erste, x[3], ab) : leerAbs(x)] }); }
-      if (gerade) w.even = new x[2]({ children: [z.geradeAnders ? (dd.zeileFuerSeite(z, 2) ? kfAbsatz(D, ctx, doc, z.gerade, x[3], ab) : leerAbs(x)) : kfAbsatz(D, ctx, doc, z, x[3], ab)] });
+      var w = { default: mach(x, [kfAbsatz(D, ctx, doc, z, x[3], ab)]) };
+      if (z.ersteAnders) { erste = true; w.first = mach(x, [dd.zeileFuerSeite(z, 1) ? kfAbsatz(D, ctx, doc, z.erste, x[3], ab) : leerAbs(x)]); }
+      if (gerade) w.even = mach(x, [z.geradeAnders ? (dd.zeileFuerSeite(z, 2) ? kfAbsatz(D, ctx, doc, z.gerade, x[3], ab) : leerAbs(x)) : kfAbsatz(D, ctx, doc, z, x[3], ab)]);
       o[x[1]] = w;
       ctx.kf[x[0]] = true; vorher[x[0]] = true;
     });
@@ -1599,11 +1601,16 @@
       // «Erste Seite anders» gilt in Word für Kopf- und Fusszeile zusammen: die andere Zeile bekommt auf Seite 1 denselben Inhalt
       ART.forEach(function (x) {
         var z = x[4];
-        if (o[x[1]] && !o[x[1]].first) o[x[1]].first = new x[2]({ children: [z && !dd.zeileLeer(z) ? kfAbsatz(D, ctx, doc, z, x[3], ab) : leerAbs(x)] });
+        if (o[x[1]] && !o[x[1]].first) o[x[1]].first = mach(x, [z && !dd.zeileLeer(z) ? kfAbsatz(D, ctx, doc, z, x[3], ab) : leerAbs(x)]);
       });
       o.titlePage = true;
     }
     o.hat = { kopfzeile: !!o.headers, fusszeile: !!o.footers };
+    if (ctx.wzAbsatz && !o.headers) {   // keine Kopfzeile: eine nur mit dem Wasserzeichen (o.hat bleibt false, der Kopfabstand bleibt wie ohne Kopfzeile)
+      var xk = ART[0]; o.headers = { default: mach(xk, [leerAbs(xk)]) };
+      if (o.titlePage) o.headers.first = mach(xk, [leerAbs(xk)]);
+      if (gerade) o.headers.even = mach(xk, [leerAbs(xk)]);
+    }
     return o;
   }
 
@@ -1824,7 +1831,21 @@
             var sEig = { size: wordGroesse(D, PF), margin: { top: twipMm(R.o), right: twipMm(R.r), bottom: twipMm(R.u), left: twipMm(R.l) } };
             if (k > 0) sEig.pageNumbers = { start: 1 };   // Seiten zählen je Abschnitt neu (wie D.index)
             ctx.textBreiteMm = Math.max(20, PF.b - (+R.l || 0) - (+R.r || 0)); ctx.textBreite = twipMm(ctx.textBreiteMm);
+            // NO-05: Wasserzeichen als Bild in Seitengrösse des Abschnitts (hoch/quer), hinter dem Text, in jeder Kopfzeile
+            ctx.wzAbsatz = null;
+            var wzUrl = LW.seitengestalt && LW.seitengestalt.wasserzeichenPng ? LW.seitengestalt.wasserzeichenPng(doc, PF.b, PF.h, 150) : null;
+            if (wzUrl) {
+              var wzBytes = bytesAusDataUrl(wzUrl), wzPF = PF, wzText = (LW.seitengestalt.wasserzeichen(doc) || {}).text || '';
+              ctx.wzAbsatz = function () {
+                return new D.Paragraph({ children: [new D.ImageRun({ type: 'png', data: wzBytes, transformation: { width: px(wzPF.b), height: px(wzPF.h) },
+                  floating: { horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.PAGE, offset: 0 }, verticalPosition: { relative: D.VerticalPositionRelativeFrom.PAGE, offset: 0 },
+                    behindDocument: true, allowOverlap: true, lockAnchor: true, layoutInCell: true, zIndex: 1, wrap: { type: D.TextWrappingType.NONE } },
+                  altText: { name: 'Wasserzeichen', title: 'Wasserzeichen', description: wzText } })] });
+              };
+              ctx.wasserzeichen = true;
+            }
             var kfw = kopfFuss(D, ctx, doc, { nr: a.nr, von: a.vonSeite, bis: a.bisSeite, mehrere: mehrere }, zeilen[k].kopf, zeilen[k].fuss, vorher, gerade);
+            ctx.wzAbsatz = null;
             if (kfw.hat.kopfzeile) sEig.margin.header = twipMm(dd.kopfOben(doc, R));
             if (kfw.hat.fusszeile) sEig.margin.footer = twipMm(Math.max(5, PF.h - dd.fussOben(doc, R, PF) - dd.KF_HOEHE));
             var eig = { page: sEig };
@@ -1843,10 +1864,12 @@
         var hgs = {}, hg = LW.hintergrund ? LW.hintergrund(doc) : '#FFFFFF';
         seiten.forEach(function (sx, i) {
           var h = String((LW.hintergrund ? LW.hintergrund(doc, sx) : '#FFFFFF') || '#FFFFFF').toUpperCase();
+          if (h === '#FFFFFF' && LW.seitengestalt && LW.seitengestalt.farbe(doc)) h = String(LW.seitengestalt.farbe(doc)).toUpperCase();   // NO-05: Seitenfarbe, wo kein eigener Hintergrund
           if (i === 0) hg = h;
           hgs[h] = true;
         });
         if (Object.keys(hgs).length > 1) ctx.meldungen.push('Die Seiten haben verschiedene Hintergründe (Muster oder Layout); Word kennt nur einen Hintergrund für das ganze Dokument: Es gilt der von Seite 1.');
+        if (ctx.wasserzeichen) ctx.meldungen.push('Das Wasserzeichen steht in Word als Bild hinter dem Text in der Kopfzeile jedes Abschnitts (in Word über «Kopfzeile bearbeiten» änderbar).');
         if (wegZahl) ctx.meldungen.push(wegZahl === 1 ? 'Ein Objekt auf einer ausgeblendeten oder nicht druckbaren Ebene (oder einzeln ausgeblendet) ist nicht in der Datei.' : wegZahl + ' Objekte auf ausgeblendeten oder nicht druckbaren Ebenen (oder einzeln ausgeblendet) sind nicht in der Datei.');
         if (ctx.umfluss.kontur) ctx.meldungen.push('Textumbruch «Passend» (' + ctx.umfluss.kontur + (ctx.umfluss.kontur === 1 ? ' Objekt' : ' Objekte') + '): Word folgt dort dem umgebenden Rechteck, nicht dem Umriss; in Word lässt sich der Umriss über «Umbruchpunkte bearbeiten» anpassen.');
         if (ctx.umflussTextfeld.length) ctx.meldungen.push('Freie Textfelder auf ' + (ctx.umflussTextfeld.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.umflussTextfeld.join(', ') + ' weichen einem Objekt mit Textumbruch in Word nicht aus (der Umbruch wirkt dort nur auf den Fliesstext): Ihr Text läuft unter dem Objekt durch.');

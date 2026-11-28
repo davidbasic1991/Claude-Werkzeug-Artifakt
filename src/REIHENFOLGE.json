@@ -27,6 +27,7 @@
  "css/35-htmldossier.css",
  "css/40-seite.css",
  "css/40b-fluss.css",
+ "css/41-seitengestalt.css",
  "css/43-pdfwerkstatt.css",
  "css/49-beamer.css",
  "css/50-ansichten.css",
@@ -223,6 +224,7 @@
  "js/97-schutz.js",
  "js/98-wellen.js",
  "js/98b-material.js",
+ "js/21b-seitengestalt.js",
  "js/99-start.js",
  "rest/90-ende.html"
 ]
