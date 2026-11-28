@@ -446,9 +446,23 @@
     var t = e.target.closest ? e.target : e.target.parentNode; if (!t || !t.closest) return;
     if (t.closest('.lw-zs-griff, .lw-zuschnitt-leiste, #lw-toasts, #lw-dialoge, #lw-menues')) return;
     if (t.closest('.lw-zs-fenster')) { e.preventDefault(); e.stopPropagation(); return; }   // im hellen Bereich passiert nichts
-    var imSeiten = t.closest('#lw-seiten');
-    if (imSeiten) { e.preventDefault(); e.stopPropagation(); }
-    zsUebernehmen();
+    var imSeiten = t.closest('#lw-seiten'), marke = null;
+    if (imSeiten) { e.preventDefault(); e.stopPropagation(); marke = textStelleAn(e.clientX, e.clientY); }
+    zsUebernehmen(marke);
+  }
+  /* Textstelle unter dem Mauszeiger als Merkzettel (Block-ID und Zeichenposition), damit der Klick, der den Zuschnitt beendet,
+     danach die Schreibmarke setzt, auch wenn das Zuschneiden die Seite neu zeichnet. Kein Text darunter (Bild, Baustein): null. */
+  function textStelleAn(x, y) {
+    try {
+      var rg = null;
+      if (document.caretRangeFromPoint) rg = document.caretRangeFromPoint(x, y);
+      else if (document.caretPositionFromPoint) { var p = document.caretPositionFromPoint(x, y); if (p) { rg = document.createRange(); rg.setStart(p.offsetNode, p.offset); rg.collapse(true); } }
+      var k = rg && rg.startContainer, kEl = k && (k.nodeType === 3 ? k.parentNode : k);
+      var rEl = kEl && kEl.closest ? kEl.closest('#lw-seiten .lw-rahmen[contenteditable]') : null;
+      if (!rEl || kEl.closest('.lw-fest, .lw-zuschnitt')) return null;
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+      return E.merkeAuswahl();
+    } catch (err) { return null; }
   }
   function zsTaste(e) {
     if (!zs || document.querySelector('#lw-dialoge .lw-schleier, #lw-menues .lw-menu')) return;
@@ -485,13 +499,14 @@
     if (!still) ui.toast('Zuschneiden abgebrochen. Das Bild ist unverändert.', 'hinweis');
     return true;
   }
-  function zsUebernehmen() {
+  function zsUebernehmen(marke) {   // marke: Textstelle des Klicks, der den Zuschnitt beendet (optional)
     if (!zs) return false;
     var w = zs.w, z = zs.z, p = { l: prz(w.l), r: prz(w.r), o: prz(w.o), u: prz(w.u) };
-    if (!p.l && !p.r && !p.o && !p.u) { zsAbbrechen(true); ui.toast('Es ist nichts zu schneiden: Ziehe zuerst einen Griff nach innen.', 'hinweis'); return false; }
+    if (!p.l && !p.r && !p.o && !p.u) { zsAbbrechen(true); if (marke) E.setzeAuswahl(marke); ui.toast('Es ist nichts zu schneiden: Ziehe zuerst einen Griff nach innen.', 'hinweis'); return false; }
     zsRaeume();
     bleibt(B.zuschneide(z, p)).then(function (ok) {
-      if (ok && z.art === 'frei') O.waehle([z.id]);
+      if (marke) { if (ok) E.setzeAuswahl(marke); }   // der Klick in den Text gewinnt gegen die Wiederwahl des Bildes
+      else if (ok && z.art === 'frei') O.waehle([z.id]);
       return ok;
     }, fehler);
     return true;
