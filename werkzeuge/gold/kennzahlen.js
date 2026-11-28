@@ -2,7 +2,7 @@
    Node:     node werkzeuge/gold/kennzahlen.js [datei.lernwerk.json ...]   (ohne Argument: alle in dokumente/) -> <name>.kennzahlen.json und SHA256SUMS
              const K = require('./kennzahlen.js'); K.kennzahlen(JSON.parse(text))
    Browser:  GoldKennzahlen.kennzahlen(LW.zustand.doc)   (Datei nach werkzeuge/gold/kennzahlen.js einspielen, z. B. page.addScriptTag)
-   Die Funktion liest nur das Modell (rahmen[].bloecke, bei einem späteren Story-Modell auch doc.stories[rahmen.storyId].bloecke) und ändert nichts.
+   Die Funktion liest nur das Modell (rahmen[].bloecke, bei verketteten Rahmen doc.stories[rahmen.story].bloecke) und ändert nichts.
    Rein rechnend, ohne Zufall und ohne Uhr: gleiche Eingabe, gleiche Ausgabe. Sortierte Listen sind sortiert, Listen in Dokumentreihenfolge sind es nicht. */
 (function (wurzel, fabrik) {
   if (typeof module === 'object' && module.exports) module.exports = fabrik(); else wurzel.GoldKennzahlen = fabrik();
@@ -59,10 +59,12 @@
     });
   }
   function laenge(html) { return Array.from(textAus(html)).length; }
+  /* Verketteter Rahmen (K-01, rahmen.story): die ganze Story beim ersten Rahmen der Kette, die übrigen leer (jeder Block genau einmal,
+     roh aus JSON wie mit Ansicht im Werkzeug) */
   function bloeckeVon(doc, r) {
-    if (r && Array.isArray(r.bloecke)) return r.bloecke;
-    if (r && r.storyId && doc.stories && doc.stories[r.storyId] && Array.isArray(doc.stories[r.storyId].bloecke)) return doc.stories[r.storyId].bloecke;
-    return [];
+    var st = r && r.story && doc.stories ? doc.stories[r.story] : null;
+    if (st) return Array.isArray(st.rahmen) && st.rahmen[0] === r.id && Array.isArray(st.bloecke) ? st.bloecke : [];
+    return r && Array.isArray(r.bloecke) ? r.bloecke : [];
   }
   function zaehle(m, k) { m[k] = (m[k] || 0) + 1; }
   function sortKeys(m) { var o = {}; Object.keys(m).sort().forEach(function (k) { o[k] = m[k]; }); return o; }

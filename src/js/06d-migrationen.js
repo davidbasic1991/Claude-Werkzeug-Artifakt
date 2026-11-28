@@ -18,14 +18,18 @@
     LW.MIGRATIONEN[nach] = fn;
   };
   /* Läuft für ein Dokument der Version v (vor der Migration) mindestens eine Stufe aus der Tabelle? Stufen 1 und 2 zählen nicht (nur Vorgaben). */
-  LW.migrationNoetig = function (v) { return Math.max(+v || 1, 2) < LW.MODELL_V; };
+  /* Nur Stufen MIT eingetragener Funktion zählen: Ohne Funktion bleibt das Dokument auf seiner Version (sonst würde jedes alte Dokument
+     beim Öffnen zu v3, sobald MODELL_V steigt; v3 nur bei Bedarf, K-01d: 04-ablage.js setzt doc.v beim Speichern). */
+  function stufen(v) { var l = []; for (var n = Math.max(+v || 1, 2) + 1; n <= LW.MODELL_V; n++) if (LW.MIGRATIONEN[n]) l.push(n); return l; }
+  LW.migrationNoetig = function (v) { return stufen(v).length > 0; };
   function weiter(doc) {
     if (!doc || doc.nurLesen) return doc;
-    for (var v = Math.max(+doc.v || 2, 2) + 1; v <= LW.MODELL_V; v++) {
-      if (LW.MIGRATIONEN[v]) LW.MIGRATIONEN[v](doc);
-      doc.migration = (Array.isArray(doc.migration) ? doc.migration : []).concat({ von: v - 1, nach: v, zeit: LW.jetzt ? LW.jetzt() : new Date().toISOString() });
+    stufen(doc.v).forEach(function (v) {
+      var von = Math.max(+doc.v || 2, 2);
+      LW.MIGRATIONEN[v](doc);
+      doc.migration = (Array.isArray(doc.migration) ? doc.migration : []).concat({ von: von, nach: v, zeit: LW.jetzt ? LW.jetzt() : new Date().toISOString() });
       doc.v = v;
-    }
+    });
     return doc;
   }
   /* Anschluss an LW.migriere ohne Eingriff in 06-modell.js: Stufen 1 und 2 wie bisher, danach die Tabelle. */
@@ -43,11 +47,12 @@
     return w;
   }
   function gleich(a, b) { return JSON.stringify(sortiert(a)) === JSON.stringify(sortiert(b)); }
-  /* Blöcke eines Rahmens: heute rahmen.bloecke, nach K-01 auch über die Story (doc.stories[rahmen.storyId].bloecke). */
+  /* Blöcke eines Rahmens. Verketteter Rahmen (K-01, rahmen.story): die ganze Story zählt beim ersten Rahmen der Kette, die übrigen
+     tragen keine (so zählt jeder Block genau einmal, ob das Dokument roh aus JSON kommt oder mit Ansicht geöffnet ist). */
   function bloeckeVon(doc, r) {
-    if (Array.isArray(r.bloecke)) return r.bloecke;
-    var st = r.storyId && doc.stories ? doc.stories[r.storyId] : null;
-    return st && Array.isArray(st.bloecke) ? st.bloecke : [];
+    var st = r.story && doc.stories ? doc.stories[r.story] : null;
+    if (st) return Array.isArray(st.rahmen) && st.rahmen[0] === r.id && Array.isArray(st.bloecke) ? st.bloecke : [];
+    return Array.isArray(r.bloecke) ? r.bloecke : [];
   }
   function nurText(html) {
     var h = String(html == null ? '' : html);
