@@ -92,6 +92,9 @@
      bis zur letzten ganzen Zeile (schnitt, px ab Oberkante des Absatzes); der nächste Rahmen zeigt oben eine bearbeitbare Fortsetzung
      (Klasse lw-fortsetzung, gleiche data-block), um schnitt nach oben verschoben. Schalter: LW.fluss.zeilen = false → ganze Absätze (E1). */
   F.zeilen = true;
+  /* K-04c: Absatzkontrolle wie in Word: unten bleiben mindestens F.waisen Zeilen eines Absatzes, oben stehen mindestens F.witwen Zeilen.
+     Rückweg: beide auf 1. «Zeilen nicht trennen» (keepLines) teilt nie. */
+  F.waisen = 2; F.witwen = 2;
   function teilbar(doc, b) { return !!b && (b.typ === 'absatz' || !b.typ) && !LW.umbruch(doc, b).keepLines; }
   /* Unterkanten der Zeilen eines Elements in CSS-px ab seiner Oberkante (unabhängig vom Seitenzoom) */
   function zeilenUnten(e) {
@@ -117,10 +120,14 @@
     c.classList.add('lw-fluss-mess');
     rEl.parentNode.appendChild(c);
     var h = c.clientHeight, aus = { k: 0, teil: null, weiter: null };
-    function schnittIn(e, ab) {   // tiefste Zeilengrenze, die noch passt (und unter ab liegt); 0 = keine
-      var grenze = h - e.offsetTop, best = 0;
-      zeilenUnten(e).forEach(function (u) { if (u <= grenze + 0.5 && u > ab + 0.5) best = u; });
-      return best;
+    function schnittIn(e, ab) {   // tiefste Zeilengrenze, die noch passt (und unter ab liegt), mit Witwen/Waisen; 0 = keine
+      var grenze = h - e.offsetTop, alle = zeilenUnten(e).filter(function (u) { return u > ab + 0.5; });
+      var passt = alle.filter(function (u) { return u <= grenze + 0.5; }).length, gesamt = alle.length;
+      var w = Math.max(1, F.waisen | 0), o = Math.max(1, F.witwen | 0);
+      if (passt >= gesamt) return 0;
+      if (gesamt - passt < o) passt = gesamt - o;   // oben im nächsten Rahmen mindestens o Zeilen
+      if (passt < w) return 0;                     // unten mindestens w Zeilen, sonst nicht teilen
+      return alle[passt - 1];
     }
     try {
       if (vorlauf) {
@@ -137,8 +144,8 @@
         c.appendChild(e);
         if (e.offsetTop + e.offsetHeight > h + 1) {
           if (F.zeilen && darfTeilen && teilbar(kontext.doc, bloecke[i])) {
-            var s1 = schnittIn(e, 0), alle = zeilenUnten(e);
-            if (s1 && alle.length && s1 < alle[alle.length - 1] - 0.5) { aus.k++; aus.teil = { idx: i, schnitt: s1 }; return aus; }
+            var s1 = schnittIn(e, 0);
+            if (s1) { aus.k++; aus.teil = { idx: i, schnitt: s1 }; return aus; }
           }
           if (i > pos || vorlauf) break;   // gleiche Regel wie «Rest auf neue Seite» (10-editor.js): der erste Block bleibt immer
         }
