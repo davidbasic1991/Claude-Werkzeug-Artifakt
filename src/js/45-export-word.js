@@ -795,11 +795,25 @@
     ctx.meldungen.push('Ein Sprung an einem Objekt ' + wo(ctx, si) + ' ist in Word nicht möglich und weggelassen (Links auf Webadressen und E-Mail gehen).');
     return null;
   }
-  function floating(D, r, hinten, z) {
-    return { horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.PAGE, offset: emu(r.x) },
+  /* Textumbruch (K-07): r.umfluss 'rechteck' = Quadrat, 'oben-unten' = Oben und unten, 'kontur' = Passend; Abstand (mm) in margins (EMU).
+     gilt = true nur, wenn der Umfluss im Werkzeug auf den Fliesstext der Seite wirkt (seiteInhalt prüft das mit LW.umfluss.hindernisse); sonst bleibt es
+     «Vor/hinter dem Text» wie bisher. Text läuft in Word nur im Fliesstext um (nicht in freien Textfeldern); dort steht eine Meldung. */
+  function floating(D, r, hinten, z, ctx, gilt) {
+    var f = { horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.PAGE, offset: emu(r.x) },
       verticalPosition: { relative: D.VerticalPositionRelativeFrom.PAGE, offset: emu(r.y) },
       behindDocument: !!hinten, allowOverlap: true, lockAnchor: true, layoutInCell: true, zIndex: z,
       wrap: { type: D.TextWrappingType.NONE } };
+    var art = gilt && !hinten && LW.umfluss && LW.umfluss.art ? LW.umfluss.art(r) : null;
+    if (art) {
+      var a = emu(LW.umfluss.abstand(r));
+      f.margins = { top: a, bottom: a, left: a, right: a };
+      // Das Werkzeug lässt den Text nur auf der grösseren Seite stehen (Entscheid K-07): in Word «grösste Seite»
+      if (art === 'rechteck') f.wrap = { type: D.TextWrappingType.SQUARE, side: D.TextWrappingSide ? D.TextWrappingSide.LARGEST : 'largest' };
+      else if (art === 'oben-unten') f.wrap = { type: D.TextWrappingType.TOP_AND_BOTTOM };
+      else f.wrap = { type: D.TextWrappingType.TIGHT, side: D.TextWrappingSide ? D.TextWrappingSide.LARGEST : 'largest' };
+      if (ctx) { ctx.umfluss[art === 'oben-unten' ? 'obenUnten' : art] += 1; }
+    }
+    return f;
   }
   /* Objekt -> ImageRun (verankert, wenn opt.anker), oder null mit Meldung */
   /* Etappe 5: Video und Ton (typ 'medium') als Vorschaubild (posterId, sonst Bild des Rahmentyps); Zeichnung als Bild des Rahmentyps,
@@ -861,7 +875,7 @@
       if ((r.typ === 'bild' || r.typ === 'form') && !p.gespiegelt && (r.spiegelH || r.spiegelV)) o.transformation.flip = { horizontal: !!r.spiegelH, vertical: !!r.spiegelV };
       if (r.dekorativ) o.decorative = true;
       var link = objektLink(ctx, r, si); if (link) o.link = link;
-      if (opt.anker) o.floating = floating(D, r, opt.hinten, opt.z);
+      if (opt.anker) o.floating = floating(D, r, opt.hinten, opt.z, ctx, opt.umfluss);
       ctx.objekte.bilder += 1;
       if (r.typ === 'medium') ctx.objekte.medien += 1;
       return new D.ImageRun(o);
@@ -886,7 +900,7 @@
       ctx.objekte.textfelder += 1;
       return new D.WpsShapeRun({ type: 'wps', children: kinder,
         transformation: { width: px(r.b), height: px(r.h), rotation: drehWinkel(r) || undefined },
-        floating: floating(D, r, opt.hinten, opt.z),
+        floating: floating(D, r, opt.hinten, opt.z, ctx, opt.umfluss),
         outline: { type: 'noFill' },
         bodyProperties: { margins: { left: 0, right: 0, top: 0, bottom: 0 }, verticalAnchor: D.VerticalAnchor ? D.VerticalAnchor.TOP : 't', noAutoFit: true },
         altText: { name: 'Textrahmen', description: String(r.alt || '') } });
@@ -918,22 +932,36 @@
     var hi = -1;
     alle.forEach(function (r, i) { if (hi < 0 && r.typ === 'text' && r.rolle === 'haupt') hi = i; });
     var fluss = [], anker = [], ende = [];
-    // Masterelemente (falls ein Dokument welche hat): hinter allem, auf jeder Seite ohne «ohne Master»
-    var mel = (!seite.ohneMaster && ctx.doc.master && ctx.doc.master.elemente) || [];
+    // Musterobjekte (K-09): die der Muster-Kette dieser Seite (Basis zuerst, überschriebene entfallen, «ohne Master» = keine), hinter allem
+    var mel = LW.muster && LW.muster.musterElemente ? LW.muster.musterElemente(ctx.doc, seite) : ((!seite.ohneMaster && ctx.doc.master && ctx.doc.master.elemente) || []);
     mel.forEach(function (r, k) {
       if (!r) return;
       anker.push(r.typ === 'text' ? (textfeldGeht(r) ? textfeld(D, ctx, r, -1, { hinten: true, z: 10 + k }) : Promise.resolve(null)) : objektBild(D, ctx, r, -1, { anker: true, hinten: true, z: 10 + k }));
     });
     var ohneHaupt = [];
+    // Textumbruch (K-07): wirkt im Werkzeug auf die Fliesstext-Rahmen (Haupttext, sonst die Textrahmen im Fluss), die auf der Ebene darunter oder gleich stehen;
+    // gilt[id] = das Objekt ist für mindestens einen solchen Rahmen ein Hindernis und bekommt in Word den Umbruch. Freie Textfelder weichen in Word nie aus.
+    var gilt = {}, flussR = alle.filter(function (r, i) { return r.typ === 'text' && (hi < 0 || i === hi); });
+    if (LW.umfluss && LW.umfluss.hindernisse && !ctx.praes) {
+      var zaehl = {}, teils = false;
+      flussR.forEach(function (t) { LW.umfluss.hindernisse(ctx.doc, seite, t).forEach(function (h) { zaehl[h.id] = (zaehl[h.id] || 0) + 1; }); });
+      Object.keys(zaehl).forEach(function (id) { gilt[id] = true; if (zaehl[id] < flussR.length) teils = true; });
+      if (teils) ctx.umflussTeils.push(si + 1);
+      var tfWeg = false;
+      alle.forEach(function (r, i) {
+        if (r.typ === 'text' && !(hi < 0 || i === hi) && textfeldGeht(r) && LW.umfluss.hindernisse(ctx.doc, seite, r).length) tfWeg = true;
+      });
+      if (tfWeg) ctx.umflussTextfeld.push(si + 1);
+    }
     alle.forEach(function (r, i) {
       var hinten = hi >= 0 && i < hi, z = 1000 + i;
       if (r.typ === 'text' && (i === hi || hi < 0)) { if (i === hi) fluss.push(r); else ohneHaupt.push(r); return; }
       if (r.typ === 'text') {
-        if (textfeldGeht(r)) anker.push(textfeld(D, ctx, r, si, { hinten: hinten, z: z }).then(umgeben(r)));
+        if (textfeldGeht(r)) anker.push(textfeld(D, ctx, r, si, { hinten: hinten, z: z, umfluss: gilt[r.id] }).then(umgeben(r)));
         else { ende.push(r); ctx.objekte.amEnde += 1; }
         return;
       }
-      anker.push(objektBild(D, ctx, r, si, { anker: true, hinten: hinten, z: z }).then(umgeben(r)));
+      anker.push(objektBild(D, ctx, r, si, { anker: true, hinten: hinten, z: z, umfluss: gilt[r.id] }).then(umgeben(r)));
     });
     // Kommentar an einem Objekt: an dessen Absatz (dem Ankerabsatz der Seite), genau um das Objekt herum
     function umgeben(r) { return function (run) { var kk = mitObjektKommentar(D, ctx, r, run ? [run] : []); return kk.length ? kk : null; }; }
@@ -961,9 +989,10 @@
   /* ---------- Kopf- und Fusszeile ----------
      Eine Zeile mit drei Teilen über Tabstopps (Mitte, rechts). {seite} und {seiten} als echte Felder PAGE und NUMPAGES,
      {kapitel} als Feld STYLEREF auf die Überschrift 1 (vorbelegt mit dem Kapitel der ersten Seite mit Kopfzeile), {titel} und {datum} als Text. */
-  function kfAbsatz(D, ctx, doc, z, stil) {
+  function kfAbsatz(D, ctx, doc, z, stil, ab) {
     var basis = {}, kinder = [];   // Schrift und Grösse kommen aus der Formatvorlage «header»/«footer» (gilt auch für die Feldergebnisse)
-    var ersteSi = z.ersteAnders && doc.seiten.length > 1 ? 1 : 0;
+    // Kapitel-Vorbelegung: von der ersten Seite des Abschnitts (bei «Erste Seite anders» von der zweiten, falls es eine gibt)
+    var von = ab ? ab.von : 0, ersteSi = von + (z.ersteAnders && (ab ? ab.bis > ab.von : doc.seiten.length > 1) ? 1 : 0);
     // Runde 3: Seitenzahl nach doc.stil.kopfFuss.seitenzahl (Schriftfarbe, fett, Kasten als Zeichenschattierung mit Leerraum davor und danach)
     var KF = stilTeil(doc, 'kopfFuss'), sz = KF && KF.seitenzahl && typeof KF.seitenzahl === 'object' ? KF.seitenzahl : null, szAus = {}, szKasten = null;
     if (sz) {
@@ -981,7 +1010,10 @@
           if (szKasten) kinder.push(new D.TextRun(Object.assign({}, basis, szAus, { text: ' ' })));
         }
         else if (st === '{seite}') { kinder.push(new D.TextRun(Object.assign({}, basis, { children: [D.PageNumber.CURRENT] }))); ctx.kfFelder.seite++; }
-        else if (st === '{seiten}') { kinder.push(new D.TextRun(Object.assign({}, basis, { children: [D.PageNumber.TOTAL_PAGES] }))); ctx.kfFelder.seiten++; }
+        else if (st === '{seiten}') {
+          // Mehrere Abschnitte: die Zählung beginnt je Abschnitt neu, «{seiten}» = Seiten des Abschnitts (Feld SECTIONPAGES)
+          kinder.push(new D.TextRun(Object.assign({}, basis, { children: [ab && ab.mehrere && D.PageNumber.TOTAL_PAGES_IN_SECTION ? D.PageNumber.TOTAL_PAGES_IN_SECTION : D.PageNumber.TOTAL_PAGES] }))); ctx.kfFelder.seiten++;
+        }
         else if (st === '{titel}') kinder.push(new D.TextRun(Object.assign({}, basis, { text: String(doc.titel || '') })));
         else if (st === '{datum}') kinder.push(new D.TextRun(Object.assign({}, basis, { text: datumHeute() })));
         else if (st === '{kapitel}') {
@@ -1018,26 +1050,35 @@
     });
     return o;
   }
-  /* -> { headers, footers, titlePage } für die Abschnittseigenschaften (nur art 'dokument') */
-  function kopfFuss(D, ctx, doc) {
+  /* -> { headers, footers, titlePage } für die Abschnittseigenschaften eines Abschnitts (nur art 'dokument').
+     ab = { nr, von, bis, mehrere }; zk / zf = Kopf- und Fusszeile, die im Abschnitt gelten (D.abschnittZeile: eigene oder geerbte, K-13b);
+     vorher = { kopfzeile, fusszeile }: gab es in einem früheren Abschnitt schon eine Zeile (dann bekommt ein Abschnitt ohne Zeile eine leere,
+     sonst erbte er sie in Word); gerade = true, wenn irgendwo «gerade Seiten anders» gilt (Word kennt das nur für das ganze Dokument). */
+  function kopfFuss(D, ctx, doc, ab, zk, zf, vorher, gerade) {
     var o = {}, erste = false, dd = LW.dossier;
-    var ART = [['kopfzeile', 'headers', D.Header, 'Header'], ['fusszeile', 'footers', D.Footer, 'Footer']];
+    var ART = [['kopfzeile', 'headers', D.Header, 'Header', zk], ['fusszeile', 'footers', D.Footer, 'Footer', zf]];
+    var leerAbs = function (x) { return new D.Paragraph({ style: x[3], children: [] }); };
     ART.forEach(function (x) {
-      var z = doc[x[0]];
-      if (!z || dd.zeileLeer(z)) return;
-      var w = { default: new x[2]({ children: [kfAbsatz(D, ctx, doc, z, x[3])] }) };
-      if (z.ersteAnders) { erste = true; w.first = new x[2]({ children: [new D.Paragraph({ style: x[3], children: [] })] }); }
+      var z = x[4];
+      if (!z || dd.zeileLeer(z)) {
+        if (vorher[x[0]]) { o[x[1]] = { default: new x[2]({ children: [leerAbs(x)] }) }; if (gerade) o[x[1]].even = new x[2]({ children: [leerAbs(x)] }); }
+        return;
+      }
+      var w = { default: new x[2]({ children: [kfAbsatz(D, ctx, doc, z, x[3], ab)] }) };
+      if (z.ersteAnders) { erste = true; w.first = new x[2]({ children: [dd.zeileFuerSeite(z, 1) ? kfAbsatz(D, ctx, doc, z.erste, x[3], ab) : leerAbs(x)] }); }
+      if (gerade) w.even = new x[2]({ children: [z.geradeAnders ? (dd.zeileFuerSeite(z, 2) ? kfAbsatz(D, ctx, doc, z.gerade, x[3], ab) : leerAbs(x)) : kfAbsatz(D, ctx, doc, z, x[3], ab)] });
       o[x[1]] = w;
-      ctx.kf[x[0]] = true;
+      ctx.kf[x[0]] = true; vorher[x[0]] = true;
     });
     if (erste) {
       // «Erste Seite anders» gilt in Word für Kopf- und Fusszeile zusammen: die andere Zeile bekommt auf Seite 1 denselben Inhalt
       ART.forEach(function (x) {
-        var z = doc[x[0]];
-        if (o[x[1]] && !o[x[1]].first) o[x[1]].first = new x[2]({ children: [kfAbsatz(D, ctx, doc, z, x[3])] });
+        var z = x[4];
+        if (o[x[1]] && !o[x[1]].first) o[x[1]].first = new x[2]({ children: [z && !dd.zeileLeer(z) ? kfAbsatz(D, ctx, doc, z, x[3], ab) : leerAbs(x)] });
       });
       o.titlePage = true;
     }
+    o.hat = { kopfzeile: !!o.headers, fusszeile: !!o.footers };
     return o;
   }
 
@@ -1059,6 +1100,12 @@
     return ladeBibliothek().then(function () {
       var D = window.docx;
       doc = LW.dossier.aufloesen(doc);   // Ziffern und Verweistexte in den spans (Kopie)
+      // Ebenen (K-08): nur sichtbare, druckbare und nicht verborgene Objekte, in der Zeichenfolge der Ebenen (Kopie; ohne Ebenen und verborgene Objekte das Dokument selbst)
+      var wegZahl = 0;
+      if (LW.ebenen && LW.ebenen.ausgabe) {
+        (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (rr) { if (rr && !LW.ebenen.ausgabe(doc, rr)) wegZahl++; }); });
+        if (wegZahl) doc = LW.ebenen.ausgabe(doc);
+      }
       var ix = LW.dossier.index(doc, true);
       var praes = doc.art === 'praesentation';
       var ids = vorlagenIds(doc);
@@ -1066,7 +1113,7 @@
       var r = praes ? { o: 20, r: 20, u: 20, l: 20 } : (doc.raender || { o: 20, r: 20, u: 20, l: 25 });
       var textMm = Math.max(20, seitenBreite - (+r.l || 0) - (+r.r || 0));
       var ctx = { ids: ids, meldungen: [], uebersprungen: {}, felder: { ankreuz: 0, linie: 0 }, numbering: { n: 0, konfig: [], liste: stilTeil(doc, 'liste'), doc: doc }, textBreite: twipMm(textMm), textBreiteMm: textMm,
-        doc: doc, ix: ix, marken: sammleMarken(doc, ix), gesetzt: {}, beschriftungen: 0, verzeichnisse: {}, kf: {}, kfFelder: { seite: 0, seiten: 0, kapitel: 0 },
+        doc: doc, ix: ix, marken: sammleMarken(doc, ix), gesetzt: {}, beschriftungen: 0, verzeichnisse: {}, kf: {}, kfFelder: { seite: 0, seiten: 0, kapitel: 0 }, umfluss: { rechteck: 0, obenUnten: 0, kontur: 0 }, umflussTeils: [], umflussTextfeld: [],
         hatZiel: function (id) { return !!ix.seiteVon[id]; } };
       // Name der Formatvorlage «Überschrift 1» in Word (für STYLEREF in der Kopfzeile)
       Object.keys(doc.vorlagen || {}).forEach(function (id) {
@@ -1091,7 +1138,11 @@
       if (praes && doc.master && (doc.master.elemente || []).length) ctx.meldungen.push('Die Elemente des Folienmasters sind in Word nicht übernommen.');
       var folge = Promise.resolve([]);
       seiten.forEach(function (s, si) {
-        folge = folge.then(function (acc) { return seiteInhalt(D, ctx, s, si).then(function (el) { acc.push(el); return acc; }); });
+        folge = folge.then(function (acc) {
+          // Ränder je Abschnitt (K-13c): Tabellen und Tabstopps dieser Seite richten sich nach der Breite ihres Abschnitts
+          if (!praes) { var rs = LW.dossier.seitenRaender(doc, si) || r; ctx.textBreiteMm = Math.max(20, seitenBreite - (+rs.l || 0) - (+rs.r || 0)); ctx.textBreite = twipMm(ctx.textBreiteMm); }
+          return seiteInhalt(D, ctx, s, si).then(function (el) { acc.push(el); return acc; });
+        });
       });
       return folge.then(function (proSeite) {
         // Kommentare ohne Stelle im Dokument («Stelle gelöscht»): am Dokumentanfang, mit dem Zitat der früheren Stelle
@@ -1120,31 +1171,60 @@
             abschnitte.push({ properties: { type: D.SectionType.NEXT_PAGE, page: seitenEig }, children: el.inhalt.length ? el.inhalt : [leer(false)] });
           });
         } else {
-          // Eine Seite des Lernwerkzeugs ist ein fester Behälter: jede Folgeseite beginnt in Word auf einer neuen Seite
-          var kinder = [];
-          proSeite.forEach(function (el, i) {
-            if (i > 0 || el.anker.length) {
-              // Der Umbruch steht an einem eigenen, kaum sichtbaren Absatz vor dem ersten Inhalt der Folgeseite.
-              // An diesem ersten Absatz der Seite hängen die verankerten Objekte (auf Seite 1 nur, wenn es welche gibt).
-              kinder.push(new D.Paragraph({ style: ids.standard, pageBreakBefore: i > 0, spacing: { before: 0, after: 0, line: 20, lineRule: 'exact' }, children: el.anker }));
-            }
-            Array.prototype.push.apply(kinder, el.inhalt);
-            Array.prototype.push.apply(kinder, el.ende);
-          });
+          // Ein Abschnitt des Lernwerkzeugs (K-13, LW.abschnitte) ist ein Abschnitt in Word, mit eigenen Rändern, Kopf- und Fusszeilen und eigener Seitenzählung.
+          var liste = LW.abschnitte ? LW.abschnitte(doc) : [{ nr: 0, vonSeite: 0, bisSeite: Math.max(0, proSeite.length - 1), angaben: {} }];
+          var dd = LW.dossier, mehrere = liste.length > 1, vorher = { kopfzeile: false, fusszeile: false }, gerade = false;
+          var zeilen = liste.map(function (a) { return { kopf: dd.abschnittZeile(doc, liste, a.nr, 'kopf'), fuss: dd.abschnittZeile(doc, liste, a.nr, 'fuss') }; });
+          zeilen.forEach(function (z) { if ((z.kopf && z.kopf.geradeAnders) || (z.fuss && z.fuss.geradeAnders)) gerade = true; });
+          if (gerade) ctx.evenOdd = true;
           if (ctx.objekte.amEnde) ctx.meldungen.push('Freie Textrahmen mit Fussnoten oder Verzeichnis stehen in Word am Seitenende (' + ctx.objekte.amEnde + ').');
-          var kfw = kopfFuss(D, ctx, doc), eig = { page: seitenEig };
-          if (kfw.titlePage) eig.titlePage = true;
-          if (ctx.kf.kopfzeile) seitenEig.margin.header = twipMm(LW.dossier.kopfOben(doc));
-          if (ctx.kf.fusszeile) seitenEig.margin.footer = twipMm(Math.max(5, seitenHoehe - LW.dossier.fussOben(doc) - LW.dossier.KF_HOEHE));
-          var ab = { properties: eig, children: kinder.length ? kinder : [leer(false)] };
-          if (kfw.headers) ab.headers = kfw.headers;
-          if (kfw.footers) ab.footers = kfw.footers;
-          abschnitte.push(ab);
+          liste.forEach(function (a, k) {
+            var kinder = [];
+            for (var i = a.vonSeite; i <= a.bisSeite && i < proSeite.length; i++) {
+              var el = proSeite[i];
+              if (i > a.vonSeite || el.anker.length) {
+                // Eine Seite des Lernwerkzeugs ist ein fester Behälter: jede Folgeseite beginnt in Word auf einer neuen Seite (am Abschnittsanfang der Abschnittsumbruch).
+                // Der Umbruch steht an einem eigenen, kaum sichtbaren Absatz vor dem ersten Inhalt der Folgeseite.
+                // An diesem ersten Absatz der Seite hängen die verankerten Objekte (auf der ersten Seite nur, wenn es welche gibt).
+                kinder.push(new D.Paragraph({ style: ids.standard, pageBreakBefore: i > a.vonSeite, spacing: { before: 0, after: 0, line: 20, lineRule: 'exact' }, children: el.anker }));
+              }
+              Array.prototype.push.apply(kinder, el.inhalt);
+              Array.prototype.push.apply(kinder, el.ende);
+            }
+            var R = dd.seitenRaender(doc, a.vonSeite) || r;
+            var sEig = { size: seitenEig.size, margin: { top: twipMm(R.o), right: twipMm(R.r), bottom: twipMm(R.u), left: twipMm(R.l) } };
+            if (k > 0) sEig.pageNumbers = { start: 1 };   // Seiten zählen je Abschnitt neu (wie D.index)
+            ctx.textBreiteMm = Math.max(20, seitenBreite - (+R.l || 0) - (+R.r || 0)); ctx.textBreite = twipMm(ctx.textBreiteMm);
+            var kfw = kopfFuss(D, ctx, doc, { nr: a.nr, von: a.vonSeite, bis: a.bisSeite, mehrere: mehrere }, zeilen[k].kopf, zeilen[k].fuss, vorher, gerade);
+            if (kfw.hat.kopfzeile) sEig.margin.header = twipMm(dd.kopfOben(doc, R));
+            if (kfw.hat.fusszeile) sEig.margin.footer = twipMm(Math.max(5, seitenHoehe - dd.fussOben(doc, R) - dd.KF_HOEHE));
+            var eig = { page: sEig };
+            if (k > 0) eig.type = D.SectionType.NEXT_PAGE;
+            if (kfw.titlePage) eig.titlePage = true;
+            var ab = { properties: eig, children: kinder.length ? kinder : [leer(false)] };
+            if (kfw.headers) ab.headers = kfw.headers;
+            if (kfw.footers) ab.footers = kfw.footers;
+            abschnitte.push(ab);
+          });
+          if (mehrere) ctx.abschnittZahl = liste.length;
         }
         var normal = vorlageEigenschaften(doc.vorlagen && doc.vorlagen.standard || {});
         var kfStile = kopfFussStile(D, doc);
-        var hg = LW.hintergrund ? LW.hintergrund(doc) : '#FFFFFF';
+        // Hintergrund (K-09): Word kennt nur einen für das ganze Dokument; es gilt der der ersten Seite
+        var hgs = {}, hg = LW.hintergrund ? LW.hintergrund(doc) : '#FFFFFF';
+        seiten.forEach(function (sx, i) {
+          var h = String((LW.hintergrund ? LW.hintergrund(doc, sx) : '#FFFFFF') || '#FFFFFF').toUpperCase();
+          if (i === 0) hg = h;
+          hgs[h] = true;
+        });
+        if (Object.keys(hgs).length > 1) ctx.meldungen.push('Die Seiten haben verschiedene Hintergründe (Muster oder Layout); Word kennt nur einen Hintergrund für das ganze Dokument: Es gilt der von Seite 1.');
+        if (wegZahl) ctx.meldungen.push(wegZahl === 1 ? 'Ein Objekt auf einer ausgeblendeten oder nicht druckbaren Ebene (oder einzeln ausgeblendet) ist nicht in der Datei.' : wegZahl + ' Objekte auf ausgeblendeten oder nicht druckbaren Ebenen (oder einzeln ausgeblendet) sind nicht in der Datei.');
+        if (ctx.umfluss.kontur) ctx.meldungen.push('Textumbruch «Passend» (' + ctx.umfluss.kontur + (ctx.umfluss.kontur === 1 ? ' Objekt' : ' Objekte') + '): Word folgt dort dem umgebenden Rechteck, nicht dem Umriss; in Word lässt sich der Umriss über «Umbruchpunkte bearbeiten» anpassen.');
+        if (ctx.umflussTextfeld.length) ctx.meldungen.push('Freie Textfelder auf ' + (ctx.umflussTextfeld.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.umflussTextfeld.join(', ') + ' weichen einem Objekt mit Textumbruch in Word nicht aus (der Umbruch wirkt dort nur auf den Fliesstext): Ihr Text läuft unter dem Objekt durch.');
+        if (ctx.umflussTeils.length) ctx.meldungen.push('Auf ' + (ctx.umflussTeils.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.umflussTeils.join(', ') + ' weicht im Werkzeug nur ein Teil des Fliesstextes dem Objekt aus; in Word weicht aller Fliesstext aus.');
+        if (ctx.evenOdd) ctx.meldungen.push('«Gerade Seiten anders» gilt in Word für das ganze Dokument: Abschnitte ohne eigene Zeile für gerade Seiten zeigen dort dieselbe Zeile wie auf ungeraden Seiten.');
         var d = new D.Document({
+          evenAndOddHeaderAndFooters: ctx.evenOdd ? true : undefined,
           background: hg && hg !== '#FFFFFF' ? { color: hexOhne(hg, 'FFFFFF') } : undefined,
           creator: 'Lernwerkzeug', lastModifiedBy: 'Lernwerkzeug', title: String(doc.titel || ''), description: '',
           styles: {
@@ -1174,6 +1254,8 @@
           LW.docxExport.meldungen = m;
           LW.docxExport.felder = ctx.felder;
           LW.docxExport.objekte = ctx.objekte;
+          LW.docxExport.umfluss = ctx.umfluss;
+          LW.docxExport.abschnitte = ctx.abschnittZahl || 1;
           LW.docxExport.ueberarbeiten = Object.assign({ kommentare: 0, antworten: 0, erledigt: 0, amText: 0, amObjekt: 0, ohneStelle: 0 }, ctx.kom ? ctx.kom.zahl : {},
             { schutz: schutzArt ? (schutzArt === 'felder' ? 'forms' : 'readOnly') : null });
           LW.docxExport.dossier = { fussnoten: notenZahl, marken: Object.keys(ctx.gesetzt).length, beschriftungen: ctx.beschriftungen, verzeichnisse: ctx.verzeichnisse,
