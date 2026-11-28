@@ -525,6 +525,7 @@
   var ueberlaufTimer = null, ueberlaufAlle = false, ueberlaufIds = {};
   var schmuckSig = null;      // Stand (Verzeichnis, Seitenzahlen, Fussnoten …), zu dem alle Seiten zuletzt geschmückt wurden
   var ueberlaufMerk = {};     // seitenId -> gemessener Überlauf in mm (0 = keiner), bis die Seite wieder dran ist
+  var freiMerk = {};          // M-05: seitenId -> Zahl freier Textrahmen, deren Text unten aus dem Rahmen ragt (nur stiller Hinweis, kein Streifen)
   /* ids: Array von Seiten-Kennungen = nur diese Seiten prüfen; sonst (null, nichts) alle. Mehrere Aufrufe innerhalb der Wartezeit werden vereinigt. */
   function planeUeberlauf(ids) {
     if (Array.isArray(ids)) ids.forEach(function (id) { ueberlaufIds[id] = true; }); else ueberlaufAlle = true;
@@ -564,23 +565,34 @@
      werden nur für die Messung kurz «sichtbar» gestellt (lw-misst, 40-seite.css). Das Ergebnis ist nach dem Durchgang dasselbe wie am Stück.
      E.ueberlaufFertig(fn) ruft fn, sobald kein Durchgang mehr offen ist; E.pruefeUeberlauf(null, { sofort: true }) misst alles am Stück. */
   var UEBERLAUF_SOFORT = 4, UEBERLAUF_SCHEIBE_MS = 8;
+  /* M-05: freie Textrahmen melden erst ab so vielen Pixeln Text unter dem Rahmen (Entscheid E20: still und mit Schwelle).
+     Gemessen im unveränderten Dossier LS 1.05 (Frei gestalten): 2285 von 14297 freien Textrahmen ragen 3 bis 19 px hinaus (665 davon genau 18 px, Zeilenhöhe),
+     keiner mehr als 19 px. 24 px (etwa 6 mm, über einer Zeile) ergibt dort keinen Treffer; ein Rahmen, dem mehrere Zeilen fehlen, meldet sich. */
+  var FREI_SCHWELLE_PX = 24;
   var ueberlaufNr = 0, ueberlaufLauf = null;   // Laufnummer: ein neuer grosser Durchgang entwertet den alten und übernimmt dessen Rest
   function msJetzt() { return window.performance && performance.now ? performance.now() : Date.now(); }
   function misseSeite(s, sEl, doc) {   // Überlauf der Seite in mm; null = jetzt nicht messbar (Ansicht verborgen): dann nichts merken
-    if (s.lp) return 0;   /* Lernpfad-Seiten folgen dem Seitengerüst des Studios (feste und lange Seiten), die Messung greift dort nicht */
     if (!sEl.offsetHeight) return null;
-    var fern = sEl.classList.contains('lw-fern'), maxMm = 0;
+    var fern = sEl.classList.contains('lw-fern'), maxMm = 0, freiRaus = 0;
     if (fern) sEl.classList.add('lw-misst');
     try {
       s.rahmen.forEach(function (r) {
         var rEl = sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]');
         if (!rEl || !rEl.clientHeight) return;
         if (rEl.getAttribute('data-leer') === 'true') return;   /* Runde 4: ein leeres Feld hat keinen Inhalt, der überläuft; sein Hinweis darf keinen Streifen auslösen */
-        if (r.rolle === 'frei') return;   /* Runde 6: freie Rahmen liegen frei auf der Seite (wie in InDesign); ihr Text darf über den Rahmen hinausragen, die Seite ist dadurch nicht «zu voll» */
+        if (r.rolle === 'frei') {   /* Runde 6: freie Rahmen liegen frei auf der Seite (wie in InDesign); ihr Text darf über den Rahmen hinausragen, die Seite ist dadurch nicht «zu voll».
+                                       M-05: nur ein stiller Hinweis in der Liste (kein Streifen, nicht rot), erst über der Schwelle; gesperrte Rahmen und Rahmen ohne Text zählen nicht */
+          if (r.typ === 'text' && !r.gesperrt && rEl.scrollHeight - rEl.clientHeight > FREI_SCHWELLE_PX) freiRaus += 1;
+          return;
+        }
         var ueber = rEl.scrollHeight - rEl.clientHeight;
+        /* M-05: Lernpfad-Seiten haben unten Platz für die Fussleiste als padding-bottom des Hauptrahmens; der zählt zu scrollHeight, auch wenn nichts abgeschnitten ist
+           (Titelseiten: 136 px Scheinüberlauf). Abgeschnitten ist erst, was über die Rahmenhöhe hinausgeht. */
+        if (s.lp && r.rolle === 'haupt') ueber -= parseFloat(getComputedStyle(rEl).paddingBottom) || 0;
         if (ueber > 2) maxMm = Math.max(maxMm, ueber / sEl.offsetHeight * doc.format.h);
       });
     } finally { if (fern) sEl.classList.remove('lw-misst'); }
+    freiMerk[s.id] = freiRaus;
     return maxMm;
   }
   function zeigeUeberlauf(sEl, maxMm, wort) {   // Rahmenfarbe und Streifen «+N mm» (nur schreiben, nicht messen)
@@ -600,7 +612,7 @@
     }
   }
   function meldeUeberlauf(doc, wort) {   // Hinweisliste aus dem Gemerkten (misst nichts); Seiten ohne Element fallen wie bisher weg
-    var da = {}, liste = [], neuMerk = {}, b = seitenBehaelter();
+    var da = {}, liste = [], frei = [], neuMerk = {}, neuFrei = {}, b = seitenBehaelter();
     if (b) Array.prototype.forEach.call(b.querySelectorAll('.lw-seite[data-seite]'), function (k) { da[k.getAttribute('data-seite')] = true; });   // dieselbe Suche wie E.seiteEl
     doc.seiten.forEach(function (s, i) {
       if (!da[s.id] || ueberlaufMerk[s.id] === undefined) return;
@@ -608,12 +620,16 @@
       if (maxMm > 0.5) {
         var mm = Math.ceil(maxMm);
         liste.push({ id: 'voll-' + s.id, art: 'hinweis', text: wort + ' ' + (i + 1) + ' ist zu voll (+' + mm + ' mm).', seitenId: s.id, mm: mm,
-          aktion: doc.art === 'dokument' ? { text: 'Rest auf neue Seite', befehl: 'seite.ueberlauf', arg: s.id } : null });
+          aktion: doc.art === 'dokument' && !s.lp ? { text: 'Rest auf neue Seite', befehl: 'seite.ueberlauf', arg: s.id } : null });   // «Rest auf neue Seite» baut eine Nicht-Lernpfad-Seite: nicht für Lernpfad-Seiten
       }
+      var n = neuFrei[s.id] = freiMerk[s.id] || 0;
+      if (n > 0) frei.push({ id: 'frei-' + s.id, art: 'hinweis', seitenId: s.id,
+        text: wort + ' ' + (i + 1) + ': Bei ' + (n === 1 ? 'einem Rahmen' : n + ' Rahmen') + ' ragt der Text unten aus dem Rahmen.' });
     });
-    ueberlaufMerk = neuMerk;
+    ueberlaufMerk = neuMerk; freiMerk = neuFrei;
     var alt = JSON.stringify(hinweisQuellen.ueberlauf || []);
     if (alt !== JSON.stringify(liste)) LW.hinweise.melde('ueberlauf', liste);
+    if (JSON.stringify(hinweisQuellen['ueberlauf-frei'] || []) !== JSON.stringify(frei)) LW.hinweise.melde('ueberlauf-frei', frei);
   }
   function ueberlaufMesse(lauf, bis) {   // misst Seiten der Warteschlange bis zur Frist (mindestens eine); true = Schlange leer
     var fertig = [];
