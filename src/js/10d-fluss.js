@@ -157,6 +157,7 @@
     }
     markiere(id, st, liste, sichtbar);
     nummeriere(st, liste);
+    if (st.art === 'haupt' && doc.fluss === 'an') nachfuehren(doc, st, liste);
     LW.melde('fluss-fertig', { story: id, uebersatz: F.uebersatz(id), seitenIds: neuZeichnen });
     return true;
   };
@@ -189,6 +190,98 @@
     if (neu !== letzteHinweise) { letzteHinweise = neu; LW.hinweise.melde('uebersatz', liste); }   // nur bei Änderung (sonst zeichnen Listen bei jedem Tastendruck neu)
   }
   var letzteHinweise = '[]';
+
+  /* ---------- K-03b: Seiten anlegen und leere Seiten entfernen (nur Hauptstory mit doc.fluss 'an') ----------
+     Bleibt Übersatz, kommt hinter die letzte Seite der Kette eine neue Textseite (höchstens 50 je Tippschritt, dann Hinweis).
+     Zeigt der letzte Rahmen nichts mehr und trägt seine Seite sonst nichts (keine weiteren Rahmen, keine Notizen), verschwindet sie.
+     Die Änderung hängt sich an den letzten Schritt (⌘Z nimmt Text und Seite zusammen zurück); geht das nicht (z. B. nach Rückgängig),
+     wird sie ein eigener Schritt «Seiten nachgeführt». */
+  var neuZaehler = 0, grenzeGemeldet = false;
+  function aendernAngehaengt(fn) {
+    var ok = LW.aendern('Seiten nachgeführt', fn, { anhaengen: true });
+    if (ok === false) ok = LW.aendern('Seiten nachgeführt', fn);
+    return ok;
+  }
+  function leerBar(seite) { return (seite.rahmen || []).length === 1 && !String(seite.notizen || '').trim() && !(seite.animationen && seite.animationen.length); }
+  function nachfuehren(doc, st, liste) {
+    if (LW.zustand.modus !== 'bearbeiten' || LW.gesperrt()) return;
+    var id = st.id, u = F.uebersatz(id);
+    if (u > 0) {
+      if (neuZaehler >= 50) {
+        if (!grenzeGemeldet) { grenzeGemeldet = true; LW.ui.toast('Der Text braucht mehr als 50 neue Seiten. Es geht weiter, sobald du wieder tippst.', 'hinweis'); }
+        return;
+      }
+      neuZaehler++;
+      var letzt = liste[liste.length - 1];
+      aendernAngehaengt(function (d) {
+        var s2 = d.stories[id], nach = d.seiten.map(function (x) { return x.id; }).indexOf(letzt.seite.id);
+        var neu = LW.neueSeite(d, 'text'), h = neu.rahmen.filter(function (r) { return r.rolle === 'haupt'; })[0];
+        if (!s2 || !h || nach < 0) return;
+        neu.rahmen = [h];
+        delete h.bloecke; h.story = id;
+        d.seiten.splice(nach + 1, 0, neu);
+        s2.rahmen.push(h.id);
+      });
+      return;
+    }
+    var weg = [], anz = F.stand[id] ? F.stand[id].anzahl : {};
+    for (var i = liste.length - 1; i > 0; i--) {
+      var x = liste[i];
+      if ((anz[x.rahmen.id] || 0) > 0 || !leerBar(x.seite)) break;
+      weg.push(x);
+    }
+    if (!weg.length) return;
+    aendernAngehaengt(function (d) {
+      weg.forEach(function (x) {
+        var s2 = d.stories[id]; if (s2) s2.rahmen = s2.rahmen.filter(function (rid) { return rid !== x.rahmen.id; });
+        d.seiten = d.seiten.filter(function (sx) { return sx.id !== x.seite.id; });
+      });
+      if (d.seiten.map(function (sx) { return sx.id; }).indexOf(LW.zustand.seitenId) < 0) LW.zustand.seitenId = liste[0].seite.id;
+    });
+  }
+
+  /* ---------- K-03a: Textfluss je Dokument ein- und ausschalten ---------- */
+  function grundFluss(an) {
+    var doc = LW.zustand.doc;
+    if (!doc) return 'Öffne zuerst ein Dokument.';
+    if (LW.zustand.modus !== 'bearbeiten' || LW.gesperrt()) return LW.gesperrt() || 'Nur im Modus «Bearbeiten» möglich.';
+    if (doc.art !== 'dokument') return 'Textfluss gibt es nur in Dokumenten, nicht in Präsentationen.';
+    if (doc.lernpfad) return 'Im Lernpfad-Dossier bleiben die Seiten fest.';
+    var ist = !!LW.story.hauptstory(doc);
+    if (an && ist) return 'Der Textfluss ist schon eingeschaltet.';
+    if (!an && !ist) return 'Der Textfluss ist schon ausgeschaltet.';
+    return true;
+  }
+  /* Übervolle Seiten (Haupttext ragt unten hinaus) messen, bevor der Fluss sie verbindet */
+  function uebervoll(doc) {
+    var voll = {}, E = LW.editor;
+    doc.seiten.forEach(function (s) {
+      var sEl = E.seiteEl(s.id), h = (s.rahmen || []).filter(function (r) { return r.rolle === 'haupt'; })[0], rEl = h && rahmenEl(sEl, h.id);
+      if (!rEl) return;
+      var fern = sEl.classList.contains('lw-fern'); if (fern) sEl.classList.add('lw-misst');
+      if (rEl.scrollHeight - rEl.clientHeight > 2) voll[s.id] = true;
+      if (fern) sEl.classList.remove('lw-misst');
+    });
+    return voll;
+  }
+  LW.befehl('fluss.einschalten', { titel: 'Textfluss einschalten', aktiv: function () { return grundFluss(true); }, ausfuehren: function () {
+    var g = grundFluss(true); if (g !== true) { LW.ui.toast(g, 'hinweis'); return false; }
+    LW.editor.syncAusDom();
+    var doc = LW.zustand.doc, voll = uebervoll(doc), n = Object.keys(voll).length, ok;
+    neuZaehler = 0; grenzeGemeldet = false;
+    try { LW.story.hauptstoryBilden(LW.story.kopie(doc), { voll: voll }); }   // erst auf einer Kopie: Grund als Hinweis, keine Änderung
+    catch (e) { LW.ui.toast(e.message, 'hinweis'); return false; }
+    ok = LW.aendern('Textfluss einschalten', function (d) { LW.story.hauptstoryBilden(d, { voll: voll }); });
+    if (ok !== false) LW.ui.toast('Textfluss ist an: Der Text läuft über die Seiten weiter.' + (n ? ' ' + (n === 1 ? 'Eine Seite war' : n + ' Seiten waren') + ' zu voll; ihr Rest fliesst auf die nächste Seite.' : ' Jede Seite beginnt dort, wo sie vorher begann.'), 'hinweis');
+    return ok !== false;
+  } });
+  LW.befehl('fluss.ausschalten', { titel: 'Textfluss ausschalten', aktiv: function () { return grundFluss(false); }, ausfuehren: function () {
+    var g = grundFluss(false); if (g !== true) { LW.ui.toast(g, 'hinweis'); return false; }
+    LW.editor.syncAusDom();
+    var ok = LW.aendern('Textfluss ausschalten', function (d) { LW.story.hauptstoryAufloesen(d); });
+    if (ok !== false) LW.ui.toast('Textfluss ist aus: Jede Seite behält ihren Text als eigene Seite.', 'hinweis');
+    return ok !== false;
+  } });
 
   /* ---------- Befehle: Seitenumbruch davor, Nicht vom nächsten trennen (K-04a, Bedienung minimal) ---------- */
   function blockVon(id) { var f = LW.block(id); return f ? f.block : null; }   // LW.block liefert { block, rahmen, seite, index }
@@ -250,7 +343,7 @@
     if (!doc || !doc.stories) return [];
     return Object.keys(LW.story.aufSeiten(doc, seitenIds));
   }
-  LW.an('text-gelesen', function (d) { var l = storiesAuf((d && d.seitenIds) || []); if (l.length) F.plane(l); });
+  LW.an('text-gelesen', function (d) { neuZaehler = 0; grenzeGemeldet = false; var l = storiesAuf((d && d.seitenIds) || []); if (l.length) F.plane(l); });
   LW.an('doc-geaendert', function (d) {
     var doc = LW.zustand.doc;
     if (!doc || (!doc.stories && !Object.keys(F.stand).length)) return;   // Regelfall ohne Ketten: nichts tun
@@ -258,7 +351,7 @@
     var l = storiesAuf(d.seitenIds);
     if (l.length) F.plane(l); else if (!doc.stories) meldeHinweise(doc);
   });
-  LW.an('doc-geladen', function () { F.vergiss(); F.plane(null); });
+  LW.an('doc-geladen', function () { F.vergiss(); neuZaehler = 0; grenzeGemeldet = false; F.plane(null); });
   LW.an('modus', function () { F.plane(null); });
   LW.an('ansicht', function (a) { if (a === 'editor') F.plane(null); });
 })();

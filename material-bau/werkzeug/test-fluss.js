@@ -111,5 +111,34 @@ pruefe('mindestens ein Block', G(dv, [bk('h', 'u1'), bk('c')], 0, 1) === 1);
 LW.fluss.regeln = false; pruefe('Regeln abschaltbar', G(dv, t1, 0, 3) === 3); LW.fluss.regeln = true;
 pruefe('Befehle vorhanden', !!(LW.befehle['absatz.seitenumbruch'] && LW.befehle['absatz.zusammenhalten']));
 
+/* --- K-03a: Hauptstory bilden und auflösen --- */
+function hdok() {
+  function h(id, bl) { return { id: id, typ: 'text', rolle: 'haupt', x: 25, y: 20, b: 160, h: 250, bloecke: bl.map(abs) }; }
+  return LW.migriere({ v: 2, id: 'd3', titel: 'T', art: 'dokument', format: { b: 210, h: 297 }, raender: { o: 20, r: 20, u: 20, l: 25 }, vorlagen: {},
+    seiten: [ { id: 'p1', notizen: '', rahmen: [h('h1', ['a1', 'a2'])] }, { id: 'p2', notizen: '', lp: { art: 'x' }, rahmen: [h('h2', ['l1'])] }, { id: 'p3', notizen: '', rahmen: [h('h3', ['c1', 'c2'])] } ] });
+}
+var d3 = hdok(); LW.zustand.doc = d3; LW.fluss.vergiss();
+var erg = LW.story.hauptstoryBilden(d3);
+var hs = LW.story.hauptstory(d3);
+gleich('Hauptstory: Rahmen ohne Lernpfad-Seite', hs.rahmen, ['h1', 'h3']);
+gleich('Hauptstory: Blöcke in Seitenfolge', ids(hs.bloecke), ['a1', 'a2', 'c1', 'c2']);
+pruefe('Hauptstory: Seite 3 beginnt mit Seitenumbruch (vom Fluss gesetzt)', hs.bloecke[2].umbruch && hs.bloecke[2].umbruch.seiteVorher === true && hs.bloecke[2].umbruch.ausFluss === true);
+pruefe('Hauptstory: doc.fluss an', d3.fluss === 'an' && erg.seiten === 2);
+gleich('Lernpfad-Seite unverändert', ids(d3.seiten[1].rahmen[0].bloecke), ['l1']);
+var zweimal = false; try { LW.story.hauptstoryBilden(d3); } catch (e) { zweimal = true; }
+pruefe('zweimal einschalten wirft', zweimal);
+LW.fluss.setze(hs.id, { h1: 2, h3: 2 }, 0);
+LW.story.hauptstoryAufloesen(d3);
+gleich('Auflösen: Seite 1 behält ihre Blöcke', ids(d3.seiten[0].rahmen[0].bloecke), ['a1', 'a2']);
+gleich('Auflösen: Seite 3 behält ihre Blöcke', ids(d3.seiten[2].rahmen[0].bloecke), ['c1', 'c2']);
+pruefe('Auflösen: vom Fluss gesetzter Seitenumbruch weg', !d3.seiten[2].rahmen[0].bloecke[0].umbruch);
+pruefe('Auflösen: keine Stories, fluss aus', !d3.stories && d3.fluss === 'aus');
+var d4 = hdok(); LW.zustand.doc = d4; LW.fluss.vergiss();
+LW.story.hauptstoryBilden(d4, { voll: { p1: true } });
+pruefe('Übervolle Vorseite: kein Seitenumbruch, Rest fliesst weiter', !LW.story.hauptstory(d4).bloecke[2].umbruch);
+var d5 = hdok(); d5.art = 'praesentation'; var praes = false; try { LW.story.hauptstoryBilden(d5); } catch (e) { praes = true; }
+pruefe('Präsentation: kein Textfluss', praes);
+pruefe('Befehle Textfluss vorhanden', !!(LW.befehle['fluss.einschalten'] && LW.befehle['fluss.ausschalten']));
+
 console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' ok' : 'GRUEN: ' + ok + ' Prüfungen ok');
 process.exitCode = fehler ? 1 : 0;
