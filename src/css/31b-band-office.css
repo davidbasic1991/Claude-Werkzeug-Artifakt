@@ -29,6 +29,10 @@
 #lw-band-o-inhalt{display:flex;align-items:center;gap:0;height:84px;padding:6px 10px;min-width:0;overflow:hidden;
   transition:height var(--t-mittel) var(--gleit),padding var(--t-mittel) var(--gleit),opacity var(--t-schnell) var(--gleit),visibility 0s}
 #lw-band-o-inhalt:empty{height:0;padding:0}
+/* Lange Namensschilder umbrechen, damit sie die Bandbreite (scrollWidth) nicht aufblaehen */
+#lw-band-o-inhalt [data-tipp]::after{width:max-content;max-width:240px;white-space:normal;text-align:center;border-radius:13px}
+#lw-band-o-inhalt>.lw-bo-gruppe:last-of-type [data-tipp]::after{left:auto;right:0;transform:translate(0,-4px)}
+#lw-band-o-inhalt>.lw-bo-gruppe:last-of-type [data-tipp]:hover::after,#lw-band-o-inhalt>.lw-bo-gruppe:last-of-type [data-tipp]:focus-visible::after{transform:translate(0,0)}
 .lw-band--zu #lw-band-o-inhalt{height:0;padding-top:0;padding-bottom:0;opacity:0;visibility:hidden;overflow:hidden;
   transition:height var(--t-mittel) var(--gleit),padding var(--t-mittel) var(--gleit),opacity var(--t-schnell) var(--gleit),visibility 0s var(--t-mittel)}
 #lw-band-o-inhalt>.lw-bo-trenner{flex:none;width:1px;height:64px;margin:0 6px;background:var(--trennstrich)}
