@@ -244,7 +244,7 @@
      wird sie ein eigener Schritt «Seiten nachgeführt». */
   var neuZaehler = 0, grenzeGemeldet = false;
   function aendernAngehaengt(fn) {
-    var ok = LW.aendern('Seiten nachgeführt', fn, { anhaengen: true });
+    var ok = LW.aendern('Seiten nachgeführt', fn, { anhaengen: true, flussAnhang: true });
     if (ok === false) ok = LW.aendern('Seiten nachgeführt', fn);
     return ok;
   }

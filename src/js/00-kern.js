@@ -302,6 +302,9 @@
     if (!altJson || !neuJson) return null;
     var alt, neu;
     try { alt = JSON.parse(altJson); neu = JSON.parse(neuJson); } catch (e) { return null; }
+    if (Array.isArray(alt.bloecke) && Array.isArray(neu.bloecke) && !(alt.rahmen && typeof alt.rahmen[0] === 'object')) {   // K-06b: Story (rahmen = Liste von Ids) wie einen Rahmen behandeln
+      alt = { rahmen: [{ id: 's', bloecke: alt.bloecke }] }; neu = { rahmen: [{ id: 's', bloecke: neu.bloecke }] };
+    }
     for (var j = 0; j < neu.rahmen.length; j++) {
       var rn = neu.rahmen[j], ra = null;
       alt.rahmen.forEach(function (x) { if (x.id === rn.id) ra = x; });
@@ -439,8 +442,10 @@
     var einheit = geaendert.length + stGeaendert.length === 1 ? (geaendert.length ? ['seiten', geaendert[0]] : ['stories', stGeaendert[0]]) : null;
     var lStories = letzter && letzter.stories || {};
     var lZahl = letzter ? Object.keys(letzter.seiten).length + Object.keys(lStories).length : 0;
-    if (opt.tippen && letzter && letzter.tippen && !kopfAnders && !letzter.kopf && schritt.zeit - letzter.zeit < LW.TIPP_PAUSE && schritt.zeit - letzter.beginn < LW.TIPP_DAUER &&
-        einheit && lZahl === 1 && (einheit[0] === 'seiten' ? letzter.seiten : lStories)[einheit[1]]) {
+    /* K-06b: Hat der Textfluss dem letzten Tipp-Schritt Seiten angefügt oder entfernt (flussAnhang), zählt nur die Story als Einheit */
+    var nurFluss = letzter && letzter.flussAnhang && einheit && einheit[0] === 'stories' && lStories[einheit[1]] && Object.keys(lStories).length === 1;
+    if (opt.tippen && letzter && letzter.tippen && !kopfAnders && (!letzter.kopf || nurFluss) && schritt.zeit - letzter.zeit < LW.TIPP_PAUSE && schritt.zeit - letzter.beginn < LW.TIPP_DAUER &&
+        einheit && (lZahl === 1 || nurFluss) && (einheit[0] === 'seiten' ? letzter.seiten : lStories)[einheit[1]]) {
       (einheit[0] === 'seiten' ? letzter.seiten : lStories)[einheit[1]][1] = schritt[einheit[0]][einheit[1]][1];
       letzter.zeit = schritt.zeit;
     } else if (opt.anhaengen && letzter) {
@@ -448,7 +453,9 @@
       if (stGeaendert.length && !letzter.stories) letzter.stories = {};
       stGeaendert.forEach(function (id) { letzter.stories[id] = [letzter.stories[id] ? letzter.stories[id][0] : stories[id][0], stories[id][1]]; });
       if (kopfAnders) letzter.kopf = [letzter.kopf ? letzter.kopf[0] : vor.kopf, nach.kopf];
-      letzter.zeit = schritt.zeit; letzter.tippen = false;
+      letzter.zeit = schritt.zeit;
+      if (opt.flussAnhang && letzter.tippen) letzter.flussAnhang = true;   // K-06b: Tippen geht im selben Schritt weiter
+      else letzter.tippen = false;
     } else {
       verlauf.rueck.push(schritt);
       if (verlauf.rueck.length > MAX_SCHRITTE) verlauf.rueck.shift();
@@ -481,6 +488,10 @@
     var sids = Object.keys(s.seiten), marke = null, stIds = s.stories ? Object.keys(s.stories) : [];
     if (stIds.length && LW.story) LW.story.seitenVon(doc, stIds).forEach(function (id) { if (sids.indexOf(id) < 0) sids.push(id); });
     if (sids.length === 1 && !s.kopf && !stIds.length) { var o = markeAusUnterschied(s.seiten[sids[0]][1 - richtung], s.seiten[sids[0]][richtung]); if (o) marke = { a: o, b: o }; }
+    /* K-06b: genau eine Story geändert, Seiten nur angefügt/entfernt (Textfluss): Schreibmarke an die geänderte Stelle der Story */
+    if (!marke && stIds.length === 1 && Object.keys(s.seiten).every(function (id) { return s.seiten[id][0] == null || s.seiten[id][1] == null; })) {
+      var o2 = markeAusUnterschied(s.stories[stIds[0]][1 - richtung], s.stories[stIds[0]][richtung]); if (o2) marke = { a: o2, b: o2 };
+    }
     LW.melde('doc-geaendert', { seitenIds: sids, kopf: !!s.kopf, titel: s.titel, verlauf: true, marke: marke });
     return s.titel;
   }
