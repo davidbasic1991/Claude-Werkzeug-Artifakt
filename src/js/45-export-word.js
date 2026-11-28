@@ -13,6 +13,9 @@
   LW.docxExport = LW.docxExport || {};
   LW.docxExport.meldungen = [];
 
+  /* X-01a: LW.docxExport.alt = true nimmt den bisherigen Weg (jede Seite des Werkzeugs ein fester Behälter, keine Absatzregeln). */
+  function alt() { return LW.docxExport.alt === true; }
+
   /* Schriftart in der Datei: bewusst «Arial». Sie ist auf jedem Rechner mit Word vorhanden;
      «Inter» (Schrift der Seite) wäre dort nicht installiert und würde ersetzt (gleich wie im PowerPoint-Export). */
   var SCHRIFT = 'Arial';
@@ -357,12 +360,44 @@
     });
     return ids;
   }
+  /* ---------- X-01a: Umbruchregeln (LW.umbruch, 10d-fluss.js) ----------
+     Vorlage: keepNext (nicht vom nächsten Absatz trennen) und keepLines (Zeilen nicht trennen) gehen in die Formatvorlage.
+     Absatz: nur die Abweichung davon, dazu «Seitenumbruch davor» (pageBreakBefore, nie in der Vorlage: false lässt sich dort nicht schreiben).
+     «Seitenumbruch davor» übersteuert «nicht trennen» (wie LW.fluss.grenze): steht vor einem Absatz mit Seitenumbruch, wird keepNext dort aufgehoben. */
+  function vorlagenRegel(doc, id) {
+    var aus = { keepNext: false, keepLines: false };
+    if (alt() || !LW.umbruch) return aus;
+    var r = LW.umbruch(doc, { vorlage: id });
+    aus.keepNext = !!r.keepNext; aus.keepLines = !!r.keepLines;
+    return aus;
+  }
+  function regelAbweichung(ctx, b, naechster, mitUmbruch) {
+    var o = {};
+    if (alt() || !LW.umbruch || !b) return o;
+    var r = LW.umbruch(ctx.doc, b), s = ctx.stilRegel[b.vorlage] || (ctx.stilRegel[b.vorlage] = vorlagenRegel(ctx.doc, b.vorlage));
+    var kn = !!r.keepNext && !(naechster && LW.umbruch(ctx.doc, naechster).seiteVorher);
+    if (kn !== s.keepNext) o.keepNext = kn;
+    if (!!r.keepLines !== s.keepLines) o.keepLines = !!r.keepLines;
+    if (mitUmbruch && r.seiteVorher) o.pageBreakBefore = true;
+    return o;
+  }
+  /* Word kennt nur Witwen und Waisen zusammen (2 Zeilen): an, sobald das Werkzeug mindestens eines von beiden auf 2 oder mehr hält (Vorgabe 2/2) */
+  function witwenWaisen() {
+    var F = LW.fluss;
+    if (alt() || !F) return undefined;
+    return (F.witwen | 0) >= 2 || (F.waisen | 0) >= 2;
+  }
+
   function baueStile(doc, ids, D, numbering) {
     var liste = [];
     Object.keys(doc.vorlagen || {}).forEach(function (id) {
       var v = doc.vorlagen[id], e = vorlageEigenschaften(v, D, doc), f = FEST[id], ebene = +v.ebene || 0;
       var s = { id: ids[id], name: (f && ids[id] === f[0]) ? f[1] : (v.name || id), basedOn: 'Normal', next: 'Normal', quickFormat: true, run: e.run, paragraph: Object.assign({}, e.paragraph) };
       if (ebene > 0) s.paragraph.outlineLevel = ebene - 1;
+      // X-01a: Umbruchregeln der Vorlage (aufgelöst wie im Werkzeug) stehen in der Formatvorlage; am Absatz nur noch Abweichungen
+      var ur = vorlagenRegel(doc, id);
+      if (ur.keepNext) s.paragraph.keepNext = true;
+      if (ur.keepLines) s.paragraph.keepLines = true;
       // Runde 3: gezählte Überschrift (Feld «nummer»)
       if (D && numbering && NUMMER_EBENE[v.nummer] != null) {
         if (!numbering.ueberschrift) { numbering.ueberschrift = true; numbering.konfig.push(nummerListe(D, doc)); }
@@ -431,7 +466,10 @@
 
   function absatz(D, ctx, block, liste, extra) {
     ctx.kOrt = block.id;
+    var vor = extra && extra.vorLaeufe;
+    if (extra && 'vorLaeufe' in extra) { extra = Object.assign({}, extra); delete extra.vorLaeufe; }
     var o = { style: ctx.ids[block.vorlage] || ctx.ids.standard || undefined, children: mitMarke(D, ctx, block.id, laeufe(D, block.html, block.nichtPruefen === true ? { noProof: true } : null, ctx)) };   // «nicht prüfen»: w:noProof an jedem Lauf
+    if (vor && vor.length) o.children = vor.concat(o.children);   // X-01a: verankerte Objekte der Seite am ersten Absatz, der auf ihr beginnt
     var al = ausrichtung(D, block.ausrichtung);
     if (al) o.alignment = al;
     if (liste) o.numbering = { reference: liste.ref, level: liste.level };
@@ -736,12 +774,15 @@
     return [tab, new D.Paragraph({ style: STIL, spacing: { before: 0, after: 0, line: 120, lineRule: 'exact' }, children: [] })];
   }
 
-  /* Ein Rahmen -> Liste von docx-Elementen (Promise) */
-  function rahmenInhalt(D, ctx, rahmen) {
-    var bloecke = rahmen.bloecke || [];
-    var zuordnung = listenZuordnung(D, bloecke, ctx.numbering);
-    if (ctx.kom) ctx.kom.plane(bloecke);
-    var ketten = bloecke.map(function (b, i) {
+  /* Blöcke von..bis -> je Block eine Liste von docx-Elementen (Promises). zuordnung = listenZuordnung über alle bloecke.
+     opt (nur im Haupttext): umbruch = «Seitenumbruch davor» schreiben; ohneUmbruch(i), anker(i) (Läufe für den Absatz), bruch(i) (Umbruch erzwingen). */
+  function bloeckeBauen(D, ctx, bloecke, von, bis, zuordnung, opt) {
+    opt = opt || {};
+    var ketten = [];
+    for (var i = von; i < bis; i++) ketten.push(einBlock(i));
+    return ketten;
+    function einBlock(i) {
+      var b = bloecke[i];
       return blockInhalt(b, i).then(function (el) {
         // Ziel ohne eigenen Platz für die Textmarke (selten): kaum sichtbarer Absatz mit Textmarke davor
         if (b && ctx.marken[b.id] && !ctx.gesetzt[b.id]) {
@@ -749,16 +790,26 @@
         }
         return el;
       });
-    });
+    }
     function blockInhalt(b, i) {
       if (!b || typeof b !== 'object') return Promise.resolve([]);
       try {
-        if (b.typ === 'absatz') return Promise.resolve([absatz(D, ctx, b, zuordnung[i])]);
-        if (b.typ === 'tabelle') return Promise.resolve([tabelle(D, ctx, b)]);
-        if (b.typ === 'bild') return bild(D, ctx, b);
-        if (b.typ === 'feld') return Promise.resolve(feld(D, ctx, b));
-        if (b.typ === 'verzeichnis') return Promise.resolve(verzeichnis(D, ctx, b));
-        if (b.typ === 'kasten' && LW.kasten) return Promise.resolve(kasten(D, ctx, b));
+        var anker = opt.anker ? opt.anker(i) : null, wil = !!(opt.umbruch && !(opt.ohneUmbruch && opt.ohneUmbruch(i))), bruch = !!(opt.bruch && opt.bruch(i));
+        if (b.typ === 'absatz') {
+          var ex = regelAbweichung(ctx, b, bloecke[i + 1], wil);
+          if (bruch && !ex.pageBreakBefore) ex.pageBreakBefore = true;
+          if (anker && anker.length) ex.vorLaeufe = anker;
+          return Promise.resolve([absatz(D, ctx, b, zuordnung[i], Object.keys(ex).length ? ex : undefined)]);
+        }
+        // Andere Blöcke tragen keinen Umbruch in Word: ein kaum sichtbarer Absatz davor trägt Anker und Seitenumbruch
+        var vorab = [];
+        var sv = wil && LW.umbruch && !alt() && LW.umbruch(ctx.doc, b).seiteVorher;
+        if ((anker && anker.length) || sv || bruch) vorab.push(new D.Paragraph({ style: ctx.ids.standard, pageBreakBefore: !!(sv || bruch), spacing: { before: 0, after: 0, line: 20, lineRule: 'exact' }, children: anker || [] }));
+        if (b.typ === 'tabelle') return Promise.resolve(vorab.concat([tabelle(D, ctx, b)]));
+        if (b.typ === 'bild') return bild(D, ctx, b).then(function (el) { return vorab.concat(el); });
+        if (b.typ === 'feld') return Promise.resolve(vorab.concat(feld(D, ctx, b)));
+        if (b.typ === 'verzeichnis') return Promise.resolve(vorab.concat(verzeichnis(D, ctx, b)));
+        if (b.typ === 'kasten' && LW.kasten) return Promise.resolve(vorab.concat(kasten(D, ctx, b)));
       } catch (e) {
         console.warn('LW Word-Export: Block', b.typ, e);
         ctx.meldungen.push('Ein Block vom Typ «' + b.typ + '» liess sich nicht in die Word-Datei übertragen und fehlt dort.');
@@ -766,8 +817,15 @@
       }
       var name = (LW.blocktypen && LW.blocktypen[b.typ] && LW.blocktypen[b.typ].name) || b.typ || 'unbekannt';
       ctx.uebersprungen[name] = (ctx.uebersprungen[name] || 0) + 1;
-      return Promise.resolve([]);
+      return Promise.resolve(vorab.length ? vorab : []);
     }
+  }
+  /* Ein Rahmen -> Liste von docx-Elementen (Promise). opt: siehe bloeckeBauen */
+  function rahmenInhalt(D, ctx, rahmen, opt) {
+    var bloecke = rahmen.bloecke || [];
+    var zuordnung = listenZuordnung(D, bloecke, ctx.numbering);
+    if (ctx.kom) ctx.kom.plane(bloecke);
+    var ketten = bloeckeBauen(D, ctx, bloecke, 0, bloecke.length, zuordnung, opt);
     // Absätze und Tabellen sind hier schon gebaut (ohne Warten): ein noch offener Kommentarbereich endet am Schluss dieses Rahmens
     var offen = ctx.kom ? ctx.kom.schliesseOffene(D) : [];
     return Promise.all(ketten).then(function (teile) {
@@ -967,7 +1025,11 @@
     function umgeben(r) { return function (run) { var kk = mitObjektKommentar(D, ctx, r, run ? [run] : []); return kk.length ? kk : null; }; }
     fluss = fluss.concat(lesefolge(ohneHaupt));
     return Promise.all([
-      Promise.all(fluss.map(function (r) { return rahmenInhalt(D, ctx, r); })),
+      // Haupttext im Fluss (X-01a): Seitenumbruch davor gilt im Haupttext, nicht am ersten Absatz des Rahmens (dort beginnt die Seite schon); der Text der Hauptstory kommt als Ganzes (storyBauen)
+      Promise.all(fluss.map(function (r) {
+        if (ctx.storyId && r.story === ctx.storyId) return Promise.resolve([]);
+        return rahmenInhalt(D, ctx, r, { umbruch: true, ohneUmbruch: function (i) { return i === 0; } });
+      })),
       Promise.all(anker),
       Promise.all(ende.map(function (r) { return rahmenInhalt(D, ctx, r); }))
     ]).then(function (t) {
@@ -1083,6 +1145,83 @@
   }
 
   /* Alle Blöcke, die eine Textmarke brauchen: Überschriften, beschriftete Abbildungen, Ziele von Querverweisen und Sprüngen */
+  /* ---------- X-01a Umsetzung 1: Story statt Seiten ----------
+     Dokument mit Textfluss (doc.fluss 'an', Hauptstory): Der Haupttext ist je Word-Abschnitt EIN durchlaufender Absatzstrom, Word bricht die Seiten selbst um.
+     Jeder Block der Story steht genau einmal (auch ein über zwei Rahmen geteilter Absatz: im Modell ein Block). Einen Seitenwechsel gibt es nur,
+     wo die Umbruchregel «Seitenumbruch davor» ihn verlangt, und am Beginn eines Abschnitts (Word-Abschnittswechsel).
+     Die verankerten Objekte, Musterobjekte usw. einer Seite hängen am ersten Block, der auf dieser Seite BEGINNT (= erster Block im Anteil des Hauptrahmens);
+     ein Absatz fängt Anker als erste Läufe, ein anderer Block bekommt davor einen kaum sichtbaren Absatz.
+     Seite ohne eigenen Blockbeginn (nur Fortsetzung eines geteilten Absatzes, oder kein Text): ihre Anker hängen am letzten Block im selben Abschnitt davor
+     (Meldung), gibt es den nicht, steht ein kaum sichtbarer Absatz an dieser Stelle im Strom.
+     Seiten ohne Hauptrahmen der Story mit eigenem Inhalt (z. B. feste Lernpfad-Seiten) bleiben feste Behälter mit Seitenwechsel davor und danach. */
+  function storyWahl(doc) {
+    if (alt() || doc.art !== 'dokument' || doc.fluss !== 'an' || !LW.story || !LW.story.hauptstory) return null;
+    var hs = LW.story.hauptstory(doc);
+    if (!hs || !(hs.bloecke || []).length) return null;
+    var da = (doc.seiten || []).some(function (s) { return (s.rahmen || []).some(function (r) { return r && r.story === hs.id; }); });
+    return da ? hs.id : null;
+  }
+  function storyBauen(D, ctx, doc, proSeite, liste, rDef, seitenBreite) {
+    var hs = ctx.storyId && doc.stories && doc.stories[ctx.storyId];
+    if (!hs) return Promise.resolve(null);
+    var bl = hs.bloecke || [], n = bl.length, seiten = doc.seiten || [], idx = {}, seiteVon = [], j, i;
+    bl.forEach(function (b, k) { if (b && b.id != null && !Object.prototype.hasOwnProperty.call(idx, b.id)) idx[b.id] = k; });
+    seiten.forEach(function (s, si) {
+      (s.rahmen || []).forEach(function (r) {
+        if (!r || r.story !== ctx.storyId) return;
+        (r.bloecke || []).forEach(function (b) {
+          if (b && Object.prototype.hasOwnProperty.call(idx, b.id) && seiteVon[idx[b.id]] == null) seiteVon[idx[b.id]] = si;
+        });
+      });
+    });
+    for (j = 0; j < n; j++) {   // Blöcke ohne Anteil (sollte es nicht geben): bei der Seite des Vorgängers; Reihenfolge nie rückwärts
+      if (seiteVon[j] == null) seiteVon[j] = j ? seiteVon[j - 1] : 0;
+      if (j && seiteVon[j] < seiteVon[j - 1]) seiteVon[j] = seiteVon[j - 1];
+    }
+    var abJe = {};
+    liste.forEach(function (a) { for (var q = a.vonSeite; q <= a.bisSeite; q++) abJe[q] = a.nr; });
+    var erste = {}, fest = {}, eigen = {}, ank = [], fremd = [];
+    for (j = 0; j < n; j++) { ank.push([]); if (erste[seiteVon[j]] == null) erste[seiteVon[j]] = j; }
+    var letzter = -1;   // letzter Block, der auf einer früheren Seite begann
+    for (i = 0; i < seiten.length; i++) {
+      var el = proSeite[i] || { inhalt: [], anker: [], ende: [] };
+      if (el.inhalt.length) fest[i] = true;   // fester Behälter (Seite ohne Hauptrahmen der Story mit eigenem Inhalt)
+      if (!fest[i] && el.anker.length) {
+        if (erste[i] != null) Array.prototype.push.apply(ank[erste[i]], el.anker);
+        else if (letzter >= 0 && abJe[seiteVon[letzter]] === abJe[i]) { Array.prototype.push.apply(ank[letzter], el.anker); fremd.push(i + 1); }
+        else eigen[i] = true;
+      }
+      if (erste[i] != null) { var m = erste[i]; while (m + 1 < n && seiteVon[m + 1] === i) m++; letzter = m; }
+    }
+    if (fremd.length) ctx.ankerFremd = fremd;
+    function ersterImAbschnitt(k) { return k === 0 || abJe[seiteVon[k]] !== abJe[seiteVon[k - 1]]; }
+    var opt = { umbruch: true,
+      ohneUmbruch: ersterImAbschnitt,
+      anker: function (k) { return ank[k]; },
+      bruch: function (k) { var si = seiteVon[k]; return erste[si] === k && si > 0 && !!fest[si - 1] && !ersterImAbschnitt(k); } };
+    var zuordnung = listenZuordnung(D, bl, ctx.numbering);
+    if (ctx.kom) ctx.kom.plane(bl);
+    var alle = [], j0 = 0;
+    liste.forEach(function (a) {
+      var j1 = j0;
+      while (j1 < n && abJe[seiteVon[j1]] <= a.nr) j1++;
+      if (j1 <= j0) return;
+      var R = LW.dossier.seitenRaender(doc, a.vonSeite) || rDef;
+      ctx.textBreiteMm = Math.max(20, seitenBreite - (+R.l || 0) - (+R.r || 0)); ctx.textBreite = twipMm(ctx.textBreiteMm);
+      alle = alle.concat(bloeckeBauen(D, ctx, bl, j0, j1, zuordnung, opt));
+      j0 = j1;
+    });
+    var offen = ctx.kom ? ctx.kom.schliesseOffene(D) : [];
+    return Promise.all(alle).then(function (teile) {
+      var je = {};
+      teile.forEach(function (el, k) { (je[seiteVon[k]] = je[seiteVon[k]] || []).push(el); });
+      var pro = {};
+      Object.keys(je).forEach(function (si) { pro[si] = [].concat.apply([], je[si]); });
+      if (offen.length) { var ls = seiteVon[n - 1]; pro[ls] = (pro[ls] || []).concat([winzig(D, ctx, offen)]); }
+      return { pro: pro, fest: fest, eigen: eigen };
+    });
+  }
+
   function sammleMarken(doc, ix) {
     var m = {};
     ix.ueberschriften.forEach(function (u) { m[u.blockId] = true; });
@@ -1136,6 +1275,8 @@
       ctx.kom = doc.fassungSicht === 'lern' ? null : kommentarWerk(doc);
       if (ctx.kom && !ctx.kom.da) ctx.kom = null;
       if (praes && doc.master && (doc.master.elemente || []).length) ctx.meldungen.push('Die Elemente des Folienmasters sind in Word nicht übernommen.');
+      ctx.stilRegel = {};
+      ctx.storyId = praes ? null : storyWahl(doc);   // X-01a: Haupttext als Story (nur mit Textfluss)
       var folge = Promise.resolve([]);
       seiten.forEach(function (s, si) {
         folge = folge.then(function (acc) {
@@ -1145,6 +1286,9 @@
         });
       });
       return folge.then(function (proSeite) {
+        var abListe = !praes && LW.abschnitte ? LW.abschnitte(doc) : [{ nr: 0, vonSeite: 0, bisSeite: Math.max(0, proSeite.length - 1), angaben: {} }];
+        // X-01a: der Haupttext als Ganzes; vor «Kommentare ohne Stelle», damit deren Stellen im Haupttext schon gesetzt sind
+        return storyBauen(D, ctx, doc, proSeite, abListe, r, seitenBreite).then(function (story) {
         // Kommentare ohne Stelle im Dokument («Stelle gelöscht»): am Dokumentanfang, mit dem Zitat der früheren Stelle
         if (ctx.kom) {
           var lose = [];
@@ -1152,6 +1296,7 @@
           if (lose.length) {
             if (!proSeite.length) proSeite.push({ inhalt: [], anker: [], ende: [] });
             if (praes) proSeite[0].inhalt.unshift(winzig(D, ctx, lose));
+            else if (story) story.vorn = winzig(D, ctx, lose);
             else proSeite[0].anker = lose.concat(proSeite[0].anker);
           }
         }
@@ -1178,10 +1323,20 @@
           zeilen.forEach(function (z) { if ((z.kopf && z.kopf.geradeAnders) || (z.fuss && z.fuss.geradeAnders)) gerade = true; });
           if (gerade) ctx.evenOdd = true;
           if (ctx.objekte.amEnde) ctx.meldungen.push('Freie Textrahmen mit Fussnoten oder Verzeichnis stehen in Word am Seitenende (' + ctx.objekte.amEnde + ').');
+          if (story && (ctx.ankerFremd || []).length) ctx.meldungen.push('Auf ' + (ctx.ankerFremd.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.ankerFremd.join(', ') + ' beginnt kein Absatz (nur die Fortsetzung eines geteilten Absatzes oder eine Seite ohne Text): Die Objekte dieser Seiten hängen in Word am Absatz davor und stehen auf dessen Seite.');
+          if (story) ctx.meldungen.push('Der Haupttext fliesst in Word durch: Word bricht die Seiten nach eigenen Regeln um, die Seitenwechsel können darum von denen im Lernwerkzeug abweichen. Objekte hängen am ersten Absatz, der auf ihrer Seite beginnt.');
           liste.forEach(function (a, k) {
             var kinder = [];
+            if (story && k === 0 && story.vorn) kinder.push(story.vorn);
             for (var i = a.vonSeite; i <= a.bisSeite && i < proSeite.length; i++) {
               var el = proSeite[i];
+              if (story && !story.fest[i]) {
+                // Story: der Strom läuft durch; nur eine Seite ohne passenden Absatz trägt ihre Objekte an einem eigenen kaum sichtbaren Absatz
+                if (story.eigen[i]) kinder.push(new D.Paragraph({ style: ids.standard, spacing: { before: 0, after: 0, line: 20, lineRule: 'exact' }, children: el.anker }));
+                Array.prototype.push.apply(kinder, story.pro[i] || []);
+                Array.prototype.push.apply(kinder, el.ende);
+                continue;
+              }
               if (i > a.vonSeite || el.anker.length) {
                 // Eine Seite des Lernwerkzeugs ist ein fester Behälter: jede Folgeseite beginnt in Word auf einer neuen Seite (am Abschnittsanfang der Abschnittsumbruch).
                 // Der Umbruch steht an einem eigenen, kaum sichtbaren Absatz vor dem ersten Inhalt der Folgeseite.
@@ -1223,12 +1378,13 @@
         if (ctx.umflussTextfeld.length) ctx.meldungen.push('Freie Textfelder auf ' + (ctx.umflussTextfeld.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.umflussTextfeld.join(', ') + ' weichen einem Objekt mit Textumbruch in Word nicht aus (der Umbruch wirkt dort nur auf den Fliesstext): Ihr Text läuft unter dem Objekt durch.');
         if (ctx.umflussTeils.length) ctx.meldungen.push('Auf ' + (ctx.umflussTeils.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.umflussTeils.join(', ') + ' weicht im Werkzeug nur ein Teil des Fliesstextes dem Objekt aus; in Word weicht aller Fliesstext aus.');
         if (ctx.evenOdd) ctx.meldungen.push('«Gerade Seiten anders» gilt in Word für das ganze Dokument: Abschnitte ohne eigene Zeile für gerade Seiten zeigen dort dieselbe Zeile wie auf ungeraden Seiten.');
+        function widowDefault(spacing) { var w = witwenWaisen(); return w === undefined ? { spacing: spacing } : { spacing: spacing, widowControl: w }; }
         var d = new D.Document({
           evenAndOddHeaderAndFooters: ctx.evenOdd ? true : undefined,
           background: hg && hg !== '#FFFFFF' ? { color: hexOhne(hg, 'FFFFFF') } : undefined,
           creator: 'Lernwerkzeug', lastModifiedBy: 'Lernwerkzeug', title: String(doc.titel || ''), description: '',
           styles: {
-            default: { document: { run: { font: SCHRIFT, size: normal.run.size, language: { value: 'de-CH' }, color: normal.run.color }, paragraph: { spacing: normal.paragraph.spacing } } },
+            default: { document: { run: { font: SCHRIFT, size: normal.run.size, language: { value: 'de-CH' }, color: normal.run.color }, paragraph: widowDefault(normal.paragraph.spacing) } },
             paragraphStyles: baueStile(doc, ids, D, ctx.numbering).concat([
               kfStile.Header,
               kfStile.Footer,
@@ -1261,6 +1417,7 @@
           LW.docxExport.dossier = { fussnoten: notenZahl, marken: Object.keys(ctx.gesetzt).length, beschriftungen: ctx.beschriftungen, verzeichnisse: ctx.verzeichnisse,
             kopfzeile: !!ctx.kf.kopfzeile, fusszeile: !!ctx.kf.fusszeile, felder: ctx.kfFelder };
           return blob;
+        });
         });
       });
     });
