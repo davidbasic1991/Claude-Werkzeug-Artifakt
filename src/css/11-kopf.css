@@ -103,3 +103,8 @@
 .lw-status-chip--fehler{background-color:var(--sperre-f);color:var(--sperre)}
 #lw-status .lw-status-chip{min-height:24px;padding:0 8px}
 [data-zustand="speichert"] .lw-sym{animation:lw-puls 900ms ease-in-out infinite alternate}
+/* B9 (WCAG 3.2.6 Konsistente Hilfe): das «?» steht in jeder Ansicht ganz rechts am selben Ort. Die Knöpfe der Ansicht (Aktion) stehen links davon,
+   darum wandert das «?» nicht mehr, wenn sie wechseln oder fehlen (Bibliothek, Dokument, Präsentation, Lernpfad, Export). */
+#lw-kopf #lw-kopf-aktion{order:-1}
+#lw-kopf #lw-kopf-hilfe{flex:none;min-width:32px;min-height:32px}
+#lw-kopf #lw-kopf-hilfe:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
