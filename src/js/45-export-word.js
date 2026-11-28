@@ -1836,7 +1836,9 @@
   /* -> { headers, footers, titlePage } für die Abschnittseigenschaften eines Abschnitts (nur art 'dokument').
      ab = { nr, von, bis, mehrere }; zk / zf = Kopf- und Fusszeile, die im Abschnitt gelten (D.abschnittZeile: eigene oder geerbte, K-13b);
      vorher = { kopfzeile, fusszeile }: gab es in einem früheren Abschnitt schon eine Zeile (dann bekommt ein Abschnitt ohne Zeile eine leere,
-     sonst erbte er sie in Word); gerade = true, wenn irgendwo «gerade Seiten anders» gilt (Word kennt das nur für das ganze Dokument). */
+     sonst erbte er sie in Word); gerade = true, wenn irgendwo «gerade Seiten anders» gilt (Word kennt das nur für das ganze Dokument).
+     NF-04 (M2-F): Mit Druckbogen gilt die Zeile «gerade» für die LINKEN Seiten (11b-bogen.js). Word wählt nach der Seitenzahl (je Abschnitt ab 1,
+     Seite 1 ungerade): Beginnt der Abschnitt auf einer linken Seite (ab.links), stehen darum in Word die Inhalte vertauscht (ungerade = linke Zeile). */
   function kopfFuss(D, ctx, doc, ab, zk, zf, vorher, gerade) {
     var o = {}, erste = false, dd = LW.dossier;
     var ART = [['kopfzeile', 'headers', D.Header, 'Header', zk], ['fusszeile', 'footers', D.Footer, 'Footer', zf]];
@@ -1852,6 +1854,7 @@
       var w = { default: mach(x, [kfAbsatz(D, ctx, doc, z, x[3], ab)]) };
       if (z.ersteAnders) { erste = true; w.first = mach(x, [dd.zeileFuerSeite(z, 1) ? kfAbsatz(D, ctx, doc, z.erste, x[3], ab) : leerAbs(x)]); }
       if (gerade) w.even = mach(x, [z.geradeAnders ? (dd.zeileFuerSeite(z, 2) ? kfAbsatz(D, ctx, doc, z.gerade, x[3], ab) : leerAbs(x)) : kfAbsatz(D, ctx, doc, z, x[3], ab)]);
+      if (gerade && ab.links && z.geradeAnders) { var tw = w.default; w.default = w.even; w.even = tw; ctx.bogenTausch = (ctx.bogenTausch || 0) + 1; }
       o[x[1]] = w;
       ctx.kf[x[0]] = true; vorher[x[0]] = true;
     });
@@ -2111,7 +2114,8 @@
               };
               ctx.wasserzeichen = true;
             }
-            var kfw = kopfFuss(D, ctx, doc, { nr: a.nr, von: a.vonSeite, bis: a.bisSeite, mehrere: mehrere }, zeilen[k].kopf, zeilen[k].fuss, vorher, gerade);
+            var abLinks = LW.bogenLage ? LW.bogenLage(doc, a.vonSeite) === 'links' : false;   // NF-04: Abschnitt beginnt auf einer linken Seite (11b-bogen.js, M1-5)
+            var kfw = kopfFuss(D, ctx, doc, { nr: a.nr, von: a.vonSeite, bis: a.bisSeite, mehrere: mehrere, links: abLinks }, zeilen[k].kopf, zeilen[k].fuss, vorher, gerade);
             ctx.wzAbsatz = null;
             if (kfw.hat.kopfzeile) sEig.margin.header = twipMm(dd.kopfOben(doc, R));
             if (kfw.hat.fusszeile) sEig.margin.footer = twipMm(Math.max(5, PF.h - dd.fussOben(doc, R, PF) - dd.KF_HOEHE));
@@ -2141,6 +2145,7 @@
         if (ctx.umfluss.kontur) ctx.meldungen.push('Textumbruch «Passend» (' + ctx.umfluss.kontur + (ctx.umfluss.kontur === 1 ? ' Objekt' : ' Objekte') + '): Word folgt dort dem umgebenden Rechteck, nicht dem Umriss; in Word lässt sich der Umriss über «Umbruchpunkte bearbeiten» anpassen.');
         if (ctx.umflussTextfeld.length) ctx.meldungen.push('Freie Textfelder auf ' + (ctx.umflussTextfeld.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.umflussTextfeld.join(', ') + ' weichen einem Objekt mit Textumbruch in Word nicht aus (der Umbruch wirkt dort nur auf den Fliesstext): Ihr Text läuft unter dem Objekt durch.');
         if (ctx.umflussTeils.length) ctx.meldungen.push('Auf ' + (ctx.umflussTeils.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.umflussTeils.join(', ') + ' weicht im Werkzeug nur ein Teil des Fliesstextes dem Objekt aus; in Word weicht aller Fliesstext aus.');
+        if (LW.bogenAktiv && LW.bogenAktiv(doc)) ctx.meldungen.push('Doppelseiten: Word zeigt die Seiten einzeln.' + (ctx.bogenTausch ? ' Die Zeile für linke Seiten steht in Abschnitten, die links beginnen, in Word auf den ungeraden Seiten; das stimmt, solange Word die Seiten gleich umbricht.' : '') + ' Der Bundsteg (Abstand zwischen den Seiten) gilt nur in der Ansicht und im PDF «Als Doppelseiten speichern».');
         if (ctx.evenOdd) ctx.meldungen.push('«Gerade Seiten anders» gilt in Word für das ganze Dokument: Abschnitte ohne eigene Zeile für gerade Seiten zeigen dort dieselbe Zeile wie auf ungeraden Seiten.');
         function widowDefault(spacing) { var w = witwenWaisen(); return w === undefined ? { spacing: spacing } : { spacing: spacing, widowControl: w }; }
         var d = new D.Document({
