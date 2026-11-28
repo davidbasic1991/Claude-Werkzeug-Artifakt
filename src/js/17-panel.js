@@ -412,7 +412,19 @@
     var k = ui.knopf(knopfText, haupt ? 'haupt' : 'ghost', function () { LW.fuehreAus(befehlId); });
     k.setAttribute('data-export', befehlId);
     if (a !== true) { k.setAttribute('aria-disabled', 'true'); k.title = typeof a === 'string' ? a : ''; }
-    return el('div', { class: 'lw-ex-zeile' }, [el('div', {}, [el('strong', { text: titel }), el('p', { class: 'lw-text-leise', text: text })]), k]);
+    /* A18/K1: Was bei diesem Ziel verloren geht, steht klein unter der Karte (LW.exportVerlust von 40-export-pdf.js; ohne sie oder ohne Sätze nichts).
+       Die Gruppe «Geht verloren» oben bleibt für LW.exportVerluste (andere Module); die Sätze von exportVerlust stehen dort nicht noch einmal. */
+    var ZIEL = { 'export.pdf': 'pdf', 'export.broschuere': 'broschuere', 'export.pdf-doppelseiten': 'doppelseiten', 'export.docx': 'docx', 'export.pptx': 'pptx' };
+    var saetze = [];
+    if (ZIEL[befehlId] && typeof LW.exportVerlust === 'function') {
+      try { var vr = LW.exportVerlust(LW.zustand.doc, ZIEL[befehlId]); saetze = Array.isArray(vr) ? vr.filter(function (t) { return typeof t === 'string' && t; }) : []; }
+      catch (e) { console.error('LW Export: Verlust', e); }
+    }
+    var verlust = saetze.map(function (t) {
+      return el('div', { class: 'lw-ex-verlust', data: { verlust: ZIEL[befehlId] }, style: { display: 'flex', gap: '6px', alignItems: 'flex-start', marginTop: '6px', fontSize: '.85em', color: 'var(--text)' } },
+        [el('span', { style: { flex: 'none', display: 'inline-flex', width: '16px', height: '16px' }, 'aria-hidden': 'true' }, [ui.sym('warnung')]), el('span', { text: t })]);
+    });
+    return el('div', { class: 'lw-ex-zeile' }, [el('div', {}, [el('strong', { text: titel }), el('p', { class: 'lw-text-leise', text: text })].concat(verlust)), k]);
   }
   /* opt: { ohneTitel (das Fenster hat seinen Titel im Kopf), herein (Inhalt schwebt herein), fokusErsatz (Element, das den Fokus bekommt, wenn das alte weg ist) } */
   /* K1/B5: Die Export-Prüfung zeigt ihre Befunde in Gruppen. Die Gruppen «Prüfregeln» und «Barrierefreiheit» werden beim Öffnen frisch geprüft
