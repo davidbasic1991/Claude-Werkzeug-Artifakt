@@ -701,13 +701,14 @@
     var r = s.rahmen.filter(function (x) { return x.rolle === 'haupt'; })[0];
     var rEl = r && sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]');
     if (!rEl) return false;
+    if (LW.story && LW.story.ist(LW.zustand.doc, r)) { LW.ui.toast('Dieser Rahmen ist verkettet: Der Text fliesst von selbst in den nächsten Rahmen.', 'hinweis'); return false; }
     var ab = -1;
     Array.prototype.forEach.call(rEl.children, function (k, i) { if (ab < 0 && i > 0 && k.offsetTop + k.offsetHeight > rEl.clientHeight + 1) ab = i; });
     if (ab < 0) { LW.ui.toast('Hier lässt sich nichts verschieben: Schon der erste Absatz ist zu hoch.', 'hinweis'); return false; }
     var neuId = null;
     LW.aendern('Rest auf neue Seite', function (doc) {
       var neu = LW.neueSeite(doc, s.layout), ziel = neu.rahmen[0];
-      ziel.bloecke = r.bloecke.splice(ab);
+      var nb = r.bloecke.slice(); ziel.bloecke = nb.splice(ab); r.bloecke = nb;
       doc.seiten.splice(LW.seitenNr(s.id) + 1, 0, neu); neuId = neu.id;
     });
     if (neuId) E.zeige(neuId);

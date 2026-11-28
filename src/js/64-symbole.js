@@ -142,8 +142,9 @@
       var x = finde(id, doc); if (!x) return;
       if (x.frei) x.seite.rahmen = x.seite.rahmen.filter(function (r) { return r.id !== id; });
       else {
-        x.rahmen.bloecke = x.rahmen.bloecke.filter(function (b) { return b.id !== id; });
-        if (!x.rahmen.bloecke.length) x.rahmen.bloecke.push(LW.neuerBlock(LW.rahmenVorlage(x.rahmen)));
+        var nb = x.rahmen.bloecke.filter(function (b) { return b.id !== id; });
+        if (!nb.length) nb.push(LW.neuerBlock(LW.rahmenVorlage(x.rahmen)));
+        x.rahmen.bloecke = nb;   // Story-sicher
       }
     }, { seiten: [f.seite.id] });
     if (erg) (ui.geloescht ? ui.geloescht('Symbol gelöscht.') : ui.toast('Symbol gelöscht.', 'ok'));

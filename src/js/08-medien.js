@@ -160,7 +160,7 @@
         }
         var breite = Math.min(rahmen.b, Math.max(10, m.bpx / 96 * 25.4));
         var b = LW.neuerBildblock(m, Math.round(breite * 10) / 10);
-        rahmen.bloecke.splice(index, 0, b); neuId = b.id;
+        var nb = rahmen.bloecke.slice(); nb.splice(index, 0, b); rahmen.bloecke = nb; neuId = b.id;   // Story-sicher: verkettete Rahmen liefern eine eingefrorene Ansicht
       });
       return neuId;
     });
