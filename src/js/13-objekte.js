@@ -1042,14 +1042,14 @@
     if (mod && !e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); O.duplizieren(); return; }
     if (modTaste(e, false)) return;
     if (e.key === 'Enter') { e.preventDefault(); oeffne(wahl[0]); return; }
-    if (e.key === 'Tab') {   // zum nächsten Objekt der Seite
+    if (e.key === 'Tab') {   // zum nächsten Objekt der Seite; nach dem letzten (Umschalt+Tab: vor dem ersten) wandert der Fokus weiter (B4: keine Tab-Falle)
       var s = LW.seite(wahlSeite), alle = s ? s.rahmen.filter(function (r) { return O.beweglich(r); }) : [];
-      if (alle.length > 1) {
-        e.preventDefault();
-        var i = alle.map(function (r) { return r.id; }).indexOf(wahl[0]), schritt2 = e.shiftKey ? -1 : 1, z = i;
-        for (var n = 0; n < alle.length; n++) { z = (z + schritt2 + alle.length) % alle.length; if (wahl.indexOf(alle[z].id) < 0) break; }   // Mitglieder der gewählten Gruppe überspringen
-        O.waehle([alle[z].id]);
-      }
+      var i = alle.map(function (r) { return r.id; }).indexOf(wahl[0]), schritt2 = e.shiftKey ? -1 : 1, z = i;
+      if (i < 0) return;
+      do { z += schritt2; } while (z >= 0 && z < alle.length && wahl.indexOf(alle[z].id) >= 0);   // Mitglieder der gewählten Gruppe überspringen
+      if (z < 0 || z >= alle.length) return;   // Rand erreicht: Tab gehört dem Browser
+      e.preventDefault();
+      O.waehle([alle[z].id]);
     }
   }
   /* Enter oder Doppelklick: Textrahmen -> hineinschreiben; sonst meldet der Kern 'objekt-doppelklick' { rahmenId, typ } */

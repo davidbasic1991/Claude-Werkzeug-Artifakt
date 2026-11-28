@@ -137,6 +137,7 @@
  "js/18-befehlsfeld.js",
  "js/19-zoomleiste.js",
  "js/19b-statusleiste.js",
+ "js/19c-bereichssprung.js",
  "js/20-app.js",
  "js/30-tabellen.js",
  "js/31-vault-suche.js",
