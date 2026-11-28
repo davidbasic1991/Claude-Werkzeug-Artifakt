@@ -237,6 +237,7 @@
         function e(text, id) { var a = LW.befehlAktiv(id); return { text: text, aktion: function () { LW.fuehreAus(id); }, gesperrt: a === true ? null : (typeof a === 'string' ? a : 'Das geht gerade nicht.') }; }
         var d = LW.zustand.doc, m = [e('Als PDF speichern', 'export.pdf')];
         if (!d || d.art === 'dokument') m.push(e('Als Broschüre speichern', 'export.broschuere'));
+        if (LW.befehle['export.pdf-doppelseiten'] && d && d.bogen) m.push(e('Als Doppelseiten speichern (PDF)', 'export.pdf-doppelseiten'));
         if (LW.befehle['export.pdf-formular']) m.push(e('Ausfüllbares PDF für Lernende speichern', 'export.pdf-formular'));
         m.push('trenner');
         m.push(LW.befehle['app.drucken'] && LW.befehlAktiv('app.drucken') === true ? e('Drucken', 'app.drucken')

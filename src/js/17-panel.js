@@ -448,6 +448,7 @@
       /* A12: dieselben Befehle wie die Knöpfe im Band-Reiter «Export» (14-band.js), also dieselben Dialoge und Meldungen */
       exportKarte('PDF', praes ? 'Eine Folie je Seite, zum Zeigen oder Drucken.' : 'A4, so wie du es hier siehst.', 'Als PDF speichern', 'export.pdf', true),
       praes ? null : exportKarte('Broschüre', 'A5-Heft auf A4 quer, zum doppelseitigen Drucken und Falten.', 'Als Broschüre speichern', 'export.broschuere'),
+      LW.befehle['export.pdf-doppelseiten'] && LW.befehlAktiv('export.pdf-doppelseiten') === true ? exportKarte('Doppelseiten', 'Je zwei Seiten nebeneinander auf einem Blatt, wie aufgeschlagen.', 'Als Doppelseiten speichern', 'export.pdf-doppelseiten') : null,
       LW.befehle['export.pdf-formular'] && LW.befehlAktiv('export.pdf-formular') === true ? exportKarte('Ausfüllbares PDF', 'Für Lernende: Die Ausfüllfelder lassen sich am Gerät ausfüllen.', 'Ausfüllbares PDF speichern', 'export.pdf-formular') : null,
       praes && LW.befehle['handzettel.zeigen'] ? exportKarte('Handzettel', 'Mehrere Folien je A4-Seite, als PDF zum Austeilen.', 'Handzettel speichern …', 'handzettel.zeigen') : null,
       LW.befehle['export.docx'] ? exportKarte('Word', 'Als .docx, in Word bearbeitbar.', 'Als Word-Datei speichern', 'export.docx') : null,
