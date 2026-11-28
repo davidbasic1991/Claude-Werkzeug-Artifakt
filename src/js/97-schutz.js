@@ -264,8 +264,8 @@
   function hatWerte(d) {
     var ja = false;
     ((d && d.seiten) || []).some(function (s) { return (s.rahmen || []).some(function (r) { return (r.bloecke || []).some(function (b) {
-      // «auswahl» (Radioknopf): wert ist der Wert der Option, nicht etwas Ausgefülltes (28.11.2026: sonst stand der Satz bei jedem Dossier mit Radioknöpfen)
-      if (b && b.typ === 'feld' && b.art !== 'auswahl' && (b.wert === true || (typeof b.wert === 'string' && b.wert !== ''))) ja = true;
+      // «auswahl» (Radioknopf): wert ist der Wert der Option, nicht etwas Ausgefülltes; ausgefüllt heisst angekreuzt (M-02)
+      if (b && b.typ === 'feld' && (b.art === 'auswahl' ? b.angekreuzt === true : (b.wert === true || (typeof b.wert === 'string' && b.wert !== '')))) ja = true;
       return ja;
     }); }); });
     return ja;
@@ -291,20 +291,33 @@
   function feldWert(b) {
     if (!b) return '';
     if (b.art === 'ankreuz') return b.wert === true;
+    if (b.art === 'auswahl') return b.angekreuzt === true;   // M-02: «wert» ist hier der Optionswert, nicht das Ausgefüllte
     return typeof b.wert === 'string' ? b.wert : '';
   }
+  function gruppeVon(b) { return String(b.gruppe || b.name || 'auswahl'); }   // wie setzeFelder in 40-export-pdf.js
   function schreibeFeld(blockId, wert) {
     var s = stand();
     if (!s || s.art !== 'felder') { melde(); return false; }
     var f = LW.block(blockId);
     if (!f || f.block.typ !== 'feld') return false;
     if (feldWert(f.block) === wert) return false;
+    /* Radiogruppe: gleiche Gruppe wie im PDF (gruppe, sonst name); alle Seiten der Gruppe gehören zum Schritt, sonst holt Rückgängig
+       die Wahl auf einer anderen Seite nicht zurück */
+    var grp = f.block.art === 'auswahl' ? gruppeVon(f.block) : null, seitenIds = [f.seite.id];
+    if (grp) LW.zustand.doc.seiten.forEach(function (se) { se.rahmen.forEach(function (r) { (r.bloecke || []).forEach(function (b) {
+      if (b && b.typ === 'feld' && b.art === 'auswahl' && gruppeVon(b) === grp && seitenIds.indexOf(se.id) < 0) seitenIds.push(se.id);
+    }); }); });
     var ok = LW.aendern('Feld ausfüllen', function (d) {
       var g = null;
       d.seiten.forEach(function (se) { se.rahmen.forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (b.id === blockId) g = b; }); }); });
       if (!g) throw new Error('Dieses Feld gibt es nicht mehr.');
-      if (wert === '' || wert === false) delete g.wert; else g.wert = wert;
-    }, { schutz: 'feld', seiten: [f.seite.id], ohneRendern: true, auchGesperrt: true });
+      if (g.art === 'auswahl') {   // M-02: Radiogruppe: es gilt nur eine Option; «wert» (Optionswert) bleibt unberührt
+        d.seiten.forEach(function (se) { se.rahmen.forEach(function (r) { (r.bloecke || []).forEach(function (b) {
+          if (b && b.typ === 'feld' && b.art === 'auswahl' && gruppeVon(b) === grp) delete b.angekreuzt;
+        }); }); });
+        if (wert === true) g.angekreuzt = true;
+      } else if (wert === '' || wert === false) delete g.wert; else g.wert = wert;
+    }, { schutz: 'feld', seiten: seitenIds, ohneRendern: true, auchGesperrt: true });
     if (ok) { fuell += 1; wieder = 0; }
     return ok;
   }
@@ -315,6 +328,10 @@
       e = el('input', { type: 'checkbox', class: 'lw-schutz-eingabe', 'aria-label': name });
       e.checked = feldWert(b);
       e.addEventListener('change', function () { schreibeFeld(b.id, !!e.checked); });
+    } else if (b.art === 'auswahl') {
+      e = el('input', { type: 'radio', name: 'lw-grp-' + gruppeVon(b), class: 'lw-schutz-eingabe', 'aria-label': name });
+      e.checked = feldWert(b) === true;
+      e.addEventListener('change', function () { if (e.checked) schreibeFeld(b.id, true); });
     } else {
       e = b.art === 'mehrzeilig' ? el('textarea', { class: 'lw-schutz-eingabe', 'aria-label': name, maxlength: '4000' })
         : el('input', { type: 'text', class: 'lw-schutz-eingabe', 'aria-label': name, maxlength: '500' });
@@ -328,7 +345,7 @@
   function baueWert(b) {
     var w = feldWert(b);
     if (w === '' || w === false) return null;
-    return el('span', { class: 'lw-schutz-wert', 'data-schutz-feld': b.id, text: w === true ? '✕' : w });
+    return el('span', { class: 'lw-schutz-wert', 'data-schutz-feld': b.id, text: w === true ? (b.art === 'auswahl' ? '●' : '✕') : w });
   }
   /* Zeichnet in jedes Feld der Arbeitsfläche die Eingabe (geschützt, art 'felder') oder den ausgefüllten Wert (sonst). Gehört nicht zum Inhalt. */
   var feldTimer = null, feldAlle = true, feldSeiten = {};   // vorgemerkt: alles oder nur diese Seiten (Kennungen)

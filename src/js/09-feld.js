@@ -4,6 +4,7 @@
    Runde 6: art 'auswahl' = Auswahlknopf (Radio). Zusätzlich gruppe (Name der Radiogruppe im PDF: gleiche gruppe = eine Gruppe, es lässt sich nur eines wählen),
    wert (Wert dieser Option, in der Gruppe einmalig) und gewaehlt (true = vorausgewählt). Bei den anderen Arten bleibt block.wert das, was im Werkzeug
    ausgefüllt wurde (97-schutz.js); die Vorgabe für das PDF steht in block.vorgabe (Text; bei Ankreuzfeldern true).
+   Bei «auswahl» bleibt wert der Optionswert; angekreuzt: true (höchstens ein Block je gruppe) ist die im Werkzeug gewählte Option (97-schutz.js).
    DOM-Vertrag: <div class="lw-feld" data-art data-vorlage="standard"><span class="lw-feld-text">Beschriftung</span><span class="lw-feld-flaeche"></span></div>
    (bei «ankreuz» steht die Fläche vor dem Text). Die Fläche ist der Ort des Formularfelds im PDF. */
 (function () {

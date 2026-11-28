@@ -257,10 +257,14 @@
   }
   /* Ging das Speichern nicht, bleibt das offene Dokument, wie es ist. Die Meldung ersetzt die Speicher-Fehlermeldung (B4), es steht nur eine da. */
   var offenerWechsel = null;   // M3: { nochmal, knopfText } des Wechsels, der am Speichern scheiterte
+  function meldungWeg() {   // M8: lwWeg gibt den Fokus zurück (02-ui.js), .remove() nicht
+    if (!fehlerMeldung || !fehlerMeldung.isConnected) return;
+    if (fehlerMeldung.lwWeg) fehlerMeldung.lwWeg(true); else fehlerMeldung.remove();
+  }
   function bleibtOffen(nochmal, knopfText) {
     if (dossierNichtGespeichert) { dossierNichtGespeichert = false; return null; }   // M1: das Dossier bleibt offen, seine Meldung steht schon (D.speichern)
     offenerWechsel = { nochmal: nochmal, knopfText: knopfText };
-    if (fehlerMeldung && fehlerMeldung.isConnected) fehlerMeldung.remove();
+    meldungWeg();
     fehlerPhase = true;
     var satz = 'Das Dokument bleibt offen, weil es sich nicht speichern liess. Deine Änderungen sind noch da';
     if (LW.zustand.speicher === 'konflikt') fehlerMeldung = ui.toast(satz + '. Es wurde in einem anderen Fenster geändert: Wähle «Lösen».', 'fehler', { knoepfe: [{ text: 'Lösen', aktion: konfliktDialog }] });
@@ -289,7 +293,8 @@
         A.merke('zuletzt', id);
         return neuDoc;
       });
-    }, function (e) { if (e && e.nichtGespeichert) return bleibtOffen(nochmal, 'Öffnen'); meldeFehler('Das Dokument liess sich nicht öffnen', e); zeichneBibliothek(); return null; });
+    }, function (e) { if (e && e.nichtGespeichert) return bleibtOffen(nochmal, 'Öffnen'); meldeFehler('Das Dokument liess sich nicht öffnen', e); zeichneBibliothek(); return null; })
+      .catch(function (e) { meldeFehler('Das Dokument liess sich nicht öffnen', e); return null; });   // M6: Fehler im Erfolgszweig (wie LW.neu)
   };
   LW.neu = function (titel, art, paketId) {
     function nochmal() { LW.neu(titel, art, paketId); }
@@ -302,7 +307,13 @@
       if (paket && paket.fuer === doc.art) LW.vorlagenpakete.aufDoc(doc, paket, { raender: true });
       return A.speichern(doc).then(allesGespeichert).then(function (ok2) {
         /* während des Anlegens geändert und nicht speicherbar: das neue, leere Dokument nicht in der Bibliothek liegen lassen */
-        if (!ok2) return A.loeschen(doc.id).catch(function (e) { console.error('Neues Dokument wegräumen', e); }).then(function () { return bleibtOffen(nochmal, 'Anlegen'); });
+        if (!ok2) {
+          var weg = true;
+          return A.loeschen(doc.id).catch(function (e) { weg = false; console.error('Neues Dokument wegräumen', e); }).then(function () {
+            /* M5: blieb das leere Dokument liegen, öffnet der Knopf dieses, statt ein weiteres anzulegen */
+            return weg ? bleibtOffen(nochmal, 'Anlegen') : bleibtOffen(function () { LW.oeffne(doc.id); }, 'Öffnen');
+          });
+        }
         setzeDoc(doc); LW.setzeModus('bearbeiten'); LW.zeigeAnsicht('editor');
         A.merke('zuletzt', doc.id);
         var r = document.querySelector('#lw-seiten .lw-rahmen[contenteditable]'); if (r) r.focus();
@@ -498,7 +509,7 @@
   }
   function speicherFehlerVorbei() {
     fehlerPhase = false;
-    if (fehlerMeldung && fehlerMeldung.isConnected) fehlerMeldung.remove();
+    meldungWeg();
     fehlerMeldung = null;
   }
   function konfliktDialog() {
@@ -666,7 +677,8 @@
      Nicht in der installierten App: dort schliesst das Fenster über die App selbst (eine Rückfrage des Browsers gibt es da nicht). */
   window.addEventListener('beforeunload', function (e) {
     var doc = LW.zustand.doc;
-    var offen = !!doc && !doc.nurLesen && (ungespeichert || LW.zustand.speicher === 'fehler' || LW.zustand.speicher === 'konflikt');
+    var dossier = !!(LW.htmlDossier && typeof LW.htmlDossier.ungespeichert === 'function' && LW.htmlDossier.ungespeichert());   // M-01: Original 1:1 mit Änderung
+    var offen = dossier || (!!doc && !doc.nurLesen && (ungespeichert || LW.zustand.speicher === 'fehler' || LW.zustand.speicher === 'konflikt'));
     if (ungespeichert) jetztSpeichern();
     if (!offen || (LW.app && typeof LW.app.da === 'function' && LW.app.da())) return;
     e.preventDefault(); e.returnValue = '';

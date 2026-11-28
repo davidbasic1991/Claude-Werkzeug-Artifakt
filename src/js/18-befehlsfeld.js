@@ -5,21 +5,63 @@
   var LW = window.LW, el = LW.ui.el, ui = LW.ui;
   var offen = null;
 
+  /* Alle Teile eines Reiters (neues Format mit gruppen/stapel/zeilen oder flaches teile-Array) durchlaufen */
+  function durchlaufeTeile(r, fn) {
+    function geh(t) {
+      if (!t || typeof t !== 'object') return;
+      if (t.f || t.b || t.haken) fn(t);
+      if (t.stapel) t.stapel.forEach(geh);
+      if (t.zeilen) t.zeilen.forEach(function (z) { (z || []).forEach(geh); });
+    }
+    if (Array.isArray(r.gruppen)) {
+      r.gruppen.forEach(function (g) { (g.teile || []).forEach(geh); });
+    } else if (Array.isArray(r.teile)) {
+      r.teile.forEach(geh);
+    }
+  }
+
+  function bandReiterFuerSuche() {
+    var B = LW.BAND;
+    if (!B) return [];
+    if (Array.isArray(B)) return B;
+    var pres = !!(LW.zustand.doc && LW.zustand.doc.art === 'praesentation');
+    var haupt = pres ? (B.praesentation || []) : (B.dokument || []);
+    var neben = pres ? (B.dokument || []) : (B.praesentation || []);
+    return haupt.concat(neben, B.kontext || [], B.verborgen || []);
+  }
+
   function eintraege() {
-    var out = [];
-    LW.BAND.forEach(function (r) {
-      r.teile.forEach(function (t) {
-        if (!t.f) return;
-        var f = LW.funktion(t.f), echt = !!LW.echt[t.f];
-        var namen = [f.name].concat(LW.FUNKTIONEN.filter(function (x) { return x.mergedInto === t.f; }).map(function (x) { return x.name; })).join(' ');
-        out.push({ gruppe: 'Funktionen', titel: f.name, such: (LW.nummern(t.f) + ' ' + namen + ' ' + t.kurz + ' ' + r.name).toLowerCase(), rechts: echt ? '' : 'noch nicht verfügbar', stand: echt ? 'echt' : 'gespielt',
-          unter: r.verborgen || t.verborgen ? '' : 'Reiter ' + r.name, aktion: function () { LW.funktionAusfuehren(t.f); } });
+    var out = [], gesehenF = {}, reiterVonBefehl = {};
+    function merkeFunktion(t, r, verborgen) {
+      if (!t.f || gesehenF[t.f]) return;
+      gesehenF[t.f] = true;
+      var f = LW.funktion(t.f); if (!f) return;
+      var echt = !!LW.echt[t.f];
+      var namen = [f.name].concat(LW.FUNKTIONEN.filter(function (x) { return x.mergedInto === t.f; }).map(function (x) { return x.name; })).join(' ');
+      var reiterText = verborgen ? '' : 'Reiter ' + r.name;
+      out.push({ gruppe: 'Funktionen', titel: f.name, such: (LW.nummern(t.f) + ' ' + namen + ' ' + (t.kurz || '') + ' ' + (verborgen ? '' : r.name)).toLowerCase(), rechts: echt ? '' : 'noch nicht verfügbar', stand: echt ? 'echt' : 'gespielt',
+        unter: reiterText, aktion: function () { LW.funktionAusfuehren(t.f); } });
+    }
+    bandReiterFuerSuche().forEach(function (r) {
+      var verb = !!r.verborgen;
+      durchlaufeTeile(r, function (t) {
+        if (t.f) merkeFunktion(t, r, verb || !!t.verborgen);
+        var bid = t.b || t.haken;
+        if (bid && !verb && !reiterVonBefehl[bid]) reiterVonBefehl[bid] = r.name;
+      });
+    });
+    /* Auch per M21 aus «Einfügen» ausgeblendete Funktionen (Werkzeugleiste) bleiben über ⌘K auffindbar */
+    (LW.BAND_TEILE || []).forEach(function (r) {
+      durchlaufeTeile(r, function (t) {
+        if (t.f && !gesehenF[t.f]) merkeFunktion(t, r, true);
       });
     });
     Object.keys(LW.befehle).forEach(function (id) {
       var b = LW.befehle[id];
       if (id === 'befehlsfeld' || b.versteckt || b.funktion && LW.echt[b.funktion] === id) return;
-      out.push({ gruppe: 'Befehle', titel: b.titel, such: (b.titel + ' ' + id).toLowerCase(), kuerzel: b.kuerzel, aktion: function () { LW.fuehreAus(id); }, gesperrt: LW.befehlAktiv(id) });
+      var rName = reiterVonBefehl[id] || '';
+      out.push({ gruppe: 'Befehle', titel: b.titel, such: (b.titel + ' ' + id + ' ' + rName).toLowerCase(), kuerzel: b.kuerzel,
+        unter: rName ? 'Reiter ' + rName : '', aktion: function () { LW.fuehreAus(id); }, gesperrt: LW.befehlAktiv(id) });
     });
     [['bibliothek', 'Bibliothek'], ['editor', 'Editor'], ['funktionen', 'Funktionsverzeichnis'], ['export', 'Export']].forEach(function (a) {
       out.push({ gruppe: 'Gehe zu', titel: a[1], such: ('gehe zu ' + a[1]).toLowerCase(), aktion: function () { LW.zeigeAnsicht(a[0]); } });
