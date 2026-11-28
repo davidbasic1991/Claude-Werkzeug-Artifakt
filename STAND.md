@@ -445,3 +445,13 @@ Stand: **im Browser geprüft (Chromium ohne Fenster)**. Enthält `ma-lernpfad` (
 - **X-04b Export** (bb97510): Lernpfad nach Word/PowerPoint übernimmt Marker, Schriftgrösse, -farbe, -art (vorher nur Fett; gemessen am XML).
 - Rückfallproben grün: Invarianten-Selbsttest Browser, NM-01 16/16, M-06 unverändert, Marker in 10 Lernpfad-Feldarten.
 - **Offen, wartet auf Antwort:** X-04a (HTML-Dossier-Import, Umfang mit Fluss?), X-05 (nur K-01-Teil?), X-06c-Dateien (34-fassungen, 37-serie, 41-bibliothek-plus, 08-medien, 48-import-html: übernehmen?).
+
+## Mitarbeiter, Runde 3: `ma-austausch` zweite Runde – **bereit**
+Stand: **im Browser geprüft (Chromium ohne Fenster)**.
+- **X-04a** (86ab205): HTML-Dossier-Import Story-sicher (nur Zuweisungen); eine Stelle `LW.importHtml.fertigstellen(doc)` vor dem Speichern, Schalter `LW.importHtml.MIT_FLUSS = false`. **Leitung:** sobald K-03/E5 in main, Schalter auf true → ruft `LW.story.hauptstoryBilden(doc)`. Gemessen: Ergebnis gleich wie main; Schalter an = 1 Aufruf.
+- **X-05, K-01-Teil** (e2fb65a): keine Codeänderung nötig. Gemessen: 55/55 Pakete auf Dokument mit Kette, Kette unverändert, Rückgängig stellt her; 16/16 Seitenvorlagen. Prüfskript `werkzeuge/pruefe-vorlagen-kette.js`. Rest von X-05 wartet auf K-05/K-09/K-11.
+- **X-06d** (50712eb): Version beim Speichern mindestens die der eingetragenen Migrationsstufe (vorher gemessen: Teststufe 3 hob Lernpfad auf v3, gespeichert wurde v2 mit den Änderungen). Prüfskripte `werkzeuge/pruefe-modellversion.js`, `…-stufe.js` (für das Heben von MODELL_V).
+- **X-06c** (7b7035a, Sonnet-Subagent; Diff von mir gelesen, Probe selbst wiederholt): Serie mit Ketten (je Zeile eigene Story, Felder ersetzt; vorher leere Seiten und kaputte Story), Projektdatei mit Kette (vorher «Rahmen beschädigt» beim Öffnen), Klassenkopie, Vergleich, `F.filtere` (Stories folgen den gefilterten Rahmen). Neu `LW.dossier.jederBlockAlle`, `LW.dossier.storiesAusRahmen`. Projektdatei und Ablage nutzen eine Versionsregel (`LW.ablage.zielVersion`).
+- Rückfall: 6 Tests, Invarianten, NM-01 16/16, goldene Exporte 8/8 gleich wie main, Kettentext in Word/PowerPoint/PDF.
+- **Für die Leitung, 06-modell.js `LW.medienIds`:** Story-Blöcke ohne sichtbaren Rahmenanteil fehlen. Vor dem `return` einfügen: `(doc.stories ? Object.keys(doc.stories) : []).forEach(function (k) { (doc.stories[k].bloecke || []).forEach(function (b) { if (b && b.medienId) ids[b.medienId] = 1; }); });` (im Normalfall gleiches Ergebnis, gemessen).
+- **Wartet auf David/Leitung:** Serie mit Hauptstory (`art: 'haupt'`) wird je Zeile eine eigene Story (vermutet, nicht gemessen) – passt das, sobald E5 da ist?
