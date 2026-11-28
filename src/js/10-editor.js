@@ -19,11 +19,26 @@
   LW.hinweise.leeren = function () { hinweisQuellen = {}; LW.melde('hinweise'); };
 
   /* ---------- Zeichnen ---------- */
-  function setzeListenAttr(p, block, eintraege, i) {
+  /* Höchste Listenebene eines Absatzes: mit Nummerierungsdefinition (data-def, 12c-nummerierung.js) so viele Ebenen wie die Definition, höchstens 9;
+     sonst wie bisher 0 bis 3 (Wunsch Mitarbeiter 2, Runde 7) */
+  function maxEbene(p) {
+    var def = p && p.getAttribute && p.getAttribute('data-def'), d = LW.zustand && LW.zustand.doc;
+    var n = def && d && d.nummerierungen && d.nummerierungen[def] && d.nummerierungen[def].ebenen ? d.nummerierungen[def].ebenen.length : 0;
+    return n ? Math.max(0, Math.min(8, n - 1)) : 3;
+  }
+  /* Nummerierung mit Definition: Zeichen aus 12c-nummerierung.js (zählt über das ganze Dokument); ohne 12c oder ohne data-def bleibt es beim bisherigen Zeichen */
+  function nummerierungNachziehen(wurzel, doc) {
+    if (!LW.nummerierungDom || !wurzel) return;
+    var hat = wurzel.matches && wurzel.matches('p[data-def]') || (wurzel.querySelector && wurzel.querySelector('p[data-def]'));
+    if (!hat) return;
+    try { LW.nummerierungDom(wurzel, doc || LW.zustand.doc); } catch (e) { console.error('LW Nummerierung', e); }
+  }
+  function setzeListenAttr(p, block, eintraege, i, kontext) {
     if (block.liste) {
       p.setAttribute('data-liste', block.liste.art === 'nummer' ? 'nummer' : 'punkt');
       p.setAttribute('data-ebene', String(block.liste.ebene || 0));
       p.setAttribute('data-nr', LW.listenZeichen(eintraege, i));
+      if (block.liste.def && LW.nummerierungDom) { p.setAttribute('data-def', block.liste.def); nummerierungNachziehen(p, kontext && kontext.doc); }
     }
   }
   /* Fester Block (Bild, Feld …): nicht beschreibbar, wird beim Tippen unverändert weitergetragen */
@@ -43,7 +58,7 @@
     if (block.typ !== 'absatz' && block.typ) return zeichneFest(block, kontext);
     var p = el('p', { class: 'lw-b', data: { block: block.id, vorlage: block.vorlage || 'standard' } });
     p.innerHTML = LW.saeubern(block.html) || '<br>';
-    setzeListenAttr(p, block, eintraege, i);
+    setzeListenAttr(p, block, eintraege, i, kontext);
     if (block.ausrichtung) p.setAttribute('data-aus', block.ausrichtung);
     if (block.zeilenhoehe) { p.setAttribute('data-zh', String(block.zeilenhoehe)); p.style.lineHeight = String(block.zeilenhoehe); }   // direkter Zeilenabstand dieses Absatzes
     setzeFassung(p, block);
@@ -439,6 +454,7 @@
       if (!id || gesehen[id]) {            // neu getippt oder vom Browser verdoppelt (Enter)
         b = quelle ? JSON.parse(JSON.stringify(quelle)) : {};
         delete b.abschnitt;   // K-13: die Abschnittsmarke bleibt beim ersten Teil, der neue Absatz beginnt keinen Abschnitt
+        if (b.liste) delete b.liste.neu;   // Nummerierung «Neu beginnen» bleibt ebenso beim ersten Teil (Wunsch Mitarbeiter 2)
         id = LW.neueId('b'); k.setAttribute('data-block', id);
       } else { b = {}; if (quelle) Object.keys(quelle).forEach(function (f) { b[f] = quelle[f]; }); }
       gesehen[id] = true; b.id = id;
@@ -456,7 +472,7 @@
         var art = k.getAttribute('data-liste');
         if (art === 'punkt' || art === 'nummer') {
           var l = {}; if (b.liste) Object.keys(b.liste).forEach(function (f) { l[f] = b.liste[f]; });
-          l.art = art; l.ebene = Math.max(0, Math.min(3, parseInt(k.getAttribute('data-ebene'), 10) || 0));
+          l.art = art; l.ebene = Math.max(0, Math.min(maxEbene(k), parseInt(k.getAttribute('data-ebene'), 10) || 0));
           b.liste = l;
         } else b.liste = null;
         b.ausrichtung = k.getAttribute('data-aus') || null;
@@ -489,6 +505,7 @@
       if (eintraege[i].liste) k.setAttribute('data-nr', LW.listenZeichen(eintraege, i));
       else if (k.hasAttribute('data-nr')) k.removeAttribute('data-nr');
     });
+    nummerierungNachziehen(rEl);
   }
   function unsauber(sEl) { return !!sEl.querySelector('.lw-rahmen p [style]:not([data-fmt]), .lw-rahmen td [style]:not([data-fmt]), .lw-rahmen th [style]:not([data-fmt]), .lw-rahmen font, .lw-rahmen p div, .lw-rahmen p p'); }
   /* Übernimmt, was im DOM getippt wurde, ins Modell. titel gesetzt = eigener Rückgängig-Schritt (kein Tippen).
@@ -498,6 +515,8 @@
     if (tippTimer) { clearTimeout(tippTimer); tippTimer = null; }
     var ids = Object.keys(schmutzig);
     if (!ids.length || !LW.zustand.doc) return false;
+    if (!titel && !eigen && absatzOffen) eigen = 'Absatz';   // ein Enter wartet noch auf seinen Schritt: dieser ist es
+    if (eigen === 'Absatz' || titel) { absatzNr++; absatzOffen = false; }   // ein Schritt mit eigenem Titel nimmt ein wartendes Enter mit
     schmutzig = {};
     var neuZeichnen = [];
     var ok = LW.aendern(titel || eigen || 'Tippen', function () {
@@ -864,7 +883,7 @@
   }
   function listeAendern(p, art, ebene) {
     if (!art) { p.removeAttribute('data-liste'); p.removeAttribute('data-ebene'); p.removeAttribute('data-nr'); }
-    else { p.setAttribute('data-liste', art); p.setAttribute('data-ebene', String(Math.max(0, Math.min(3, ebene)))); }
+    else { p.setAttribute('data-liste', art); p.setAttribute('data-ebene', String(Math.max(0, Math.min(maxEbene(p), ebene)))); }
     nummeriereDom(p.parentNode);
   }
   /* Ist genau ein fester Block als Ganzes gewählt? -> sein Element */
@@ -909,7 +928,7 @@
       if (istListe) {
         e.preventDefault();
         var eb = (parseInt(p.getAttribute('data-ebene'), 10) || 0) + (e.shiftKey ? -1 : 1);
-        if (eb >= 0 && eb <= 3) { E.syncAusDom(); listeAendern(p, p.getAttribute('data-liste'), eb); schmutzig[seitenId] = true; E.syncAusDom(e.shiftKey ? 'Liste ausrücken' : 'Liste einrücken'); }
+        if (eb >= 0 && eb <= maxEbene(p)) { E.syncAusDom(); listeAendern(p, p.getAttribute('data-liste'), eb); schmutzig[seitenId] = true; E.syncAusDom(e.shiftKey ? 'Liste ausrücken' : 'Liste einrücken'); }
       }
       return;
     }
@@ -932,6 +951,8 @@
       e.preventDefault(); E.syncAusDom(); listeAendern(p, null); schmutzig[seitenId] = true; E.syncAusDom('Liste beenden');
     }
   }
+  var absatzNr = 0, absatzOffen = false;
+  function absatzJetzt() { E.syncAusDom(null, { schritt: 'Absatz' }); absatzNr++; absatzOffen = false; }
   function beiEingabe(e) {
     var rEl = rahmenElVon(e.target);
     if (!rEl) return;
@@ -944,10 +965,12 @@
     /* Enter: eigener Schritt «Absatz» statt «Tippen» (Auftrag Leitung, Runde 7). Erst drei Takte später, damit die Folgevorlage (12-text.js, K-05b,
        zwei Takte nach dem Tastendruck) im selben Schritt ist und nicht als eigener «Tippen»-Schritt folgt. */
     if (e.inputType === 'insertParagraph') {
-      clearTimeout(tippTimer);
-      tippTimer = setTimeout(function () { setTimeout(function () { setTimeout(function () { tippTimer = null; E.syncAusDom(null, { schritt: 'Absatz' }); }, 0); }, 0); }, 0);
+      clearTimeout(tippTimer); tippTimer = null;
+      var nr = ++absatzNr; absatzOffen = true;
+      setTimeout(function () { setTimeout(function () { setTimeout(function () { if (nr === absatzNr) absatzJetzt(); }, 0); }, 0); }, 0);
       return;
     }
+    if (absatzOffen) absatzJetzt();   // schon weitergetippt: das Enter (mit den ersten Zeichen) wird jetzt sein Schritt «Absatz», nicht Teil von «Tippen»
     clearTimeout(tippTimer);
     tippTimer = setTimeout(function () { tippTimer = null; E.syncAusDom(); }, 400);
   }
@@ -997,7 +1020,7 @@
     if (!b) return;
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); document.execCommand('styleWithCSS', false, false); } catch (e) { /* egal */ }
     b.addEventListener('keydown', beiTaste);
-    b.addEventListener('beforeinput', function (e) { if (e.inputType === 'insertParagraph' && !komponiert && Object.keys(schmutzig).length) E.syncAusDom(); });   // Getipptes vor dem Enter bleibt ein eigener Schritt «Tippen»
+    b.addEventListener('beforeinput', function (e) { if (e.inputType === 'insertParagraph' && !komponiert && Object.keys(schmutzig).length) { if (absatzOffen) absatzJetzt(); else E.syncAusDom(); } });   // Getipptes vor dem Enter bleibt ein eigener Schritt «Tippen»
     b.addEventListener('input', beiEingabe);
     b.addEventListener('paste', beiEinfuegen);
     b.addEventListener('compositionstart', function () { komponiert = true; });
