@@ -98,16 +98,16 @@ Dateien: src/js/14d-band-zeichner.js, src/css/31b-band-office.css, src/js/18-bef
 Commits: a624941
 STRITTIG: nein
 
-### B4 · STUFE 1 VON 2 · Tastatur: F6-Bereichssprung, Tab verlässt Objekte
-Was du merkst: Mit F6 springst du wie in Word von Bereich zu Bereich (Kopf, Band, Seiten, Blatt, Bereich rechts, Statusleiste), mit Umschalt+F6 zurück. Ein feiner Ring zeigt kurz, wo du bist. Im Blatt steht die Schreibmarke wieder dort, wo sie war. Sind Objekte gewählt, kommst du mit Tab wieder aus dem Blatt heraus.
+### B4 · NEU · Tastatur: F6-Bereichssprung, Band als Werkzeugleiste, Tab verlässt Objekte
+Was du merkst: Mit F6 springst du wie in Word von Bereich zu Bereich (Kopf, Band, Seiten, Blatt, Bereich rechts, Statusleiste), mit Umschalt+F6 zurück. Ein feiner Ring zeigt kurz, wo du bist. Im Blatt steht die Schreibmarke wieder dort, wo sie war. Sind Objekte gewählt, kommst du mit Tab wieder aus dem Blatt heraus. Das Menüband ist ein einziger Tab-Stopp; darin wählst du den Knopf mit den Pfeiltasten, Pos1 und Ende (wie Word).
 Wo ansehen: Dokument öffnen, in den Text klicken, F6 mehrmals drücken. Zwei Textrahmen einfügen, einen wählen, Tab drücken.
-Vorher / nachher: bilder/B4-vorher.png · bilder/B4-nachher.png (dazu -2: Seitenleiste)
+Vorher / nachher: bilder/B4-vorher.png · bilder/B4-nachher.png (dazu -2: Seitenleiste; B4-vorher-band.png · B4-nachher-band.png: Pfeiltasten im Band)
 Herkunft: B (Etappe 1, 72 Tab-Drücke bis zum Blatt; Tab-Falle bei Objekten, von A bestätigt)
 Hängt ab von: – (Streichprobe grün, gemessen)
 Risiko: mittel. F6 war vorher nicht belegt (gelesen). In der Liste der Tastenkürzel steht F6 noch nicht.
-Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen: 4 × F6 statt 72 × Tab bis zum Blatt; Opus B: werkzeuge/test-b4.js selbst laufen lassen, GRÜN, Konsole leer). Fehlt (Stufe 2, läuft): Band als Werkzeugleiste mit Pfeiltasten.
-Dateien: neu src/js/19c-bereichssprung.js, src/js/13-objekte.js (nur Tab), src/REIHENFOLGE.json (eine Zeile), neu werkzeuge/test-b4.js
-Commits: 475a880
+Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen: 4 × F6 statt 72 × Tab bis zum Blatt; Opus B: werkzeuge/test-b4.js selbst laufen lassen, GRÜN, Konsole leer). Teil 2 Band (Subagent gemessen: Tab-Drücke vom Kopf bis zum Blatt 67 → 27, Stopps im Band-Inhalt 41 → 1; Opus B: werkzeuge/test-b4b.js selbst laufen lassen, GRÜN). Offen für dich: In der Schriftart-Liste gehören die Pfeiltasten der Liste (wechseln die Schrift), weiter geht es dort mit Ende oder Tab.
+Dateien: neu src/js/19c-bereichssprung.js, src/js/14d-band-zeichner.js, src/js/13-objekte.js (nur Tab), src/REIHENFOLGE.json (eine Zeile), neu werkzeuge/test-b4.js, neu werkzeuge/test-b4b.js
+Commits: 475a880, 639c519
 STRITTIG: nein
 
 ### B5 · GEÄNDERT · Ein Wort für eine Sache, Klartext, Prüfung vor dem Export (mit K1)
