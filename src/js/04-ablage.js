@@ -274,16 +274,39 @@
   var rohAlt = {};   // docId -> { text, v, seiten }: Stand vor der Umstellung, bis die Sicherung geschrieben ist
   A.sicherungOffen = function (id) { return !!rohAlt[id]; };
   /* Sicherung als Fassung { sicherung: true, v }; nicht doppelt, falls es für diese Version schon eine gibt. Läuft innerhalb von nacheinander. */
-  function sicherungSchreiben(id) {
+  function sicherungSchreiben(id, nachV) {
     var alt = rohAlt[id]; if (!alt) return Promise.resolve(null);
     return kv.get('fl-' + id).then(function (fl) {
       var liste = (fl && fl.fassungen) || [];
       if (liste.some(function (f) { return f.sicherung && f.v === alt.v; })) { delete rohAlt[id]; return null; }
       var fid = LW.neueId('f');
       return schreibeTeile('f-' + id + '-' + fid, alt.text).then(function (n) {
-        liste.push({ fid: fid, zeit: LW.jetzt(), name: 'Vor Umstellung auf Modell ' + LW.MODELL_V, auto: false, sicherung: true, v: alt.v, teile: n, seiten: alt.seiten });
+        liste.push({ fid: fid, zeit: LW.jetzt(), name: 'Vor Umstellung auf Modell ' + (nachV || LW.MODELL_V), auto: false, sicherung: true, v: alt.v, teile: n, seiten: alt.seiten });
         return kv.set('fl-' + id, { fassungen: liste });
       }).then(function () { delete rohAlt[id]; return fid; });
+    });
+  }
+
+  /* K-01d: Ein Dokument wird nur v3, wenn es Stories hat (verkettete Rahmen, LW.braucheV3); sonst bleibt es v2 und ältere
+     Programmfassungen lesen es weiter. Höher als LW.MODELL_V wird nie gespeichert (sonst öffnete das Programm sein eigenes
+     Dokument nur lesend), darum wirkt v3 erst, wenn die Leitung MODELL_V auf 3 hebt. */
+  function zielVersion(doc) {
+    if (!LW.braucheV3) return doc.v;
+    var v = LW.braucheV3(doc) ? 3 : 2;
+    /* Hat eine eingetragene Migrationsstufe das Dokument umgebaut (doc.migration, 06d), mindestens deren Version: sonst bekämen ältere
+       Programmfassungen ein umgebautes Dokument mit alter Kennung */
+    (Array.isArray(doc.migration) ? doc.migration : []).forEach(function (m) { if (m && +m.nach > v) v = +m.nach; });
+    return v <= LW.MODELL_V ? v : Math.min(+doc.v || 2, LW.MODELL_V);
+  }
+  A.zielVersion = zielVersion;   // auch für die Projektdatei (34-fassungen.js): eine Regel
+  /* Wird ein Dokument zum ersten Mal mit höherer Version gespeichert als auf der Platte, den Stand der Platte vorher als Sicherung
+     ablegen (wie nach einer Migration, X-06a): sonst wäre er für ältere Programmfassungen verloren. Läuft innerhalb von nacheinander. */
+  function sicherungVorHoeherer(id, kopfAlt, vNeu) {
+    var vAlt = kopfAlt ? +kopfAlt.v || 2 : null;
+    if (!kopfAlt || vNeu <= vAlt || rohAlt[id]) return Promise.resolve(null);
+    return leseSchluessel(teilSchluesselAlle(id, kopfAlt)).then(function (ts) {
+      rohAlt[id] = { text: ts.join(''), v: vAlt, seiten: kopfAlt.seiten };
+      return sicherungSchreiben(id, vNeu);
     });
   }
 
@@ -298,7 +321,9 @@
           var e = new Error('Dieses Dokument wurde in einem anderen Fenster oder auf einem anderen Gerät geändert.');
           e.konflikt = true; throw e;
         }
-        return sicherungSchreiben(id).then(function () { return alt; });   // X-06a: Sicherung zuerst; scheitert sie, wird nicht gespeichert
+        var vNeu = zielVersion(doc);
+        return sicherungSchreiben(id).then(function () { return sicherungVorHoeherer(id, alt, vNeu); })   // X-06a: Sicherung zuerst; scheitert sie, wird nicht gespeichert
+          .then(function () { doc.v = vNeu; return alt; });
       }).then(function (alt) {
         var gen = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
         var ts = teileNachSeiten(doc), fps = ts.map(fingerabdruck), tg = [], keys = [], los = [];

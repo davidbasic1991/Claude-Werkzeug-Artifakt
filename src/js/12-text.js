@@ -8,12 +8,21 @@
     if (LW.zustand.modus !== 'bearbeiten') return 'Nur im Modus «Bearbeiten» möglich.';
     return E.auswahl().rahmenId ? true : 'Setze zuerst die Schreibmarke in einen Text.';
   }
+  /* M-06: Steht die Schreibmarke in einem Lernpfad-Text (59-lernpfad.js)? Dort gelten Formatvorlagen, Zeilenabstand und Listenebenen des Werkzeugs nicht.
+     Wortlaut ENTWURF, von David freizugeben. */
+  var LP_GRUND = 'Im Lernpfad-Dossier hat jede Seite ihre eigene Gestaltung. Formatvorlagen, Zeilenabstand und Listenebenen des Werkzeugs gelten dort nicht.';
+  function imLernpfadText() { return !!(LW.lernpfad && LW.lernpfad.imText && LW.lernpfad.imText()); }
+  LW.LP_GRUND = LP_GRUND;
   function mitMarkierung() {
     var g = imText(); if (g !== true) return g;
     return E.auswahl().text ? true : 'Markiere zuerst Text.';
   }
 
   /* ---------- Textstücke der Auswahl einzeln formatieren ---------- */
+  /* Hülle eines Textstücks: Absatz oder Tabellenzelle im Rahmen; im Lernpfad jedes beschreibbare Feld (bs-t[data-lp-edit]), denn dort
+     liegt Text oft nicht in einem <p> (Hinweis, Merken, Merksatz, Liste, Fuss …: M-04/M-06 Nachtrag) */
+  var HUELLE = '.lw-rahmen p, .lw-rahmen td, .lw-rahmen th, [data-lp-edit]';
+  LW.TEXT_HUELLE = HUELLE;
   function textKnoten(range) {
     var sc = range.startContainer, ec = range.endContainer;
     if (ec.nodeType === 3 && range.endOffset < ec.nodeValue.length) ec.splitText(range.endOffset);
@@ -22,7 +31,7 @@
     var w = document.createTreeWalker(wurzel, NodeFilter.SHOW_TEXT, null), n, out = [];
     while ((n = w.nextNode())) {
       if (!n.nodeValue.length) continue;
-      var p = n.parentNode.closest('.lw-rahmen p, .lw-rahmen td, .lw-rahmen th');
+      var p = n.parentNode.closest(HUELLE);
       if (!p) continue;
       var r2 = document.createRange(); r2.selectNodeContents(n);
       if (range.compareBoundaryPoints(Range.START_TO_START, r2) <= 0 && range.compareBoundaryPoints(Range.END_TO_END, r2) >= 0) out.push(n);
@@ -48,7 +57,7 @@
     var knoten = textKnoten(range);
     knoten.forEach(function (k) {
       (opt.entferne || []).forEach(function (tag) {
-        var grenze = k.parentNode.closest('.lw-rahmen p, .lw-rahmen td, .lw-rahmen th'), v;
+        var grenze = k.parentNode.closest(HUELLE), v;
         while ((v = k.parentNode.closest(tag.toLowerCase())) && grenze.contains(v) && v !== grenze) loeseAus(k, v);
       });
       (opt.huellen || []).forEach(function (h) {
@@ -110,6 +119,9 @@
     E.syncAusDom();
     var a = E.auswahl();
     if (!a.blockIds.length) { ui.toast('Setze zuerst die Schreibmarke in einen Text.', 'hinweis'); return false; }
+    if (imLernpfadText() && !a.blockIds.some(function (id) { var f = LW.block(id); return f && f.block.typ === 'absatz'; })) {   // M-06: kein Werkzeug-Absatz gewählt: Grund nennen, nichts ändern
+      ui.toast(LP_GRUND, 'hinweis'); return false;
+    }
     return LW.aendern(titel, function () {
       a.blockIds.forEach(function (id) { var f = LW.block(id); if (f && f.block.typ === 'absatz') fn(f.block, f); });
     }, { seiten: [a.seitenId] });
@@ -122,6 +134,11 @@
       titel: titel, funktion: art === 'punkt' ? 'W19' : null, aktiv: imText,
       gedrueckt: function () { var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]); return !!(f && f.block.liste && f.block.liste.art === art); },
       ausfuehren: function () {
+        var la = art === 'punkt' ? 'aufzaehlung' : 'nummerierung';   // M-06: im Lernpfad-Text das Absatzformat der Studio-Absätze
+        var lp = LW.lernpfad && LW.lernpfad.absatzAendern ? LW.lernpfad.absatzAendern(titel, function (fm, alle) {
+          if (alle.every(function (x) { return x.liste && x.liste.art === la; })) delete fm.liste; else fm.liste = { art: la, ebene: (fm.liste && fm.liste.ebene) || 1 };
+        }) : null;
+        if (lp !== null) return lp;
         var a = E.auswahl(), erster = a.blockIds[0] && LW.block(a.blockIds[0]);
         var aus = !!(erster && erster.block.liste && erster.block.liste.art === art);
         return aendereBloecke(aus ? 'Liste entfernen' : titel, function (b) {
@@ -136,6 +153,7 @@
   function ebene(id, titel, d) {
     LW.befehl(id, { titel: titel, kuerzel: d > 0 ? 'Tab' : '⇧Tab', aktiv: function () {
       var g = imText(); if (g !== true) return g;
+      if (imLernpfadText()) return LP_GRUND;   // M-06
       var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]);
       return f && f.block.liste ? true : 'Die Schreibmarke steht nicht in einer Liste.';
     }, ausfuehren: function () {
@@ -154,22 +172,94 @@
   [['links', 'Linksbündig'], ['mitte', 'Zentriert'], ['rechts', 'Rechtsbündig']].forEach(function (x) {
     LW.befehl('text.aus-' + x[0], { titel: x[1], aktiv: imText,
       gedrueckt: function () { var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]); return !!f && LW.blockAusrichtung(f.block) === x[0]; },
-      ausfuehren: function () { return aendereBloecke(x[1], function (b) { b.ausrichtung = x[0] === 'links' ? (vorlagenAusrichtung(b) ? 'links' : null) : x[0]; }); } });
+      ausfuehren: function () {
+        var lp = LW.lernpfad && LW.lernpfad.absatzAendern ? LW.lernpfad.absatzAendern(x[1], function (fm) { if (x[0] === 'links') delete fm.ausrichtung; else fm.ausrichtung = x[0]; }) : null;   // M-06
+        if (lp !== null) return lp;
+        return aendereBloecke(x[1], function (b) { b.ausrichtung = x[0] === 'links' ? (vorlagenAusrichtung(b) ? 'links' : null) : x[0]; }); } });
   });
 
   /* ---------- W17 Formatvorlagen ---------- */
   LW.vorlagenListe = function () {
     var d = LW.zustand.doc; if (!d) return [];
-    return Object.keys(d.vorlagen).map(function (k) { return d.vorlagen[k]; });
+    return Object.keys(d.vorlagen).map(function (k) { return d.vorlagen[k]; }).filter(function (v) { return !v || v.art !== 'zeichen'; });   /* K-05c: Absatzvorlagen; die Katalog-Anzeige der Zeichenvorlagen kommt mit O-04 */
   };
+  /* K-05c Zeichenvorlagen: [{ id, name, ... }] des Dokuments samt der eingebauten (Betont, Hervorgehoben), wenn das Dokument sie nicht selbst hält */
+  LW.zeichenvorlagenListe = function () {
+    var d = LW.zustand.doc; if (!d || !LW.zeichenvorlagen) return [];
+    var z = LW.zeichenvorlagen(d);
+    return Object.keys(z).map(function (k) { return z[k]; });
+  };
+  /* Markierten Text in <span data-zv="id"> fassen (id leer oder 'keine': Zeichenvorlage entfernen). Eine Stelle trägt höchstens eine Zeichenvorlage. Ein Schritt für Rückgängig. */
+  LW.befehl('zeichenvorlage.setzen', {
+    titel: 'Zeichenvorlage zuweisen', versteckt: true, aktiv: function () { return imLernpfadText() ? LP_GRUND : mitMarkierung(); },
+    ausfuehren: function (id) {
+      var d = LW.zustand.doc; if (!d) return false;
+      if (id === 'keine' || id === '') id = null;
+      if (id && !(LW.zeichenvorlagen && LW.zeichenvorlagen(d)[id])) { ui.toast('Diese Zeichenvorlage gibt es nicht.', 'fehler'); return false; }
+      if (imLernpfadText()) { ui.toast(LP_GRUND, 'hinweis'); return false; }
+      var g = mitMarkierung(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+      return E.domBefehl(id ? 'Zeichenvorlage «' + LW.zeichenvorlagen(d)[id].name + '»' : 'Zeichenvorlage entfernen', function (a) {
+        formatiere(a.range, { entferne: ['span[data-zv]'], huellen: id ? [['span', { 'data-zv': id }]] : [] });
+      });
+    }
+  });
   LW.befehl('vorlage.setzen', {
-    titel: 'Formatvorlage zuweisen', aktiv: imText,
+    titel: 'Formatvorlage zuweisen', aktiv: function () { return imLernpfadText() ? LP_GRUND : imText(); },   // M-06
     ausfuehren: function (id) {
       var d = LW.zustand.doc;
       if (!d.vorlagen[id]) { ui.toast('Diese Formatvorlage gibt es nicht.', 'fehler'); return false; }
       return aendereBloecke('Formatvorlage «' + d.vorlagen[id].name + '»', function (b) { b.vorlage = id; });
     }
   });
+  /* K-05b Folgevorlage: Enter in einem Absatz (nicht in einer Liste) gibt dem neuen, leeren Absatz die «folge» der Formatvorlage (LW.folgeVorlage, 06c-kaskade.js),
+     in jedem Rahmen (auch frei und auf Folien). Fehlt «folge»: gleiche Vorlage, der Editor ändert dann nichts. Der Hörer rechnet erst nach der Regel des Editors
+     (10-editor.js, Überschrift im Hauptrahmen -> Standard), damit er sie nicht überholt. */
+  E.taste(function (e) {
+    if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || !LW.folgeVorlage) return false;
+    var d = LW.zustand.doc, sel = window.getSelection(), k = sel && sel.rangeCount ? sel.getRangeAt(0).startContainer : null;
+    var p = k && (k.nodeType === 3 ? k.parentNode : k).closest ? (k.nodeType === 3 ? k.parentNode : k).closest('.lw-rahmen > p') : null;
+    if (!d || !p || p.hasAttribute('data-liste') || imLernpfadText()) return false;
+    var von = p.getAttribute('data-vorlage'), folge = von ? LW.folgeVorlage(d, von) : null;
+    if (!folge || folge === von) return false;
+    setTimeout(function () { setTimeout(function () {
+      var s2 = window.getSelection(), n = s2 && s2.rangeCount ? s2.getRangeAt(0).startContainer : null;
+      n = n && (n.nodeType === 3 ? n.parentNode : n).closest ? (n.nodeType === 3 ? n.parentNode : n).closest('.lw-rahmen > p') : null;
+      if (n && n !== p && n.textContent === '' && n.getAttribute('data-vorlage') !== folge) {
+        n.setAttribute('data-vorlage', folge);
+        var r = n.closest('.lw-rahmen'), sp = r && r.parentNode && r.parentNode.getAttribute('data-seite');
+        if (sp) E.markiereSchmutzig(sp);
+      }
+    }, 0); }, 0);
+    return false;
+  });
+  /* K-05d Abweichungen vom Absatz: «Abweichungen löschen» setzt die gewählten Absätze auf ihre Formatvorlage zurück (direkte Auszeichnung, Ausrichtung,
+     Zeilenabstand, Umbruchregeln), «Neu definieren» übernimmt die Abweichungen des ersten gewählten Absatzes in seine Formatvorlage (alle Absätze mit ihr folgen).
+     Beides am Modell, je ein Schritt für Rückgängig. Wortlaut der Meldung ENTWURF, von David freizugeben. */
+  var KEINE_ABW = 'Der Absatz folgt schon seiner Formatvorlage.';
+  function abwAktiv() {
+    var g = LW.gesperrt(); if (g) return g;
+    if (imLernpfadText()) return LP_GRUND;
+    if (LW.zustand.modus !== 'bearbeiten') return 'Nur im Modus «Bearbeiten» möglich.';
+    var a = E.auswahl(); if (!a.blockIds.length) return 'Setze zuerst die Schreibmarke in einen Text.';
+    return a.blockIds.some(function (id) { var f = LW.block(id); return f && LW.abweichung(f.block); }) ? true : KEINE_ABW;
+  }
+  LW.befehl('vorlage.abweichungen-loeschen', { titel: 'Abweichungen löschen', aktiv: abwAktiv,
+    ausfuehren: function () {
+      if (abwAktiv() !== true) { var g = abwAktiv(); ui.toast(g, 'hinweis'); return false; }
+      return aendereBloecke('Abweichungen löschen', function (b) { LW.abweichungenEntfernen(b); });
+    } });
+  LW.befehl('vorlage.neu-definieren', { titel: 'Neu definieren', aktiv: abwAktiv,
+    ausfuehren: function () {
+      var g = abwAktiv(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+      var erster = true, name = '';
+      E.syncAusDom();
+      var a = E.auswahl(), fb = a.blockIds.map(function (id) { return LW.block(id); }).filter(function (f) { return f && LW.abweichung(f.block); })[0];
+      if (fb && LW.zustand.doc.vorlagen[fb.block.vorlage]) name = LW.zustand.doc.vorlagen[fb.block.vorlage].name;
+      return aendereBloecke('Formatvorlage «' + name + '» neu definieren', function (b) {
+        if (!erster || !LW.abweichung(b)) return;
+        erster = false; LW.neuDefinieren(LW.zustand.doc, b);
+      });
+    } });
   LW.aktuelleVorlage = function () {
     var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]);
     return f && f.block.typ === 'absatz' ? f.block.vorlage : null;
@@ -220,6 +310,7 @@
   function zielAktiv() {
     if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.';
     if (LW.zustand.modus !== 'bearbeiten') return 'Nur im Modus «Bearbeiten» möglich.';
+    if (imLernpfadText()) return LW.direkt && LW.direkt.aktiv() ? true : LP_GRUND;   // M-06: Formatvorlagen gibt es im Lernpfad-Text nicht; markierter Text geht (Band: Knopf gilt dann für den Text)
     return LW.zielVorlage() ? true : 'Setze zuerst die Schreibmarke in einen Text.';
   }
   LW.vorlageAbsaetze = function (id) { var n = 0; LW.alleBloecke(function (b) { if (b.typ === 'absatz' && b.vorlage === id) n += 1; }); return n; };
@@ -235,6 +326,7 @@
     var F = FELDER[feld], d = LW.zustand.doc;
     if (!F || !d) return false;
     var id = opt.vorlage && d.vorlagen[opt.vorlage] ? opt.vorlage : LW.zielVorlage();
+    if (!id && imLernpfadText()) { ui.toast(LP_GRUND, 'hinweis'); return false; }   // M-06
     if (!id) { ui.toast('Setze zuerst die Schreibmarke in einen Text.', 'hinweis'); return false; }
     var w = F.pruefe(wert);
     if (w == null) { ui.toast('Dieser Wert geht für «' + F.name + '» nicht.', 'hinweis'); return false; }
@@ -258,7 +350,7 @@
     return true;
   };
   [['schrift', 'vorlage.schrift'], ['groesse', 'vorlage.groesse'], ['farbe', 'vorlage.farbe'], ['zeilenhoehe', 'vorlage.zeilenhoehe']].forEach(function (x) {
-    LW.befehl(x[1], { titel: FELDER[x[0]].name + ' der Formatvorlage', versteckt: true, aktiv: zielAktiv,
+    LW.befehl(x[1], { titel: FELDER[x[0]].name + ' der Formatvorlage', versteckt: true, aktiv: x[0] === 'zeilenhoehe' ? function () { return imLernpfadText() ? LP_GRUND : zielAktiv(); } : zielAktiv,   // M-06
       ausfuehren: function (wert) {
         if (wert == null) { ui.toast('«' + FELDER[x[0]].name + '» stellst du im Menüband unter «Start» ein.', 'hinweis'); return false; }
         if (typeof wert === 'object') return LW.vorlageAendern(x[0], wert.wert, { zusammen: !!wert.zusammen });

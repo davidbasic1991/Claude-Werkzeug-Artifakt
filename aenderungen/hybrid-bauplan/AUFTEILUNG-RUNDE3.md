@@ -14,7 +14,7 @@ Massgeblich bleiben `BAUPLAN.md`, `d-kern.md`, `e-austausch.md` (Schrittinhalt, 
 
 ## Spur Mitarbeiter (Erhalt, Austausch, Lernpfad, Objekte, PowerPoint, Word)
 
-Offen zur Abnahme durch die Leitung (gepusht): `ma-austausch` (Story-sichere Kopien, X-06b/K-01d, X-04b), `ma-lernpfad` (M-04-Nachtrag). Bis zur Abnahme dort nichts Neues aufsetzen, ausser die Leitung meldet einen Befund.
+Offen zur Abnahme durch die Leitung (gepusht): `ma-austausch` (Story-sichere Kopien, X-06b/K-01d, X-04b), `ma-lernpfad` (M-04-Nachtrag). Neue Schritte als eigene Commits auf denselben Zweigen aufsetzen ist erlaubt; die Leitung nimmt bis zum jeweils gemeldeten Commit ab (jetzt: ma-austausch bis bb97510, ma-lernpfad bis 9b2f605).
 
 | Welle | Schritt | Zweig | Dateien (Beispiele, Bauplan massgeblich) | Helfer |
 |---|---|---|---|---|
@@ -31,6 +31,8 @@ Offen zur Abnahme durch die Leitung (gepusht): `ma-austausch` (Story-sichere Kop
 | – | X-06f Freigabe-Probe auf Davids Ablage | – | braucht Davids Mac: macht die Leitung mit David | – |
 
 Parallel möglich: Welle-1-Schritte untereinander (verschiedene Zweige, verschiedene Dateien). Die Mitarbeiter-Leitung prüft und pusht jeden Schritt einzeln.
+
+**Für X-06c zusätzlich (grep der Leitung, gelesen, nicht geprüft):** 07-dossier.js:301 (push auf r.bloecke), 93-vergleich.js:217, 608, 668, 40-export-pdf.js:487–494 (splice auf r.bloecke; harmlos, falls dort schon auf LW.story.kopie gearbeitet wird). 69-seitenvorlagen.js:71/74 betrifft nur neue Seiten ohne Kette.
 
 **59-*-Stellen** (Liste der Leitung, K-01e): 59-kasten.js:193–195, 323–324; 59-lp-einfuegen.js:194, 250, 271, 279. Muster: `var n = r.bloecke.slice(); n.splice(…); r.bloecke = n;` (bei verketteten Rahmen ist `r.bloecke` eingefroren; Zuweisung ersetzt den Anteil). Kein `push`/`splice` auf `r.bloecke` nach der Zuweisung, sondern auf `n`. Dazu 13-objekte.js:205 (L.klone: Story wird vermutlich ohne Blöcke vererbt) prüfen, gehört zu K-11 (gleiche Datei).
 

@@ -520,7 +520,7 @@
     return r;
   }
   function abbildungNr(doc, blockId, text) {   // welche Nummer bekäme das Bild mit dieser Beschriftung?
-    var k = JSON.parse(JSON.stringify(doc)), b = findeBlock(k, blockId);
+    var k = LW.story.kopie(doc), b = findeBlock(k, blockId);   // Story-sicher (06b-story.js)
     if (!b) return null;
     if (text) b.beschriftung = text; else delete b.beschriftung;
     var z = D.index(k, true).ziel[blockId];

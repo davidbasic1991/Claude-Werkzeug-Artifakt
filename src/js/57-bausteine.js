@@ -241,10 +241,12 @@
         neu.forEach(function (b) {
           if (b.typ === 'absatz' || !b.typ) { if (!doc.vorlagen || !doc.vorlagen[b.vorlage]) b.vorlage = 'standard'; }
         });
-        Array.prototype.splice.apply(rahmen.bloecke, [pos, 0].concat(neu));
+        var nb = rahmen.bloecke.slice();
+        Array.prototype.splice.apply(nb, [pos, 0].concat(neu));
         neu.forEach(function (b) { if (b.typ === 'feld') b.name = LW.feldName(doc, b.beschriftung || b.art, b.id); });
-        var danach = rahmen.bloecke[pos + neu.length];
-        if (!danach && !LW.istTextblock(neu[neu.length - 1]) && rahmen.rolle !== 'frei') rahmen.bloecke.push(LW.neuerBlock(LW.rahmenVorlage(rahmen)));
+        var danach = nb[pos + neu.length];
+        if (!danach && !LW.istTextblock(neu[neu.length - 1]) && rahmen.rolle !== 'frei') nb.push(LW.neuerBlock(LW.rahmenVorlage(rahmen)));
+        rahmen.bloecke = nb;   // Story-sicher
       });
       if (ok) ui.toast('Baustein «' + kurz(bs.name, 40) + '» eingefügt.' + (ohneNoten ? ' Fussnoten gibt es nur in Dokumenten: ' + (ohneNoten === 1 ? 'Eine Fussnote wurde' : ohneNoten + ' Fussnoten wurden') + ' weggelassen.' : ''), ohneNoten ? 'hinweis' : 'ok');
       return !!ok;

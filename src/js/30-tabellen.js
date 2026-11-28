@@ -91,8 +91,9 @@
       var tb = { id: neuId, typ: 'tabelle', kopfzeilen: kopf ? 1 : 0, spalten: [], zeilen: [] };
       for (var c = 0; c < s; c++) tb.spalten.push(1);
       for (var k = 0; k < z; k++) tb.zeilen.push(neueZeile(s));
-      r.bloecke.splice(i + 1, 0, tb);
-      if (i + 1 === r.bloecke.length - 1) r.bloecke.push(LW.neuerBlock(LW.rahmenVorlage(r)));   // Platz zum Weiterschreiben nach der Tabelle
+      var nb = r.bloecke.slice(); nb.splice(i + 1, 0, tb);
+      if (i + 1 === nb.length - 1) nb.push(LW.neuerBlock(LW.rahmenVorlage(r)));   // Platz zum Weiterschreiben nach der Tabelle
+      r.bloecke = nb;   // Story-sicher
     }, { seiten: [ziel.seitenId] });
     if (ok) { setzeInZelle(neuId, 0, 0); LW.zustand.seitenId = ziel.seitenId; }
     return ok;
@@ -226,9 +227,10 @@
       var pos = position(); if (!pos) { ui.toast(GRUND_TAB, 'hinweis'); return false; }
       var okT = lauf('Tabelle löschen', pos, null, function (b, g) {
         var r = g.rahmen, i = g.index;
-        r.bloecke.splice(i, 1);
-        if (!r.bloecke.length) r.bloecke.push(LW.neuerBlock(LW.rahmenVorlage(r)));
-        var nah = r.bloecke[Math.max(0, i - 1)];
+        var nb = r.bloecke.slice(); nb.splice(i, 1);
+        if (!nb.length) nb.push(LW.neuerBlock(LW.rahmenVorlage(r)));
+        r.bloecke = nb;   // Story-sicher
+        var nah = nb[Math.max(0, i - 1)];
         return { absatz: nah.id };
       });
       if (okT) meldeGeloescht('Tabelle gelöscht.');
@@ -312,6 +314,7 @@
       if (!f) return false;
       if (doc.art !== 'dokument') { ui.toast('Auf Folien wird nicht geteilt. Verkleinere die Tabelle oder lege sie auf eine eigene Folie.', 'hinweis'); return false; }
       if (hatVerbundene(f.block)) { ui.toast(GRUND_VERB, 'hinweis'); return false; }
+      if (LW.story && LW.story.ist(doc, f.rahmen)) { ui.toast('Diese Tabelle steht in verketteten Textrahmen. Dort lässt sie sich noch nicht auf eine neue Seite teilen.', 'hinweis'); return false; }
       var sEl = E.seiteEl(f.seite.id);
       var rEl = sEl && sEl.querySelector('.lw-rahmen[data-rahmen="' + f.rahmen.id + '"]');
       var tEl = rEl && rEl.querySelector('table[data-block="' + f.block.id + '"]');
@@ -335,7 +338,7 @@
         var rest = b.zeilen.splice(ab);                          // Zeilenobjekte wandern unverändert
         nb.zeilen = kopfKopie.concat(rest);
         anzahl = rest.length;
-        var dahinter = r.bloecke.splice(g.index + 1);            // Blöcke nach der Tabelle wandern mit
+        var rb = r.bloecke.slice(), dahinter = rb.splice(g.index + 1); r.bloecke = rb;   // Blöcke nach der Tabelle wandern mit
         ziel.bloecke = [nb].concat(dahinter);
         d.seiten.splice(LW.seitenNr(s.id) + 1, 0, neu);
         neuId = neu.id;

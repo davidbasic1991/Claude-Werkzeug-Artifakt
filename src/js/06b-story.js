@@ -173,7 +173,7 @@
     if (f) einzelnLeer(f.rahmen);
     var rest = st.rahmen[i - 1] || st.rahmen[i];
     if (rest) fliessNeu(st, rest);
-    if (st.rahmen.length === 1) S.aufloesen(doc, st.id);
+    if (st.rahmen.length === 1 && st.art !== 'haupt') S.aufloesen(doc, st.id);   // die Hauptstory (K-03) bleibt auch mit einer Seite
     S.ansichtAnbringen(doc);
     return true;
   };
@@ -187,6 +187,59 @@
     var bl = st.bloecke.slice();
     delete f.rahmen.story; delete f.rahmen.bloecke; f.rahmen.bloecke = bl;
     delete doc.stories[storyId];
+    if (!Object.keys(doc.stories).length) delete doc.stories;
+    S.ansichtAnbringen(doc);
+    return true;
+  };
+
+  /* ---------- Hauptstory (K-03a): der Text aller Hauptrahmen eines Dokuments fliesst als eine Story ----------
+     Seiten mit Lernpfad (seite.lp) bleiben feste Seiten. Verlustfrei: Jede Seite ab Seite 2 beginnt mit «Seitenumbruch davor»
+     (umbruch.ausFluss merkt, dass der Fluss ihn gesetzt hat), ausser die Vorseite war übervoll (opt.voll[seitenId]): dann fliesst ihr Rest weiter.
+     Gibt { id, seiten } zurück oder wirft mit Grund. */
+  S.hauptstory = function (doc) {
+    return S.alle(doc).filter(function (st) { return st.art === 'haupt'; })[0] || null;
+  };
+  S.hauptstoryBilden = function (doc, opt) {
+    opt = opt || {};
+    if (S.hauptstory(doc)) throw new Error('Der Textfluss ist schon eingeschaltet.');
+    if (doc.art !== 'dokument') throw new Error('Textfluss gibt es nur in Dokumenten, nicht in Präsentationen.');
+    var liste = [];
+    (doc.seiten || []).forEach(function (seite) {
+      if (seite.lp) return;
+      var h = (seite.rahmen || []).filter(function (r) { return r.rolle === 'haupt' && r.typ === 'text' && !r.vonMuster; })[0];
+      if (h) liste.push({ seite: seite, rahmen: h });
+    });
+    if (!liste.length) throw new Error('Dieses Dokument hat keine Seiten mit Haupttext.');
+    liste.forEach(function (x) { if (S.ist(doc, x.rahmen)) throw new Error('Ein Haupttext ist schon mit einem anderen Rahmen verknüpft. Hebe die Verknüpfung zuerst auf.'); });
+    var st = { id: LW.neueId ? LW.neueId('st') : 'st_haupt', art: 'haupt', rahmen: [], bloecke: [] };
+    liste.forEach(function (x, i) {
+      var bl = (x.rahmen.bloecke || []).slice();
+      if (i > 0 && bl.length && !(opt.voll || {})[liste[i - 1].seite.id]) {
+        var b0 = bl[0], u = {};
+        Object.keys(b0.umbruch || {}).forEach(function (k) { u[k] = b0.umbruch[k]; });
+        if (!u.seiteVorher) { u.seiteVorher = true; u.ausFluss = true; b0.umbruch = u; }
+      }
+      st.bloecke = st.bloecke.concat(bl);
+      st.rahmen.push(x.rahmen.id);
+      delete x.rahmen.bloecke;
+      x.rahmen.story = st.id;
+    });
+    if (!doc.stories) doc.stories = {};
+    doc.stories[st.id] = st;
+    doc.fluss = 'an';
+    fliessNeu(st, st.rahmen[0]);
+    S.ansichtAnbringen(doc);
+    return { id: st.id, seiten: liste.length };
+  };
+  /* Zurück zu einzelnen Seiten: jeder Hauptrahmen behält, was er gerade zeigt (Übersatz in den letzten); vom Fluss gesetzte Seitenumbrüche fallen weg */
+  S.hauptstoryAufloesen = function (doc) {
+    var st = S.hauptstory(doc);
+    doc.fluss = 'aus';
+    if (!st) return false;
+    var teile = S.rahmenListe(doc, st.id).map(function (x) { return { r: x.rahmen, bl: S.anteil(doc, x.rahmen).slice() }; });
+    st.bloecke.forEach(function (b) { if (b.umbruch && b.umbruch.ausFluss) { var u = {}; Object.keys(b.umbruch).forEach(function (k) { if (k !== 'ausFluss' && k !== 'seiteVorher') u[k] = b.umbruch[k]; }); if (Object.keys(u).length) b.umbruch = u; else delete b.umbruch; } });
+    teile.forEach(function (t) { delete t.r.story; delete t.r.bloecke; t.r.bloecke = t.bl.length ? t.bl : [LW.neuerBlock ? LW.neuerBlock('standard') : { id: 'b', typ: 'absatz', html: '' }]; });
+    delete doc.stories[st.id];
     if (!Object.keys(doc.stories).length) delete doc.stories;
     S.ansichtAnbringen(doc);
     return true;

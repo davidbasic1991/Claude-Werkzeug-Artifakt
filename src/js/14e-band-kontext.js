@@ -24,6 +24,7 @@
   function bildImText() { return stand.art === 'block'; }
   function formGewaehlt() { return H.formGewaehlt ? H.formGewaehlt() : (!!LW.objekte && LW.objekte.gewaehlteRahmen().some(function (r) { return r.typ === 'form'; })); }
   function rahmenDabei() { return H.rahmenDabei ? H.rahmenDabei() : (!!LW.objekte && LW.objekte.gewaehlteRahmen().some(function (r) { return r.typ === 'text' || r.typ === 'bild'; })); }
+  function textrahmenDabei() { return !!LW.objekte && LW.objekte.gewaehlteRahmen().some(function (r) { return r.typ === 'text'; }); }
   function kopfzeileAn() {
     if (H.kopfzeileAn) return H.kopfzeileAn();
     var a = LW.editor && LW.editor.auswahl(), id = a && a.inTabelle ? a.inTabelle.blockId : stand.blockId;
@@ -83,6 +84,16 @@
             ]
           }
         ], { name: 'Gestaltung', sym: 'k-rahmen', prio: 3 }),
+
+        G('k-obj-verknuepfen', [
+          T({ b: 'kette.verknuepfen', gr: 'g', kurz: 'Verknüpfung erstellen', sym: 'k-rahmen-verkettet', wenn: textrahmenDabei, taste: 'KV' }),
+          {
+            stapel: [
+              T({ b: 'kette.trennen', gr: 'k', kurz: 'Verknüpfung aufheben', sym: 'k-rahmen-getrennt', wenn: textrahmenDabei, taste: 'KA' }),
+              T({ b: 'kette.zeigen', gr: 'k', kurz: 'Verkettungen zeigen', sym: 'auge', wenn: textrahmenDabei, taste: 'KZ' })
+            ]
+          }
+        ], { name: 'Verknüpfen', sym: 'k-rahmen-verkettet', prio: 3 }),
 
         G('k-obj-anordnen', [
           T({ b: 'ausrichten.zeigen', gr: 'g', kurz: 'Ausrichten', sym: 'ausrichten', tipp: 'Ausrichten, verteilen, anordnen', taste: 'AU' }),

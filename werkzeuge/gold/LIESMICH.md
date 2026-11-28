@@ -34,7 +34,7 @@ Inhalt: Seiten, Rahmen (je Typ), Blöcke je Typ, Textlänge je Absatz, Tabellen,
 `node werkzeuge/gold/invarianten.js selbsttest` (Node: jedes Dokument gegen sich selbst, absichtlich veränderte Fassungen, falsche Migrationen für I9 und I10)
 `flock <Sperre> node werkzeuge/gold/invarianten.js selbsttest --browser` (öffnet jedes Dokument im Werkzeug, misst die Zeichnung für I6, vergleicht zweimal geöffnet, Datei gegen geöffnet, verschoben, verlängert; prüft ausserdem Kennzahlen Browser = Node)
 `node werkzeuge/gold/invarianten.js vergleiche vorher.lernwerk.json nachher.lernwerk.json`
-Für den späteren Umbau: Dokument vorher als Datei, nachher im Browser migriert (`LW.zustand.doc` plus `{ doc, render: await GOLDH.messeRender() }`). I1 bis I4 und I7 finden Blöcke auch im Story-Modell (`doc.stories[rahmen.storyId].bloecke`). I9 und I10 laden in Node `LW.migriere` aus `src/js/06-modell.js` (und `06b-migration.js`, sobald es sie gibt); I3 vergleicht in Node den rohen HTML-Text, im Browser nach `LW.saeubern`.
+Für den späteren Umbau: Dokument vorher als Datei, nachher im Browser migriert (`LW.zustand.doc` plus `{ doc, render: await GOLDH.messeRender() }`). I1 bis I4 und I7 finden Blöcke auch im Story-Modell (`doc.stories[rahmen.story].bloecke`, beim ersten Rahmen der Kette). I9 und I10 laden in Node `LW.migriere` aus `src/js/06-modell.js` und `06d-migrationen.js`; I3 vergleicht in Node den rohen HTML-Text, im Browser nach `LW.saeubern`.
 
 **`seitenbilder.js`** (NK-04) Bildschirmfoto je Seite und Vergleich zweier Stände.
 `flock <Sperre> node werkzeuge/gold/seitenbilder.js aufnahme gold-alles vor [--seiten=1,5,40-42]` -> `bilder/gold-alles/vor/s001.png ...` (Ordner `bilder/` ist in `.gitignore`)

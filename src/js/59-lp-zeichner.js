@@ -279,6 +279,7 @@
     if (l.vorlage === 'klein' && m.fett) { ziel = k.dok.createElement('b'); e.append(ziel); }
     if (m.kursiv) { const i = k.dok.createElement('i'); ziel.append(i); ziel = i; }
     if (m.unterstrichen) { const u = k.dok.createElement('u'); ziel.append(u); ziel = u; }
+    if (m.marker) { const mk = k.dok.createElement('mark'); mk.setAttribute('data-farbe', m.marker); ziel.append(mk); ziel = mk; }   // M-04
     if (l.vorlage && l.vorlage !== 'klein') e.setAttribute('class', 'v-' + l.vorlage);
     if (m.farbe) e.style.color = m.farbe;
     if (m.groesse) e.style.fontSize = m.groesse + 'pt';
@@ -445,6 +446,11 @@
   }
   const VORGABE_BAND = { quelle: 'dossier', name: 'pencil' };
   const VORGABE_LZBAR = { quelle: 'dossier', name: 'target' };
+  /* M-07: Bausteine aus «Neue Seite aus Vorlage» haben noch kein Symbol: Vorgabe statt Absturz (Namen ENTWURF, David; fehlt das Bild, zeichnet symbolOderVorgabe einen Platzhalter) */
+  const VORGABE_UEBER = { quelle: 'dossier', name: 'pencil' };
+  const VORGABE_KQ = { quelle: 'dossier', name: 'target' };
+  const VORGABE_KEYLINE = { quelle: 'dossier', name: 'pencil' };
+  const VORGABE_LEGENDE = { quelle: 'dossier', name: 'pencil' };
 
   /* ---------- Bausteine (zeichnen/bausteine/*.js) ---------- */
   const B = {};
@@ -503,7 +509,7 @@
     return el(k, 'div', 'meta', ...felder);
   };
   function ueber(b, k) {
-    return fuelleText(el(k, 'div', 'over', symbolElement(b.props.symbole.symbol, k)), b.props.ueber, k, '/ueber', { flex: true });
+    return fuelleText(el(k, 'div', 'over', symbolOderVorgabe(b.props.symbole && b.props.symbole.symbol, VORGABE_UEBER, k)), b.props.ueber, k, '/ueber', { flex: true });
   }
   const HEADING_VARIANTEN = {
     'ww-top': (b, k) => el(k, 'div', 'ww-top', el(k, 'div', null, ueber(b, k), mitText(k, 'h1', null, b.props.text, '/text')), mitText(k, 'div', 'date', b.props.datum, '/datum')),
@@ -708,7 +714,7 @@
     return abstand(el(k, 'div', 'merken', mitText(k, 'b', null, p.beschriftungen.merken, '/beschriftungen/merken', { flex: true }), mitText(k, 'div', null, p.text, '/text')), p);
   };
   const KEYLINE = {
-    keyline: (p, k) => fuelleText(el(k, 'div', 'keyline', symbolElement(p.symbole.symbol, k)), p.text, k, '/text', { flex: true }),
+    keyline: (p, k) => fuelleText(el(k, 'div', 'keyline', symbolOderVorgabe(p.symbole && p.symbole.symbol, VORGABE_KEYLINE, k)), p.text, k, '/text', { flex: true }),
     key: (p, k) => { const e = fuelleText(el(k, 'div', 'key'), p.text, k, '/text'); if (p.quelle) e.append(mitText(k, 'div', 'ks', p.quelle, '/quelle')); return e; },
     minikey: (p, k) => { const e = fuelleText(el(k, 'div', 'minikey'), p.text, k, '/text'); if (p.quelle) e.append(mitText(k, 'small', null, p.quelle, '/quelle')); return e; },
   };
@@ -719,7 +725,7 @@
   };
   B.kq = (b, k) => {
     const p = b.props;
-    const label = fuelleText(el(k, 'span', 'kq-l', symbolElement(p.symbole.symbol, k)), p.beschriftungen.kernfrage, k, '/beschriftungen/kernfrage', { flex: true });
+    const label = fuelleText(el(k, 'span', 'kq-l', symbolOderVorgabe(p.symbole && p.symbole.symbol, VORGABE_KQ, k)), p.beschriftungen.kernfrage, k, '/beschriftungen/kernfrage', { flex: true });
     return abstand(el(k, 'div', 'kq', label, mitText(k, 'b', null, p.text, '/text')), p);
   };
   const LISTE_TOENE = new Set(['w', 'wi', 'a', 'lo']);
@@ -727,7 +733,7 @@
     return p.eintraege.map((t, i) => {
       const kopf = p.koepfe[i];
       if (!kopf || !LISTE_TOENE.has(kopf.ton)) throw new Error('Legende ' + i + ' ohne gültigen Kopf');
-      const bb = el(k, 'b', null, el(k, 'span', 'ico ' + kopf.ton, symbolElement(kopf.symbol, k)));
+      const bb = el(k, 'b', null, el(k, 'span', 'ico ' + kopf.ton, symbolOderVorgabe(kopf.symbol, VORGABE_LEGENDE, k)));
       fuelleText(bb, kopf.titel, k, '/koepfe/' + i + '/titel');
       return fuelleText(el(k, 'div', kopf.ton, bb), t, k, '/eintraege/' + i);
     });

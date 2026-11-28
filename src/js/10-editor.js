@@ -701,13 +701,28 @@
     var r = s.rahmen.filter(function (x) { return x.rolle === 'haupt'; })[0];
     var rEl = r && sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]');
     if (!rEl) return false;
+    var doc0 = LW.zustand.doc, hs = LW.story && LW.story.hauptstory ? LW.story.hauptstory(doc0) : null;
+    var imFluss = !!(hs && doc0.fluss === 'an' && r.story === hs.id && LW.story.ist(doc0, r));   // K-03d: Textfluss
+    if (LW.story && LW.story.ist(doc0, r) && !imFluss) { LW.ui.toast('Dieser Rahmen ist verkettet: Der Text fliesst von selbst in den nächsten Rahmen.', 'hinweis'); return false; }
     var ab = -1;
     Array.prototype.forEach.call(rEl.children, function (k, i) { if (ab < 0 && i > 0 && k.offsetTop + k.offsetHeight > rEl.clientHeight + 1) ab = i; });
     if (ab < 0) { LW.ui.toast('Hier lässt sich nichts verschieben: Schon der erste Absatz ist zu hoch.', 'hinweis'); return false; }
+    if (imFluss) {   // Textfluss: Seitenumbruch vor den ersten Absatz, der nicht mehr passt; der Fluss zeigt den Rest auf der nächsten Seite
+      var blk = r.bloecke[ab], bid = blk && blk.id;
+      if (!blk) return false;
+      if (LW.umbruch && LW.umbruch(doc0, blk).seiteVorher) { LW.ui.toast('Vor diesem Absatz steht schon ein Seitenumbruch.', 'hinweis'); return false; }
+      var okF = LW.aendern('Rest auf neue Seite', function (doc) {
+        var b = doc.stories[hs.id].bloecke.filter(function (x) { return x.id === bid; })[0]; if (!b) return;
+        var u = {}; Object.keys(b.umbruch || {}).forEach(function (k) { u[k] = b.umbruch[k]; });
+        u.seiteVorher = true; b.umbruch = u;
+      });
+      if (okF !== false) { if (LW.fluss && LW.fluss.jetzt) LW.fluss.jetzt(); var fb = LW.block ? LW.block(bid) : null; if (fb && fb.seite) E.zeige(fb.seite.id, bid); }
+      return okF !== false;
+    }
     var neuId = null;
     LW.aendern('Rest auf neue Seite', function (doc) {
       var neu = LW.neueSeite(doc, s.layout), ziel = neu.rahmen[0];
-      ziel.bloecke = r.bloecke.splice(ab);
+      var nb = r.bloecke.slice(); ziel.bloecke = nb.splice(ab); r.bloecke = nb;
       doc.seiten.splice(LW.seitenNr(s.id) + 1, 0, neu); neuId = neu.id;
     });
     if (neuId) E.zeige(neuId);

@@ -73,9 +73,17 @@
   function laufHtml(l, k) {
     if (istTextLauf(l)) {
       var t = esc(l.text).replace(/\n/g, '<br>'), m = l.marken || {};
+      /* X-04b: Textmarker und Direktformat (M-04/M-06) wie im Werkzeug auszeichnen (mark[data-farbe], span[data-fmt]),
+         damit Word und PowerPoint sie übernehmen. Werte werden geprüft; LW.saeubern prüft sie im Export nochmals. */
+      if (m.marker && LW.MARKERFARBEN && LW.MARKERFARBEN.indexOf(m.marker) >= 0) t = '<mark data-farbe="' + m.marker + '">' + t + '</mark>';
       if (m.unterstrichen) t = '<u>' + t + '</u>';
       if (m.kursiv) t = '<i>' + t + '</i>';
       if (m.fett) t = '<b>' + t + '</b>';
+      var st = [];
+      if (typeof m.schrift === 'string' && m.schrift) st.push('font-family:' + (LW.schriftCss ? LW.schriftCss(m.schrift) : m.schrift).replace(/"/g, "'"));
+      if (+m.groesse > 0) st.push('font-size:' + (+m.groesse) + 'pt');
+      if (/^#[0-9a-fA-F]{6}$/.test(m.farbe || '')) st.push('color:' + m.farbe);
+      if (st.length) t = '<span data-fmt="1" style="' + esc(st.join(';')).replace(/"/g, '&quot;') + '">' + t + '</span>';
       return t;
     }
     if (l && l.verweis) return esc(verweisText(l.verweis, k));
@@ -335,7 +343,7 @@
 
   /* ---------- flach ---------- */
   X.flach = function (doc) {
-    var d = kopie(doc);
+    var d = LW.story && LW.story.kopie ? LW.story.kopie(doc) : kopie(doc);   // Story-sicher (06b-story.js)
     if (!d.lernpfad) return d;
     var k = rechne(d);
     (d.seiten || []).forEach(function (s) {
