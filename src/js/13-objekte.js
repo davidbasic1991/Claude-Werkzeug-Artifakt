@@ -11,7 +11,19 @@
      LW.rahmentyp(name, { name: 'Form', zeichne(rahmen, { doc, bearbeitbar }) -> Element (füllt den Rahmen), text(rahmen) -> reiner Text,
        verhaeltnis: true (Ecken behalten das Seitenverhältnis), minB, minH }) */
   LW.rahmentypen = {};
-  LW.rahmentyp = function (name, def) { LW.rahmentypen[name] = def; };
+  /* Spiegeln (K-11a): Felder spiegelH / spiegelV (true oder fehlt). Die Darstellung spiegelt das innere Element des Rahmens um seine Mitte (CSS-Eigenschaft scale,
+     lässt transform des Elements unberührt); den Rahmen dreht 10-editor.js danach. Reihenfolge also: erst spiegeln, dann drehen. */
+  function spiegelAnwenden(el0, r) {
+    if (el0 && el0.style && r && (r.spiegelH || r.spiegelV)) el0.style.scale = (r.spiegelH ? '-1' : '1') + ' ' + (r.spiegelV ? '-1' : '1');
+    return el0;
+  }
+  LW.rahmentyp = function (name, def) {
+    if (def && typeof def.zeichne === 'function' && !def.zeichneOhneSpiegel) {
+      var z = def.zeichne; def.zeichneOhneSpiegel = z;
+      def.zeichne = function (r) { return spiegelAnwenden(z.apply(this, arguments), r); };
+    }
+    LW.rahmentypen[name] = def;
+  };
 
   /* Freies Bild: { typ: 'bild', medienId, alt, dekorativ } (gehört zum Kern, damit jedes Paket Bilder frei platzieren kann) */
   LW.rahmentyp('bild', {
@@ -145,6 +157,23 @@
   };
   L.gruppieren = function (liste, gruppenId) { liste.forEach(function (r) { r.gruppe = gruppenId; }); return liste.length; };
   L.aufheben = function (liste) { var n = 0; liste.forEach(function (r) { if (r.gruppe) { delete r.gruppe; n++; } }); return n; };
+  /* Spiegeln (K-11a): jedes Objekt für sich, an seiner eigenen Mitte. achse 'h' = links/rechts tauschen, 'v' = oben/unten. Textrahmen und andere Typen: nicht.
+     Ein gedrehtes Objekt wird als Ganzes auf dem Bildschirm gespiegelt (Drehung d wird zu -d), zweimal spiegeln gibt den Ausgang zurück. */
+  L.spiegelbar = function (r) { return !!r && (r.typ === 'bild' || r.typ === 'form'); };
+  L.spiegelGrund = function (liste) {
+    for (var i = 0; i < liste.length; i++) {
+      if (liste[i].typ === 'text') return 'Text lässt sich nicht spiegeln, er wäre nicht mehr lesbar.';
+      if (!L.spiegelbar(liste[i])) return 'Dieses Objekt lässt sich nicht spiegeln. Spiegeln geht bei Bildern und Formen.';
+    }
+    return true;
+  };
+  L.spiegele = function (liste, achse) {
+    var f = achse === 'v' ? 'spiegelV' : 'spiegelH';
+    liste.forEach(function (r) {
+      if (r[f]) delete r[f]; else r[f] = true;
+      var d = (360 - ((+r.drehung || 0) % 360)) % 360; if (d) r.drehung = d; else delete r.drehung;
+    });
+  };
   /* 90° im Uhrzeigersinn; eine Gruppe dreht als Ganzes um ihre Mitte */
   L.drehe90 = function (liste) {
     L.einheiten(liste).forEach(function (u) {
