@@ -64,6 +64,9 @@
     'seite.doppelseiten': 'doppelseiten druckbogen buch aufgeschlagen linke rechte seite bundsteg ränder spiegeln layout seite einrichten ansicht',
     'export.pdf-doppelseiten': 'doppelseiten pdf druckbogen speichern exportieren export ansicht',
     'seite.wasserzeichen': 'wasserzeichen entwurf vertraulich kopie muster stempel hintergrund seitenhintergrund',
+    'rahmen.autofit-aus': 'autoanpassen automatisch anpassen textanpassung textfeld form kein feste grösse',
+    'rahmen.autofit-text': 'autoanpassen automatisch anpassen textanpassung überlauf verkleinern schrift schrumpfen textfeld form',
+    'rahmen.autofit-form': 'autoanpassen automatisch anpassen textanpassung form wächst grösse höhe textfeld an text anpassen',
     'form.einfuegen': 'form formen grundform ellipse kreis oval rechteck viereck dreieck linie pfeil stern herz wolke sprechblase',
     'verlauf.zeigen': 'verlauf schritte historie rückgängig änderungen protokoll'
   };
