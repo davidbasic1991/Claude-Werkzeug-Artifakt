@@ -932,4 +932,14 @@
   ['auswahl', 'doc-geaendert', 'doc-geladen', 'funktion-echt', 'modus', 'befehl-neu', 'hilfe', 'schutz'].forEach(function (e) { LW.an(e, plane); });
   ['ansicht', 'modus'].forEach(function (e) { LW.an(e, planeOrdnen); });
   LW.an('ansicht', plane);
+  LW.bandHilfen = {
+    mitFokus: mitFokus, menuAn: menuAn, wahlMenu: wahlMenu, grundVon: grundVon,
+    tippVon: tippVon, befehlVon: befehlVon, marke: marke, nameVon: nameVon,
+    kurzVon: kurzVon, aktivVon: aktivVon, zielName: zielName, zielWert: zielWert,
+    befehlFuer: befehlFuer, zielText: zielText, menuFarbe: menuFarbe, menuZeilen: menuZeilen,
+    menuAusrichtung: menuAusrichtung, menuFassung: menuFassung, menuTabellenstil: menuTabellenstil,
+    menuAmpel: menuAmpel, kopfzeileAn: kopfzeileAn, sperrGrund: sperrGrund,
+    rahmenDabei: rahmenDabei, formGewaehlt: formGewaehlt, tabelleHier: tabelleHier,
+    drehregler: drehregler, fuelleDreh: fuelleDreh, materialSchwebe: materialSchwebe
+  };
 })();

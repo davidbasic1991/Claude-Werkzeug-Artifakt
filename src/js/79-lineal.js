@@ -1,28 +1,90 @@
-/* == 79-lineal.js: Lineal über der Seite. Zeigt Seitenbreite in cm, Seitenränder (Textbereich) und Spaltenbreiten der Tabelle an der Schreibmarke. ==
-   Herkunft: Basic Skills Studio, web/ui/lineal.js (Idee und Masse: Skala in cm über der Arbeitsfläche, Null der Skala folgt der Seite unter der Schreibmarke,
-   Skala folgt Zoom und Bildlauf, Zahlenformat «2,50»), Davids eigener Code. Angepasst: neu geschrieben, nur Anzeige. Das Lernwerkzeug kennt keinen
-   Absatzeinzug, keine Erstzeile und keine Tabstopps (Modell AUFBAU §3); darum zeigt das Lineal sie nicht und lässt sich nichts ziehen. Offener Entscheid
-   an die Leitung (siehe Bericht): Einzüge und Tabstopps brauchen neue Felder an Block oder Vorlage.
-   Nichts im Dokument ändert sich. Gemerkt wird nur, ob das Lineal an ist (LW.ablage.merke('lineal')).
-   Schnittstelle: LW.lineal.an(), setze(bool), messung() -> { seiteMm, randLinksMm, randRechtsMm, spaltenMm[] | null, pxProMm }. Befehl: lineal.zeigen (schaltet um). */
+/* == 79-lineal.js: Lineal ueber der Seite mit ziehbaren Einzugsmarken (O-05a/b). ==
+   Zeigt Seitenbreite in cm, Seitenraender (Textbereich), Spaltenbreiten der Tabelle und Einzugsmarken
+   des Absatzes unter der Schreibmarke:
+   - Erstzeileneinzug (▽ oben, data-lineal="einzug-erste")
+   - Haengender Einzug (△ unten, data-lineal="einzug-haengend")
+   - Linker Einzug (□ unten, data-lineal="einzug-links", zieht Erstzeile + haengend zusammen wie Word)
+   - Rechter Einzug (△ rechts, data-lineal="einzug-rechts")
+   Einzuege liegen im heutigen Modell an der Formatvorlage (einzugLinks, einzugRechts, einzugErste in mm,
+   06-modell.js:418). Der Tipp nennt jeweils die betroffene Formatvorlage.
+   O-05c Tabstopps warten auf Kern (K-05, Modellfeld tabs) und werden noch nicht angezeigt.
+   Schnittstelle: LW.lineal.an(), setze(bool), messung(), marken(). Befehle: lineal.zeigen, vorlage.einzug. */
 (function () {
   'use strict';
   var LW = window.LW, E = LW.editor, el = LW.ui.el;
   var L = LW.lineal = {};
   var an = LW.ablage.gemerkt('lineal', false) === true, leiste = null, geplant = false;
+  var letzterEinzug = null;
+  var ziehAktiv = null;
 
   function cm(mm) { return (Math.round(mm / 10 * 100) / 100).toFixed(2).replace('.', ','); }
+  function cmKurz(mm) { return (Math.round(mm / 10 * 10) / 10).toFixed(1).replace('.', ','); }
   function fl() { return document.getElementById('lw-arbeitsflaeche'); }
   function sichtbar() { return an && LW.zustand.ansicht === 'editor' && LW.zustand.modus === 'bearbeiten' && !!LW.zustand.doc; }
 
-  /* Messung an der Seite unter der Schreibmarke. Werte kommen aus dem Modell (Ränder, Spalten), die Skala aus der gezeichneten Seite. */
+  /* ---------- Befehl vorlage.einzug (ein Rueckgaengig-Schritt je Zug) ---------- */
+  function einzugAktiv() {
+    if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.';
+    if (LW.zustand.modus !== 'bearbeiten') return 'Nur im Modus «Bearbeiten» möglich.';
+    if (LW.gesperrt && LW.gesperrt()) return LW.gesperrt();
+    return (LW.zielVorlage && LW.zielVorlage()) ? true : 'Setze zuerst die Schreibmarke in einen Text.';
+  }
+  function begrenze(feld, mm) {
+    var z = parseFloat(mm);
+    if (isNaN(z)) return null;
+    z = Math.round(z * 2) / 2;
+    if (feld === 'einzugErste') return Math.max(-50, Math.min(50, z));
+    if (feld === 'einzugLinks') return Math.max(0, Math.min(100, z));
+    if (feld === 'einzugRechts') return Math.max(0, Math.min(150, z));
+    return null;
+  }
+  LW.befehl('vorlage.einzug', {
+    titel: 'Einzug der Formatvorlage ändern', versteckt: true, aktiv: einzugAktiv,
+    ausfuehren: function (arg) {
+      if (!arg || typeof arg !== 'object') return false;
+      var d = LW.zustand.doc, id = arg.vorlage || (LW.zielVorlage && LW.zielVorlage());
+      if (!d || !id || !d.vorlagen[id]) return false;
+      var v = d.vorlagen[id];
+      var aenderungen = {};
+      if (arg.feld) {
+        var w = begrenze(arg.feld, arg.wert);
+        if (w == null) return false;
+        aenderungen[arg.feld] = w;
+      } else {
+        ['einzugLinks', 'einzugRechts', 'einzugErste'].forEach(function (k) {
+          if (arg[k] !== undefined) {
+            var wk = begrenze(k, arg[k]);
+            if (wk != null) aenderungen[k] = wk;
+          }
+        });
+      }
+      var felder = Object.keys(aenderungen);
+      if (!felder.length) return false;
+      var titel = 'Einzug der Formatvorlage «' + v.name + '»';
+      var st = LW.verlaufStand(), jetzt = Date.now();
+      var key = felder.join(',') + '|' + id + '|' + d.id;
+      var anh = !!(arg.zusammen && letzterEinzug && letzterEinzug.key === key &&
+        jetzt - letzterEinzug.zeit < 3000 && st.rueck === letzterEinzug.rueck && st.vor === 0 && st.letzter === titel);
+      var ok = LW.aendern(titel, function (doc) {
+        var tv = doc.vorlagen[id]; if (!tv) return;
+        felder.forEach(function (k) {
+          if (aenderungen[k] === 0) delete tv[k];
+          else tv[k] = aenderungen[k];
+        });
+      }, { seiten: [], anhaengen: anh });
+      if (ok) letzterEinzug = { key: key, zeit: jetzt, rueck: LW.verlaufStand().rueck };
+      return ok;
+    }
+  });
+
+  /* ---------- Messung an der Seite unter der Schreibmarke ---------- */
   L.messung = function () {
     var doc = LW.zustand.doc; if (!doc) return null;
     var sEl = E.seiteEl(LW.zustand.seitenId) || document.querySelector('#lw-seiten .lw-seite');
     if (!sEl) return null;
     var r = sEl.getBoundingClientRect(), px = r.width / doc.format.b;
     if (!(px > 0)) return null;
-    var m = { seiteMm: doc.format.b, links: r.left, pxProMm: px, randLinksMm: null, randRechtsMm: null, rahmenLinksMm: null, rahmenRechtsMm: null, spaltenMm: null, art: doc.art };
+    var m = { seiteMm: doc.format.b, links: r.left, pxProMm: px, randLinksMm: null, randRechtsMm: null, rahmenLinksMm: null, rahmenRechtsMm: null, spaltenMm: null, art: doc.art, seiteEl: sEl };
     if (doc.art === 'dokument' && doc.raender) { m.randLinksMm = doc.raender.l; m.randRechtsMm = doc.raender.r; }
     var a = E.auswahl(), seite = LW.seite(sEl.getAttribute('data-seite')), rahmen = null;
     if (seite) (seite.rahmen || []).forEach(function (rh) { if (a && rh.id === a.rahmenId) rahmen = rh; });
@@ -39,6 +101,135 @@
     return m;
   };
 
+  /* ---------- O-05a: Einzugsmarken-Positionen aus der Formatvorlage ---------- */
+  function einzugMarken(m) {
+    var doc = LW.zustand.doc; if (!doc || !m) return null;
+    var a = E.auswahl();
+    var vid = null;
+    if (a && a.blockIds && a.blockIds.length) {
+      var f = LW.block(a.blockIds[0]);
+      if (f && f.block.typ === 'absatz') vid = f.block.vorlage;
+    }
+    if (!vid) {
+      /* In Praesentationen nur im Textrahmen zeigen; in Dokumenten Zielvorlage nutzen */
+      if (doc.art === 'praesentation') return null;
+      vid = LW.zielVorlage ? LW.zielVorlage() : null;
+    }
+    if (!vid || !doc.vorlagen[vid]) return null;
+    var v = doc.vorlagen[vid];
+    var randL = m.randLinksMm !== null ? m.randLinksMm : m.rahmenLinksMm;
+    var randR = m.randRechtsMm !== null ? m.randRechtsMm : m.rahmenRechtsMm;
+    if (randL === null || randR === null) return null;
+    var l = +v.einzugLinks || 0, e = +v.einzugErste || 0, r = +v.einzugRechts || 0;
+    return {
+      vorlageId: vid, vorlageName: v.name || vid,
+      randL: randL, randR: randR,
+      einzugLinks: l, einzugErste: e, einzugRechts: r,
+      linksMm: randL + l,
+      ersteMm: randL + l + e,
+      rechtsMm: m.seiteMm - randR - r
+    };
+  }
+  L.marken = function () { return einzugMarken(L.messung()); };
+
+  /* ---------- O-05b: Einzugsmarken ziehen mit Hilfslinie und Live-Tipp ---------- */
+  function starteZug(e, art, m, em) {
+    if (e.button) return;
+    if (LW.gesperrt && LW.gesperrt()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var griff = e.currentTarget;
+    try { griff.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+
+    var startWerte = { einzugLinks: em.einzugLinks, einzugErste: em.einzugErste, einzugRechts: em.einzugRechts };
+    var gezogen = false;
+    var fEl = fl();
+    var hilfsLinie = el('div', { class: 'lw-lineal-hilfslinie', 'aria-hidden': 'true' });
+    var tipp = el('div', { class: 'lw-lineal-ziehtipp', 'aria-hidden': 'true' });
+    if (fEl) {
+      var sRect = m.seiteEl ? m.seiteEl.getBoundingClientRect() : fEl.getBoundingClientRect();
+      hilfsLinie.style.top = (leiste.getBoundingClientRect().bottom) + 'px';
+      hilfsLinie.style.height = Math.max(120, Math.min(window.innerHeight - leiste.getBoundingClientRect().bottom, sRect.height)) + 'px';
+      document.body.appendChild(hilfsLinie);
+      document.body.appendChild(tipp);
+    }
+
+    function stelleHilfe(clientX, labelText) {
+      hilfsLinie.style.left = Math.round(clientX) + 'px';
+      tipp.textContent = labelText;
+      tipp.style.left = Math.max(8, Math.min(window.innerWidth - 180, Math.round(clientX + 10))) + 'px';
+      tipp.style.top = (Math.round(leiste.getBoundingClientRect().bottom) + 6) + 'px';
+    }
+
+    function bewege(ev) {
+      var mmAufSeite = (ev.clientX - m.links) / m.pxProMm;
+      var schritt = ev.altKey ? 0.5 : 1;
+      var gerundet = Math.round(mmAufSeite / schritt) * schritt;
+      var payload = { vorlage: em.vorlageId, zusammen: gezogen };
+      var zeigeText = '';
+
+      if (art === 'einzug-erste') {
+        var neuerErste = Math.max(-50, Math.min(50, Math.round((gerundet - em.randL - startWerte.einzugLinks) / schritt) * schritt));
+        payload.einzugErste = neuerErste;
+        zeigeText = 'Erstzeileneinzug: ' + cmKurz(neuerErste) + ' cm';
+      } else if (art === 'einzug-haengend') {
+        var neuerLinksH = Math.max(0, Math.min(100, Math.round((gerundet - em.randL) / schritt) * schritt));
+        /* Haengender Einzug verschiebt den linken Einzug, Erstzeile bleibt absolut am Ort */
+        var diff = neuerLinksH - startWerte.einzugLinks;
+        var kompensErste = Math.max(-50, Math.min(50, Math.round((startWerte.einzugErste - diff) * 2) / 2));
+        payload.einzugLinks = neuerLinksH;
+        payload.einzugErste = kompensErste;
+        zeigeText = 'Hängender Einzug: ' + cmKurz(neuerLinksH) + ' cm';
+      } else if (art === 'einzug-links') {
+        var neuerLinks = Math.max(0, Math.min(100, Math.round((gerundet - em.randL) / schritt) * schritt));
+        /* Linker Einzug □ zieht Erstzeile und haengend zusammen (einzugErste bleibt relativ unveraendert) */
+        payload.einzugLinks = neuerLinks;
+        zeigeText = 'Linker Einzug: ' + cmKurz(neuerLinks) + ' cm';
+      } else if (art === 'einzug-rechts') {
+        var neuerRechts = Math.max(0, Math.min(150, Math.round((m.seiteMm - em.randR - gerundet) / schritt) * schritt));
+        payload.einzugRechts = neuerRechts;
+        zeigeText = 'Rechter Einzug: ' + cmKurz(neuerRechts) + ' cm';
+      }
+
+      LW.fuehreAus('vorlage.einzug', payload);
+      gezogen = true;
+      stelleHilfe(ev.clientX, zeigeText + ' · «' + em.vorlageName + '»');
+    }
+
+    function beenden(abbrechen) {
+      if (!ziehAktiv) return;
+      document.removeEventListener('pointermove', onMove, true);
+      document.removeEventListener('pointerup', onUp, true);
+      document.removeEventListener('pointercancel', onCancel, true);
+      document.removeEventListener('keydown', onKey, true);
+      if (hilfsLinie.parentNode) hilfsLinie.remove();
+      if (tipp.parentNode) tipp.remove();
+      ziehAktiv = null;
+      if (abbrechen && gezogen) {
+        LW.fuehreAus('vorlage.einzug', {
+          vorlage: em.vorlageId,
+          einzugLinks: startWerte.einzugLinks,
+          einzugErste: startWerte.einzugErste,
+          einzugRechts: startWerte.einzugRechts,
+          zusammen: true
+        });
+      }
+      plane();
+    }
+
+    function onMove(ev) { bewege(ev); }
+    function onUp() { beenden(false); }
+    function onCancel() { beenden(true); }
+    function onKey(ev) { if (ev.key === 'Escape') { ev.preventDefault(); beenden(true); } }
+
+    ziehAktiv = { beenden: beenden };
+    stelleHilfe(e.clientX, 'Ziehen zum Anpassen · Esc bricht ab');
+    document.addEventListener('pointermove', onMove, true);
+    document.addEventListener('pointerup', onUp, true);
+    document.addEventListener('pointercancel', onCancel, true);
+    document.addEventListener('keydown', onKey, true);
+  }
+
   function zeichne() {
     geplant = false;
     var f = fl();
@@ -52,7 +243,7 @@
     }
     leiste.hidden = false;
     leiste.textContent = '';
-    var px = m.pxProMm, x0 = m.links - leiste.getBoundingClientRect().left;   // Seite links, gemessen von der Leiste aus
+    var px = m.pxProMm, x0 = m.links - leiste.getBoundingClientRect().left;
     function stelle(klasse, mm, art, text) {
       var e = el('span', { class: klasse, 'data-lineal': art }, text ? [text] : null);
       e.style.left = (x0 + mm * px) + 'px'; if (mm !== null) e.setAttribute('data-mm', String(Math.round(mm * 100) / 100));
@@ -79,13 +270,49 @@
         var s = stelle('lw-lineal-spalte', pos + b, 'spalte'); s.setAttribute('data-spalte', String(i + 1)); s.setAttribute('data-breite-cm', cm(b)); pos += b;
       });
     }
+
+    /* O-05a/b: Ziehbare Einzugsmarken (▽ Erstzeile, △ haengend, □ links, △ rechts) */
+    var em = einzugMarken(m);
+    if (em) {
+      function baueEinzugGriff(klasse, mm, art, name, wertMm) {
+        var b = el('button', {
+          type: 'button',
+          class: 'lw-lineal-einzug ' + klasse,
+          'data-lineal': art,
+          'data-mm': String(Math.round(mm * 100) / 100),
+          'aria-label': name + ' (' + cmKurz(wertMm) + ' cm, Formatvorlage «' + em.vorlageName + '»)',
+          title: name + ': ' + cmKurz(wertMm) + ' cm · Formatvorlage «' + em.vorlageName + '» (ziehen zum Ändern)'
+        });
+        b.style.left = (x0 + mm * px) + 'px';
+        b.addEventListener('pointerdown', function (ev) { starteZug(ev, art, m, em); });
+        b.addEventListener('keydown', function (ev) {
+          var d = ev.key === 'ArrowRight' ? 1 : (ev.key === 'ArrowLeft' ? -1 : 0);
+          if (!d) return;
+          ev.preventDefault();
+          var step = ev.shiftKey ? 5 : 1;
+          var p = { vorlage: em.vorlageId, zusammen: true };
+          if (art === 'einzug-erste') p.einzugErste = em.einzugErste + d * step;
+          else if (art === 'einzug-haengend') { p.einzugLinks = Math.max(0, em.einzugLinks + d * step); p.einzugErste = em.einzugErste - (p.einzugLinks - em.einzugLinks); }
+          else if (art === 'einzug-links') p.einzugLinks = Math.max(0, em.einzugLinks + d * step);
+          else if (art === 'einzug-rechts') p.einzugRechts = Math.max(0, em.einzugRechts - d * step);
+          LW.fuehreAus('vorlage.einzug', p);
+        });
+        leiste.appendChild(b);
+      }
+      baueEinzugGriff('lw-lineal-einzug--erste', em.ersteMm, 'einzug-erste', 'Erstzeileneinzug', em.einzugErste);
+      baueEinzugGriff('lw-lineal-einzug--haengend', em.linksMm, 'einzug-haengend', 'Hängender Einzug', em.einzugLinks);
+      baueEinzugGriff('lw-lineal-einzug--links', em.linksMm, 'einzug-links', 'Linker Einzug', em.einzugLinks);
+      baueEinzugGriff('lw-lineal-einzug--rechts', em.rechtsMm, 'einzug-rechts', 'Rechter Einzug', em.einzugRechts);
+    }
+
     var teile = [(m.art === 'dokument' ? 'Seite ' : 'Folie ') + cm(m.seiteMm) + ' cm breit'];
     if (m.randLinksMm !== null) teile.push('Rand links ' + cm(m.randLinksMm) + ' cm, rechts ' + cm(m.randRechtsMm) + ' cm');
     else if (m.rahmenLinksMm !== null) teile.push('Rahmen: ' + cm(m.rahmenLinksMm) + ' cm vom linken, ' + cm(m.rahmenRechtsMm) + ' cm vom rechten Rand');
+    if (em) teile.push('Einzug «' + em.vorlageName + '»: L ' + cmKurz(em.einzugLinks) + ' / E ' + cmKurz(em.einzugErste) + ' / R ' + cmKurz(em.einzugRechts) + ' cm');
     if (m.spaltenMm) teile.push('Spalten: ' + m.spaltenMm.map(cm).join(' | ') + ' cm');
     var zusammen = teile.join('. ');
     leiste.setAttribute('aria-label', 'Lineal. ' + zusammen);
-    leiste.appendChild(el('span', { class: 'lw-lineal-info', 'data-lineal': 'info', text: zusammen + '. Null ist der linke Seitenrand.' }));
+    leiste.appendChild(el('span', { class: 'lw-lineal-info', 'data-lineal': 'info', text: zusammen }));
   }
   function plane() { if (geplant) return; geplant = true; requestAnimationFrame(zeichne); }
 
@@ -96,7 +323,7 @@
     return an;
   };
 
-  ['doc-geladen', 'doc-geaendert', 'auswahl', 'ansicht', 'modus'].forEach(function (e) { LW.an(e, plane); });
+  ['doc-geladen', 'doc-geaendert', 'auswahl', 'ansicht', 'modus', 'zoom'].forEach(function (e) { LW.an(e, plane); });
   window.addEventListener('resize', plane);
   var f0 = fl(); if (f0) f0.addEventListener('scroll', plane, { passive: true });
   if (window.ResizeObserver) { var sp = document.getElementById('lw-seiten'); if (sp) new ResizeObserver(plane).observe(sp); }
@@ -108,7 +335,7 @@
     aktiv: function () { return LW.zustand.doc ? (LW.zustand.modus === 'bearbeiten' ? true : 'Das Lineal gibt es nur im Modus «Bearbeiten».') : 'Öffne zuerst ein Dokument.'; },
     ausfuehren: function () {
       var jetzt = L.setze(!an);
-      LW.ui.toast(jetzt ? 'Lineal eingeblendet. Es zeigt Seitenränder und Spaltenbreiten (nur ansehen).' : 'Lineal ausgeblendet.', 'ok');
+      LW.ui.toast(jetzt ? 'Lineal eingeblendet. Ziehe die Marken für die Einzüge der Formatvorlage.' : 'Lineal ausgeblendet.', 'ok');
       return true;
     }
   });
