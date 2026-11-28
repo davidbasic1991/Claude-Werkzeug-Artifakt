@@ -68,7 +68,7 @@
   D.ausText = function (htmlText, dateiname) {
     var b = D.bereinige(htmlText), jetzt = LW.jetzt();
     var titel = b.titel || String(dateiname || 'HTML-Dossier').replace(/\.html?$/i, '');
-    var doc = { v: LW.MODELL_V, id: LW.neueId('d'), art: 'htmldossier', titel: titel, erstellt: jetzt, geaendert: jetzt, html: b.html, seiten: [], seitenZahl: b.seiten, quelle: String(dateiname || '') };
+    var doc = { v: 2, id: LW.neueId('d'), art: 'htmldossier', titel: titel, erstellt: jetzt, geaendert: jetzt, html: b.html, seiten: [], seitenZahl: b.seiten, quelle: String(dateiname || '') };
     return LW.ablage.speichern(doc).then(function () { return LW.oeffne(doc.id); }).then(function () { return { doc: doc, stand: b.stand }; });
   };
 
