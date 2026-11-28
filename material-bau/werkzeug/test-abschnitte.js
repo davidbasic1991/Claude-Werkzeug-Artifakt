@@ -14,7 +14,7 @@ var kontext = { console: { log: console.log, warn: function () {}, error: functi
   setTimeout: function () { return 0; }, clearTimeout: function () {} };
 kontext.window = kontext;
 vm.createContext(kontext);
-['00-kern.js', '07-dossier.js', '07b-abschnitte.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
+['00-kern.js', '06-modell.js', '07-dossier.js', '07b-abschnitte.js'].forEach(function (f) { vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', f), 'utf8'), kontext, { filename: f }); });
 var LW = kontext.LW, D = LW.dossier;
 
 function abs(id, ab) { var b = { id: id, typ: 'absatz', vorlage: 'standard', html: id }; if (ab) b.abschnitt = ab; return b; }
@@ -94,6 +94,32 @@ pruefe('Seriendruck-Abschnitt (seite.abschnitt): nicht änderbar', LW.abschnitte
 gleich('Seriendruck-Abschnitt erbt das Dokument', kf(ser, 2)[0], { links: 'Kopf A', mitte: '', rechts: '1' });
 var s1 = D.stand(d3); d3.stories.st.bloecke[2].abschnitt.kopf = z('anders', '', ''); D.vergiss();
 pruefe('Stand ändert sich, wenn die Angaben eines Abschnitts ändern', D.stand(d3) !== s1);
+
+/* --- K-13c: Seitenränder je Abschnitt --- */
+var R0 = { o: 25, r: 20, u: 25, l: 20 };
+function hr(d, si) { var h = d.seiten[si].rahmen[0]; return [h.x, h.y, h.b, h.h]; }
+var dr = dok(6, { 2: { raender: { o: 30, r: 10, u: 30, l: 40 } }, 4: {} });
+gleich('Ränder: Abschnitt 1 = doc.raender', LW.abschnittRaender(dr, 0), R0);
+gleich('Ränder: Abschnitt 2 eigene', LW.abschnittRaender(dr, 1), { o: 30, r: 10, u: 30, l: 40 });
+gleich('Ränder: Abschnitt 3 erbt vom vorigen', LW.abschnittRaender(dr, 2), { o: 30, r: 10, u: 30, l: 40 });
+pruefe('Ränder: hatRaender', !LW.abschnittHatRaender(dr, 0) && LW.abschnittHatRaender(dr, 1) && !LW.abschnittHatRaender(dr, 2));
+gleich('Ränder je Seite', LW.raenderJeSeite(dr).map(function (r) { return r.l; }), [20, 20, 40, 40, 40, 40]);
+LW.raenderAnwenden(dr);
+gleich('raenderAnwenden S1', hr(dr, 0), [20, 25, 170, 247]);
+gleich('raenderAnwenden S3 (Abschnitt 2)', hr(dr, 2), [40, 30, 160, 237]);
+gleich('raenderAnwenden S5 (Abschnitt 3 erbt)', hr(dr, 5), [40, 30, 160, 237]);
+pruefe('unstimmig = false nach Anwenden', hr(dr, 3)[0] === 40);
+/* neue Seite im Abschnitt 2 */
+var ns = { id: 'sn', rahmen: [{ id: 'rn', typ: 'text', rolle: 'haupt', x: 20, y: 25, b: 170, h: 247 }] };
+dr.seiten.splice(4, 0, ns);
+pruefe('raenderFuerSeite meldet Änderung', LW.raenderFuerSeite(dr, ns) === true);
+gleich('neue Seite hat Ränder des Abschnitts', [ns.rahmen[0].x, ns.rahmen[0].b], [40, 160]);
+pruefe('raenderFuerSeite zweites Mal: nichts', LW.raenderFuerSeite(dr, ns) === false);
+/* ohne eigene Ränder: wie bisher */
+var dn = dok(4, { 2: {} }); LW.raenderAnwenden(dn);
+gleich('ohne eigene Ränder: überall doc.raender', [0, 1, 2, 3].map(function (i) { return hr(dn, i); }), [0, 1, 2, 3].map(function () { return [20, 25, 170, 247]; }));
+var dk = dok(2); dk.fluss = 'aus'; dk.stories = undefined; dk.seiten.forEach(function (s) { s.rahmen[0].story = undefined; });
+LW.raenderAnwenden(dk); gleich('ohne Story: doc.raender', hr(dk, 1), [20, 25, 170, 247]);
 
 console.log(fehler ? fehler + ' Fehler, ' + ok + ' ok' : 'alle ' + ok + ' Prüfungen ok');
 process.exit(fehler ? 1 : 0);

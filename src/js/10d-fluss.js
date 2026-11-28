@@ -416,6 +416,7 @@
         neu.rahmen = [h];
         delete h.bloecke; h.story = id;
         d.seiten.splice(nach + 1, 0, neu);
+        if (LW.raenderFuerSeite) LW.raenderFuerSeite(d, neu);   // K-13c: Ränder des Abschnitts, zu dem die neue Seite gehört
         s2.rahmen.push(h.id);
       });
       return;
