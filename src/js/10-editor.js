@@ -177,7 +177,8 @@
     LW.layoutElemente(doc, seite).forEach(function (r) {
       var m = zeichneRahmen(r, false, doc); m.classList.add('lw-master'); m.removeAttribute('data-rahmen'); m.setAttribute('data-master', r.id); m.setAttribute('data-layout-element', 'true'); m.setAttribute('aria-hidden', 'true'); s.appendChild(m);
     });
-    seite.rahmen.forEach(function (r) { s.appendChild(zeichneRahmen(r, !!opt.bearbeitbar, doc)); });
+    /* K-08a: Zeichenfolge nach Ebene, dann nach Stapelfolge (ohne doc.ebenen: seite.rahmen wie bisher); ausgeblendet/gesperrt markiert 13f-ebenen.js */
+    (LW.ebenen ? LW.ebenen.zeichenfolge(doc, seite) : seite.rahmen).forEach(function (r) { var rEl = zeichneRahmen(r, !!opt.bearbeitbar, doc); if (LW.ebenen) LW.ebenen.markiere(rEl, r, doc); s.appendChild(rEl); });
     E.nummernSetzen(s, doc);
     if (!opt.ohneSchmuck && LW.objekte) { try { LW.objekte.schmuecke(s, seite, { doc: doc }); } catch (e) { console.error('LW Objekte', e); } }
     /* Kopf- und Fusszeile, Fussnoten, Verweise, Verzeichnisse (07-dossier.js) */
@@ -417,10 +418,13 @@
     return b;
   }
   function leseRahmen(rEl, rahmen) {
+    /* K-04b: Fortsetzung eines geteilten Absatzes (10d-fluss.js) gehört dem vorigen Rahmen; zeigt der Rahmen nur sie, gibt es nichts zu lesen */
+    if (rEl.querySelector(':scope > .lw-fortsetzung') && !Array.prototype.some.call(rEl.children, function (k) { return !k.classList.contains('lw-fortsetzung'); })) return;
     ordneRahmen(rEl);
     var alt = {}, gesehen = {}, neu = [], std = LW.rahmenVorlage(rahmen);
     rahmen.bloecke.forEach(function (b) { alt[b.id] = b; });
     Array.prototype.slice.call(rEl.children).forEach(function (k) {
+      if (k.classList.contains('lw-fortsetzung')) return;   // K-04b: steht im Modell beim vorigen Rahmen
       var id = k.getAttribute('data-block'), quelle = id ? alt[id] : null, b;
       if (k.classList.contains('lw-fest')) {   // fester Block: unverändert weitertragen; ohne Vorbild im Modell (z. B. fremd eingefügt) entfernen
         if (!quelle) { k.remove(); return; }
@@ -701,10 +705,24 @@
     var r = s.rahmen.filter(function (x) { return x.rolle === 'haupt'; })[0];
     var rEl = r && sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]');
     if (!rEl) return false;
-    if (LW.story && LW.story.ist(LW.zustand.doc, r)) { LW.ui.toast('Dieser Rahmen ist verkettet: Der Text fliesst von selbst in den nächsten Rahmen.', 'hinweis'); return false; }
+    var doc0 = LW.zustand.doc, hs = LW.story && LW.story.hauptstory ? LW.story.hauptstory(doc0) : null;
+    var imFluss = !!(hs && doc0.fluss === 'an' && r.story === hs.id && LW.story.ist(doc0, r));   // K-03d: Textfluss
+    if (LW.story && LW.story.ist(doc0, r) && !imFluss) { LW.ui.toast('Dieser Rahmen ist verkettet: Der Text fliesst von selbst in den nächsten Rahmen.', 'hinweis'); return false; }
     var ab = -1;
     Array.prototype.forEach.call(rEl.children, function (k, i) { if (ab < 0 && i > 0 && k.offsetTop + k.offsetHeight > rEl.clientHeight + 1) ab = i; });
     if (ab < 0) { LW.ui.toast('Hier lässt sich nichts verschieben: Schon der erste Absatz ist zu hoch.', 'hinweis'); return false; }
+    if (imFluss) {   // Textfluss: Seitenumbruch vor den ersten Absatz, der nicht mehr passt; der Fluss zeigt den Rest auf der nächsten Seite
+      var blk = r.bloecke[ab], bid = blk && blk.id;
+      if (!blk) return false;
+      if (LW.umbruch && LW.umbruch(doc0, blk).seiteVorher) { LW.ui.toast('Vor diesem Absatz steht schon ein Seitenumbruch.', 'hinweis'); return false; }
+      var okF = LW.aendern('Rest auf neue Seite', function (doc) {
+        var b = doc.stories[hs.id].bloecke.filter(function (x) { return x.id === bid; })[0]; if (!b) return;
+        var u = {}; Object.keys(b.umbruch || {}).forEach(function (k) { u[k] = b.umbruch[k]; });
+        u.seiteVorher = true; b.umbruch = u;
+      });
+      if (okF !== false) { if (LW.fluss && LW.fluss.jetzt) LW.fluss.jetzt(); var fb = LW.block ? LW.block(bid) : null; if (fb && fb.seite) E.zeige(fb.seite.id, bid); }
+      return okF !== false;
+    }
     var neuId = null;
     LW.aendern('Rest auf neue Seite', function (doc) {
       var neu = LW.neueSeite(doc, s.layout), ziel = neu.rahmen[0];

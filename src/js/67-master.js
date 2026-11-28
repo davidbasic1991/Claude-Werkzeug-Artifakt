@@ -16,7 +16,6 @@
   function grund() {
     var d = LW.zustand.doc;
     if (!d) return 'Öffne zuerst eine Präsentation.';
-    if (d.art !== 'praesentation') return 'Den Folienmaster gibt es nur in Präsentationen. In Dokumenten stellst du Ränder und Kopf- oder Fusszeile ein.';
     var g = O.grund(); return g === true ? true : g;
   }
   function meldeGrund() { var g = grund(); if (g !== true) { ui.toast(g, 'hinweis'); return false; } return true; }
@@ -139,7 +138,7 @@
     if (!meldeGrund()) return false;
     if (dlg && dlg.el && dlg.el.parentNode) return true;
     var inhalt = el('div', { class: 'lw-ma' });
-    dlg = ui.dialog({ titel: 'Folienmaster', breite: 640, klasse: 'lw-dialog--master', inhalt: inhalt, beimSchliessen: function () { dlg = null; }, knoepfe: [{ text: 'Schliessen', art: 'ghost', id: 'fertig' }] });
+    dlg = ui.dialog({ titel: LW.zustand.doc.art === 'praesentation' ? 'Folienmaster' : 'Musterseiten', breite: 640, klasse: 'lw-dialog--master', inhalt: inhalt, beimSchliessen: function () { dlg = null; }, knoepfe: [{ text: 'Schliessen', art: 'ghost', id: 'fertig' }] });
     function neuZeichnen(fokus) {
       var behalten = fokus || (document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-ma'));
       inhalt.textContent = '';
@@ -153,6 +152,41 @@
     return true;
   }
 
+  function musterAbschnitt(doc, s, nach) {
+    var Mu = LW.muster, praes = doc.art === 'praesentation', seiteWort = praes ? 'Folie' : 'Seite', nr = LW.seitenNr(s.id) + 1, kinder = [];
+    var wahl = el('select', { class: 'lw-ma-wahl', 'data-ma': 'muster-wahl', 'aria-label': 'Muster für ' + seiteWort + ' ' + nr });
+    Mu.ids(doc).forEach(function (k) { var o = el('option', { value: k, text: Mu.name(doc, k) }); if ((s.muster || 'standard') === k) o.selected = true; wahl.appendChild(o); });
+    wahl.addEventListener('change', function () { nach(LW.aendern('Muster wechseln', function (d) { Mu.zuweisen(d, wahl.value, [s.id]); }, { seiten: [s.id] }), 'muster-wahl'); });
+    kinder.push(el('p', { class: 'lw-text-leise', text: 'Jedes Muster kann auf einem anderen beruhen. Neue Muster legst du in der Musteransicht an.' }));
+    kinder.push(el('label', { class: 'lw-schalter-zeile' }, ['Muster für ' + seiteWort + ' ' + nr + ': ', wahl]));
+    var alle = ui.knopf('Dieses Muster auf alle ' + (praes ? 'Folien' : 'Seiten') + ' anwenden', 'ghost', function () {
+      var ids = doc.seiten.map(function (x) { return x.id; });
+      nach(LW.aendern('Muster auf alle anwenden', function (d) { Mu.zuweisen(d, wahl.value, ids); }, { seiten: ids }), 'muster-alle');
+    });
+    alle.setAttribute('data-ma', 'muster-alle'); kinder.push(alle);
+    /* Musterobjekte dieser Seite */
+    var obj = Mu.musterElemente(doc, s), kop = (s.rahmen || []).filter(function (r) { return r.vonMuster; });
+    if (obj.length || kop.length) kinder.push(el('p', { class: 'lw-text-leise', text: 'Ein Musterobjekt lässt sich nicht anklicken. Willst du es auf dieser ' + seiteWort + ' ändern, überschreibe es hier oder mit Umschalt+⌘-Klick auf das Objekt. Was du änderst, löst sich vom Muster; alles andere folgt ihm weiter.' }));
+    obj.forEach(function (r, i) {
+      var zeile = el('li', { class: 'lw-ma-element' }), txt = kurzText(r);
+      zeile.appendChild(el('div', { class: 'lw-ma-element-text' }, [el('strong', { text: artName(r) + (txt ? ': «' + txt + '»' : '') }), el('span', { class: 'lw-text-leise', text: 'Aus dem Muster «' + Mu.name(doc, (Mu.finde(doc, r.id) || {}).muster) + '»' })]));
+      var b = ui.knopf('Überschreiben', 'klein', function () {
+        if (nach(Mu.ueberschreibeAuf(s.id, r.id), 'ue-' + i)) { var d = dlg; if (d) d.schliessen(); }
+      });
+      b.setAttribute('data-ma', 'ue-' + i); b.setAttribute('aria-label', 'Musterobjekt ' + (i + 1) + ' (' + artName(r) + ') auf dieser ' + seiteWort + ' überschreiben');
+      zeile.appendChild(el('div', { class: 'lw-ma-element-knoepfe' }, [b])); kinder.push(el('ul', { class: 'lw-ma-liste' }, [zeile]));
+    });
+    kop.forEach(function (r, i) {
+      var zeile = el('li', { class: 'lw-ma-element' }), txt = kurzText(r), st = r.geloest ? 'gelöst, folgt dem Muster nicht mehr' : ((r.eigen || []).length ? 'weicht ab: ' + r.eigen.join(', ') : 'folgt dem Muster');
+      zeile.appendChild(el('div', { class: 'lw-ma-element-text' }, [el('strong', { text: 'Überschrieben: ' + artName(r) + (txt ? ': «' + txt + '»' : '') }), el('span', { class: 'lw-text-leise', text: st })]));
+      var lo = ui.knopf('Lösen', 'klein', function () { nach(Mu.loseAuf(s.id, r.id), 'lo-' + i); });
+      var zu = ui.knopf('Zurücksetzen', 'klein', function () { nach(Mu.setzeAuf(s.id, r.id), 'zu-' + i); });
+      lo.setAttribute('data-ma', 'lo-' + i); zu.setAttribute('data-ma', 'zu-' + i);
+      if (r.geloest) lo.setAttribute('aria-disabled', 'true');
+      zeile.appendChild(el('div', { class: 'lw-ma-element-knoepfe' }, [lo, zu])); kinder.push(el('ul', { class: 'lw-ma-liste' }, [zeile]));
+    });
+    return abschnitt('Muster dieser ' + seiteWort, kinder, 'lw-ma-h-mu');
+  }
   function abschnitt(titel, kinder, id) {
     return el('section', { class: 'lw-ma-abschnitt', 'aria-labelledby': id }, [el('h3', { text: titel, id: id })].concat(kinder));
   }
@@ -232,6 +266,9 @@
     if (!angepasst.length) plInhalt.push(el('p', { class: 'lw-text-leise', text: 'Alle Layouts haben ihre vorgegebene Lage.' }));
     host.appendChild(abschnitt('Platzhalter', [el('div', { class: 'lw-ma-reihe' }, plInhalt)], 'lw-ma-h-pl'));
 
+    /* e) Muster dieser Seite (K-09a, K-09b): Muster wählen, Musterobjekte überschreiben, lösen, zurücksetzen */
+    if (LW.muster && s) host.appendChild(musterAbschnitt(doc, s, nach));
+
     /* d) Diese Folie */
     var aus = el('input', { type: 'checkbox', class: 'lw-schalter', 'data-ma': 'ohne' }); aus.checked = !!(s && s.ohneMaster);
     aus.addEventListener('change', function () { nach(setzeOhneMaster(aus.checked), 'ohne'); });
@@ -245,8 +282,8 @@
     host.appendChild(abschnitt('Diese Folie', bl, 'lw-ma-h-fo'));
   }
 
-  LW.befehl('master.zeigen', { titel: 'Folienmaster', funktion: 'P2', aktiv: grund, ausfuehren: zeigen });
+  LW.befehl('master.dialog', { titel: 'Hintergrund und Platzhalter des Musters', aktiv: grund, ausfuehren: zeigen });
   /* Schnittstelle für Tests und andere Pakete */
   LW.master = { zeigen: zeigen, inMasterLegen: inMasterLegen, entferne: entferneElement, holeZurueck: holeZurueck, setzeHintergrund: setzeHintergrund, uebernehmePlatzhalter: uebernehmePlatzhalter, setzeLayoutZurueck: setzeLayoutZurueck, setzeOhneMaster: setzeOhneMaster };
-  LW.funktionEcht('P2', 'master.zeigen');
+  /* Der Knopf «Folienmaster» (P2) öffnet die Musteransicht (67b-musteransicht.js, Entscheid E6); dieser Dialog bleibt für Hintergrund, Platzhalter und Musterwahl. */
 })();

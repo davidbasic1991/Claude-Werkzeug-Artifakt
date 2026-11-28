@@ -2,6 +2,7 @@
 /* Dialoge für Kopf-/Fusszeile und Fussnoten (Paket A). Nur CSS-Variablen aus 00-werte.css. */
 .lw-kfd, .lw-fnd, .lw-fnl { display: flex; flex-direction: column; gap: var(--a3); }
 .lw-kfd-gruppe { display: flex; flex-direction: column; gap: var(--a2); border: 0; border-radius: var(--r-karte); background-color: var(--kachel); box-shadow: var(--schatten-karte); padding: var(--a3); margin: 0; min-width: 0; }
+.lw-kfd [hidden] { display: none !important; }
 .lw-kfd-gruppe legend { float: left; width: 100%; padding: 0; font-weight: 700; }
 .lw-kfd-felder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--a2); }
 .lw-kfd-feld { display: flex; flex-direction: column; gap: var(--a1); min-width: 0; }
