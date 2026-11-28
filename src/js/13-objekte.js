@@ -744,7 +744,7 @@
   }
   /* ---------- Einrasten und Hilfslinien (Nachbau Etappe 4) ----------
      Beim Ziehen und beim Ändern der Grösse rasten Kanten und Mitte an: Seitenrand, Seitenmitte, Satzspiegel (Dokument) und an Kanten und
-     Mitten der anderen Objekte der Seite. Eine Linie zeigt, woran. Alt gedrückt = frei. Ein/aus: Befehl objekt.einrasten (gemerkt).
+     Mitten der anderen Objekte der Seite. Eine Linie zeigt, woran. Alt, Strg oder ⌘ gedrückt = frei (F450). Ein/aus der Kanten und Führungslinien: Befehl objekt.einrasten (gemerkt); Raster und Hilfslinien gelten davon unabhängig.
      Dazu (13b-fuehrungslinien.js, schmale Aufrufe in fuehre()): gleicher Abstand zwischen Objekten und gleiche Breite/Höhe rasten ein und zeigen
      das Mass in mm, ausserdem das Mass zum Seitenrand. Kanten haben Vorrang (je Achse). Alt: nichts rastet, die Masse bleiben sichtbar. */
   O.einrasten = function (an) { if (an === undefined) return LW.ablage.gemerkt('einrasten', true) !== false; LW.ablage.merke('einrasten', !!an); return !!an; };
@@ -756,16 +756,23 @@
   }
   /* K-10: weitere Rastziele von aussen (13g-hilfslinien.js): Liste von Funktionen (seite, doc) -> { x: [mm], y: [mm] } */
   O.rastQuellen = [];
-  function rastZiele() {
+  /* F450: Alt, Strg oder ⌘ (Mac) gedrückt = beim Ziehen nichts einrasten (Kanten, Raster, Hilfslinien, Führungslinien). Umschalt ist für Mehrfachauswahl,
+     Seitenverhältnis und 15°-Schritte belegt, ein Ziehen mit Strg zum Kopieren gibt es hier nicht. Auf dem Mac öffnet Ctrl+Klick das Kontextmenü, dort gilt ⌘. */
+  function ohneRasten(e) { return !!(e && (e.altKey || e.ctrlKey || e.metaKey)); }
+  /* kantenAn = «Intelligente Führungslinien» an (Befehl objekt.einrasten): dann rasten Seitenrand, Seitenmitte, Satzspiegel und Objektkanten ein.
+     Hilfslinien und das Raster («Am Raster ausrichten») kommen aus O.rastQuellen und gelten unabhängig davon (wie in PowerPoint getrennt). */
+  function rastZiele(kantenAn) {
     var d = LW.zustand.doc, f = O.finde(wahl[0]), zx = [], zy = [];
     if (!d || !f) return { x: zx, y: zy };
-    zx.push(0, d.format.b / 2, d.format.b); zy.push(0, d.format.h / 2, d.format.h);
-    if (d.art === 'dokument' && d.raender) { zx.push(d.raender.l, d.format.b - d.raender.r); zy.push(d.raender.o, d.format.h - d.raender.u); }
-    f.seite.rahmen.forEach(function (r) {
-      if (wahl.indexOf(r.id) >= 0 || !O.beweglich(r)) return;
-      var h = huelle(r, r);
-      zx.push(h.x, h.x + h.b / 2, h.x + h.b); zy.push(h.y, h.y + h.h / 2, h.y + h.h);
-    });
+    if (kantenAn) {
+      zx.push(0, d.format.b / 2, d.format.b); zy.push(0, d.format.h / 2, d.format.h);
+      if (d.art === 'dokument' && d.raender) { zx.push(d.raender.l, d.format.b - d.raender.r); zy.push(d.raender.o, d.format.h - d.raender.u); }
+      f.seite.rahmen.forEach(function (r) {
+        if (wahl.indexOf(r.id) >= 0 || !O.beweglich(r)) return;
+        var h = huelle(r, r);
+        zx.push(h.x, h.x + h.b / 2, h.x + h.b); zy.push(h.y, h.y + h.h / 2, h.y + h.h);
+      });
+    }
     O.rastQuellen.forEach(function (q) { try { var z = q(f.seite, d); if (z) { zx.push.apply(zx, z.x || []); zy.push.apply(zy, z.y || []); } } catch (e) { console.error('LW rastQuellen', e); } });
     return { x: zx, y: zy };
   }
@@ -783,7 +790,7 @@
   /* Korrigiert den Zug (dx, dy in mm) so, dass eine Kante einrastet. -> { dx, dy, lx, ly } */
   function raste(dx, dy, e) {
     var aus = kanten(dx, dy, e);
-    if (!LW.fuehrung || !O.einrasten() || !zug.start.length) return aus;
+    if (!LW.fuehrung || !O.einrasten() || !zug.start.length) return aus;   // Führungslinien nur mit «Intelligente Führungslinien»; mit Alt/Strg/⌘ zeigt fuehre() nur die Masse
     return fuehre(aus, e);
   }
   /* Führungslinien: Rechteck nach dem Kanten-Einrasten an LW.fuehrung.snap geben; aus.dx/dy werden um die Korrektur ergänzt, aus.fl = Linien. */
@@ -796,7 +803,7 @@
         var h = huelle(r, r); zug.fl.push({ id: r.id, x: h.x, y: h.y, width: h.b, height: h.h });
       });
     }
-    var opt = { objects: zug.fl, page: { width: d.format.b, height: d.format.h }, pxPerMm: mx, threshold: 6, alt: !!e.altKey, sperre: { x: aus.lx != null, y: aus.ly != null } };
+    var opt = { objects: zug.fl, page: { width: d.format.b, height: d.format.h }, pxPerMm: mx, threshold: 6, alt: ohneRasten(e), sperre: { x: aus.lx != null, y: aus.ly != null } };
     if (!g) {   // verschieben: Hülle aller gewählten Objekte
       var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
       zug.start.forEach(function (s) { var h = huelle(s, s); x1 = Math.min(x1, h.x); y1 = Math.min(y1, h.y); x2 = Math.max(x2, h.x + h.b); y2 = Math.max(y2, h.y + h.h); });
@@ -816,8 +823,8 @@
   }
   function kanten(dx, dy, e) {
     var aus = { dx: dx, dy: dy, lx: null, ly: null };
-    if (e.altKey || !O.einrasten() || !zug.start.length) return aus;
-    if (!zug.ziele) zug.ziele = rastZiele();
+    if (ohneRasten(e) || !zug.start.length) return aus;
+    if (!zug.ziele) zug.ziele = rastZiele(O.einrasten());
     var tol = pxZuMm(6), g = zug.griff, x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity, rx, ry;
     if (!g) {   // verschieben: Hülle aller gewählten Objekte
       zug.start.forEach(function (s) { var h = huelle(s, s); x1 = Math.min(x1, h.x); y1 = Math.min(y1, h.y); x2 = Math.max(x2, h.x + h.b); y2 = Math.max(y2, h.y + h.h); });
@@ -1182,7 +1189,7 @@
   } });
   LW.befehl('objekt.einrasten', { titel: 'Intelligente Führungslinien ein oder aus', ausfuehren: function () {
     var an = O.einrasten(!O.einrasten());
-    ui.toast(an ? 'Einrasten ist an: Objekte rasten beim Ziehen an Kanten und Mitten ein. Mit gedrückter Alt-Taste ziehst du frei.' : 'Einrasten ist aus.', 'ok'); return an;
+    ui.toast(an ? 'Einrasten ist an: Objekte rasten beim Ziehen an Kanten und Mitten ein. Mit gedrückter Alt- oder Strg-Taste (Mac: ⌘) ziehst du frei.' : 'Einrasten ist aus.', 'ok'); return an;
   } });
   LW.befehl('objekt.lage', { titel: 'Lage und Grösse', aktiv: aktivMitWahl, ausfuehren: lageDialog });
   LW.befehl('objekt.duplizieren', { titel: 'Objekt duplizieren', kuerzel: '⌘D', aktiv: aktivMitWahl, ausfuehren: O.duplizieren });
