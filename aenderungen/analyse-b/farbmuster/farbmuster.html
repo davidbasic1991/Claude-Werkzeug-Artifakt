@@ -1,0 +1,287 @@
+<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Farbmuster Lernwerkzeug</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f0ec;color:#2a1a12;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13px;line-height:1.4}
+.muster{width:1440px;margin:0 auto 40px;background:#f3f0ec}
+.muster>h2{margin:0;padding:18px 0 4px;font-size:22px}
+.muster>p.b{margin:0 0 10px;font-size:15px}
+.mock{height:610px;display:flex;flex-direction:column;background:var(--aussen);color:var(--text);font-size:13px;overflow:hidden}
+.mock button{font:inherit;color:inherit;cursor:default}
+.top{position:relative;display:flex;align-items:center;gap:16px;padding:0 14px;height:48px;background:var(--aussen);border-bottom:1px solid rgba(255,255,255,.1)}
+.logo{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,var(--text) 0 25%,transparent 27%),var(--innen);border:2px solid var(--text)}
+.pfad{flex:1}.pfad b{font-weight:700}
+.seg{display:inline-flex;background:rgba(18,8,3,.35);border-radius:99px;padding:3px;gap:2px}
+.seg span{padding:4px 14px;border-radius:99px}
+.seg span.on{background:var(--ak);color:var(--auf);font-weight:600}
+.top .mitte{position:absolute;left:50%;transform:translateX(-50%)}
+.haupt{background:var(--haupt);color:var(--auf)!important;border:0;border-radius:99px;padding:7px 18px;font-weight:700}
+.band{background:var(--innen);padding:8px 14px 10px;height:84px;border-bottom:1px solid rgba(255,255,255,.08)}
+.reiter{display:flex;gap:4px;margin-bottom:8px}
+.reiter span{padding:4px 14px;border-radius:99px}
+.reiter span.on{background:var(--ak);color:var(--auf);font-weight:600}
+.knoepfe{display:flex;gap:8px}
+.knoepfe button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:5px 12px}
+.knoepfe button:disabled{opacity:.4;border-style:dashed}
+.mitte-zeile{flex:1;display:flex;min-height:0}
+.links{width:210px;background:var(--aussen);padding:12px;border-right:1px solid rgba(255,255,255,.08)}
+.kopf{font-weight:700;margin-bottom:10px;font-size:14px}
+.karte{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;margin-bottom:8px;border:1px solid transparent}
+.karte em{font-style:normal;width:12px}.mini{width:34px;height:44px;background:#fff;border-radius:3px}
+.karte.on{background:var(--auswahl);border-color:var(--ak);box-shadow:inset 3px 0 0 var(--ak)}
+.neu{width:100%;background:none;border:1px solid var(--rand);border-radius:99px;padding:6px}
+.tisch{flex:1;background:rgba(0,0,0,.18);padding:22px 40px 0;overflow:hidden}
+.blatt{background:#fff;color:#1d1410;height:100%;padding:36px 48px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.blatt h1{margin:0 0 14px;font-size:28px}.blatt p{font-size:16px;line-height:1.55;margin:0 0 14px}
+.blatt a{color:var(--link);text-decoration:underline}
+.blatt mark{background:var(--auswahl-blatt);color:#1d1410;padding:1px 3px;border-radius:3px}
+.rechts{width:300px;background:var(--innen);padding:12px 14px;border-left:1px solid rgba(255,255,255,.08)}
+.rechts label{display:block;margin-bottom:12px;font-size:12px}
+.rechts label>*{margin-top:4px;font-size:13px}
+.sel,.feld{background:var(--feld);border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;text-decoration:none}
+.rechts .seg{display:flex}.rechts .seg span{flex:1;text-align:center;padding:4px 6px}
+.sel u{text-decoration:none}
+.feld.fokus{border-color:var(--ak);box-shadow:0 0 0 2px var(--innen),0 0 0 4px var(--ak)}
+.hinweis{border-radius:12px;padding:9px 12px;margin-top:10px;font-size:12.5px}
+.hinweis b{display:block}
+.info{background:var(--infobg);color:var(--infotext);border-left:4px solid var(--ak)}
+.warn{background:var(--warnfl);color:var(--warntext);border-left:4px solid var(--warnrand)}
+.status{height:32px;background:var(--aussen);display:flex;align-items:center;gap:24px;padding:0 14px;border-top:1px solid rgba(255,255,255,.1);font-size:12px}
+.status .zoom{margin-left:auto;display:flex;align-items:center;gap:6px}.zoom u{display:inline-block;width:80px;height:4px;border-radius:2px;background:var(--ak);text-decoration:none}
+.chips{display:flex;gap:10px;margin:12px 0 8px}
+.chip{flex:1;background:#fff;border:1px solid #d9d2ca;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;font-size:12px}
+.chip i{height:34px}.chip b{padding:5px 8px 0}.chip span{padding:0 8px 6px;font-family:ui-monospace,Menlo,monospace;color:#555}
+.kontr{background:#fff;border:1px solid #d9d2ca;border-radius:12px;padding:9px 12px;font-size:13.5px;margin:0}
+.kontr .p{color:#8a6d55}
+.warum{font-size:13px;margin:6px 0 0;color:#5a4a40}
+body.nur .muster{margin:0}body.nur .muster:not(.zeige){display:none}body.nur{background:#f3f0ec}
+body.nur .muster{height:900px;overflow:hidden;padding:0}
+body.nur .muster>h2,body.nur .muster>p.b,body.nur .chips,body.nur .kontr,body.nur .warum{margin-left:16px;margin-right:16px}
+
+.m0{--aussen:#3D1F12;--innen:#4A2F24;--text:#E6D3B5;--ak:#E6D3B5;--link:#5C2028;--auf:#3D1F12;--feld:#39231a;--auswahl:#6c5344;--infobg:#604638;--infotext:#F3DDB0;--warnfl:#572527;--warntext:#FFD9CF;--warnrand:#FFD9CF;--haupt:#E6D3B5;--rand:#E6D3B5}.m0{--auswahl-blatt:#E6D3B5}
+
+.m1{--aussen:#3D1F12;--innen:#4A2F24;--text:#E6D3B5;--ak:#9DB8D2;--link:#2F5F8A;--auf:#2A150C;--feld:#39231a;--auswahl:#5c4d4a;--infobg:#56423c;--infotext:#E6D3B5;--warnfl:#6c3717;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#9DB8D2;--rand:#9DB8D2}.m1{--auswahl-blatt:#c9d8e6}
+
+.m2{--aussen:#3D1F12;--innen:#4A2F24;--text:#E6D3B5;--ak:#7FB5B5;--link:#1F6B6B;--auf:#2A150C;--feld:#39231a;--auswahl:#564c44;--infobg:#514238;--infotext:#E6D3B5;--warnfl:#6c3717;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#7FB5B5;--rand:#7FB5B5}.m2{--auswahl-blatt:#b9d6d6}
+
+.m3{--aussen:#3D1F12;--innen:#4A2F24;--text:#E6D3B5;--ak:#8EC5F0;--link:#1A6BB0;--auf:#2A150C;--feld:#39231a;--auswahl:#595051;--infobg:#544441;--infotext:#E6D3B5;--warnfl:#6c3717;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#8EC5F0;--rand:#8EC5F0}.m3{--auswahl-blatt:#c1dff7}
+
+.m4{--aussen:#33201A;--innen:#27304A;--text:#E8DCC8;--ak:#BFD9F2;--link:#1E4E8C;--auf:#17203A;--feld:#212435;--auswahl:#48556f;--infobg:#3c4862;--infotext:#E8DCC8;--warnfl:#613823;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#BFD9F2;--rand:#BFD9F2}.m4{--auswahl-blatt:#dceaf8}
+
+.m5{--aussen:#3B2A22;--innen:#4A372D;--text:#EADFCB;--ak:#A8C9A0;--link:#2F6B3A;--auf:#2A1B14;--feld:#392920;--auswahl:#5f5746;--infobg:#574b3d;--infotext:#EADFCB;--warnfl:#6c3a1a;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#A8C9A0;--rand:#A8C9A0}.m5{--auswahl-blatt:#cfe1cb}
+
+.m6{--aussen:#241512;--innen:#33211C;--text:#E9DCC8;--ak:#A7B9CE;--link:#2F5A85;--auf:#1A0E0B;--feld:#291914;--auswahl:#4d4243;--infobg:#433635;--infotext:#E9DCC8;--warnfl:#653315;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#E0976B;--rand:#A7B9CE}.m6{--auswahl-blatt:#cfd9e4}
+
+.m7{--aussen:#35302D;--innen:#443C38;--text:#E8DFD2;--ak:#B9B8F2;--link:#4543B0;--auf:#242028;--feld:#352c28;--auswahl:#5e5761;--infobg:#544d52;--infotext:#E8DFD2;--warnfl:#6a3b1d;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#B9B8F2;--rand:#B9B8F2}.m7{--auswahl-blatt:#d9d8f8}
+
+.m8{--aussen:#3A2218;--innen:#48302A;--text:#E6D3B5;--ak:#5DCDD0;--link:#0B6A74;--auf:#1E0F09;--feld:#38241e;--auswahl:#4d534f;--infobg:#4b4641;--infotext:#E6D3B5;--warnfl:#6b3819;--warntext:#FFDDB0;--warnrand:#FFDDB0;--haupt:#5DCDD0;--rand:#5DCDD0}.m8{--auswahl-blatt:#a6e4e5}
+</style></head><body><section class="muster m0" id="m0"><h2>Vergleich: Heute (Braun-Sand)</h2><p class="b">Der heutige Stand: dunkles Braun-Glas, Sand als Schrift und als Akzent, Bordeaux auf Sandflächen.</p>
+<div class="mock">
+ <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
+  <div class="seg mitte"><span class="on">Bearbeiten</span><span>Vorschau Lernende</span></div>
+  <button class="haupt">Exportieren</button></header>
+ <div class="band"><div class="reiter"><span class="on">Start</span><span>Einfügen</span><span>Layout</span></div>
+  <div class="knoepfe"><button><b>F</b> Fett</button><button><i>K</i> Kursiv</button><button>Link einfügen</button><button>Bild</button><button disabled>Zeichen</button></div></div>
+ <div class="mitte-zeile">
+  <aside class="links"><div class="kopf">Seiten</div>
+   <div class="karte on"><em>1</em><div class="mini"></div><span>Einstieg</span></div>
+   <div class="karte"><em>2</em><div class="mini"></div><span>Aufgaben</span></div>
+   <button class="neu">+ Neue Seite</button></aside>
+  <main class="tisch"><div class="blatt"><h1>Die vier Jahreszeiten</h1>
+   <p>Im Frühling wird es wärmer. Die Tage werden länger und die Pflanzen wachsen wieder. <mark>Diese Stelle ist markiert.</mark> Lies danach den Text noch einmal.</p>
+   <p><a href="#">Mehr über den Frühling lesen</a></p></div></main>
+  <aside class="rechts"><div class="kopf">Eigenschaften</div>
+   <label>Formatvorlage<div class="sel">Standard <u>⌄</u></div></label>
+   <label>Ausrichtung<div class="seg"><span class="on">Links</span><span>Mitte</span><span>Rechts</span></div></label>
+   <label>Titel<div class="feld fokus">Die vier Jahreszeiten</div></label>
+   <div class="hinweis info"><b>Info</b> Änderungen werden sofort gespeichert.</div>
+   <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
+ </div>
+ <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
+</div><div class="chips"><div class="chip"><i style="background:#3D1F12"></i><b>Fläche aussen</b><span>#3D1F12</span></div><div class="chip"><i style="background:#4A2F24"></i><b>Fläche innen</b><span>#4A2F24</span></div><div class="chip"><i style="background:#E6D3B5"></i><b>Text</b><span>#E6D3B5</span></div><div class="chip"><i style="background:#E6D3B5"></i><b>Akzent</b><span>#E6D3B5</span></div><div class="chip"><i style="background:#5C2028"></i><b>Link auf Papier</b><span>#5C2028</span></div><div class="chip"><i style="background:#3D1F12"></i><b>Auf Akzent</b><span>#3D1F12</span></div><div class="chip"><i style="background:#5C2028"></i><b>Warnung</b><span>#5C2028</span></div></div><p class="kontr">Text auf Braun <b>8,3 : 1</b> · Akzent auf Braun <b>8,3 : 1</b> · Fokusring <b>8,3 : 1</b> · Link auf Papier <b>12,4 : 1</b> · Schrift auf gewähltem Reiter <b>10,2 : 1</b> · Info <b>6,5 : 1</b> · Warnung <b>9,5 : 1</b></p><p class="warum">Vergleichsbasis.</p></section><section class="muster m1" id="m1"><h2>1. Braun + Stahlblau</h2><p class="b">Ruhiges, grau-blaues Akzent auf warmem Braun: sachlich und zurückhaltend.</p>
+<div class="mock">
+ <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
+  <div class="seg mitte"><span class="on">Bearbeiten</span><span>Vorschau Lernende</span></div>
+  <button class="haupt">Exportieren</button></header>
+ <div class="band"><div class="reiter"><span class="on">Start</span><span>Einfügen</span><span>Layout</span></div>
+  <div class="knoepfe"><button><b>F</b> Fett</button><button><i>K</i> Kursiv</button><button>Link einfügen</button><button>Bild</button><button disabled>Zeichen</button></div></div>
+ <div class="mitte-zeile">
+  <aside class="links"><div class="kopf">Seiten</div>
+   <div class="karte on"><em>1</em><div class="mini"></div><span>Einstieg</span></div>
+   <div class="karte"><em>2</em><div class="mini"></div><span>Aufgaben</span></div>
+   <button class="neu">+ Neue Seite</button></aside>
+  <main class="tisch"><div class="blatt"><h1>Die vier Jahreszeiten</h1>
+   <p>Im Frühling wird es wärmer. Die Tage werden länger und die Pflanzen wachsen wieder. <mark>Diese Stelle ist markiert.</mark> Lies danach den Text noch einmal.</p>
+   <p><a href="#">Mehr über den Frühling lesen</a></p></div></main>
+  <aside class="rechts"><div class="kopf">Eigenschaften</div>
+   <label>Formatvorlage<div class="sel">Standard <u>⌄</u></div></label>
+   <label>Ausrichtung<div class="seg"><span class="on">Links</span><span>Mitte</span><span>Rechts</span></div></label>
+   <label>Titel<div class="feld fokus">Die vier Jahreszeiten</div></label>
+   <div class="hinweis info"><b>Info</b> Änderungen werden sofort gespeichert.</div>
+   <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
+ </div>
+ <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
+</div><div class="chips"><div class="chip"><i style="background:#3D1F12"></i><b>Fläche aussen</b><span>#3D1F12</span></div><div class="chip"><i style="background:#4A2F24"></i><b>Fläche innen</b><span>#4A2F24</span></div><div class="chip"><i style="background:#E6D3B5"></i><b>Text</b><span>#E6D3B5</span></div><div class="chip"><i style="background:#9DB8D2"></i><b>Akzent</b><span>#9DB8D2</span></div><div class="chip"><i style="background:#2F5F8A"></i><b>Link auf Papier</b><span>#2F5F8A</span></div><div class="chip"><i style="background:#2A150C"></i><b>Auf Akzent</b><span>#2A150C</span></div><div class="chip"><i style="background:#7A3B12"></i><b>Warnung</b><span>#7A3B12</span></div></div><p class="kontr">Text auf Braun <b>8,3 : 1</b> · Akzent auf Braun <b>5,9 : 1</b> · Fokusring <b>5,9 : 1</b> · Link auf Papier <b>6,7 : 1</b> · Schrift auf gewähltem Reiter <b>8,4 : 1</b> · Info <b>6,4 : 1</b> · Warnung <b>7,4 : 1</b></p><p class="warum">Näher am Bestand: Grau-Blau ist neutral und lenkt kaum ab.</p></section><section class="muster m2" id="m2"><h2>2. Braun + Petrol</h2><p class="b">Blaugrünes Petrol: frisch, aber gedämpft, und ein klarer Unterschied zu Braun.</p>
+<div class="mock">
+ <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
+  <div class="seg mitte"><span class="on">Bearbeiten</span><span>Vorschau Lernende</span></div>
+  <button class="haupt">Exportieren</button></header>
+ <div class="band"><div class="reiter"><span class="on">Start</span><span>Einfügen</span><span>Layout</span></div>
+  <div class="knoepfe"><button><b>F</b> Fett</button><button><i>K</i> Kursiv</button><button>Link einfügen</button><button>Bild</button><button disabled>Zeichen</button></div></div>
+ <div class="mitte-zeile">
+  <aside class="links"><div class="kopf">Seiten</div>
+   <div class="karte on"><em>1</em><div class="mini"></div><span>Einstieg</span></div>
+   <div class="karte"><em>2</em><div class="mini"></div><span>Aufgaben</span></div>
+   <button class="neu">+ Neue Seite</button></aside>
+  <main class="tisch"><div class="blatt"><h1>Die vier Jahreszeiten</h1>
+   <p>Im Frühling wird es wärmer. Die Tage werden länger und die Pflanzen wachsen wieder. <mark>Diese Stelle ist markiert.</mark> Lies danach den Text noch einmal.</p>
+   <p><a href="#">Mehr über den Frühling lesen</a></p></div></main>
+  <aside class="rechts"><div class="kopf">Eigenschaften</div>
+   <label>Formatvorlage<div class="sel">Standard <u>⌄</u></div></label>
+   <label>Ausrichtung<div class="seg"><span class="on">Links</span><span>Mitte</span><span>Rechts</span></div></label>
+   <label>Titel<div class="feld fokus">Die vier Jahreszeiten</div></label>
+   <div class="hinweis info"><b>Info</b> Änderungen werden sofort gespeichert.</div>
+   <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
+ </div>
+ <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
+</div><div class="chips"><div class="chip"><i style="background:#3D1F12"></i><b>Fläche aussen</b><span>#3D1F12</span></div><div class="chip"><i style="background:#4A2F24"></i><b>Fläche innen</b><span>#4A2F24</span></div><div class="chip"><i style="background:#E6D3B5"></i><b>Text</b><span>#E6D3B5</span></div><div class="chip"><i style="background:#7FB5B5"></i><b>Akzent</b><span>#7FB5B5</span></div><div class="chip"><i style="background:#1F6B6B"></i><b>Link auf Papier</b><span>#1F6B6B</span></div><div class="chip"><i style="background:#2A150C"></i><b>Auf Akzent</b><span>#2A150C</span></div><div class="chip"><i style="background:#7A3B12"></i><b>Warnung</b><span>#7A3B12</span></div></div><p class="kontr">Text auf Braun <b>8,3 : 1</b> · Akzent auf Braun <b>5,3 : 1</b> · Fokusring <b>5,3 : 1</b> · Link auf Papier <b>6,2 : 1</b> · Schrift auf gewähltem Reiter <b>7,6 : 1</b> · Info <b>6,6 : 1</b> · Warnung <b>7,4 : 1</b></p><p class="warum">Grün-Blau hebt sich vom Braun deutlich ab, ohne zu leuchten.</p></section><section class="muster m3" id="m3"><h2>3. Braun + Himmelblau</h2><p class="b">Helles, klares Blau: der deutlichste Akzent, gut sichtbar auch bei wenig Licht.</p>
+<div class="mock">
+ <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
+  <div class="seg mitte"><span class="on">Bearbeiten</span><span>Vorschau Lernende</span></div>
+  <button class="haupt">Exportieren</button></header>
+ <div class="band"><div class="reiter"><span class="on">Start</span><span>Einfügen</span><span>Layout</span></div>
+  <div class="knoepfe"><button><b>F</b> Fett</button><button><i>K</i> Kursiv</button><button>Link einfügen</button><button>Bild</button><button disabled>Zeichen</button></div></div>
+ <div class="mitte-zeile">
+  <aside class="links"><div class="kopf">Seiten</div>
+   <div class="karte on"><em>1</em><div class="mini"></div><span>Einstieg</span></div>
+   <div class="karte"><em>2</em><div class="mini"></div><span>Aufgaben</span></div>
+   <button class="neu">+ Neue Seite</button></aside>
+  <main class="tisch"><div class="blatt"><h1>Die vier Jahreszeiten</h1>
+   <p>Im Frühling wird es wärmer. Die Tage werden länger und die Pflanzen wachsen wieder. <mark>Diese Stelle ist markiert.</mark> Lies danach den Text noch einmal.</p>
+   <p><a href="#">Mehr über den Frühling lesen</a></p></div></main>
+  <aside class="rechts"><div class="kopf">Eigenschaften</div>
+   <label>Formatvorlage<div class="sel">Standard <u>⌄</u></div></label>
+   <label>Ausrichtung<div class="seg"><span class="on">Links</span><span>Mitte</span><span>Rechts</span></div></label>
+   <label>Titel<div class="feld fokus">Die vier Jahreszeiten</div></label>
+   <div class="hinweis info"><b>Info</b> Änderungen werden sofort gespeichert.</div>
+   <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
+ </div>
+ <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
+</div><div class="chips"><div class="chip"><i style="background:#3D1F12"></i><b>Fläche aussen</b><span>#3D1F12</span></div><div class="chip"><i style="background:#4A2F24"></i><b>Fläche innen</b><span>#4A2F24</span></div><div class="chip"><i style="background:#E6D3B5"></i><b>Text</b><span>#E6D3B5</span></div><div class="chip"><i style="background:#8EC5F0"></i><b>Akzent</b><span>#8EC5F0</span></div><div class="chip"><i style="background:#1A6BB0"></i><b>Link auf Papier</b><span>#1A6BB0</span></div><div class="chip"><i style="background:#2A150C"></i><b>Auf Akzent</b><span>#2A150C</span></div><div class="chip"><i style="background:#7A3B12"></i><b>Warnung</b><span>#7A3B12</span></div></div><p class="kontr">Text auf Braun <b>8,3 : 1</b> · Akzent auf Braun <b>6,6 : 1</b> · Fokusring <b>6,6 : 1</b> · Link auf Papier <b>5,6 : 1</b> · Schrift auf gewähltem Reiter <b>9,4 : 1</b> · Info <b>6,3 : 1</b> · Warnung <b>7,4 : 1</b></p><p class="warum">Höchste Sichtbarkeit des Akzents; wirkt am freundlichsten.</p></section><section class="muster m4" id="m4"><h2>4. Braun + Nachtblau, Eisblau</h2><p class="b">Äussere Leisten in Braun, innere Flächen in Nachtblau; Eisblau als kühler Akzent. Wirkt am modernsten.</p>
+<div class="mock">
+ <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
+  <div class="seg mitte"><span class="on">Bearbeiten</span><span>Vorschau Lernende</span></div>
+  <button class="haupt">Exportieren</button></header>
+ <div class="band"><div class="reiter"><span class="on">Start</span><span>Einfügen</span><span>Layout</span></div>
+  <div class="knoepfe"><button><b>F</b> Fett</button><button><i>K</i> Kursiv</button><button>Link einfügen</button><button>Bild</button><button disabled>Zeichen</button></div></div>
+ <div class="mitte-zeile">
+  <aside class="links"><div class="kopf">Seiten</div>
+   <div class="karte on"><em>1</em><div class="mini"></div><span>Einstieg</span></div>
+   <div class="karte"><em>2</em><div class="mini"></div><span>Aufgaben</span></div>
+   <button class="neu">+ Neue Seite</button></aside>
+  <main class="tisch"><div class="blatt"><h1>Die vier Jahreszeiten</h1>
+   <p>Im Frühling wird es wärmer. Die Tage werden länger und die Pflanzen wachsen wieder. <mark>Diese Stelle ist markiert.</mark> Lies danach den Text noch einmal.</p>
+   <p><a href="#">Mehr über den Frühling lesen</a></p></div></main>
+  <aside class="rechts"><div class="kopf">Eigenschaften</div>
+   <label>Formatvorlage<div class="sel">Standard <u>⌄</u></div></label>
+   <label>Ausrichtung<div class="seg"><span class="on">Links</span><span>Mitte</span><span>Rechts</span></div></label>
+   <label>Titel<div class="feld fokus">Die vier Jahreszeiten</div></label>
+   <div class="hinweis info"><b>Info</b> Änderungen werden sofort gespeichert.</div>
+   <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
+ </div>
+ <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
+</div><div class="chips"><div class="chip"><i style="background:#33201A"></i><b>Fläche aussen</b><span>#33201A</span></div><div class="chip"><i style="background:#27304A"></i><b>Fläche innen</b><span>#27304A</span></div><div class="chip"><i style="background:#E8DCC8"></i><b>Text</b><span>#E8DCC8</span></div><div class="chip"><i style="background:#BFD9F2"></i><b>Akzent</b><span>#BFD9F2</span></div><div class="chip"><i style="background:#1E4E8C"></i><b>Link auf Papier</b><span>#1E4E8C</span></div><div class="chip"><i style="background:#17203A"></i><b>Auf Akzent</b><span>#17203A</span></div><div class="chip"><i style="background:#7A3B12"></i><b>Warnung</b><span>#7A3B12</span></div></div><p class="kontr">Text auf Braun <b>9,6 : 1</b> · Akzent auf Braun <b>9,0 : 1</b> · Fokusring <b>9,0 : 1</b> · Link auf Papier <b>8,3 : 1</b> · Schrift auf gewähltem Reiter <b>11,1 : 1</b> · Info <b>6,8 : 1</b> · Warnung <b>7,7 : 1</b></p><p class="warum">Kühle Innenflächen trennen Bedienung (Leisten) und Arbeit (Mitte).</p></section><section class="muster m5" id="m5"><h2>5. Mokka + Salbeigrün</h2><p class="b">Weicher Mokka mit Salbei: natürlich, ruhig, ohne Blau, passt zu Lernen und Natur.</p>
+<div class="mock">
+ <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
+  <div class="seg mitte"><span class="on">Bearbeiten</span><span>Vorschau Lernende</span></div>
+  <button class="haupt">Exportieren</button></header>
+ <div class="band"><div class="reiter"><span class="on">Start</span><span>Einfügen</span><span>Layout</span></div>
+  <div class="knoepfe"><button><b>F</b> Fett</button><button><i>K</i> Kursiv</button><button>Link einfügen</button><button>Bild</button><button disabled>Zeichen</button></div></div>
+ <div class="mitte-zeile">
+  <aside class="links"><div class="kopf">Seiten</div>
+   <div class="karte on"><em>1</em><div class="mini"></div><span>Einstieg</span></div>
+   <div class="karte"><em>2</em><div class="mini"></div><span>Aufgaben</span></div>
+   <button class="neu">+ Neue Seite</button></aside>
+  <main class="tisch"><div class="blatt"><h1>Die vier Jahreszeiten</h1>
+   <p>Im Frühling wird es wärmer. Die Tage werden länger und die Pflanzen wachsen wieder. <mark>Diese Stelle ist markiert.</mark> Lies danach den Text noch einmal.</p>
+   <p><a href="#">Mehr über den Frühling lesen</a></p></div></main>
+  <aside class="rechts"><div class="kopf">Eigenschaften</div>
+   <label>Formatvorlage<div class="sel">Standard <u>⌄</u></div></label>
+   <label>Ausrichtung<div class="seg"><span class="on">Links</span><span>Mitte</span><span>Rechts</span></div></label>
+   <label>Titel<div class="feld fokus">Die vier Jahreszeiten</div></label>
+   <div class="hinweis info"><b>Info</b> Änderungen werden sofort gespeichert.</div>
+   <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
+ </div>
+ <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
+</div><div class="chips"><div class="chip"><i style="background:#3B2A22"></i><b>Fläche aussen</b><span>#3B2A22</span></div><div class="chip"><i style="background:#4A372D"></i><b>Fläche innen</b><span>#4A372D</span></div><div class="chip"><i style="background:#EADFCB"></i><b>Text</b><span>#EADFCB</span></div><div class="chip"><i style="background:#A8C9A0"></i><b>Akzent</b><span>#A8C9A0</span></div><div class="chip"><i style="background:#2F6B3A"></i><b>Link auf Papier</b><span>#2F6B3A</span></div><div class="chip"><i style="background:#2A1B14"></i><b>Auf Akzent</b><span>#2A1B14</span></div><div class="chip"><i style="background:#7A3B12"></i><b>Warnung</b><span>#7A3B12</span></div></div><p class="kontr">Text auf Braun <b>8,5 : 1</b> · Akzent auf Braun <b>6,1 : 1</b> · Fokusring <b>6,1 : 1</b> · Link auf Papier <b>6,4 : 1</b> · Schrift auf gewähltem Reiter <b>9,1 : 1</b> · Info <b>6,4 : 1</b> · Warnung <b>7,2 : 1</b></p><p class="warum">Nur Erdtöne: sehr ruhig, geringster Bruch zum heutigen Braun.</p></section><section class="muster m6" id="m6"><h2>6. Espresso + Kupfer, Blau-Grau</h2><p class="b">Sehr dunkler Espresso; Blau-Grau für Auswahl und Links, Kupfer nur für den Hauptknopf.</p>
+<div class="mock">
+ <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
+  <div class="seg mitte"><span class="on">Bearbeiten</span><span>Vorschau Lernende</span></div>
+  <button class="haupt">Exportieren</button></header>
+ <div class="band"><div class="reiter"><span class="on">Start</span><span>Einfügen</span><span>Layout</span></div>
+  <div class="knoepfe"><button><b>F</b> Fett</button><button><i>K</i> Kursiv</button><button>Link einfügen</button><button>Bild</button><button disabled>Zeichen</button></div></div>
+ <div class="mitte-zeile">
+  <aside class="links"><div class="kopf">Seiten</div>
+   <div class="karte on"><em>1</em><div class="mini"></div><span>Einstieg</span></div>
+   <div class="karte"><em>2</em><div class="mini"></div><span>Aufgaben</span></div>
+   <button class="neu">+ Neue Seite</button></aside>
+  <main class="tisch"><div class="blatt"><h1>Die vier Jahreszeiten</h1>
+   <p>Im Frühling wird es wärmer. Die Tage werden länger und die Pflanzen wachsen wieder. <mark>Diese Stelle ist markiert.</mark> Lies danach den Text noch einmal.</p>
+   <p><a href="#">Mehr über den Frühling lesen</a></p></div></main>
+  <aside class="rechts"><div class="kopf">Eigenschaften</div>
+   <label>Formatvorlage<div class="sel">Standard <u>⌄</u></div></label>
+   <label>Ausrichtung<div class="seg"><span class="on">Links</span><span>Mitte</span><span>Rechts</span></div></label>
+   <label>Titel<div class="feld fokus">Die vier Jahreszeiten</div></label>
+   <div class="hinweis info"><b>Info</b> Änderungen werden sofort gespeichert.</div>
+   <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
+ </div>
+ <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
+</div><div class="chips"><div class="chip"><i style="background:#241512"></i><b>Fläche aussen</b><span>#241512</span></div><div class="chip"><i style="background:#33211C"></i><b>Fläche innen</b><span>#33211C</span></div><div class="chip"><i style="background:#E9DCC8"></i><b>Text</b><span>#E9DCC8</span></div><div class="chip"><i style="background:#A7B9CE"></i><b>Akzent</b><span>#A7B9CE</span></div><div class="chip"><i style="background:#2F5A85"></i><b>Link auf Papier</b><span>#2F5A85</span></div><div class="chip"><i style="background:#1A0E0B"></i><b>Auf Akzent</b><span>#1A0E0B</span></div><div class="chip"><i style="background:#E0976B"></i><b>Hauptknopf</b><span>#E0976B</span></div></div><p class="kontr">Text auf Braun <b>11,3 : 1</b> · Akzent auf Braun <b>7,6 : 1</b> · Fokusring <b>7,6 : 1</b> · Link auf Papier <b>7,2 : 1</b> · Schrift auf gewähltem Reiter <b>9,4 : 1</b> · Info <b>8,5 : 1</b> · Warnung <b>8,0 : 1</b></p><p class="warum">Dunkelster Grund, Kupfer führt das Auge zum Hauptknopf.</p></section><section class="muster m7" id="m7"><h2>7. Warmgrau-Braun + Indigo-Lavendel</h2><p class="b">Neutraleres, graueres Braun mit Lavendel: modern und ruhig, am wenigsten «braun».</p>
+<div class="mock">
+ <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
+  <div class="seg mitte"><span class="on">Bearbeiten</span><span>Vorschau Lernende</span></div>
+  <button class="haupt">Exportieren</button></header>
+ <div class="band"><div class="reiter"><span class="on">Start</span><span>Einfügen</span><span>Layout</span></div>
+  <div class="knoepfe"><button><b>F</b> Fett</button><button><i>K</i> Kursiv</button><button>Link einfügen</button><button>Bild</button><button disabled>Zeichen</button></div></div>
+ <div class="mitte-zeile">
+  <aside class="links"><div class="kopf">Seiten</div>
+   <div class="karte on"><em>1</em><div class="mini"></div><span>Einstieg</span></div>
+   <div class="karte"><em>2</em><div class="mini"></div><span>Aufgaben</span></div>
+   <button class="neu">+ Neue Seite</button></aside>
+  <main class="tisch"><div class="blatt"><h1>Die vier Jahreszeiten</h1>
+   <p>Im Frühling wird es wärmer. Die Tage werden länger und die Pflanzen wachsen wieder. <mark>Diese Stelle ist markiert.</mark> Lies danach den Text noch einmal.</p>
+   <p><a href="#">Mehr über den Frühling lesen</a></p></div></main>
+  <aside class="rechts"><div class="kopf">Eigenschaften</div>
+   <label>Formatvorlage<div class="sel">Standard <u>⌄</u></div></label>
+   <label>Ausrichtung<div class="seg"><span class="on">Links</span><span>Mitte</span><span>Rechts</span></div></label>
+   <label>Titel<div class="feld fokus">Die vier Jahreszeiten</div></label>
+   <div class="hinweis info"><b>Info</b> Änderungen werden sofort gespeichert.</div>
+   <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
+ </div>
+ <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
+</div><div class="chips"><div class="chip"><i style="background:#35302D"></i><b>Fläche aussen</b><span>#35302D</span></div><div class="chip"><i style="background:#443C38"></i><b>Fläche innen</b><span>#443C38</span></div><div class="chip"><i style="background:#E8DFD2"></i><b>Text</b><span>#E8DFD2</span></div><div class="chip"><i style="background:#B9B8F2"></i><b>Akzent</b><span>#B9B8F2</span></div><div class="chip"><i style="background:#4543B0"></i><b>Link auf Papier</b><span>#4543B0</span></div><div class="chip"><i style="background:#242028"></i><b>Auf Akzent</b><span>#242028</span></div><div class="chip"><i style="background:#7A3B12"></i><b>Warnung</b><span>#7A3B12</span></div></div><p class="kontr">Text auf Braun <b>8,2 : 1</b> · Akzent auf Braun <b>5,7 : 1</b> · Fokusring <b>5,7 : 1</b> · Link auf Papier <b>7,8 : 1</b> · Schrift auf gewähltem Reiter <b>8,5 : 1</b> · Info <b>6,2 : 1</b> · Warnung <b>7,2 : 1</b></p><p class="warum">Kühleres Grau-Braun; Lavendel wirkt modern und ist weich.</p></section><section class="muster m8" id="m8"><h2>8. Braun + Ozean-Türkis</h2><p class="b">Kräftigeres Türkis auf Braun: lebendig, klare Auswahl, etwas auffälliger als Petrol.</p>
+<div class="mock">
+ <header class="top"><div class="logo"></div><span class="pfad">Bibliothek › Test › <b>Seite 1</b></span>
+  <div class="seg mitte"><span class="on">Bearbeiten</span><span>Vorschau Lernende</span></div>
+  <button class="haupt">Exportieren</button></header>
+ <div class="band"><div class="reiter"><span class="on">Start</span><span>Einfügen</span><span>Layout</span></div>
+  <div class="knoepfe"><button><b>F</b> Fett</button><button><i>K</i> Kursiv</button><button>Link einfügen</button><button>Bild</button><button disabled>Zeichen</button></div></div>
+ <div class="mitte-zeile">
+  <aside class="links"><div class="kopf">Seiten</div>
+   <div class="karte on"><em>1</em><div class="mini"></div><span>Einstieg</span></div>
+   <div class="karte"><em>2</em><div class="mini"></div><span>Aufgaben</span></div>
+   <button class="neu">+ Neue Seite</button></aside>
+  <main class="tisch"><div class="blatt"><h1>Die vier Jahreszeiten</h1>
+   <p>Im Frühling wird es wärmer. Die Tage werden länger und die Pflanzen wachsen wieder. <mark>Diese Stelle ist markiert.</mark> Lies danach den Text noch einmal.</p>
+   <p><a href="#">Mehr über den Frühling lesen</a></p></div></main>
+  <aside class="rechts"><div class="kopf">Eigenschaften</div>
+   <label>Formatvorlage<div class="sel">Standard <u>⌄</u></div></label>
+   <label>Ausrichtung<div class="seg"><span class="on">Links</span><span>Mitte</span><span>Rechts</span></div></label>
+   <label>Titel<div class="feld fokus">Die vier Jahreszeiten</div></label>
+   <div class="hinweis info"><b>Info</b> Änderungen werden sofort gespeichert.</div>
+   <div class="hinweis warn"><b>Warnung</b> Bei Bild 2 fehlt der Alternativtext.</div></aside>
+ </div>
+ <footer class="status"><span>✓ Gespeichert 22:43</span><span>Seite 1 von 2</span><span class="zoom">− <u></u> + &nbsp;112 %</span></footer>
+</div><div class="chips"><div class="chip"><i style="background:#3A2218"></i><b>Fläche aussen</b><span>#3A2218</span></div><div class="chip"><i style="background:#48302A"></i><b>Fläche innen</b><span>#48302A</span></div><div class="chip"><i style="background:#E6D3B5"></i><b>Text</b><span>#E6D3B5</span></div><div class="chip"><i style="background:#5DCDD0"></i><b>Akzent</b><span>#5DCDD0</span></div><div class="chip"><i style="background:#0B6A74"></i><b>Link auf Papier</b><span>#0B6A74</span></div><div class="chip"><i style="background:#1E0F09"></i><b>Auf Akzent</b><span>#1E0F09</span></div><div class="chip"><i style="background:#7A3B12"></i><b>Warnung</b><span>#7A3B12</span></div></div><p class="kontr">Text auf Braun <b>8,3 : 1</b> · Akzent auf Braun <b>6,4 : 1</b> · Fokusring <b>6,4 : 1</b> · Link auf Papier <b>6,3 : 1</b> · Schrift auf gewähltem Reiter <b>9,9 : 1</b> · Info <b>6,4 : 1</b> · Warnung <b>7,4 : 1</b></p><p class="warum">Klarer Kontrast Warm/Kalt; Türkis ist lebendig.</p></section><script>
+var q=new URLSearchParams(location.search).get('nur');
+if(q!==null){document.body.classList.add('nur');document.getElementById('m'+q).classList.add('zeige')}
+else if(innerWidth<1480){document.querySelector('body').style.zoom=innerWidth/1480}
+</script></body></html>
