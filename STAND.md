@@ -3,6 +3,8 @@
 Zuerst lesen: `AUFTRAG.md` (Davids Wünsche im Wortlaut, Stand je Punkt), `MATERIAL-REGELN.md`, `VORLAGEN-REGELN.md`, Berichte in `aenderungen/runde2-*.md` und `runde3-*.md`.
 
 ## Belegt (wer arbeitet gerade an welchen Dateien)
+- **Leitung, Welle 0 (ab 28.11. abends), je Spur eigener Zweig in `.welle0/<spur>`:** Spur A (M-01, M-03): 16-rahmen.js, 35-htmldossier.js, 46-import-pptx.js. Spur C1 (M-02): 97-schutz.js, 40-export-pdf.js, 09-feld.js, 88-schutz.css. Spur C2 (M-05): 10-editor.js. Spur E (M-08 + Reste der Nachprüfung): 13-objekte.js, 60-bilder.js, 14-band.js (nur um Z. 461; Craft 1 ergänzt nur das Dateiende). Spur F (K-01a–d): 06b-story.js (neu); 06-modell.js erst nach Absprache mit dem Mitarbeiter (X-06a in 06d-migrationen.js).
+- **Craft Anything** (Zweige craft-word, craft-praesentation): 14c/14d/14e/14f-band-*.js, 14i-band-befehle.js, 31b-band-office.css, 16b-schnellzugriff.js, 79-lineal.js, 19-zoomleiste.js, 17-panel.js, 34-panel.css, 58-werkzeugleiste.*, 54-navigation.js, 32-seitenleiste.css.
 - Erledigt (Sitzung «Hybrid-Vorschläge», 28.11.): Auswahlrechteck und Kontextreiter Objekt, Bild, Tabelle, gegengeprüft, von David getestet, in main (2bfa611), nicht gepusht. Frei: 13-objekte.js, 14-band.js, 31-band.css, 60-bilder.js.
 
 ## Regeln, die David in dieser Runde gesetzt hat
