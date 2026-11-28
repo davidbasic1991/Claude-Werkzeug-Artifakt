@@ -363,6 +363,131 @@
     }
   });
 
+  /* ================= Kontext für Claude (A11) =================
+     «Kontext für Claude kopieren» legt den geordneten Text in die Zwischenablage; «Änderungen von Claude prüfen» nimmt die eingefügte Antwort
+     (JSON-Liste) und zeigt jede Änderung einzeln zum Übernehmen oder Verwerfen. Hier geht nichts an einen Server. Die Logik steht in 90-hilfe-adapter.js (H.kontext). */
+  var K = H.kontext;
+  if (K) K.ersetzer = ersetzeImHtml;
+  function grundKontext() {
+    if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.';
+    if (LW.zustand.modus !== 'bearbeiten') return 'Im Modus «Lernende» gibt es keine Claude-Hilfen.';
+    return true;
+  }
+  function grundVorschlaege() {
+    var g = grundKontext();
+    if (g !== true) return g;
+    return K.sperre() || true;
+  }
+  /* Rückfall ohne Zwischenablage: Dialog mit markiertem Textfeld */
+  function zeigeKontextText(text) {
+    var feld = el('textarea', { class: 'lw-eingabe', rows: '12', readonly: 'readonly', 'aria-label': 'Kontext für Claude', 'data-hilfe': 'kontext-text' });
+    feld.value = text;
+    ui.dialog({ titel: 'Kontext für Claude', breite: 640,
+      inhalt: el('div', { class: 'lw-feldgruppe' }, [
+        el('p', { text: 'Das Kopieren ging nicht von selbst. Der Text ist markiert: Kopiere ihn mit Strg+C (Mac: ⌘C) und füge ihn bei Claude ein.' }),
+        feld]),
+      knoepfe: [{ text: 'Schliessen', art: 'ghost' }] });
+    feld.focus(); feld.select();
+  }
+  LW.befehl('hilfe.kontext', {
+    titel: 'Kontext für Claude kopieren',
+    aktiv: grundKontext,
+    ausfuehren: function () {
+      E.syncAusDom();
+      var a = { text: '', blockIds: [] };
+      try { var w = E.auswahl(); a = { text: w.text || '', blockIds: w.blockIds || [] }; } catch (e) { /* ohne Auswahl */ }
+      var text = K.baue(LW.zustand.doc, { auswahl: a });
+      var fertig = function () { ui.toast('Der Kontext ist kopiert. Füge ihn bei Claude ein. Entferne vorher Namen und Angaben von Lernenden.', 'ok'); };
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(fertig, function () { zeigeKontextText(text); });
+      } else zeigeKontextText(text);
+      return true;
+    }
+  });
+
+  function zeigeVorschlaege(erg) {
+    var gesamt = erg.aenderungen.length;
+    var liste = erg.aenderungen.map(function (a, i) { return { a: a, nr: i + 1 }; });
+    var halter = el('div', { class: 'lw-hilfe-liste', role: 'list', 'data-hilfe': 'vorschlag-liste' });
+    var aktuell = 0;   // Zeile mit dem Fokus (Pfeiltasten)
+    function name(p) { return 'Änderung ' + p.nr + ' von ' + gesamt; }
+    function zeilen() { return Array.prototype.slice.call(halter.querySelectorAll('[data-hilfe="aenderung"]')); }
+    function geheZu(i) {
+      var z = zeilen(); if (!z.length) return;
+      aktuell = Math.max(0, Math.min(i, z.length - 1));
+      z.forEach(function (x, k) { x.setAttribute('tabindex', k === aktuell ? '0' : '-1'); });
+      z[aktuell].focus();
+    }
+    function weg(p, i) { liste = liste.filter(function (x) { return x !== p; }); zeichne(); geheZu(i); }
+    function uebernehmen(p, i) {
+      var r = K.uebernehmen(p.a);
+      if (!r.ok) { p.problem = r.meldung; ui.toast(r.meldung, 'hinweis'); zeichne(); geheZu(i); return; }
+      weg(p, i);
+    }
+    function zeichne() {
+      halter.textContent = '';
+      if (!liste.length) { halter.appendChild(el('p', { 'data-hilfe': 'fertig', text: 'Alle Änderungen sind erledigt.' })); return; }
+      var doc = LW.zustand.doc;
+      liste.forEach(function (p, i) {
+        var problem = p.problem || (doc ? K.pruefe(doc, p.a) : 'Öffne zuerst ein Dokument.');
+        var n = name(p);
+        var zeile = el('div', { class: 'lw-hilfe-zeile', role: 'listitem', tabindex: i === aktuell ? '0' : '-1', 'data-hilfe': 'aenderung', 'data-block': p.a.block,
+          'aria-label': n + ': «' + p.a.alt + '» durch «' + p.a.neu + '» ersetzen' }, [
+          el('div', { class: 'lw-hilfe-inhalt' }, [
+            el('strong', { text: n }),
+            el('div', {}, [el('s', { text: p.a.alt }), ' ', el('ins', { text: p.a.neu || '(löschen)' })]),
+            problem ? el('div', { class: 'lw-fehlertext', 'data-hilfe': 'problem', text: problem }) : null
+          ]),
+          el('div', { class: 'lw-hilfe-knoepfe' }, [
+            el('button', { type: 'button', class: 'lw-knopf lw-knopf--klein', 'aria-label': n + ' übernehmen', 'data-hilfe': 'uebernehmen', on: { click: function () { uebernehmen(p, i); } } }, ['Übernehmen']),
+            el('button', { type: 'button', class: 'lw-knopf lw-knopf--klein', 'aria-label': n + ' verwerfen', 'data-hilfe': 'verwerfen', on: { click: function () { weg(p, i); } } }, ['Verwerfen'])
+          ])
+        ]);
+        zeile.addEventListener('keydown', function (e) {
+          if (e.target !== zeile) return;   // in den Knöpfen gilt ihr eigenes Verhalten
+          if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); geheZu(i + 1); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); geheZu(i - 1); }
+          else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); uebernehmen(p, i); }
+          else if (e.key === 'Delete') { e.preventDefault(); e.stopPropagation(); weg(p, i); }
+        });
+        halter.appendChild(zeile);
+      });
+    }
+    zeichne();
+    var dlg = ui.dialog({ titel: 'Änderungen von Claude: ' + gesamt + (gesamt === 1 ? ' Vorschlag' : ' Vorschläge'), breite: 720,
+      inhalt: el('div', { class: 'lw-feldgruppe' }, [
+        el('p', { class: 'lw-text-leise', text: IRRTUM }),
+        el('p', { class: 'lw-text-leise', text: 'Mit den Pfeiltasten wechselst du die Zeile. Enter übernimmt die Änderung, Entf verwirft sie. Jede Übernahme ist ein eigener Rückgängig-Schritt.' }),
+        erg.verworfen ? el('p', { class: 'lw-text-leise', 'data-hilfe': 'verworfen', text: erg.verworfen + (erg.verworfen === 1 ? ' Eintrag war' : ' Einträge waren') + ' nicht lesbar und wurde' + (erg.verworfen === 1 ? '' : 'n') + ' weggelassen.' }) : null,
+        halter]),
+      knoepfe: [{ text: 'Schliessen', art: 'ghost' }] });
+    geheZu(0);
+    return dlg;
+  }
+  LW.befehl('hilfe.vorschlaege', {
+    titel: 'Änderungen von Claude prüfen',
+    aktiv: grundVorschlaege,
+    ausfuehren: function () {
+      var feld = el('textarea', { class: 'lw-eingabe', rows: '10', 'aria-label': 'Antwort von Claude', 'data-hilfe': 'antwort', placeholder: '[{"block":"b_xxx","alt":"…","neu":"…"}]' });
+      var status = el('p', { class: 'lw-text-leise', role: 'status', 'aria-live': 'polite', 'data-hilfe': 'status' });
+      ui.dialog({ titel: 'Änderungen von Claude prüfen', breite: 640, eingabe: true,
+        inhalt: el('div', { class: 'lw-feldgruppe' }, [
+          el('p', { text: 'Füge hier die Antwort von Claude ein: eine Liste mit Änderungen. Du siehst danach jede Änderung einzeln und entscheidest selbst. Es geht nichts an Claude.' }),
+          feld, status]),
+        knoepfe: [
+          { text: 'Abbrechen', art: 'ghost' },
+          { text: 'Prüfen', art: 'haupt', id: 'pruefen', aktion: function () {
+            var erg = K.lies(feld.value);
+            status.className = 'lw-fehlertext';
+            if (!erg) { status.textContent = 'Das war keine Liste mit Änderungen. Bitte Claude, nur die JSON-Liste zu schreiben, und füge sie noch einmal ein.'; return false; }
+            if (!erg.aenderungen.length) { status.textContent = 'Die Liste enthält keine brauchbare Änderung.'; return false; }
+            setTimeout(function () { zeigeVorschlaege(erg); }, 0);
+          } }
+        ] });
+      return true;
+    }
+  });
+
   /* ================= Fenster «Claude-Hilfen» =================
      Vordergrundfenster mit den drei Hilfen als Kacheln. Ein Klick startet denselben Befehl wie der Bandknopf (LW.fuehreAus),
      mit denselben Bedingungen und Sperren. Hier geht nichts an Claude: Das tut erst der Sende-Dialog der gewählten Hilfe. */

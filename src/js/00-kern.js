@@ -267,16 +267,32 @@
     for (var i = 0; i < d.seiten.length; i++) if (d.seiten[i].id === id) return i;
     return -1;
   };
-  LW.block = function (id) {
-    var d = LW.zustand.doc; if (!d) return null;
+  /* A3 (Vorschau): Merkzettel id -> Fundort. Früher lief jeder Aufruf über alle Seiten und Rahmen; bei Flussrahmen rechnet jeder Zugriff
+     auf rahmen.bloecke den Anteil neu (06b-story.js), dadurch wuchs ein Aufruf quadratisch mit der Seitenzahl (gemessen 21 ms bei 150 Seiten).
+     Jeder Treffer aus dem Merkzettel wird geprüft (gleiches Dokument, Seite noch an ihrer Stelle, Rahmen auf der Seite, Block an seinem Platz);
+     stimmt etwas nicht, wird einmal alles neu gelesen. Kein Abmelden nötig, auch nicht innerhalb von LW.aendern. */
+  var blockOrt = { doc: null, karte: null };
+  function blockOrtGilt(d, o, id) {
+    if (!o || d.seiten[o.si] !== o.seite || o.seite.rahmen[o.ri] !== o.rahmen) return false;
+    var b = LW.rahmenBloecke(o.rahmen, d)[o.index];
+    return !!b && b.id === id;
+  }
+  function blockOrteLesen(d) {
+    var karte = {};
     for (var i = 0; i < d.seiten.length; i++) {
       var s = d.seiten[i];
       for (var j = 0; j < s.rahmen.length; j++) {
-        var r = s.rahmen[j];
-        for (var k = 0; k < r.bloecke.length; k++) if (r.bloecke[k].id === id) return { block: r.bloecke[k], rahmen: r, seite: s, index: k };
+        var r = s.rahmen[j], bl = LW.rahmenBloecke(r, d);
+        for (var k = 0; k < bl.length; k++) if (!karte[bl[k].id]) karte[bl[k].id] = { seite: s, rahmen: r, index: k, si: i, ri: j };
       }
     }
-    return null;
+    blockOrt.doc = d; blockOrt.karte = karte;
+  }
+  LW.block = function (id) {
+    var d = LW.zustand.doc; if (!d) return null;
+    var o = blockOrt.doc === d && blockOrt.karte ? blockOrt.karte[id] : null;
+    if (!blockOrtGilt(d, o, id)) { blockOrteLesen(d); o = blockOrt.karte[id]; if (!blockOrtGilt(d, o, id)) return null; }
+    return { block: LW.rahmenBloecke(o.rahmen, d)[o.index], rahmen: o.rahmen, seite: o.seite, index: o.index };
   };
   LW.alleBloecke = function (fn) {
     var d = LW.zustand.doc; if (!d) return;
@@ -308,9 +324,10 @@
     for (var j = 0; j < neu.rahmen.length; j++) {
       var rn = neu.rahmen[j], ra = null;
       alt.rahmen.forEach(function (x) { if (x.id === rn.id) ra = x; });
-      if (!ra || !rn.bloecke || !ra.bloecke) continue;
-      for (var k = 0; k < rn.bloecke.length; k++) {
-        var bn = rn.bloecke[k], ba = ra.bloecke[k];
+      var nb = ra && rn.bloecke, ab = ra && ra.bloecke;   // aus JSON gelesen: einfache Listen
+      if (!nb || !ab) continue;
+      for (var k = 0; k < nb.length; k++) {
+        var bn = nb[k], ba = ab[k];
         if (ba && JSON.stringify(ba) === JSON.stringify(bn)) continue;
         if (bn.typ !== 'absatz') return null;
         var tn = LW.textAus(bn.html), ta = ba && ba.typ === 'absatz' && ba.id === bn.id ? LW.textAus(ba.html) : null;
@@ -320,8 +337,8 @@
         while (hinten < tn.length && hinten < ta.length && tn.charAt(tn.length - 1 - hinten) === ta.charAt(ta.length - 1 - hinten)) hinten += 1;
         return { block: bn.id, zelle: null, pos: tn.length - hinten };
       }
-      if (ra.bloecke.length > rn.bloecke.length && rn.bloecke.length) {   // hinten fiel etwas weg: Marke ans Ende des letzten Absatzes
-        var l = rn.bloecke[rn.bloecke.length - 1];
+      if (ab.length > nb.length && nb.length) {   // hinten fiel etwas weg: Marke ans Ende des letzten Absatzes
+        var l = nb[nb.length - 1];
         if (l.typ === 'absatz') return { block: l.id, zelle: null, pos: LW.textAus(l.html).length };
       }
     }
@@ -339,21 +356,98 @@
       if (!nurSeiten || nurSeiten.indexOf(s.id) >= 0) seiten[s.id] = JSON.stringify(s);
     });
     var nurSt = nurSeiten && alle.length && LW.story ? LW.story.aufSeiten(doc, nurSeiten) : null;
-    alle.forEach(function (id) { if (!nurSt || nurSt[id]) stories[id] = JSON.stringify(doc.stories[id]); });
+    alle.forEach(function (id) { if (!nurSt || nurSt[id]) stories[id] = storyAbbild(doc.stories[id]); });
     return { kopf: JSON.stringify(kopf), seiten: seiten, stories: stories, storyIds: alle };
+  }
+  /* A2: Abbild einer Story je Block. kopf = Story ohne Blöcke (an der Stelle von «bloecke» steht 0, damit die Reihenfolge der Schlüssel
+     bleibt), ids = Reihenfolge der Block-Ids, bl = Block-Id -> JSON. Hat ein Block keine Id oder kommt eine Id doppelt vor (ok false),
+     gilt die ganze Story als JSON (json). */
+  function storyAbbild(st) {
+    var kopf = {}, ids = [], bl = {}, ok = !!st && Array.isArray(st.bloecke);
+    if (!ok) return { ok: false, json: JSON.stringify(st) };
+    Object.keys(st).forEach(function (k) { kopf[k] = k === 'bloecke' ? 0 : st[k]; });
+    st.bloecke.forEach(function (b) {
+      var id = b && b.id;
+      if (typeof id !== 'string' || Object.prototype.hasOwnProperty.call(bl, id)) { ok = false; return; }
+      bl[id] = JSON.stringify(b); ids.push(id);
+    });
+    if (!ok) return { ok: false, json: JSON.stringify(st) };
+    return { ok: true, kopf: JSON.stringify(kopf), ids: JSON.stringify(ids), bl: bl };
+  }
+  /* Ganze Story als JSON aus dem Abbild (nur wo nötig: Fehler in fn, Story neu oder gelöscht) */
+  function storyGanz(a) {
+    if (!a) return null;
+    if (!a.ok) return a.json;
+    var kopf = JSON.parse(a.kopf), out = {};
+    var bloecke = JSON.parse(a.ids).map(function (id) { return JSON.parse(a.bl[id]); });
+    Object.keys(kopf).forEach(function (k) { out[k] = k === 'bloecke' ? bloecke : kopf[k]; });
+    return JSON.stringify(out);
+  }
+  /* Änderung einer Story in einem Schritt. Entweder [vorher, nachher] als ganze Story (null = gab es nicht) oder, wenn beide Abbilder
+     je Block vorliegen, ein Unterschied { kopf: [v, n] | null, ids: [v, n] | null, bl: { Block-Id: [v | null, n | null] } }:
+     nur, was sich geändert hat. Gleich: null. */
+  function storyUnterschied(a, b) {
+    if (!a || !b || !a.ok || !b.ok) {
+      var ga = storyGanz(a), gb = storyGanz(b);
+      return ga === gb ? null : [ga, gb];
+    }
+    var u = { kopf: a.kopf !== b.kopf ? [a.kopf, b.kopf] : null, ids: a.ids !== b.ids ? [a.ids, b.ids] : null, bl: {} }, leer = !u.kopf && !u.ids, k;
+    for (k in a.bl) if (a.bl[k] !== b.bl[k]) { u.bl[k] = [a.bl[k], b.bl[k] == null ? null : b.bl[k]]; leer = false; }
+    for (k in b.bl) if (a.bl[k] == null) { u.bl[k] = [null, b.bl[k]]; leer = false; }
+    return leer ? null : u;
+  }
+  /* Baut aus der Story im Stand 1 - richtung und dem Unterschied die Story im Stand richtung (neues Objekt, unveränderte Blöcke werden übernommen) */
+  function storyAnwenden(st, u, richtung) {
+    var kopf = u.kopf ? JSON.parse(u.kopf[richtung]) : st;
+    var ids = u.ids ? JSON.parse(u.ids[richtung]) : st.bloecke.map(function (b) { return b.id; });
+    var da = {}, out = {};
+    st.bloecke.forEach(function (b) { da[b.id] = b; });
+    var bloecke = ids.map(function (id) {
+      var b = Object.prototype.hasOwnProperty.call(u.bl, id) ? (u.bl[id][richtung] == null ? null : JSON.parse(u.bl[id][richtung])) : da[id];
+      if (!b) throw new Error('Rückgängig: Block ' + id + ' fehlt in der Story.');
+      return b;
+    });
+    Object.keys(kopf).forEach(function (k) { out[k] = k === 'bloecke' ? bloecke : kopf[k]; });
+    return out;
+  }
+  /* Zwei Änderungen derselben Story hintereinander zu einer (Tippen zusammenfassen, opt.anhaengen): vorher aus der älteren a, nachher
+     aus der neueren b. Ein Block, den nur b ändert, nimmt sein «vorher» aus b. Ist eine davon die ganze Story, wird es die ganze Story. */
+  function storyVerketten(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    if (Array.isArray(a) || Array.isArray(b)) {
+      var vor = Array.isArray(a) ? a[0] : (b[0] == null ? null : JSON.stringify(storyAnwenden(JSON.parse(b[0]), a, 0)));
+      var nach = Array.isArray(b) ? b[1] : (a[1] == null ? null : JSON.stringify(storyAnwenden(JSON.parse(a[1]), b, 1)));
+      return [vor, nach];
+    }
+    function paar(x, y) { var p = x && y ? [x[0], y[1]] : (x || y); return p && p[0] === p[1] ? null : p; }
+    var u = { kopf: paar(a.kopf, b.kopf), ids: paar(a.ids, b.ids), bl: {} }, k;
+    for (k in a.bl) u.bl[k] = a.bl[k];
+    for (k in b.bl) u.bl[k] = u.bl[k] ? [u.bl[k][0], b.bl[k][1]] : b.bl[k];
+    for (k in u.bl) if (u.bl[k][0] === u.bl[k][1]) delete u.bl[k];
+    return u;
   }
   function setzeStories(doc, storyAenderungen, richtung) {
     if (!storyAenderungen) return;
+    var ziele = {};   // erst alle Ziele bauen, dann setzen: Wirft storyAnwenden, bleibt das Dokument unverändert
     Object.keys(storyAenderungen).forEach(function (id) {
-      var ziel = storyAenderungen[id][richtung];
-      if (ziel == null) { if (doc.stories) delete doc.stories[id]; }
-      else { if (!doc.stories) doc.stories = {}; doc.stories[id] = JSON.parse(ziel); }
+      var a = storyAenderungen[id];
+      if (Array.isArray(a)) ziele[id] = a[richtung] == null ? null : JSON.parse(a[richtung]);
+      else {
+        var st = doc.stories && doc.stories[id];
+        if (!st) throw new Error('Rückgängig: Story ' + id + ' fehlt.');
+        ziele[id] = storyAnwenden(st, a, richtung);
+      }
+    });
+    Object.keys(ziele).forEach(function (id) {
+      if (ziele[id] == null) { if (doc.stories) delete doc.stories[id]; }
+      else { if (!doc.stories) doc.stories = {}; doc.stories[id] = ziele[id]; }
     });
     if (doc.stories && !Object.keys(doc.stories).length) delete doc.stories;
   }
   function setze(doc, kopfJson, seitenAenderungen, richtung, storyAenderungen) {
+    setzeStories(doc, storyAenderungen, richtung);   // zuerst: kann werfen (A2), dann bleibt alles, wie es ist
     setzeSeiten(doc, kopfJson, seitenAenderungen, richtung);
-    setzeStories(doc, storyAenderungen, richtung);
     if (LW.story) LW.story.ansichtAnbringen(doc);   // K-01b: nach dem Zurückholen aus JSON fehlt die Ansicht rahmen.bloecke
   }
   function setzeSeiten(doc, kopfJson, seitenAenderungen, richtung) {
@@ -404,7 +498,7 @@
     catch (e) {
       console.error('LW.aendern ' + titel, e);
       var stZurueck = {};   // Stories auf den Vorher-Stand; danach entstandene entfernen
-      Object.keys(vor.stories).forEach(function (id) { stZurueck[id] = [vor.stories[id]]; });
+      Object.keys(vor.stories).forEach(function (id) { stZurueck[id] = [storyGanz(vor.stories[id])]; });
       Object.keys(doc.stories || {}).forEach(function (id) { if (vor.storyIds.indexOf(id) < 0) stZurueck[id] = [null]; });
       setze(doc, vor.kopf, Object.keys(vor.seiten).reduce(function (m, id) { m[id] = [vor.seiten[id]]; return m; }, {}), 0, stZurueck);
       LW.ui.toast(LW.fehlerText(e, '«' + titel + '» ging nicht'), 'fehler');
@@ -415,7 +509,7 @@
     if (opt.seiten) {   // neu entstandene Seiten gehören immer zum Schritt
       var alteIds = JSON.parse(vor.kopf).reihenfolge;
       doc.seiten.forEach(function (s) { if (alteIds.indexOf(s.id) < 0 && nach.seiten[s.id] == null) nach.seiten[s.id] = JSON.stringify(s); });
-      nach.storyIds.forEach(function (id) { if (vor.storyIds.indexOf(id) < 0 && nach.stories[id] == null) nach.stories[id] = JSON.stringify(doc.stories[id]); });
+      nach.storyIds.forEach(function (id) { if (vor.storyIds.indexOf(id) < 0 && nach.stories[id] == null) nach.stories[id] = storyAbbild(doc.stories[id]); });
       vor.storyIds.forEach(function (id) { if (vor.stories[id] != null && nach.stories[id] == null && nach.storyIds.indexOf(id) < 0) nach.stories[id] = null; });
     }
     var seiten = {}, ids = {}, k;
@@ -430,8 +524,8 @@
     for (k in vor.stories) sIds[k] = 1;
     for (k in nach.stories) sIds[k] = 1;
     Object.keys(sIds).forEach(function (id) {
-      var a = vor.stories[id], b = nach.stories[id];
-      if (a !== b) { stories[id] = [a == null ? null : a, b == null ? null : b]; stGeaendert.push(id); }
+      var u = storyUnterschied(vor.stories[id], nach.stories[id]);   // A2: nur geänderte Blöcke, ausser die Story ist neu oder weg
+      if (u) { stories[id] = u; stGeaendert.push(id); }
     });
     var kopfAnders = vor.kopf !== nach.kopf;
     if (!geaendert.length && !stGeaendert.length && !kopfAnders) return false;
@@ -446,12 +540,13 @@
     var nurFluss = letzter && letzter.flussAnhang && einheit && einheit[0] === 'stories' && lStories[einheit[1]] && Object.keys(lStories).length === 1;
     if (opt.tippen && letzter && letzter.tippen && !kopfAnders && (!letzter.kopf || nurFluss) && schritt.zeit - letzter.zeit < LW.TIPP_PAUSE && schritt.zeit - letzter.beginn < LW.TIPP_DAUER &&
         einheit && (lZahl === 1 || nurFluss) && (einheit[0] === 'seiten' ? letzter.seiten : lStories)[einheit[1]]) {
-      (einheit[0] === 'seiten' ? letzter.seiten : lStories)[einheit[1]][1] = schritt[einheit[0]][einheit[1]][1];
+      if (einheit[0] === 'seiten') letzter.seiten[einheit[1]][1] = seiten[einheit[1]][1];
+      else lStories[einheit[1]] = storyVerketten(lStories[einheit[1]], stories[einheit[1]]);
       letzter.zeit = schritt.zeit;
     } else if (opt.anhaengen && letzter) {
       geaendert.forEach(function (id) { letzter.seiten[id] = [letzter.seiten[id] ? letzter.seiten[id][0] : seiten[id][0], seiten[id][1]]; });
       if (stGeaendert.length && !letzter.stories) letzter.stories = {};
-      stGeaendert.forEach(function (id) { letzter.stories[id] = [letzter.stories[id] ? letzter.stories[id][0] : stories[id][0], stories[id][1]]; });
+      stGeaendert.forEach(function (id) { letzter.stories[id] = storyVerketten(letzter.stories[id], stories[id]); });
       if (kopfAnders) letzter.kopf = [letzter.kopf ? letzter.kopf[0] : vor.kopf, nach.kopf];
       letzter.zeit = schritt.zeit;
       if (opt.flussAnhang && letzter.tippen) letzter.flussAnhang = true;   // K-06b: Tippen geht im selben Schritt weiter
@@ -468,14 +563,17 @@
     meldeVerlauf();
     return true;
   };
-  function schritt(von, nach, richtung) {
+  /* A1 (Vorschau): von/nach erst NACH syncAusDom bestimmen. syncAusDom kann LW.aendern aufrufen, das verlauf.vor durch ein neues
+     Feld ersetzt; mit vorher übergebenen Listen landete der Schritt im alten Feld und «Wiederholen» ging verloren. */
+  function schritt(richtung) {
     var doc = LW.zustand.doc;
     if (!doc) return false;
+    if (LW.editor.syncAusDom) LW.editor.syncAusDom();
+    var von = richtung ? verlauf.vor : verlauf.rueck, nach = richtung ? verlauf.rueck : verlauf.vor;
     /* Schutz «nur Ausfüllfelder»: Ein ausgefülltes Feld lässt sich auch im Modus «Lernende» zurücknehmen und wiederholen (nur Schritte «Feld ausfüllen»). */
     var nurFeld = LW.zustand.modus !== 'bearbeiten' && !doc.nurLesen && !!doc.schutz && doc.schutz.art === 'felder';
     if (nurFeld) { var f0 = von[von.length - 1]; nurFeld = !f0 || (!f0.kopf && f0.titel === 'Feld ausfüllen'); }
     if ((LW.zustand.modus !== 'bearbeiten' && !nurFeld) || doc.nurLesen) { LW.ui.toast('Nur im Modus «Bearbeiten» möglich.', 'hinweis'); return null; }
-    if (LW.editor.syncAusDom) LW.editor.syncAusDom();
     /* Geschützt: Ein Schritt, der den Schutz ändert, lässt sich weder zurücknehmen noch wiederholen (sonst käme man am Kennwort vorbei). */
     var oben = von[von.length - 1];
     if (doc.schutz && oben && oben.kopf && JSON.stringify(JSON.parse(oben.kopf[0]).schutz || null) !== JSON.stringify(JSON.parse(oben.kopf[1]).schutz || null)) {
@@ -483,15 +581,26 @@
     }
     var s = von.pop();
     if (!s) return false;
-    setze(doc, s.kopf ? s.kopf[richtung] : null, s.seiten, richtung, s.stories);
+    /* K-06b: genau eine Story geändert, Seiten nur angefügt/entfernt (Textfluss): Schreibmarke an die geänderte Stelle der Story.
+       A2: Speichert der Schritt nur die geänderten Blöcke, braucht der Vergleich die ganze Story vorher und nachher, nur hier und nur für diesen Schritt. */
+    var stEins = s.stories && Object.keys(s.stories).length === 1 ? Object.keys(s.stories)[0] : null, stAlt = null;
+    if (stEins && !Object.keys(s.seiten).every(function (id) { return s.seiten[id][0] == null || s.seiten[id][1] == null; })) stEins = null;
+    if (stEins) stAlt = Array.isArray(s.stories[stEins]) ? s.stories[stEins][1 - richtung] : (doc.stories && doc.stories[stEins] ? JSON.stringify(doc.stories[stEins]) : null);
+    try { setze(doc, s.kopf ? s.kopf[richtung] : null, s.seiten, richtung, s.stories); }
+    catch (e) {   // A2: Der Schritt passt nicht zum Dokument (sollte nicht vorkommen). Nichts ist geändert, der Schritt bleibt, wo er war.
+      console.error('LW ' + (richtung ? 'Wiederholen' : 'Rückgängig'), e);
+      von.push(s);
+      LW.ui.toast(LW.fehlerText(e, (richtung ? 'Wiederholen' : 'Rückgängig') + ' ging nicht'), 'fehler');
+      return null;
+    }
     nach.push(s);
     doc.geaendert = LW.jetzt();
     var sids = Object.keys(s.seiten), marke = null, stIds = s.stories ? Object.keys(s.stories) : [];
     if (stIds.length && LW.story) LW.story.seitenVon(doc, stIds).forEach(function (id) { if (sids.indexOf(id) < 0) sids.push(id); });
     if (sids.length === 1 && !s.kopf && !stIds.length) { var o = markeAusUnterschied(s.seiten[sids[0]][1 - richtung], s.seiten[sids[0]][richtung]); if (o) marke = { a: o, b: o }; }
-    /* K-06b: genau eine Story geändert, Seiten nur angefügt/entfernt (Textfluss): Schreibmarke an die geänderte Stelle der Story */
-    if (!marke && stIds.length === 1 && Object.keys(s.seiten).every(function (id) { return s.seiten[id][0] == null || s.seiten[id][1] == null; })) {
-      var o2 = markeAusUnterschied(s.stories[stIds[0]][1 - richtung], s.stories[stIds[0]][richtung]); if (o2) marke = { a: o2, b: o2 };
+    if (!marke && stEins) {
+      var stNeu = Array.isArray(s.stories[stEins]) ? s.stories[stEins][richtung] : (doc.stories && doc.stories[stEins] ? JSON.stringify(doc.stories[stEins]) : null);
+      var o2 = markeAusUnterschied(stAlt, stNeu); if (o2) marke = { a: o2, b: o2 };
     }
     LW.melde('doc-geaendert', { seitenIds: sids, kopf: !!s.kopf, titel: s.titel, verlauf: true, marke: marke });
     return s.titel;
@@ -500,13 +609,13 @@
   var verlaufStumm = false;
   function meldeVerlauf() { if (!verlaufStumm) LW.melde('verlauf', LW.verlaufStand()); }
   LW.rueckgaengig = function () {
-    var t = schritt(verlauf.rueck, verlauf.vor, 0);
+    var t = schritt(0);
     if (t === false) LW.ui.toast('Nichts mehr rückgängig zu machen.', 'hinweis');
     else if (t) meldeVerlauf();
     return t;
   };
   LW.wiederholen = function () {
-    var t = schritt(verlauf.vor, verlauf.rueck, 1);
+    var t = schritt(1);
     if (t === false) LW.ui.toast('Nichts zu wiederholen.', 'hinweis');
     else if (t) meldeVerlauf();
     return t;
@@ -534,13 +643,23 @@
     verlaufStumm = true;
     try {
       while (verlauf.rueck.length !== n) {
-        var t = verlauf.rueck.length > n ? schritt(verlauf.rueck, verlauf.vor, 0) : schritt(verlauf.vor, verlauf.rueck, 1);
+        var t = verlauf.rueck.length > n ? schritt(0) : schritt(1);
         if (!t) break;
         bewegt = true;
       }
     } finally { verlaufStumm = false; }
     if (bewegt) meldeVerlauf();
     return verlauf.rueck.length === n;
+  };
+  /* A2: reine Messfunktion (Tests). Zählt die Zeichen aller Zeichenketten, die im Verlauf liegen; ändert nichts. */
+  LW.verlaufZeichen = function () {
+    var n = 0;
+    function zaehle(x) {
+      if (typeof x === 'string') n += x.length;
+      else if (x && typeof x === 'object') Object.keys(x).forEach(function (k) { zaehle(x[k]); });
+    }
+    verlauf.rueck.forEach(zaehle); verlauf.vor.forEach(zaehle);
+    return n;
   };
   LW.verlaufStand = function () { return { rueck: verlauf.rueck.length, vor: verlauf.vor.length, letzter: verlauf.rueck.length ? verlauf.rueck[verlauf.rueck.length - 1].titel : null }; };
 

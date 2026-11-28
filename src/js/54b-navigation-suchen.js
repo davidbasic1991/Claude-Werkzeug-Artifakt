@@ -11,6 +11,55 @@
   function wortKurz() { return LW.zustand.doc && LW.zustand.doc.art === 'praesentation' ? 'F.' : 'S.'; }
   function wortLang() { return LW.zustand.doc && LW.zustand.doc.art === 'praesentation' ? 'Folie' : 'Seite'; }
 
+  /* A6: Seite eines Treffers im Textfluss. Welcher Block einer Story auf welcher Seite steht, ist Messstand (10d-fluss.js) und kann
+     neuer sein als die Treffer der Suche (die rechnet bei «doc-geaendert», der Fluss misst danach, bei langen Dokumenten in Scheiben).
+     Darum fragt die Liste LW.fluss.seiteVonBlock. -> { nr } (1-basiert), { offen: true } (noch nicht gemessen) oder null (Wert der Suche gilt).
+     Nur im offenen Dokument; in der gefilterten Sicht der Lernenden gilt die Seite der Suche. */
+  var veraltet = false;   // Fluss hat seit der letzten Suche neu gemessen: vor dem Springen die Treffer neu holen
+  function flussDoc() {
+    var d = LW.zustand.doc, E = LW.editor;
+    if (!d || !d.stories || !LW.fluss || !LW.fluss.seiteVonBlock) return null;
+    if (E && E.gezeigtesDoc && E.gezeigtesDoc() !== d) return null;
+    return d;
+  }
+  function inStory(d, id) {
+    return LW.story.alle(d).some(function (st) { return LW.story.bloeckeVon(d, st.id).some(function (b) { return b && b.id === id; }); });
+  }
+  function flussSeite(d, blockId, merk) {
+    if (!d || !blockId) return null;
+    if (merk && blockId in merk) return merk[blockId];
+    var i = LW.fluss.seiteVonBlock(d, blockId), r = i >= 0 ? { nr: i + 1, idx: i } : (inStory(d, blockId) ? { offen: true } : null);
+    if (merk) merk[blockId] = r;
+    return r;
+  }
+  /* Ferne Seiten (10c-ferne-seiten.js, Klasse lw-fern = content-visibility:auto) malt der Browser erst, wenn sie im Bild sind.
+     10c hat keine Funktion, eine bestimmte Seite sofort zu zeichnen; darum hier die Klasse vor dem Sprung an der Zielseite wegnehmen.
+     10c setzt sie wieder, sobald die Seite das Sichtfeld verlässt (IntersectionObserver). */
+  function seiteZeichnen(sid) {
+    var sEl = sid && LW.editor && LW.editor.seiteEl ? LW.editor.seiteEl(sid) : null;
+    if (sEl && sEl.classList.contains('lw-fern')) sEl.classList.remove('lw-fern');
+  }
+  function springeZu(idx) {
+    if (!LW.suchen) return;
+    var d = flussDoc(), t = LW.suchen.treffer()[idx];
+    if (d && t && veraltet) {   // Treffer neu holen (Seite im Treffer stimmt dann mit dem Messstand), denselben Treffer wiederfinden
+      veraltet = false;
+      LW.suchen.suche(feld.value, { ersatz: ersatz.value, gk: gk.checked, gw: gw.checked, modus: 'behalten' });
+      var neu = LW.suchen.treffer();
+      for (var i = 0; i < neu.length; i++) if (neu[i].block === t.block && neu[i].start === t.start) { idx = i; t = neu[i]; break; }
+    }
+    var f = d && t ? flussSeite(d, t.block) : null, sid = f && f.nr ? d.seiten[f.idx].id : (t ? t.seite : null);
+    seiteZeichnen(sid);
+    LW.suchen.springe(idx);
+    /* Die Suche setzt die aktuelle Seite (Statuszeile) aus ihrem Treffer; weicht der Messstand ab, gilt der Messstand */
+    if (f && f.nr && sid && LW.zustand.seitenId !== sid && LW.editor && LW.editor.zeige) LW.editor.zeige(sid, t.block);
+  }
+  function weiterZu(r) {   // Weiter/Zurück: die Suche holt dabei frische Treffer; danach die Zielseite sofort zeichnen
+    if (!LW.suchen) return;
+    LW.suchen.weiter(r);
+    seiteZeichnen(LW.zustand.seitenId);
+  }
+
   function baue() {
     var rolle = document.getElementById('lw-sl-rolle');
     behaelter = document.getElementById('lw-suchen');
@@ -42,8 +91,8 @@
       data: { feld: 'ns-ersatz' }
     });
     zaehler = el('span', { class: 'lw-ns-zaehler', role: 'status', 'aria-live': 'polite' });
-    knVor = ui.symbolknopf('hoch', 'Vorheriger Treffer', function () { if (LW.suchen) LW.suchen.weiter(-1); });
-    knNach = ui.symbolknopf('runter', 'Nächster Treffer', function () { if (LW.suchen) LW.suchen.weiter(1); });
+    knVor = ui.symbolknopf('hoch', 'Vorheriger Treffer', function () { weiterZu(-1); });
+    knNach = ui.symbolknopf('runter', 'Nächster Treffer', function () { weiterZu(1); });
     knErsetzen = ui.knopf('Ersetzen', 'klein', function () { if (LW.suchen) LW.suchen.ersetze(ersatz.value); });
     knAlle = ui.knopf('Alle ersetzen', 'klein', function () { if (LW.suchen) LW.suchen.ersetzeAlle(ersatz.value); });
 
@@ -92,7 +141,7 @@
       }
       if (e.key === 'Enter' && (e.target === feld || e.target === ersatz)) {
         e.preventDefault();
-        if (LW.suchen) LW.suchen.weiter(e.shiftKey ? -1 : 1);
+        weiterZu(e.shiftKey ? -1 : 1);
       }
     });
 
@@ -100,7 +149,7 @@
       var k = e.target.closest('.lw-ns-treffer');
       if (!k || !LW.suchen) return;
       var idx = parseInt(k.getAttribute('data-index'), 10);
-      if (!isNaN(idx)) LW.suchen.springe(idx);
+      if (!isNaN(idx)) springeZu(idx);
     });
     listeEl.addEventListener('keydown', function (e) {
       var alle = Array.prototype.slice.call(listeEl.querySelectorAll('.lw-ns-treffer'));
@@ -160,9 +209,12 @@
 
     var fokusIdx = listeEl.contains(document.activeElement) ? document.activeElement.getAttribute('data-index') : null;
     var frag = document.createDocumentFragment();
-    var kurz = wortKurz(), lang = wortLang();
+    var kurz = wortKurz(), lang = wortLang(), fd = flussDoc(), merk = {};
     liste.forEach(function (t) {
       var aktiv = t.index === z.index;
+      var f = fd ? flussSeite(fd, t.block, merk) : null;
+      var nrText = f && f.offen ? 'Seite wird berechnet' : kurz + ' ' + (f ? f.nr : t.seiteNr);
+      var nrLang = f && f.offen ? 'Seite wird berechnet' : lang + ' ' + (f ? f.nr : t.seiteNr);
       var k = t.kontext || { vor: '', treffer: '', nach: '' };
       var schnipsel = el('span', { class: 'lw-ns-text' }, [
         k.vor,
@@ -175,10 +227,10 @@
         class: 'lw-ns-treffer lw-licht' + (aktiv ? ' ist-aktiv' : ''),
         'aria-selected': aktiv ? 'true' : 'false',
         'aria-current': aktiv ? 'true' : null,
-        'aria-label': lang + ' ' + t.seiteNr + ': ' + k.vor + k.treffer + k.nach,
+        'aria-label': nrLang + ': ' + k.vor + k.treffer + k.nach,
         data: { index: String(t.index) }
       }, [
-        el('span', { class: 'lw-ns-seite', text: kurz + ' ' + t.seiteNr }),
+        el('span', { class: 'lw-ns-seite', text: nrText }),
         schnipsel
       ]);
       frag.appendChild(btn);
@@ -224,7 +276,12 @@
       zeichne();
     }
   });
-  LW.an('suchen-aktualisiert', function () { if (sichtbar) zeichne(); });
+  LW.an('suchen-aktualisiert', function () { veraltet = false; if (sichtbar) zeichne(); });
+  /* A6: Der Fluss hat gemessen: Seitenzahlen der Liste neu (aus dem Messstand); die Treffer selbst holt erst der nächste Sprung neu */
+  LW.an('fluss-fertig', function () {
+    veraltet = true;
+    if (sichtbar && feld && feld.value && listeEl && listeEl.querySelector('.lw-ns-treffer')) zeichne();
+  });
   LW.an('modus', function () { if (sichtbar) stelleKnoepfe(); });
   LW.an('doc-geladen', function () {
     if (feld) feld.value = '';

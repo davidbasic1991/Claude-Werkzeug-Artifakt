@@ -128,10 +128,26 @@
   /* Das Dokument als Stücke: Kopf, je Seite eines, Rest. Zusammengesetzt ergibt es genau JSON.stringify(doc) (mit Seiten an derselben Stelle). */
   /* X-06a: Neben den Seiten ist auch doc.stories (Text verketteter Rahmen, Kern K-01) in Einheiten geteilt, je Story eine. So schreibt Tippen
      in einer Story nur deren Teil und den Rest, nicht den ganzen Text. Die Stücke ergeben zusammen weiterhin genau JSON.stringify(doc). */
+  /* A7: Eine Story als Stücke: Anfang bis '[', je Block eines (mit Komma davor), dann ']' und der Rest. Zusammen genau JSON.stringify(story).
+     Die Teilgrenzen fallen so auf Blockgrenzen: Tippen in einem Block ändert nur dessen Teil. Ohne Blockliste (oder mit nur einem Block): ein Stück. */
+  function storyStuecke(st) {
+    var ganz = JSON.stringify(st), bl = st && typeof st === 'object' && !Array.isArray(st) && typeof st.toJSON !== 'function' ? st['bloecke'] : null;   // Klammern: Rohfeld der Story (nicht die Ansicht)
+    if (!Array.isArray(bl) || bl.length < 2) return [ganz];
+    var marke = '@@lw-bloecke-' + Math.random().toString(36).slice(2, 10) + '@@', kopie = {};
+    Object.keys(st).forEach(function (k) { kopie[k] = st[k]; });
+    kopie['bloecke'] = marke;
+    var t = JSON.stringify(kopie), m = '"' + marke + '"', p = t.indexOf(m);
+    if (p < 0 || t.indexOf(m, p + 1) >= 0) return [ganz];
+    var out = [t.slice(0, p) + '['];
+    bl.forEach(function (b, i) { var x = JSON.stringify(b); out.push((i ? ',' : '') + (x === undefined ? 'null' : x)); });
+    out.push(']' + t.slice(p + m.length));
+    return out;
+  }
   function einheiten(doc) {
     var S = doc.seiten, ST = doc.stories && typeof doc.stories === 'object' && !Array.isArray(doc.stories) ? doc.stories : null;
     var stKeys = ST ? Object.keys(ST).filter(function (k) { return JSON.stringify(ST[k]) !== undefined; }) : [];
-    if ((!Array.isArray(S) || S.length < 2) && stKeys.length < 2) return null;
+    var blockStory = stKeys.some(function (k) { return ST[k] && Array.isArray(ST[k]['bloecke']) && ST[k]['bloecke'].length >= 2; });
+    if ((!Array.isArray(S) || S.length < 2) && stKeys.length < 2 && !blockStory) return null;
     var zufall = Math.random().toString(36).slice(2, 10), kopie = {}, felder = [];
     Object.keys(doc).forEach(function (k) { kopie[k] = doc[k]; });
     if (Array.isArray(S)) { kopie.seiten = '@@lw-seiten-' + zufall + '@@'; felder.push('seiten'); }
@@ -152,7 +168,11 @@
         offen = ']';
       } else {
         u.push(davor + '{');
-        stKeys.forEach(function (k, i) { u.push((i ? ',' : '') + JSON.stringify(k) + ':' + JSON.stringify(ST[k])); });
+        stKeys.forEach(function (k, i) {
+          var sx = storyStuecke(ST[k]);
+          sx[0] = (i ? ',' : '') + JSON.stringify(k) + ':' + sx[0];
+          sx.forEach(function (x) { u.push(x); });
+        });
         offen = '}';
       }
       vor = st.p + st.len;
@@ -161,8 +181,12 @@
     return u;
   }
   A._einheiten = einheiten;   // für Tests (werkzeuge): Stücke zusammen = JSON.stringify(doc)
-  /* Teile an Seitengrenzen: Seiten werden der Reihe nach in einen Teil gepackt, bis die Grenze erreicht ist. Eine Änderung auf einer Seite verschiebt
-     nur dann spätere Teile, wenn ihr Teil dadurch über die Grenze wächst. Der Rest (enthält 'geaendert') bekommt bei mehrteiligen Dokumenten einen eigenen Teil. */
+  /* Teile an Einheitengrenzen (Seiten, Story-Blöcke). A7: Die Grenze steht nicht bei einer festen Zeichenzahl, sondern nach einer Einheit, deren
+     Inhalt (Fingerabdruck) sie «vorschlägt», frühestens ab TEIL_MIN Zeichen und spätestens vor LIM. Je länger die Einheit, desto eher: Wahrscheinlichkeit
+     Länge / TEIL_ZIEL. Die Grenze hängt so nur vom Inhalt der Einheit davor ab: eine Änderung in einem Teil verschiebt die Teile danach nicht
+     (anders als bei «füllen, bis es nicht mehr passt»). Der Rest (enthält 'geaendert') bekommt bei mehrteiligen Dokumenten einen eigenen Teil. */
+  var TEIL_MIN = 60000, TEIL_ZIEL = 40000;
+  function hash32(s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; }
   function teileNachSeiten(doc) {
     var u = einheiten(doc);
     if (!u) return teile(JSON.stringify(doc));
@@ -171,9 +195,10 @@
     u.forEach(function (x, i) {
       if (i === u.length - 1 && out.length + (cur !== '' ? 1 : 0) >= 2) leere();
       var b = groesse(x);
-      if (x.length > LIM || b + 40 > MAX_BYTES) { leere(); teile(x).forEach(function (z) { out.push(z); }); return; }   // eine übergrosse Seite: wie früher in Stücke
+      if (x.length > LIM || b + 40 > MAX_BYTES) { leere(); teile(x).forEach(function (z) { out.push(z); }); return; }   // eine übergrosse Einheit: wie früher in Stücke
       if (cur !== '' && (cur.length + x.length > LIM || curB + b + 40 > MAX_BYTES)) leere();
       cur += x; curB += b;
+      if (cur.length >= TEIL_MIN && i < u.length - 1 && hash32(x) < x.length / TEIL_ZIEL) leere();
     });
     leere();
     if (!out.length) out.push('');
@@ -338,6 +363,43 @@
     });
   }
 
+  /* A8: Fremden Stand sichern. Ein anderes Fenster hat das Dokument seit dem Laden hier geändert: Der heute gespeicherte Stand wird als benannte
+     Fassung «Stand aus anderem Fenster, <Uhrzeit>» abgelegt, bevor «Meinen Stand behalten» ihn überschreibt. Läuft innerhalb von nacheinander
+     (kopfAlt = der gelesene Kopf). -> Promise<fid | null> */
+  function fremdenStandAblegen(id, kopfAlt) {
+    if (!kopfAlt) return Promise.resolve(null);
+    return leseSchluessel(teilSchluesselAlle(id, kopfAlt)).then(function (ts) {
+      var text = ts.join(''), fid = LW.neueId('f'), d = new Date(), z = function (x) { return (x < 10 ? '0' : '') + x; };
+      return kv.get('fl-' + id).then(function (fl) {
+        var liste = (fl && fl.fassungen) || [];
+        return schreibeTeile('f-' + id + '-' + fid, text).then(function (n) {
+          liste.push({ fid: fid, zeit: LW.jetzt(), name: 'Stand aus anderem Fenster, ' + z(d.getHours()) + ':' + z(d.getMinutes()), auto: false, teile: n, seiten: kopfAlt.seiten, zeichen: text.length });
+          return kv.set('fl-' + id, { fassungen: liste });
+        }).then(function () { return fid; }, function (e) { return loescheTeile('f-' + id + '-' + fid, teile(text).length).then(function () { throw e; }, function () { throw e; }); });
+      });
+    });
+  }
+  A.fremdenStandSichern = function (id) {
+    return nacheinander(function () { return kv.get('d-' + id).then(function (alt) { return fremdenStandAblegen(id, alt); }); });
+  };
+
+  /* A8: Browser-Ablage: Ändert ein anderes Fenster den Kopf des hier offenen Dokuments, meldet 'ablage-fremd' { id, gen } (einmal je fremder gen).
+     Das Ereignis 'storage' kommt nur in den anderen Fenstern an, nie im schreibenden. Die Anzeige baut der Rahmen (16-rahmen.js). */
+  var fremdGemeldet = {};
+  A.bereit.then(function () {
+    if (A.art !== 'browser' || typeof window.addEventListener !== 'function') return;
+    window.addEventListener('storage', function (ev) {
+      try {
+        var d = LW.zustand && LW.zustand.doc;
+        if (!ev || !d || !d.id || ev.key !== 'lw1:d-' + d.id || !ev.newValue) return;
+        var gen = JSON.parse(ev.newValue).gen;
+        if (!gen || gen === geladenGen[d.id] || fremdGemeldet[d.id] === gen) return;
+        fremdGemeldet[d.id] = gen;
+        LW.melde('ablage-fremd', { id: d.id, gen: gen });
+      } catch (e) { /* ein unlesbarer Eintrag meldet nichts */ }
+    });
+  });
+
   /* speichern: Teile unter neuer Generation, Kopf zuletzt, alte Teile danach weg */
   A.speichern = function (doc, opt) {
     opt = opt || {};
@@ -350,7 +412,9 @@
           e.konflikt = true; throw e;
         }
         var vNeu = zielVersion(doc);
-        return sicherungSchreiben(id).then(function () { return sicherungVorHoeherer(id, alt, vNeu); })   // X-06a: Sicherung zuerst; scheitert sie, wird nicht gespeichert
+        /* A8: «Meinen Stand behalten» über einen fremden Stand: diesen vorher als Fassung ablegen; scheitert das, wird nicht überschrieben */
+        var fremd = alt && opt.erzwingen && geladenGen[id] !== alt.gen ? fremdenStandAblegen(id, alt) : Promise.resolve(null);
+        return fremd.then(function () { return sicherungSchreiben(id); }).then(function () { return sicherungVorHoeherer(id, alt, vNeu); })   // X-06a: Sicherung zuerst; scheitert sie, wird nicht gespeichert
           .then(function () { doc.v = vNeu; return alt; });
       }).then(function (alt) {
         var gen = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -402,29 +466,57 @@
     });
   };
 
-  /* ---------- Fassungen (volle Kopien, älteste automatische werden aufgeräumt) ---------- */
+  /* ---------- Fassungen (volle Kopien; automatische werden nach Anzahl und Grösse aufgeräumt) ---------- */
   A.fassungen = function (id) {
     return A.bereit.then(function () { return kv.get('fl-' + id); }).then(function (fl) {
       return ((fl && fl.fassungen) || []).slice().sort(function (a, b) { return a.zeit < b.zeit ? 1 : -1; });
     });
   };
+  /* A7: Automatische Fassungen zusammen höchstens AUTO_FAKTOR-mal so gross wie das Dokument (und höchstens MAX_AUTO_FASSUNGEN). Die Grösse steht
+     als 'zeichen' im Eintrag; fehlt sie (ältere Einträge), gilt die Grösse des Dokuments. Älteste zuerst; benannte Fassungen und Sicherungen nie.
+     Die neue (neuGr > 0, wenn sie automatisch ist) zählt mit und bleibt immer. Kleine Dokumente: die Grenze liegt mindestens bei AUTO_MIN Zeichen,
+     sonst gäbe es bei einem Dokument von 2 KB nur 3 Fassungen. -> Einträge, die weg sollen */
+  var AUTO_FAKTOR = 3, AUTO_MIN = 300000;
+  function autoWeg(liste, neuGr, docGr) {
+    var autos = liste.filter(function (f) { return f.auto && !f.sicherung; }).sort(function (a, b) { return a.zeit < b.zeit ? -1 : 1; });
+    function gr(f) { return f.zeichen > 0 ? f.zeichen : docGr; }
+    var summe = neuGr, anzahl = autos.length + (neuGr > 0 ? 1 : 0), weg = [];
+    autos.forEach(function (f) { summe += gr(f); });
+    while (autos.length && (anzahl > MAX_AUTO_FASSUNGEN || summe > Math.max(AUTO_FAKTOR * docGr, AUTO_MIN))) { var f = autos.shift(); weg.push(f); anzahl--; summe -= gr(f); }
+    return weg;
+  }
+  var autoMeldungGezeigt = false;   // die Meldung über eine gescheiterte Auto-Fassung kommt einmal je Sitzung
   A.fassungSpeichern = function (id, name, auto, docOpt) {
     var doc = docOpt || (LW.zustand.doc && LW.zustand.doc.id === id ? LW.zustand.doc : null);
     if (!doc) return Promise.reject(new Error('Es ist kein Dokument geöffnet.'));
-    var text = JSON.stringify(doc), fid = LW.neueId('f');
+    var text = JSON.stringify(doc), fid = LW.neueId('f'), geschrieben = false;
     return nacheinander(function () {
-      return schreibeTeile('f-' + id + '-' + fid, text).then(function (n) {
-        return kv.get('fl-' + id).then(function (fl) {
-          var liste = (fl && fl.fassungen) || [];
-          liste.push({ fid: fid, zeit: LW.jetzt(), name: name || '', auto: !!auto, teile: n, seiten: doc.seitenZahl || doc.seiten.length });
-          var autos = liste.filter(function (f) { return f.auto; }).sort(function (a, b) { return a.zeit < b.zeit ? -1 : 1; });
-          var weg = autos.length > MAX_AUTO_FASSUNGEN ? autos.slice(0, autos.length - MAX_AUTO_FASSUNGEN) : [];
-          var p = Promise.resolve();
+      /* Zuerst Platz schaffen (die Eintragsliste ohne die weichenden Fassungen), dann die neue schreiben: ein voller Speicher erholt sich so von selbst. */
+      return kv.get('fl-' + id).then(function (fl) {
+        var liste = (fl && fl.fassungen) || [], weg = autoWeg(liste, auto ? text.length : 0, text.length), p = Promise.resolve();
+        if (!weg.length) return liste;
+        liste = liste.filter(function (f) { return weg.indexOf(f) < 0; });
+        return kv.set('fl-' + id, { fassungen: liste }).then(function () {
           weg.forEach(function (f) { p = p.then(function () { return loescheTeile('f-' + id + '-' + f.fid, f.teile); }); });
-          liste = liste.filter(function (f) { return weg.indexOf(f) < 0; });
-          return p.then(function () { return kv.set('fl-' + id, { fassungen: liste }); });
+          return p;
+        }).then(function () { return liste; });
+      }).then(function (liste) {
+        geschrieben = true;
+        return schreibeTeile('f-' + id + '-' + fid, text).then(function (n) {
+          liste.push({ fid: fid, zeit: LW.jetzt(), name: name || '', auto: !!auto, teile: n, seiten: doc.seitenZahl || doc.seiten.length, zeichen: text.length });
+          return kv.set('fl-' + id, { fassungen: liste });
         });
-      }).then(function () { return fid; });
+      }).then(function () { return fid; }, function (e) {
+        /* Gescheitert: halb geschriebene Teile wieder entfernen (der Eintrag in der Liste kam erst nach den Teilen) */
+        var rest = geschrieben ? loescheTeile('f-' + id + '-' + fid, teile(text).length) : Promise.resolve();
+        return rest.then(function () { throw e; }, function () { throw e; });
+      });
+    }).catch(function (e) {
+      if (auto && !autoMeldungGezeigt && LW.ui && LW.ui.fehler) {
+        autoMeldungGezeigt = true;
+        try { LW.ui.fehler('Die automatische Fassung liess sich nicht ablegen. Dein Dokument ist trotzdem gespeichert', e); } catch (x) { /* Meldung darf nichts verdecken */ }
+      }
+      throw e;
     });
   };
   A.fassungLaden = function (id, fid) {

@@ -1,0 +1,80 @@
+{
+ "neuKnopf": 1,
+ "neuDialog": [
+  "Neues Dokument\nTitel\nArt\nDokument (A4)\nPräsentation (16:9)\nVorlage\nOhne Vorlage\nBasix Pro (Original)\nBasix Pro kräftig (Ähnlich)\nBasix Pro durchgezogen (Ähnlich)\nBasix Pro luftig (Ähnlich)\nBasix Pro Mokka (Ähnlich)\nTanne und Antiqua (Kontrastierend)\nNachtblau schmal (Kontrastierend)\nSchiefer und Koralle (Kontrastierend)\nGraphit dunkel (Kontrastierend)\nZeitung (Kontrastierend, anderes Design)\nTechnisch (Kontrastierend, anderes Design)\nMinimal Weissraum (Kontrastierend, anderes Design)\nPlakativ (Kontrastierend, anderes Design)\nFaBe Arbeitsdossier (Original)\nDossier Linie oben (Ähnlich)\nDossier l"
+ ],
+ "leer": {
+  "art": "dokument",
+  "format": {
+   "b": 210,
+   "h": 297
+  },
+  "raender": null,
+  "vorlage": null,
+  "hinweisText": "\"Hier schreiben\"",
+  "sichtbarerText": "\n",
+  "rahmenBreitePx": 696,
+  "seiteBreitePx": 886,
+  "raster": null,
+  "einrasten": true
+ },
+ "zeile": {
+  "zeichenJeZeile": [
+   82,
+   89,
+   11
+  ],
+  "schrift": "Inter, system-ui, sans-serif",
+  "groesse": "14.6667px"
+ },
+ "ck:Textfeld": [
+  "AaBbCc\nTitel",
+  "AaBbCc\nÜberschrift 1",
+  "AaBbCc\nÜberschrift 2",
+  "AaBbCc\nÜberschrift 3",
+  "AaBbCcStandard"
+ ],
+ "nachTextfeld": {
+  "rahmen": [
+   {
+    "rolle": "haupt",
+    "typ": "text",
+    "x": 25,
+    "y": 20,
+    "b": 165,
+    "h": 257
+   }
+  ],
+  "umfluss": null
+ },
+ "ck:Folienformat": [
+  "Folienformat wählen, zweites Format Reiter Entwurf"
+ ],
+ "formatDialog": [
+  "Folienformat\n\nJetzt: 338,67 × 190,5 mm (Breitbild 16:9)\n\nBreitbild 16:9\n338,67 × 190,5 mm\nStandard 4:3\n254 × 190,5 mm\nBreitbild 16:10\n254 × 158,75 mm\nA4 quer\n297 × 210 mm\nEigenes Format\nBreite und Höhe selbst bestimmen\n\nNeu: 338,67 × 190,5 mm (Breitbild 16:9)\n\nBreite (mm)\nHöhe (mm)\n\nRahmen, Formen und Texte werden im Verhältnis zur neuen Folie verschoben und gestreckt, die Schriftgrössen bleiben gleich; freie Bilder behalten ihr Seitenverhältnis und werden eingepasst. Erlaubt sind 100 bis 1400 mm.\n\nAbbrechen\nÜbernehmen"
+ ],
+ "plakat": {
+  "format": {
+   "b": 420,
+   "h": 594
+  },
+  "layout": "titel",
+  "rahmen": [
+   {
+    "rolle": "titel",
+    "x": 31,
+    "y": 180.85,
+    "b": 357.99,
+    "h": 130.96
+   },
+   {
+    "rolle": "inhalt",
+    "x": 31,
+    "y": 330.52,
+    "b": 357.99,
+    "h": 106.02
+   }
+  ]
+ },
+ "fehler": []
+}
