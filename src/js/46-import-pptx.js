@@ -411,7 +411,8 @@
       if (!fort) ui.toast('«' + f.name + '» wird gelesen …', 'hinweis');
       f.arrayBuffer().then(function (ab) { return P.ausBytes(new Uint8Array(ab), f.name); }).then(function (r) {
         return LW.oeffne(r.docId).then(function (d) {
-          if (fort) fort.fertig('PowerPoint-Datei übernommen: ' + f.name, 'ok');
+          var t = d ? 'PowerPoint-Datei übernommen: ' + f.name : '«' + f.name + '» liegt in der Bibliothek. Öffnen ging nicht, siehe Meldung.';   // M7
+          if (fort) fort.fertig(t, d ? 'ok' : 'hinweis'); else if (!d) ui.toast(t, 'hinweis');
           if (d) P.zeigeBericht(r.bericht);
         });
       }).catch(meldung).then(function () { laeuft = false; });
