@@ -18,6 +18,8 @@ Hinweis: Eine gemeinsame Liste `aenderungen/analyse-gemeinsam/VORSCHLAEGE.md` ga
 | B9 | `src/css/11-kopf.css` (und CSS der Schau, falls nötig) |
 | B10 | `src/css/32-seitenleiste.css`, `src/css/11c-statusleiste.css` |
 | B11 | `src/js/16-rahmen.js` (nur Dialog «Neues Dokument»), `src/js/59-lernpfad.js` |
+| B13 | `src/js/17-panel.js` (Hoch/Quer im Bereich rechts über den Befehl, Nummer aus VORSCHLAEGE.md de8c837) |
+| Titeltexte | `11-seiten.js`, `12-text.js`, `13i-objektformate.js`, `16b-schnellzugriff.js`, `20-app.js` (nur Titeltexte, laut VORSCHLAEGE.md) |
 | B12 | `src/js/68b-vorlagenpakete.js` (Stufe 1: Vorlagen Lernkontrolle und Plakat A3) |
 
 `STAND.md` ändert Opus B während der Vorschau nicht.
@@ -41,6 +43,7 @@ Hinweis: Eine gemeinsame Liste `aenderungen/analyse-gemeinsam/VORSCHLAEGE.md` ga
 | B9 | «?» immer am gleichen Ort, auch in der Präsentation | – | – | geplant |
 | B10 | Leeres Dokument ruhiger: Anleitung nur beim Überfahren, eine Speicheranzeige | – | B3 | geplant |
 | B11 | «Lernpfad-Dossier» als Art in «Neues Dokument»; Designliste gruppiert | – | – | geplant |
+| B13 | Knopf Hoch/Quer im Bereich rechts ruft den Befehl statt eigenem `LW.aendern` | – | B5 (17-panel.js) | geplant |
 | B12 | Dokument-Vorlagen «Plakat A3/A2 hoch und quer» und «Lernkontrolle» in «Neues Dokument > Vorlage»; ⌘K findet «Plakat» und «A3» (Entscheid David 28.11.) | eigene Dokumentart | A9, B11 | geplant |
 
 ## Entscheide David (28.11. spät), für B
