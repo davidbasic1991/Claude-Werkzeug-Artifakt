@@ -491,14 +491,16 @@
     });
   }
   function unsauber(sEl) { return !!sEl.querySelector('.lw-rahmen p [style]:not([data-fmt]), .lw-rahmen td [style]:not([data-fmt]), .lw-rahmen th [style]:not([data-fmt]), .lw-rahmen font, .lw-rahmen p div, .lw-rahmen p p'); }
-  /* Übernimmt, was im DOM getippt wurde, ins Modell. titel gesetzt = eigener Rückgängig-Schritt (kein Tippen). */
+  /* Übernimmt, was im DOM getippt wurde, ins Modell. titel gesetzt = eigener Rückgängig-Schritt (kein Tippen).
+     opt.schritt: eigener Schritt mit diesem Titel (z. B. «Absatz» bei Enter), aber ohne die Seite neu zu zeichnen wie beim Tippen. */
   E.syncAusDom = function (titel, opt) {
+    var eigen = opt && opt.schritt;
     if (tippTimer) { clearTimeout(tippTimer); tippTimer = null; }
     var ids = Object.keys(schmutzig);
     if (!ids.length || !LW.zustand.doc) return false;
     schmutzig = {};
     var neuZeichnen = [];
-    var ok = LW.aendern(titel || 'Tippen', function () {
+    var ok = LW.aendern(titel || eigen || 'Tippen', function () {
       ids.forEach(function (id) {
         var s = LW.seite(id), sEl = E.seiteEl(id);
         if (!s || !sEl) return;
@@ -509,7 +511,7 @@
         });
         if (titel || unsauber(sEl)) neuZeichnen.push(id);
       });
-    }, { seiten: ids, ausSync: true, ohneRendern: true, tippen: !titel, auchGesperrt: true, anhaengen: !!(opt && opt.anhaengen) });
+    }, { seiten: ids, ausSync: true, ohneRendern: true, tippen: !titel && !eigen, auchGesperrt: true, anhaengen: !!(opt && opt.anhaengen) });
     if (neuZeichnen.length) {
       var m = E.merkeAuswahl();
       neuZeichnen.forEach(zeichneSeiteNeu);
@@ -939,6 +941,13 @@
     nummeriereDom(rEl); setzeLeer(rEl);
     LW.melde('tippt', { seitenId: seitenId });
     if (komponiert) return;
+    /* Enter: eigener Schritt «Absatz» statt «Tippen» (Auftrag Leitung, Runde 7). Erst drei Takte später, damit die Folgevorlage (12-text.js, K-05b,
+       zwei Takte nach dem Tastendruck) im selben Schritt ist und nicht als eigener «Tippen»-Schritt folgt. */
+    if (e.inputType === 'insertParagraph') {
+      clearTimeout(tippTimer);
+      tippTimer = setTimeout(function () { setTimeout(function () { setTimeout(function () { tippTimer = null; E.syncAusDom(null, { schritt: 'Absatz' }); }, 0); }, 0); }, 0);
+      return;
+    }
     clearTimeout(tippTimer);
     tippTimer = setTimeout(function () { tippTimer = null; E.syncAusDom(); }, 400);
   }
@@ -988,6 +997,7 @@
     if (!b) return;
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); document.execCommand('styleWithCSS', false, false); } catch (e) { /* egal */ }
     b.addEventListener('keydown', beiTaste);
+    b.addEventListener('beforeinput', function (e) { if (e.inputType === 'insertParagraph' && !komponiert && Object.keys(schmutzig).length) E.syncAusDom(); });   // Getipptes vor dem Enter bleibt ein eigener Schritt «Tippen»
     b.addEventListener('input', beiEingabe);
     b.addEventListener('paste', beiEinfuegen);
     b.addEventListener('compositionstart', function () { komponiert = true; });
