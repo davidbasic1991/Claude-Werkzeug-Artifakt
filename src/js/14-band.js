@@ -325,6 +325,10 @@
     'breiten': KASTEN + '<path d="M9 4v16"/><path d="M15 4v16"/>',
     'sort-auf': '<path d="M6 20V4"/><path d="m3 7 3-3 3 3"/><path d="M12 7h3"/><path d="M12 12h6"/><path d="M12 17h9"/>',
     'sort-ab': '<path d="M6 4v16"/><path d="m3 17 3 3 3-3"/><path d="M12 7h9"/><path d="M12 12h6"/><path d="M12 17h3"/>',
+    'rahmen-verkettet': '<rect x="3" y="3" width="9" height="8" rx="1.5"/><rect x="12" y="13" width="9" height="8" rx="1.5"/><path d="M12 7h4v6"/><path d="m14 11 2 2 2-2"/>',
+    'rahmen-getrennt': '<rect x="3" y="3" width="9" height="8" rx="1.5"/><rect x="12" y="13" width="9" height="8" rx="1.5"/><path d="M12 7h4v2"/><path d="M16 12v1"/><path d="m14 11 2 2 2-2"/><path d="m5 19 6-6"/>',
+    'seitenumbruch': '<path d="M6 10V4a1 1 0 0 1 1-1h7l4 4v3"/><path d="M3 12h3"/><path d="M10 12h4"/><path d="M18 12h3"/><path d="M6 14v6a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-6"/>',
+    'absaetze-halten': '<path d="M3 8h11"/><path d="M3 16h11"/><path d="M17 5c2 0 3 1 3 3v2c0 1 .5 2 1.5 2-1 0-1.5 1-1.5 2v2c0 2-1 3-3 3"/>',
     'ampel': '<rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="17" r="1.8"/>'
   };
   if (LW.glas && LW.glas.symbol) Object.keys(KSYMBOLE).forEach(function (n) { LW.glas.symbol('k-' + n, KSYMBOLE[n], 24); });
