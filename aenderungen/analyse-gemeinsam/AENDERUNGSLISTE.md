@@ -403,19 +403,19 @@ Commits: e66520b
 STRITTIG: nein
 
 ### B15 · NEU · Stimmung «Warmgrau» (Farbmuster 11c) als Vorgabe
-Was du merkst: Die Oberfläche ist warmgrau statt braun. Knöpfe sind Cognac mit hellem Rand, Hauptknöpfe wie «Exportieren» hell-kupfern, und was gewählt ist (Reiter, Seite, Segment, Werkzeug, Ansicht) ist rostbraun mit Kupferring. Der Fokusring ist kupfern. Die alten Stimmungen Abend, Kamin und Nebel bleiben über den Stimmungsknopf unten rechts wählbar.
+Was du merkst: Die Oberfläche ist ruhig warmgrau statt braun. Es gibt nur noch einen Braunton, #8C5832: Hauptknöpfe wie «Exportieren» und alles, was gewählt ist (Reiter, Seite, Segment, Werkzeug, Ansicht), sind in diesem Braun mit heller Schrift; beim Überfahren wird es dunkler (#7A4A29). Normale Knöpfe sind durchsichtig mit feinem Rand. Der Fokusring ist hell kupfern. Die alten Stimmungen Abend, Kamin und Nebel bleiben über den Stimmungsknopf unten rechts wählbar.
 Wo ansehen: Jedes Dokument; zum Vergleich unten rechts auf das Stimmungs-Symbol klicken (Warmgrau → Abend → Kamin → Nebel).
 Vorher / nachher: bilder/B15-vorher.png · bilder/B15-nachher.png (dazu B15-zwischen-flaechen.png, B15-zwischen-knoepfe.png, -2 Dialog). Vorlage: farbmuster/muster-11c-rostbraune-auswahl.png
 Herkunft: Entscheid David 28.11. nach HALT V («muster 11c soll es sein»)
 Hängt ab von: –
 Risiko: mittel. Ändert das ganze Aussehen; Glas bleibt, darum etwas wärmer als das flache Muster. Nicht angepasst (behalten die alte Optik): Mehrfachauswahl in der Seitenliste, Vorlagen-/Katalog-Kacheln, Kasten- und Folienkacheln. Seitenleisten-Hinweis und Fokus «Neue Seite» melden im Kontrasttest «NICHT OK»: Messfehler (Hinweis absichtlich unsichtbar; der Ring ist im Bild voll sichtbar, angesehen).
-Stand: gebaut, im Browser geprüft (Opus B angesehen; Subagenten: Kontrast Schrift auf Cognac 5,0, auf Kupfer 8,0, auf Rostbraun 6,4, Ränder 4,4 bis 5,3, Ring 3,5, Konsole leer). alle-tests: 42 von 43, rot nur «rundgang-liste» (wegen der zwei neuen CSS-Dateien; Opus A schreibt die Liste auf ma-vorschau neu).
+Stand: gebaut, im Browser geprüft (Opus B angesehen, Kontrasttest gemessen: Schrift auf #8C5832 5,0, beim Überfahren 5,7; Konsole leer). Zwischenstufen (Cognac, Kupfer, Rostbraun) auf Wunsch David «zu viele Brauntöne» durch den einen Ton ersetzt. alle-tests: 42 von 43, rot nur «rundgang-liste» (wegen der zwei neuen CSS-Dateien; Opus A schreibt die Liste auf ma-vorschau neu).
 Dateien: src/js/03-glas.js, neu src/css/96a-warmgrau-flaechen.css, neu src/css/96b-warmgrau-knoepfe.css, src/REIHENFOLGE.json (zwei Zeilen)
-Commits: b1ff1fb a6982d8 37c0f3e 
+Commits: 37c0f3e, a6982d8, b1ff1fb, 60c1370 (ruhiger), 7921760 (ein Braun), 4c097a0 (Auswahl), e22296d (Überfahren)
 STRITTIG: nein
 
 ### B16 · NEU · Neues Logo
-Was du merkst: Oben links in der Kopfleiste, im leeren Zustand der Bibliothek, im Browser-Tab und als App-Symbol steht dein neues Logo (Feder mit Buch im goldenen Ring). Sein Braun ist dasselbe wie im Programm (Verlauf Rostbraun #8A3F14 → #2A1810).
+Was du merkst: Oben links in der Kopfleiste, im leeren Zustand der Bibliothek, im Browser-Tab und als App-Symbol steht dein neues Logo (Feder mit Buch im goldenen Ring). Sein Braun ist dasselbe wie im Programm (Verlauf #8C5832 → #2A1810).
 Wo ansehen: Kopfleiste oben links; Bibliothek ohne Dokumente.
 Vorher / nachher: bilder/B16-vorher.png · bilder/B16-nachher.png (dazu B16-nachher-kopf.png)
 Herkunft: Entscheid David 28.11. (Logo geliefert als app-icon.svg, Ring golden lassen)
@@ -423,5 +423,5 @@ Hängt ab von: – (Favicon und App-Symbol baut Opus A in src/rest/00-kopf.html 
 Risiko: klein.
 Stand: gebaut, im Browser angesehen (Kopfleiste, 32 px, Konsole leer).
 Dateien: src/rest/20-geruest.html (Symbol #s-logo), aenderungen/analyse-b/logo/app-icon.svg
-Commits: c4b6b79, eb65e06 (B); auf ma-analyse-a von Opus A: 47eaf9d, f63bf05, f90a8f6 (Favicon in src/rest/00-kopf.html, App-Symbol in src/js/20-app.js, Test material-bau/werkzeug/test-logo.js)
+Commits: c4b6b79, eb65e06, dc5c4ba (B); auf ma-analyse-a von Opus A: 47eaf9d, f63bf05, f90a8f6, bc372dc (Favicon in src/rest/00-kopf.html, App-Symbol in src/js/20-app.js, Test material-bau/werkzeug/test-logo.js)
 STRITTIG: nein
