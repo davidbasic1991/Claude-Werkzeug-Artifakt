@@ -12,10 +12,9 @@
   LW.vorlageWerte = function (doc, id) {
     var vs = doc && doc.vorlagen;
     if (!vs || !vs[id] || typeof vs[id] !== 'object') return null;
-    var kette = [], v = vs[id], gesehen = {}, a = art(v);
-    while (v && typeof v === 'object' && !gesehen[v.id || '']) {
-      gesehen[v.id || ''] = 1; kette.unshift(v);
-      v = v.basis && vs[v.basis] && art(vs[v.basis]) === a ? vs[v.basis] : null;
+    var kette = [], k = id, gesehen = {}, a = art(vs[id]);   /* Schlüssel merken, nicht v.id (nicht jede Vorlage trägt ihre id) */
+    while (k && vs[k] && typeof vs[k] === 'object' && !gesehen[k] && (k === id || art(vs[k]) === a)) {
+      gesehen[k] = 1; kette.unshift(vs[k]); k = vs[k].basis;
     }
     var aus = {};
     kette.forEach(function (x) { Object.keys(x).forEach(function (k) { if (x[k] !== undefined && k !== 'basis') aus[k] = x[k]; }); });

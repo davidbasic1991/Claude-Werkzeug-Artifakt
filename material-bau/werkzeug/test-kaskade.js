@@ -84,5 +84,13 @@ var t = aus.join('\n----\n');
 pruefe('CSS Standardvorlagen unverändert (Länge ' + t.length + ')', t.length === 8262);
 pruefe('CSS Standardvorlagen unverändert (sha256)', crypto.createHash('sha256').update(t).digest('hex') === 'f2bae0342cb591e1f067fa2fafba6b81a5598a9014f773d4962dcca856abee03');
 
+/* Vorlagen ohne eigenes id-Feld erben trotzdem über die ganze Kette (Nachprüfung der Leitung) */
+var dn = { vorlagen: { w: { schrift: 'Poppins', groesse: 11 }, m: { basis: 'w', groesse: 14 }, k: { basis: 'm', farbe: '#ff0000' } } };
+var kw = LW.vorlageWerte(dn, 'k');
+pruefe('ohne id: Schrift aus der Wurzel', kw.schrift === 'Poppins');
+pruefe('ohne id: Grösse aus der Mitte', kw.groesse === 14);
+dn.vorlagen.w.basis = 'k';   // Zyklus
+pruefe('ohne id: Zyklus endet', LW.vorlageWerte(dn, 'k').farbe === '#ff0000');
+
 console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' ok' : 'GRUEN: ' + ok + ' Prüfungen ok');
 process.exit(fehler ? 1 : 0);
