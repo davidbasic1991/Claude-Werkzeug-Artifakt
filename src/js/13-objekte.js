@@ -98,19 +98,33 @@
   var L = O.logik = {};
   L.gesperrt = function (r) { return !!(r && r.gesperrt); };
   L.irgendGesperrt = function (liste) { return (liste || []).some(L.gesperrt); };
-  /* ids -> ids plus alle Mitglieder der Gruppen, zu denen sie gehören (Reihenfolge: erst die gegebenen, dann der Rest in Stapelfolge) */
+  /* Gruppenbaum (K-11b): seite.gruppen[g] = { id, eltern, drehung, spiegelH, spiegelV }. rahmen.gruppe = die Gruppe, in der das Objekt unmittelbar liegt;
+     eltern = die Gruppe, in der diese Gruppe liegt (null = oberste). Ohne seite.gruppen (alte Dokumente) ist jede Gruppe oberste, Drehung 0.
+     Auswahl und Einheiten rechnen immer mit der obersten Gruppe. Die Geometrie (drehen, skalieren, spiegeln als Ganzes) steht in 13h-gruppen.js. */
+  L.gruppeInfo = function (seite, g) { return (g && seite && seite.gruppen && seite.gruppen[g]) || null; };
+  L.oberste = function (seite, g) {
+    var n = 0;
+    while (g) { var i = L.gruppeInfo(seite, g); if (!i || !i.eltern || n++ > 50) return g; g = i.eltern; }
+    return g;
+  };
+  L.seiteZu = function (liste, seite) {   // Seite, auf der die Rahmen liegen (nur gesucht, wenn gruppiert wird)
+    if (seite) return seite;
+    for (var i = 0; i < (liste || []).length; i++) if (liste[i].gruppe) { var f = O.finde(liste[i].id); return f ? f.seite : null; }
+    return null;
+  };
+  /* ids -> ids plus alle Mitglieder der obersten Gruppen, zu denen sie gehören (Reihenfolge: erst die gegebenen, dann der Rest in Stapelfolge) */
   L.mitGruppen = function (seite, ids) {
     var out = [], gr = {}, alle = (seite && seite.rahmen) || [];
     ids.forEach(function (id) { if (out.indexOf(id) < 0) out.push(id); });
-    alle.forEach(function (r) { if (r.gruppe && out.indexOf(r.id) >= 0) gr[r.gruppe] = 1; });
-    alle.forEach(function (r) { if (r.gruppe && gr[r.gruppe] && out.indexOf(r.id) < 0) out.push(r.id); });
+    alle.forEach(function (r) { if (r.gruppe && out.indexOf(r.id) >= 0) gr[L.oberste(seite, r.gruppe)] = 1; });
+    alle.forEach(function (r) { if (r.gruppe && gr[L.oberste(seite, r.gruppe)] && out.indexOf(r.id) < 0) out.push(r.id); });
     return out;
   };
-  /* Rahmenliste -> Einheiten: eine Gruppe oder ein einzelnes Objekt ist je eine Einheit [[r, r], [r], …] */
-  L.einheiten = function (liste) {
-    var out = [], idx = {};
+  /* Rahmenliste -> Einheiten: eine (oberste) Gruppe oder ein einzelnes Objekt ist je eine Einheit [[r, r], [r], …] */
+  L.einheiten = function (liste, seite) {
+    var out = [], idx = {}; seite = L.seiteZu(liste, seite);
     liste.forEach(function (r) {
-      if (r.gruppe) { if (idx[r.gruppe] == null) { idx[r.gruppe] = out.length; out.push([r]); } else out[idx[r.gruppe]].push(r); }
+      if (r.gruppe) { var g = L.oberste(seite, r.gruppe); if (idx[g] == null) { idx[g] = out.length; out.push([r]); } else out[idx[g]].push(r); }
       else out.push([r]);
     });
     return out;
@@ -152,13 +166,63 @@
   L.winkel = function (start, a0, a1, shift) {
     var d = start + (a1 - a0) * 180 / Math.PI;
     if (shift) d = Math.round(d / 15) * 15; else d = Math.round(d * 10) / 10;
-    d = ((d % 360) + 360) % 360;
+    d = Math.round((((d % 360) + 360) % 360) * 10) / 10;   // auf Zehntel, ohne Rechenrauschen in der Anzeige
     return d >= 359.95 ? 0 : d;
   };
-  L.gruppieren = function (liste, gruppenId) { liste.forEach(function (r) { r.gruppe = gruppenId; }); return liste.length; };
-  L.aufheben = function (liste) { var n = 0; liste.forEach(function (r) { if (r.gruppe) { delete r.gruppe; n++; } }); return n; };
+  /* Gruppieren: Ohne seite flach wie früher (alle bekommen dieselbe Id). Mit seite (so ruft es O.gruppieren): Objekte ohne Gruppe kommen in die neue Gruppe,
+     jede schon vorhandene oberste Gruppe der Auswahl wird deren Kind (eltern), so entsteht der Baum. */
+  L.gruppenEintrag = function (seite, g) {   // Eintrag holen, bei alten Dokumenten mit Vorgaben anlegen
+    if (!seite.gruppen) seite.gruppen = {};
+    if (!seite.gruppen[g]) seite.gruppen[g] = { id: g, eltern: null, drehung: 0, spiegelH: false, spiegelV: false };
+    return seite.gruppen[g];
+  };
+  L.gruppieren = function (liste, gruppenId, seite) {
+    seite = L.seiteZu(liste, seite);
+    if (!seite) { liste.forEach(function (r) { r.gruppe = gruppenId; }); return liste.length; }
+    var tops = {}; liste.forEach(function (r) { if (r.gruppe) tops[L.oberste(seite, r.gruppe)] = 1; });
+    L.gruppenEintrag(seite, gruppenId);
+    Object.keys(tops).forEach(function (t) { L.gruppenEintrag(seite, t).eltern = gruppenId; });
+    liste.forEach(function (r) { if (!r.gruppe) r.gruppe = gruppenId; });
+    return liste.length;
+  };
+  /* Einträge ohne Mitglied und ohne Untergruppe fallen weg; ein Eintrag mit fehlender Elterngruppe wird oberste; leere Sammlung fällt weg */
+  L.bereinige = function (seite) {
+    if (!seite || !seite.gruppen) return;
+    var g = seite.gruppen, weiter = true;
+    while (weiter) {
+      weiter = false;
+      Object.keys(g).forEach(function (k) {
+        var hat = (seite.rahmen || []).some(function (r) { return r.gruppe === k; }) || Object.keys(g).some(function (q) { return q !== k && g[q].eltern === k; });
+        if (!hat) { delete g[k]; weiter = true; }
+      });
+    }
+    Object.keys(g).forEach(function (k) { if (g[k].eltern && !g[g[k].eltern]) g[k].eltern = null; });
+    if (!Object.keys(g).length) delete seite.gruppen;
+  };
+  /* Aufheben: Ist von einer obersten Gruppe die ganze Gruppe gewählt, fällt diese eine Ebene weg (Kinder behalten ihre Lage, eine innere Gruppe wird oberste).
+     Ist nur ein Teil gewählt (Mitglied einzeln gewählt), verlassen die gewählten Objekte ihre Gruppe. -> Anzahl der betroffenen Objekte (mindestens 1 je aufgelöste Gruppe) */
+  L.aufheben = function (liste, seite) {
+    seite = L.seiteZu(liste, seite);
+    var n = 0, alle = seite ? seite.rahmen : liste, tops = {};
+    liste.forEach(function (r) { if (r.gruppe) tops[L.oberste(seite, r.gruppe)] = 1; });
+    Object.keys(tops).forEach(function (t) {
+      var mit = alle.filter(function (r) { return r.gruppe && L.oberste(seite, r.gruppe) === t; });
+      if (mit.every(function (r) { return liste.indexOf(r) >= 0; })) {
+        var k = 0;
+        mit.forEach(function (r) { if (r.gruppe === t) { delete r.gruppe; k++; } });
+        if (seite && seite.gruppen) {
+          Object.keys(seite.gruppen).forEach(function (q) { if (seite.gruppen[q].eltern === t) seite.gruppen[q].eltern = null; });
+          delete seite.gruppen[t];
+        }
+        n += k || 1;
+      } else mit.forEach(function (r) { if (liste.indexOf(r) >= 0) { delete r.gruppe; n++; } });
+    });
+    L.bereinige(seite);
+    return n;
+  };
   /* Spiegeln (K-11a): jedes Objekt für sich, an seiner eigenen Mitte. achse 'h' = links/rechts tauschen, 'v' = oben/unten. Textrahmen und andere Typen: nicht.
-     Ein gedrehtes Objekt wird als Ganzes auf dem Bildschirm gespiegelt (Drehung d wird zu -d), zweimal spiegeln gibt den Ausgang zurück. */
+     Ein gedrehtes Objekt wird als Ganzes auf dem Bildschirm gespiegelt (Drehung d wird zu -d), zweimal spiegeln gibt den Ausgang zurück.
+     K-11b: Eine Gruppe (Einheit mit mehreren Objekten) spiegelt als Ganzes um die Mitte ihres Gruppenrahmens (L.spiegeleGruppe, 13h-gruppen.js). */
   L.spiegelbar = function (r) { return !!r && (r.typ === 'bild' || r.typ === 'form'); };
   L.spiegelGrund = function (liste) {
     for (var i = 0; i < liste.length; i++) {
@@ -167,19 +231,21 @@
     }
     return true;
   };
-  L.spiegele = function (liste, achse) {
+  L.spiegele = function (liste, achse, seite) {
     var f = achse === 'v' ? 'spiegelV' : 'spiegelH';
-    liste.forEach(function (r) {
-      if (r[f]) delete r[f]; else r[f] = true;
-      var d = (360 - ((+r.drehung || 0) % 360)) % 360; if (d) r.drehung = d; else delete r.drehung;
+    L.einheiten(liste, seite).forEach(function (u) {
+      if (u.length > 1 && L.spiegeleGruppe) { L.spiegeleGruppe(L.seiteZu(u, seite), u, achse); return; }
+      u.forEach(function (r) {
+        if (r[f]) delete r[f]; else r[f] = true;
+        var d = (360 - ((+r.drehung || 0) % 360)) % 360; if (d) r.drehung = d; else delete r.drehung;
+      });
     });
   };
-  /* 90° im Uhrzeigersinn; eine Gruppe dreht als Ganzes um ihre Mitte */
-  L.drehe90 = function (liste) {
-    L.einheiten(liste).forEach(function (u) {
-      var k = L.kasten(u), ccx = k.x + k.b / 2, ccy = k.y + k.h / 2;
+  /* 90° im Uhrzeigersinn; eine Gruppe dreht als Ganzes um die Mitte ihres Gruppenrahmens (und merkt sich die Drehung, 13h-gruppen.js) */
+  L.drehe90 = function (liste, seite) {
+    L.einheiten(liste, seite).forEach(function (u) {
+      if (u.length > 1 && L.dreheGruppe) { L.dreheGruppe(L.seiteZu(u, seite), u, 90); return; }
       u.forEach(function (r) {
-        if (u.length > 1) { var cx = r.x + r.b / 2 - ccx, cy = r.y + r.h / 2 - ccy; r.x = mm(ccx - cy - r.b / 2); r.y = mm(ccy + cx - r.h / 2); }
         var d = (((+r.drehung || 0) + 90) % 360 + 360) % 360; if (d) r.drehung = d; else delete r.drehung;
       });
     });
@@ -225,13 +291,22 @@
       }
     });
   };
+  /* Tiefe Kopie eines Rahmens (JSON). Ein verketteter Textrahmen (r.story) wird dabei ein eigener, NICHT verketteter Einzelrahmen mit dem sichtbaren Text
+     des Originals: rahmen.bloecke ist bei Ketten eine nicht aufzählbare Ansicht (06b-story.js) und käme sonst nicht mit; story fällt weg.
+     doc: nur nötig, wenn die Ansicht fehlt (dann LW.story.anteil(doc, r)). */
+  L.kopieRahmen = function (r, doc) {
+    var k = JSON.parse(JSON.stringify(r));
+    return k;
+  };
   /* Kopien von Rahmen mit neuen Ids (Gruppen bekommen neue Gruppen-Ids, Medien-Ids über opt.medien umgehängt).
-     opt: { dx, dy (mm), neueId(praefix), bloecke(arr) (neue Block-Ids vergeben), medien { alt: neu }, format { b, h } (hält mindestens 2 mm auf der Seite) } */
+     opt: { dx, dy (mm), neueId(praefix), bloecke(arr) (neue Block-Ids vergeben), medien { alt: neu }, format { b, h } (hält mindestens 2 mm auf der Seite),
+            gruppen (seite.gruppen der Quelle, damit Drehung und Verschachtelung mitkommen), doc }
+     Die Liste trägt .karte (alt -> neu) und .gruppen (neue Einträge für seite.gruppen des Ziels, mit L.gruppenUebernehmen eintragen). */
   L.klone = function (liste, opt) {
     opt = opt || {};
     var nid = opt.neueId || function (p) { return p + '_' + Math.random().toString(36).slice(2, 9); }, gk = {}, karte = {}, med = opt.medien || {};
     var out = liste.map(function (r) {
-      var k = JSON.parse(JSON.stringify(r)); k.id = nid('r'); karte[r.id] = k.id;
+      var k = L.kopieRahmen(r, opt.doc); k.id = nid('r'); karte[r.id] = k.id;
       if (k.gruppe) { if (!gk[k.gruppe]) gk[k.gruppe] = nid('g'); k.gruppe = gk[k.gruppe]; }
       if (opt.dx || opt.dy) { k.x = mm(r.x + (opt.dx || 0)); k.y = mm(r.y + (opt.dy || 0)); }
       if (opt.format) { k.x = Math.max(-k.b + 2, Math.min(k.x, opt.format.b - 2)); k.y = Math.max(-k.h + 2, Math.min(k.y, opt.format.h - 2)); }
@@ -245,6 +320,32 @@
       return k;
     });
     out.karte = karte;
+    var quelle = opt.gruppen;
+    if (quelle) {
+      Object.keys(gk).forEach(function (g) {   // Vorfahren mitnehmen
+        var q = quelle[g], n = 0;
+        while (q && q.eltern && n++ < 50) { if (!gk[q.eltern]) gk[q.eltern] = nid('g'); q = quelle[q.eltern]; }
+      });
+      Object.keys(gk).forEach(function (g) {
+        var q = quelle[g]; if (!q) return;
+        if (!out.gruppen) out.gruppen = {};
+        out.gruppen[gk[g]] = { id: gk[g], eltern: q.eltern && gk[q.eltern] ? gk[q.eltern] : null, drehung: +q.drehung || 0, spiegelH: !!q.spiegelH, spiegelV: !!q.spiegelV };
+      });
+    }
+    return out;
+  };
+  L.gruppenUebernehmen = function (seite, kl) {   // Gruppen-Einträge einer Kopie in seite.gruppen des Ziels
+    if (!seite || !kl || !kl.gruppen) return;
+    if (!seite.gruppen) seite.gruppen = {};
+    Object.keys(kl.gruppen).forEach(function (g) { seite.gruppen[g] = kl.gruppen[g]; });
+  };
+  /* Die Einträge von seite.gruppen, die die Rahmen brauchen (samt Vorfahren): für die Objekt-Ablage */
+  L.gruppenAuszug = function (seite, liste) {
+    var out = null;
+    liste.forEach(function (r) {
+      var g = r.gruppe, n = 0;
+      while (g && seite && seite.gruppen && seite.gruppen[g] && n++ < 50) { if (!out) out = {}; out[g] = JSON.parse(JSON.stringify(seite.gruppen[g])); g = seite.gruppen[g].eltern; }
+    });
     return out;
   };
   L.medienIds = function (liste) {
@@ -259,7 +360,7 @@
   L.ablageKlone = function (ab, ziel, opt) {
     opt = opt || {};
     var v = (!opt.original && ab.seiteId === ziel.seiteId && !ab.ausgeschnitten) ? 5 : 0;
-    return L.klone(ab.rahmen, { dx: v, dy: v, neueId: opt.neueId, bloecke: opt.bloecke, medien: opt.medien, format: ziel.format });
+    return L.klone(ab.rahmen, { dx: v, dy: v, neueId: opt.neueId, bloecke: opt.bloecke, medien: opt.medien, format: ziel.format, gruppen: ab.gruppen });
   };
 
   /* ---------- Auswahl ---------- */
@@ -321,10 +422,19 @@
       lage.appendChild(k);
     });
     if (wahl.length > 1 && !L.irgendGesperrt(liste)) {   // Mehrfachauswahl: gemeinsamer Rahmen mit Eckgriffen (proportional skalieren)
-      var hk = L.huellKasten(liste);
-      var gk = el('div', { class: 'lw-griff-kasten lw-griff-gemeinsam', tabindex: '-1', data: { gemeinsam: '1' }, 'aria-hidden': 'true',
-        style: { left: hk.x + 'mm', top: hk.y + 'mm', width: hk.b + 'mm', height: hk.h + 'mm' } });
-      ['nw', 'ne', 'se', 'sw'].forEach(function (e) { gk.appendChild(el('span', { class: 'lw-griff', data: { griff: e }, 'aria-hidden': 'true' })); });
+      var ga = L.gruppenAuswahl ? L.gruppenAuswahl(liste, LW.seite(wahlSeite)) : null, gk;
+      if (ga) {   // genau eine Gruppe (K-11b): Gruppenrahmen in den Achsen der Gruppe, mit allen acht Griffen und dem Drehgriff
+        var kk = ga.kasten;
+        gk = el('div', { class: 'lw-griff-kasten lw-griff-gemeinsam lw-griff-gruppe', tabindex: '-1', data: { gemeinsam: '1', gruppe: '1' }, 'aria-hidden': 'true',
+          style: { left: (kk.cx - kk.b / 2) + 'mm', top: (kk.cy - kk.h / 2) + 'mm', width: kk.b + 'mm', height: kk.h + 'mm', transform: ga.theta ? 'rotate(' + ga.theta + 'deg)' : '' } });
+        ECKEN.forEach(function (e) { gk.appendChild(el('span', { class: 'lw-griff', data: { griff: e }, 'aria-hidden': 'true' })); });
+        gk.appendChild(el('span', { class: 'lw-dreh', title: 'Gruppe drehen (Umschalt: 15°-Schritte)', 'aria-hidden': 'true', style: { pointerEvents: 'auto' } }));
+      } else {
+        var hk = L.huellKasten(liste);
+        gk = el('div', { class: 'lw-griff-kasten lw-griff-gemeinsam', tabindex: '-1', data: { gemeinsam: '1' }, 'aria-hidden': 'true',
+          style: { left: hk.x + 'mm', top: hk.y + 'mm', width: hk.b + 'mm', height: hk.h + 'mm' } });
+        ['nw', 'ne', 'se', 'sw'].forEach(function (e) { gk.appendChild(el('span', { class: 'lw-griff', data: { griff: e }, 'aria-hidden': 'true' })); });
+      }
       lage.appendChild(gk);
     }
     sEl.appendChild(lage);
@@ -381,6 +491,7 @@
     var ids = wahl.slice(), n = ids.length;
     var ok = O.aendere(n === 1 ? 'Objekt löschen' : n + ' Objekte löschen', function (liste, doc, seite) {
       seite.rahmen = seite.rahmen.filter(function (r) { return ids.indexOf(r.id) < 0; });
+      L.bereinige(seite);
       if (LW.dossier) LW.dossier.raeumeFussnoten(doc);
     }, ids);
     if (ok) { wahl = []; wahlSeite = null; einzelnId = null; zeichneGriffe(false); LW.melde('objekt-auswahl'); var gt = (n === 1 ? 'Objekt' : n + ' Objekte') + ' gelöscht.'; if (stumm) return ok; if (ui.geloescht) ui.geloescht(gt); else ui.toast(gt + ' Mit ⌘Z holst du ' + (n === 1 ? 'es' : 'sie') + ' zurück.', 'ok'); }
@@ -390,7 +501,9 @@
     if (!wahl.length) return false;
     var ids = wahl.slice(), neue = [];
     var ok = O.aendere('Duplizieren', function (liste, doc, seite) {
-      L.klone(seite.rahmen.filter(function (x) { return liste.indexOf(x) >= 0; }), { dx: 5, dy: 5, neueId: LW.neueId, bloecke: function (b) { if (LW.dossier) LW.dossier.neueIds(b, doc); } }).forEach(function (k) { seite.rahmen.push(k); neue.push(k.id); });   // Gruppen bleiben Gruppen (neue Gruppen-Id)
+      var kl = L.klone(seite.rahmen.filter(function (x) { return liste.indexOf(x) >= 0; }), { dx: 5, dy: 5, neueId: LW.neueId, doc: doc, gruppen: seite.gruppen, bloecke: function (b) { if (LW.dossier) LW.dossier.neueIds(b, doc); } });   // Gruppen bleiben Gruppen (neue Gruppen-Id), Verkettete Textrahmen werden Einzelrahmen mit dem sichtbaren Text
+      kl.forEach(function (k) { seite.rahmen.push(k); neue.push(k.id); });
+      L.gruppenUebernehmen(seite, kl);
     }, ids);
     if (ok) O.waehle(neue);
     return ok;
@@ -505,6 +618,7 @@
     zug = { x: e.clientX, y: e.clientY, griff: griff, bewegt: false, start: liste.map(function (r) { return { id: r.id, x: r.x, y: r.y, b: r.b, h: r.h, typ: r.typ, drehung: r.drehung }; }), jetzt: null, shift: false,
       gemeinsam: !!gemeinsam, zu: L.irgendGesperrt(liste), gemeldet: false };
     if (gemeinsam) zug.box = L.huellKasten(liste);
+    if (liste.length > 1 && L.gruppenAuswahl) zug.ga = L.gruppenAuswahl(liste, LW.seite(wahlSeite));   // genau eine Gruppe: Gruppenrahmen (K-11b)
     document.addEventListener('mousemove', beiMausZug, true);
     document.addEventListener('mouseup', beiMausAuf, true);
   }
@@ -549,7 +663,17 @@
   /* ---------- Drehgriff: Maus-Drehung um die Mitte eines gewählten Objekts (Umschalt = 15°-Schritte) ---------- */
   var dreh = null;
   function starteDreh(e, kasten) {
-    var liste = O.gewaehlteRahmen(); if (liste.length !== 1 || L.gesperrt(liste[0])) return;
+    var liste = O.gewaehlteRahmen();
+    if (kasten.hasAttribute('data-gruppe')) {   // Gruppe als Ganzes drehen (K-11b): um die Mitte des Gruppenrahmens, alle Mitglieder
+      var ga = L.irgendGesperrt(liste) || !L.gruppenAuswahl ? null : L.gruppenAuswahl(liste, LW.seite(wahlSeite)); if (!ga) return;
+      var gr = kasten.getBoundingClientRect(), gx = gr.left + gr.width / 2, gy = gr.top + gr.height / 2;
+      dreh = { gruppe: ga, cx: gx, cy: gy, a0: Math.atan2(e.clientY - gy, e.clientX - gx), start: ga.theta, jetzt: null, kasten: kasten,
+        starts: liste.map(function (r) { return { id: r.id, x: r.x, y: r.y, b: r.b, h: r.h, drehung: r.drehung }; }) };
+      document.addEventListener('mousemove', beiDrehZug, true);
+      document.addEventListener('mouseup', beiDrehAuf, true);
+      return;
+    }
+    if (liste.length !== 1 || L.gesperrt(liste[0])) return;
     var r = liste[0], rc = kasten.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
     dreh = { id: r.id, cx: cx, cy: cy, a0: Math.atan2(e.clientY - cy, e.clientX - cx), start: +r.drehung || 0, jetzt: null, kasten: kasten };
     document.addEventListener('mousemove', beiDrehZug, true);
@@ -559,6 +683,16 @@
     var d = dreh; if (!d) return;
     e.preventDefault();
     d.jetzt = L.winkel(d.start, d.a0, Math.atan2(e.clientY - d.cy, e.clientX - d.cx), e.shiftKey);
+    if (d.gruppe) {   // Vorschau: alle Mitglieder um die Gruppenmitte gedreht
+      var gs = E.seiteEl(wahlSeite), kb = d.gruppe.kasten;
+      if (gs) L.dreheStarts(d.starts, kb.cx, kb.cy, d.jetzt - d.start).forEach(function (n) {
+        [gs.querySelector('.lw-rahmen[data-rahmen="' + n.id + '"]'), gs.querySelector('.lw-griff-kasten[data-objekt="' + n.id + '"]')].forEach(function (k) {
+          if (k) { k.style.left = n.x + 'mm'; k.style.top = n.y + 'mm'; k.style.transform = n.drehung ? 'rotate(' + n.drehung + 'deg)' : ''; }
+        });
+      });
+      d.kasten.style.transform = d.jetzt ? 'rotate(' + d.jetzt + 'deg)' : ''; d.kasten.setAttribute('data-winkel', String(d.jetzt).replace('.', ',') + '°');
+      return;
+    }
     var sEl = E.seiteEl(wahlSeite), rEl = sEl && sEl.querySelector('.lw-rahmen[data-rahmen="' + d.id + '"]');
     if (rEl) rEl.style.transform = 'rotate(' + d.jetzt + 'deg)';
     d.kasten.style.transform = 'rotate(' + d.jetzt + 'deg)'; d.kasten.setAttribute('data-winkel', String(d.jetzt).replace('.', ',') + '°');
@@ -570,6 +704,11 @@
     if (!d) return;
     d.kasten.removeAttribute('data-winkel');
     if (d.jetzt == null || d.jetzt === d.start) { zeichneGriffe(false); return; }
+    if (d.gruppe) {   // ein Rückgängig-Schritt für die ganze Gruppe
+      var delta = d.jetzt - d.start;
+      O.aendere('Gruppe drehen', function (liste, doc, seite) { L.dreheGruppe(seite, liste, delta); }, d.starts.map(function (s) { return s.id; }));
+      zeichneGriffe(true); return;
+    }
     O.aendere('Drehen', function (liste) { liste.forEach(function (r) { if (d.jetzt) r.drehung = d.jetzt; else delete r.drehung; }); }, [d.id]);
     zeichneGriffe(true);
   }
@@ -702,7 +841,7 @@
     }
     var sEl = E.seiteEl(wahlSeite); if (!sEl) return;
     if (zug.gemeinsam) {   // Mehrfachauswahl: gemeinsamer Rahmen, proportional
-      zug.jetzt = L.skaliere(zug.start, zug.box, zug.griff, dx, dy, 3);
+      zug.jetzt = zug.ga ? L.skaliereGruppe(zug.start, zug.ga.kasten, zug.griff, dx, dy, 3) : L.skaliere(zug.start, zug.box, zug.griff, dx, dy, 3);
     } else {
       var ra = raste(dx, dy, e); dx = ra.dx; dy = ra.dy; zeigeLinien(sEl, ra.lx, ra.ly); if (LW.fuehrung && ra.fl) LW.fuehrung.zeige(sEl, ra.fl);
       zug.jetzt = zug.start.map(function (s) { var n = rechne(s, dx, dy, zug.griff, e.shiftKey); n.id = s.id; return n; });
@@ -714,8 +853,14 @@
     });
     var gk = sEl.querySelector('.lw-griff-gemeinsam');
     if (gk) {   // gemeinsamer Rahmen folgt
-      var hk = L.huellKasten(zug.jetzt.map(function (n, i) { return { x: n.x, y: n.y, b: n.b, h: n.h, drehung: zug.start[i].drehung }; }));
-      gk.style.left = hk.x + 'mm'; gk.style.top = hk.y + 'mm'; gk.style.width = hk.b + 'mm'; gk.style.height = hk.h + 'mm';
+      var nl = zug.jetzt.map(function (n, i) { return { x: n.x, y: n.y, b: n.b, h: n.h, drehung: zug.start[i].drehung }; });
+      if (zug.ga) {   // Gruppenrahmen bleibt in den Achsen der Gruppe
+        var kn = L.gruppenKasten(nl, zug.ga.theta);
+        gk.style.left = (kn.cx - kn.b / 2) + 'mm'; gk.style.top = (kn.cy - kn.h / 2) + 'mm'; gk.style.width = kn.b + 'mm'; gk.style.height = kn.h + 'mm';
+      } else {
+        var hk = L.huellKasten(nl);
+        gk.style.left = hk.x + 'mm'; gk.style.top = hk.y + 'mm'; gk.style.width = hk.b + 'mm'; gk.style.height = hk.h + 'mm';
+      }
     }
   }
   function beiMausAuf() {
@@ -736,13 +881,13 @@
     var liste = O.gewaehlteRahmen();
     if (L.einheiten(liste).length < 2) { ui.toast('Zum Gruppieren wähle mindestens zwei Objekte: Umschalt+Klick oder mit dem Gummiband aufziehen.', 'hinweis'); return false; }
     var gid = LW.neueId('g'), ids = wahl.slice();
-    var ok = O.aendere('Gruppieren', function (l) { L.gruppieren(l, gid); }, ids);
+    var ok = O.aendere('Gruppieren', function (l, doc, seite) { L.gruppieren(l, gid, seite); }, ids);
     if (ok) { zeichneGriffe(true); ui.toast(ids.length + ' Objekte gruppiert. Ein Klick wählt die ganze Gruppe, ein Doppelklick ein einzelnes Mitglied.', 'ok'); }
     return ok;
   };
   O.gruppeAufheben = function () {
     if (!O.gewaehlteRahmen().some(function (r) { return r.gruppe; })) { ui.toast('Die gewählten Objekte sind nicht gruppiert.', 'hinweis'); return false; }
-    var ok = O.aendere('Gruppierung aufheben', function (l) { L.aufheben(l); });
+    var ok = O.aendere('Gruppierung aufheben', function (l, doc, seite) { L.aufheben(l, seite); });
     if (ok) { einzelnId = null; zeichneGriffe(true); ui.toast('Gruppierung aufgehoben.', 'ok'); }
     return ok;
   };
@@ -770,7 +915,7 @@
     if (ausschneiden && O.sperreMeldet(liste, 'ausgeschnitten')) return false;
     var sKopie = LW.seite(wahlSeite); if (sKopie) liste = sKopie.rahmen.filter(function (x) { return liste.indexOf(x) >= 0; });   // Stapelfolge der Seite bleibt erhalten
     var doc = LW.zustand.doc, n = liste.length, wort = n === 1 ? 'Objekt' : n + ' Objekte';
-    ablage = { rahmen: JSON.parse(JSON.stringify(liste)), seiteId: wahlSeite, docId: doc && doc.id, medien: L.medienIds(liste), ausgeschnitten: !!ausschneiden };
+    ablage = { rahmen: liste.map(function (r) { return L.kopieRahmen(r, doc); }), gruppen: L.gruppenAuszug(sKopie, liste), seiteId: wahlSeite, docId: doc && doc.id, medien: L.medienIds(liste), ausgeschnitten: !!ausschneiden };
     if (ausschneiden && !O.loeschen(true)) { ablage = null; return false; }
     ui.toast(wort + (ausschneiden ? ' ausgeschnitten' : ' kopiert') + '. Einfügen: ⌘V, an der Originalposition: ⇧⌥⌘V.', 'ok');
     return true;
@@ -786,6 +931,7 @@
       var ok = LW.aendern(original ? 'An Originalposition einfügen' : 'Objekte einfügen', function (d) {
         var kl = L.ablageKlone(ab, { seiteId: sid, format: d.format }, { original: !!original, neueId: LW.neueId, bloecke: function (b) { if (LW.dossier) LW.dossier.neueIds(b, d); } });
         kl.forEach(function (k) { LW.seite(sid).rahmen.push(k); ids.push(k.id); });
+        L.gruppenUebernehmen(LW.seite(sid), kl);
       }, { seiten: [sid] });
       if (!ok) return false;
       O.waehle(ids);
@@ -1042,7 +1188,7 @@
     var a = aktivMitWahl(); if (a !== true) return a;
     var l = O.gewaehlteRahmen();
     if (L.einheiten(l).length < 2) return 'Zum Gruppieren wähle mindestens zwei Objekte: Umschalt+Klick oder mit dem Gummiband aufziehen.';
-    return l.every(function (r) { return r.gruppe && r.gruppe === l[0].gruppe; }) ? 'Die gewählten Objekte sind schon gruppiert.' : true;
+    return l.every(function (r) { return r.gruppe && L.oberste(LW.seite(O.seitenId()), r.gruppe) === L.oberste(LW.seite(O.seitenId()), l[0].gruppe); }) ? 'Die gewählten Objekte sind schon gruppiert.' : true;
   }, ausfuehren: O.gruppieren });
   LW.befehl('objekt.gruppe-aufheben', { titel: 'Gruppierung aufheben', kuerzel: '⇧⌘G', aktiv: function () {
     var a = aktivMitWahl(); if (a !== true) return a;
