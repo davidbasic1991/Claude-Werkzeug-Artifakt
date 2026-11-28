@@ -177,7 +177,8 @@
     LW.layoutElemente(doc, seite).forEach(function (r) {
       var m = zeichneRahmen(r, false, doc); m.classList.add('lw-master'); m.removeAttribute('data-rahmen'); m.setAttribute('data-master', r.id); m.setAttribute('data-layout-element', 'true'); m.setAttribute('aria-hidden', 'true'); s.appendChild(m);
     });
-    seite.rahmen.forEach(function (r) { s.appendChild(zeichneRahmen(r, !!opt.bearbeitbar, doc)); });
+    /* K-08a: Zeichenfolge nach Ebene, dann nach Stapelfolge (ohne doc.ebenen: seite.rahmen wie bisher); ausgeblendet/gesperrt markiert 13f-ebenen.js */
+    (LW.ebenen ? LW.ebenen.zeichenfolge(doc, seite) : seite.rahmen).forEach(function (r) { var rEl = zeichneRahmen(r, !!opt.bearbeitbar, doc); if (LW.ebenen) LW.ebenen.markiere(rEl, r, doc); s.appendChild(rEl); });
     E.nummernSetzen(s, doc);
     if (!opt.ohneSchmuck && LW.objekte) { try { LW.objekte.schmuecke(s, seite, { doc: doc }); } catch (e) { console.error('LW Objekte', e); } }
     /* Kopf- und Fusszeile, Fussnoten, Verweise, Verzeichnisse (07-dossier.js) */
@@ -417,10 +418,13 @@
     return b;
   }
   function leseRahmen(rEl, rahmen) {
+    /* K-04b: Fortsetzung eines geteilten Absatzes (10d-fluss.js) gehört dem vorigen Rahmen; zeigt der Rahmen nur sie, gibt es nichts zu lesen */
+    if (rEl.querySelector(':scope > .lw-fortsetzung') && !Array.prototype.some.call(rEl.children, function (k) { return !k.classList.contains('lw-fortsetzung'); })) return;
     ordneRahmen(rEl);
     var alt = {}, gesehen = {}, neu = [], std = LW.rahmenVorlage(rahmen);
     rahmen.bloecke.forEach(function (b) { alt[b.id] = b; });
     Array.prototype.slice.call(rEl.children).forEach(function (k) {
+      if (k.classList.contains('lw-fortsetzung')) return;   // K-04b: steht im Modell beim vorigen Rahmen
       var id = k.getAttribute('data-block'), quelle = id ? alt[id] : null, b;
       if (k.classList.contains('lw-fest')) {   // fester Block: unverändert weitertragen; ohne Vorbild im Modell (z. B. fremd eingefügt) entfernen
         if (!quelle) { k.remove(); return; }

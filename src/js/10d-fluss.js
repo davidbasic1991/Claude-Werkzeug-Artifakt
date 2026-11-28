@@ -50,7 +50,7 @@
   };
   F.uebersatz = function (id) { return F.stand[id] ? F.stand[id].uebersatz || 0 : 0; };
   /* Verteilung direkt setzen (Messergebnis; auch für Tests) */
-  F.setze = function (id, anzahl, uebersatz, start) { F.stand[id] = { anzahl: anzahl, uebersatz: uebersatz || 0, start: start || null }; };
+  F.setze = function (id, anzahl, uebersatz, start, teile) { F.stand[id] = { anzahl: anzahl, uebersatz: uebersatz || 0, start: start || null, teile: teile || {} }; };
   F.vergiss = function () { F.stand = {}; };
 
   /* ---------- Umbruchregeln (K-04a) ----------
@@ -65,6 +65,7 @@
     var w = LW.vorlageWerte ? LW.vorlageWerte(doc, block.vorlage) : (doc && doc.vorlagen ? doc.vorlagen[block.vorlage] : null), vu = w && w.umbruch;
     if (!vu && LW.standardVorlagen) { STD = STD || LW.standardVorlagen(); vu = STD[block.vorlage] && STD[block.vorlage].umbruch; }
     [vu, block.umbruch].forEach(function (q) { if (q && typeof q === 'object') Object.keys(aus).forEach(function (k) { if (typeof q[k] === 'boolean') aus[k] = q[k]; }); });
+    if (block.abschnitt) aus.seiteVorher = true;   // K-13a: ein neuer Abschnitt beginnt immer auf einer neuen Seite
     return aus;
   };
   F.regeln = true;   // Rückweg: LW.fluss.regeln = false
@@ -87,24 +88,71 @@
 
   /* ---------- Messen und Zeichnen (nur im Browser) ---------- */
   function rahmenEl(sEl, rid) { return sEl ? sEl.querySelector('.lw-rahmen[data-rahmen="' + rid + '"]') : null; }
-  /* Wie viele Blöcke ab pos passen in den Rahmen? Gemessen in einer unsichtbaren, flachen Kopie des Rahmens auf derselben Seite
-     (gleiche Grösse, Innenabstand, Formatvorlagen). Mindestens einer, solange Blöcke übrig sind. */
-  function messe(rEl, bloecke, pos, eintraege, kontext) {
+  /* K-04b: Absätze teilen sich an der Zeilengrenze. Ein geteilter Absatz bleibt im Modell EIN Block: Der Rahmen, dem er gehört, zeigt ihn
+     bis zur letzten ganzen Zeile (schnitt, px ab Oberkante des Absatzes); der nächste Rahmen zeigt oben eine bearbeitbare Fortsetzung
+     (Klasse lw-fortsetzung, gleiche data-block), um schnitt nach oben verschoben. Schalter: LW.fluss.zeilen = false → ganze Absätze (E1). */
+  F.zeilen = true;
+  /* K-04c: Absatzkontrolle wie in Word: unten bleiben mindestens F.waisen Zeilen eines Absatzes, oben stehen mindestens F.witwen Zeilen.
+     Rückweg: beide auf 1. «Zeilen nicht trennen» (keepLines) teilt nie. */
+  F.waisen = 2; F.witwen = 2;
+  function teilbar(doc, b) { return !!b && (b.typ === 'absatz' || !b.typ) && !LW.umbruch(doc, b).keepLines; }
+  /* Unterkanten der Zeilen eines Elements in CSS-px ab seiner Oberkante (unabhängig vom Seitenzoom) */
+  function zeilenUnten(e) {
+    var rg = document.createRange(); rg.selectNodeContents(e);
+    var er = e.getBoundingClientRect(), sc = e.offsetHeight ? er.height / e.offsetHeight : 1, zeilen = [];
+    Array.prototype.forEach.call(rg.getClientRects(), function (q) {
+      if (!q.height) return;
+      var o = (q.top - er.top) / sc, u = (q.bottom - er.top) / sc, l = zeilen[zeilen.length - 1];
+      if (!l || o >= l.u - 1) zeilen.push({ o: o, u: u }); else l.u = Math.max(l.u, u);
+    });
+    if (!zeilen.length) return [];
+    // Zeilenbox statt Glyphenbox: Grenze in der Mitte zwischen zwei Zeilen, letzte Zeile = Unterkante des Inhalts
+    var ch = e.clientHeight - (parseFloat(getComputedStyle(e).paddingBottom) || 0);
+    return zeilen.map(function (z, i) { return i < zeilen.length - 1 ? (z.u + zeilen[i + 1].o) / 2 : Math.max(z.u, ch); });
+  }
+  /* Misst in einer unsichtbaren, flachen Kopie des Rahmens (gleiche Grösse, Formatvorlagen), was ab pos hineinpasst.
+     vorlauf = { idx, versatz }: Fortsetzung eines geteilten Absatzes oben im Rahmen. darfTeilen: nicht im letzten Rahmen der Kette.
+     Rückgabe { k, teil: { idx, schnitt } | null, weiter: { versatz } | null (die Fortsetzung füllt den Rahmen und geht weiter) } */
+  function messe(rEl, bloecke, pos, eintraege, kontext, vorlauf, darfTeilen) {
     var c = rEl.cloneNode(false);
     ['contenteditable', 'data-rahmen', 'id', 'role', 'aria-multiline', 'tabindex'].forEach(function (a) { c.removeAttribute(a); });
     c.setAttribute('aria-hidden', 'true');
     c.classList.add('lw-fluss-mess');
     rEl.parentNode.appendChild(c);
-    var h = c.clientHeight, n = 0;
+    var h = c.clientHeight, aus = { k: 0, teil: null, weiter: null };
+    function schnittIn(e, ab) {   // tiefste Zeilengrenze, die noch passt (und unter ab liegt), mit Witwen/Waisen; 0 = keine
+      var grenze = h - e.offsetTop, alle = zeilenUnten(e).filter(function (u) { return u > ab + 0.5; });
+      var passt = alle.filter(function (u) { return u <= grenze + 0.5; }).length, gesamt = alle.length;
+      var w = Math.max(1, F.waisen | 0), o = Math.max(1, F.witwen | 0);
+      if (passt >= gesamt) return 0;
+      if (gesamt - passt < o) passt = gesamt - o;   // oben im nächsten Rahmen mindestens o Zeilen
+      if (passt < w) return 0;                     // unten mindestens w Zeilen, sonst nicht teilen
+      return alle[passt - 1];
+    }
     try {
+      if (vorlauf) {
+        var e0 = LW.editor.zeichneBlock(bloecke[vorlauf.idx], eintraege, vorlauf.idx, kontext);
+        e0.style.marginTop = (-vorlauf.versatz) + 'px';
+        c.appendChild(e0);
+        if (e0.offsetTop + e0.offsetHeight > h + 1 && darfTeilen) {
+          var s0 = schnittIn(e0, vorlauf.versatz);
+          if (s0) { aus.weiter = { versatz: s0 }; return aus; }
+        }
+      }
       for (var i = pos; i < bloecke.length; i++) {
         var e = LW.editor.zeichneBlock(bloecke[i], eintraege, i, kontext);
         c.appendChild(e);
-        if (i > pos && e.offsetTop + e.offsetHeight > h + 1) break;   // gleiche Regel wie «Rest auf neue Seite» (10-editor.js)
-        n++;
+        if (e.offsetTop + e.offsetHeight > h + 1) {
+          if (F.zeilen && darfTeilen && teilbar(kontext.doc, bloecke[i])) {
+            var s1 = schnittIn(e, 0);
+            if (s1) { aus.k++; aus.teil = { idx: i, schnitt: s1 }; return aus; }
+          }
+          if (i > pos || vorlauf) break;   // gleiche Regel wie «Rest auf neue Seite» (10-editor.js): der erste Block bleibt immer
+        }
+        aus.k++;
       }
     } finally { c.remove(); }
-    return n;
+    return aus;
   }
   function markiere(id, st, liste, sichtbar) {
     var letzt = liste[liste.length - 1], sEl = LW.editor.seiteEl(letzt.seite.id), rEl = rahmenEl(sEl, letzt.rahmen.id);
@@ -131,6 +179,88 @@
      nichts geändert, endet der Lauf: der Rest bleibt, wie er war. Lange Läufe gehen in Zeitscheiben (opt.frist ms), ohne Frist am Stück.
      Rückweg: LW.fluss.immerVoll = true (immer alles messen, am Stück). */
   F.immerVoll = false;
+  function startKey(st, pos, vl) { return (pos < st.bloecke.length ? st.bloecke[pos].id : '') + (vl ? '|' + st.bloecke[vl.idx].id + ':' + Math.round(vl.versatz) : ''); }
+  /* K-04b: geteilte Absätze zeichnen (nach jedem Verteilen; das Neuzeichnen einer Seite durch den Editor entfernt sie) */
+  function zeichneTeile(id, st, liste) {
+    var teile = (F.stand[id] && F.stand[id].teile) || {}, eintraege = null, stelle = null;
+    // Schreibmarke in einer Fortsetzung merken: Sie wird gleich ersetzt
+    var sel = window.getSelection(), merk = null;
+    if (sel.rangeCount && sel.isCollapsed) {
+      var an = sel.anchorNode, pe = an && (an.nodeType === 3 ? an.parentElement : an), fo = pe && pe.closest && pe.closest('.lw-fortsetzung');
+      if (fo) merk = { id: fo.getAttribute('data-block'), z: zeichenVor(fo, sel.anchorNode, sel.anchorOffset) };
+    }
+    liste.forEach(function (x) {
+      var rEl = rahmenEl(LW.editor.seiteEl(x.seite.id), x.rahmen.id);
+      if (!rEl) return;
+      Array.prototype.forEach.call(rEl.querySelectorAll(':scope > .lw-fortsetzung'), function (k) { k.remove(); });
+      Array.prototype.forEach.call(rEl.querySelectorAll(':scope > .lw-geteilt'), function (k) { k.classList.remove('lw-geteilt'); k.style.height = ''; k.style.overflow = ''; });
+      var t = teile[x.rahmen.id];
+      if (!t) return;
+      if (t.schnitt) {
+        var kinder = Array.prototype.filter.call(rEl.children, function (k) { return k.hasAttribute('data-block') && !k.classList.contains('lw-uebersatz'); });
+        var l = kinder[kinder.length - 1];
+        if (l) { l.classList.add('lw-geteilt'); l.style.height = t.schnitt + 'px'; l.style.overflow = 'hidden'; }
+      }
+      if (t.vorlauf) {
+        if (!stelle) { stelle = {}; st.bloecke.forEach(function (b, i) { stelle[b.id] = i; }); eintraege = st.bloecke.map(function (b) { return { liste: b.typ === 'absatz' ? b.liste : null }; }); }
+        var i = stelle[t.vorlauf.id]; if (i === undefined) return;
+        var e = LW.editor.zeichneBlock(st.bloecke[i], eintraege, i, { doc: LW.zustand.doc, bearbeitbar: true });
+        e.classList.add('lw-fortsetzung');
+        e.style.marginTop = (-t.vorlauf.versatz) + 'px';
+        e.style.clipPath = 'inset(' + t.vorlauf.versatz + 'px 0 0 0)';
+        if (t.klemme) { e.style.height = t.klemme + 'px'; e.style.overflow = 'hidden'; }
+        rEl.insertBefore(e, rEl.firstChild);
+      }
+    });
+    if (merk && merk.z >= 0) {
+      var neuF = document.querySelector('#lw-seiten .lw-fortsetzung[data-block="' + merk.id + '"]') || document.querySelector('#lw-seiten [data-block="' + merk.id + '"]');
+      if (neuF) { schiebt = true; try { setzeZeichen(neuF, merk.z); } finally { schiebt = false; } }
+    }
+    schreibmarkeSichtbar();
+  }
+  /* Steht die Schreibmarke im verdeckten Teil eines geteilten Absatzes, kommt sie an dieselbe Textstelle im sichtbaren Teil */
+  function zeichenVor(p, knoten, off) { var r = document.createRange(); r.selectNodeContents(p); try { r.setEnd(knoten, off); } catch (e) { return -1; } return r.toString().length; }
+  function setzeZeichen(p, n) {
+    var w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), t, rest = n, letzt = null;
+    while ((t = w.nextNode())) { letzt = t; if (rest <= t.data.length) break; rest -= t.data.length; }
+    if (!letzt) return false;
+    var r = document.createRange(); r.setStart(letzt, Math.min(rest, letzt.data.length)); r.collapse(true);
+    var rEl = p.closest('.lw-rahmen'); if (rEl && document.activeElement !== rEl) rEl.focus({ preventScroll: true });
+    var s = getSelection(); s.removeAllRanges(); s.addRange(r); return true;
+  }
+  var schiebt = false;
+  function schreibmarkeSichtbar() {
+    var s = window.getSelection(); if (schiebt || !s.rangeCount || !s.isCollapsed) return;
+    var n = s.anchorNode, p = n && (n.nodeType === 3 ? n.parentElement : n), b = p && p.closest && p.closest('.lw-geteilt, .lw-fortsetzung');
+    if (!b) return;
+    var r = s.getRangeAt(0), q = r.getClientRects()[0] || r.getBoundingClientRect(), br = b.getBoundingClientRect(), sc = b.offsetHeight ? br.height / b.offsetHeight : 1;
+    var y = (q.top + q.bottom) / 2, ziel = null, id = b.getAttribute('data-block');
+    if (b.classList.contains('lw-geteilt') && y > br.top + b.clientHeight * sc) ziel = document.querySelector('#lw-seiten .lw-fortsetzung[data-block="' + id + '"]');
+    else if (b.classList.contains('lw-fortsetzung')) {
+      var oben = br.top + (parseFloat(b.style.marginTop) ? -parseFloat(b.style.marginTop) * sc : 0);
+      if (y < oben) ziel = document.querySelector('#lw-seiten .lw-geteilt[data-block="' + id + '"]');
+    }
+    if (!ziel) return;
+    var z = zeichenVor(b, s.anchorNode, s.anchorOffset);
+    if (z < 0) return;
+    schiebt = true; try { setzeZeichen(ziel, z); } finally { schiebt = false; }
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('selectionchange', function () { if (document.querySelector('#lw-seiten .lw-fortsetzung')) schreibmarkeSichtbar(); });
+    /* Getippt in der Fortsetzung: Inhalt in den Absatz übernehmen, dem der Block gehört (dessen Seite wird gelesen); Enter verdoppelt die
+       Fortsetzung: Die zweite Hälfte wird ein gewöhnlicher neuer Absatz im Rahmen. */
+    document.addEventListener('input', function () {
+      var s = window.getSelection(), n = s.anchorNode, p = n && (n.nodeType === 3 ? n.parentElement : n);
+      var rEl = p && p.closest && p.closest('#lw-seiten .lw-rahmen'); if (!rEl) return;
+      var fs = rEl.querySelectorAll(':scope > .lw-fortsetzung'); if (!fs.length) return;
+      var f = fs[0], id = f.getAttribute('data-block');
+      for (var i = 1; i < fs.length; i++) { fs[i].classList.remove('lw-fortsetzung'); fs[i].removeAttribute('data-block'); fs[i].style.marginTop = ''; fs[i].style.clipPath = ''; fs[i].style.height = ''; fs[i].style.overflow = ''; }
+      var o = document.querySelector('#lw-seiten .lw-geteilt[data-block="' + id + '"]');
+      if (!o || o.innerHTML === f.innerHTML) return;
+      o.innerHTML = f.innerHTML;
+      var sEl = o.closest('[data-seite]'); if (sEl && LW.editor.markiereSchmutzig) LW.editor.markiereSchmutzig(sEl.getAttribute('data-seite'));
+    }, true);
+  }
   var laeufe = {};   // angefangene Läufe in Zeitscheiben, je Story
   F.verteile = function (id, opt) {
     opt = opt || {};
@@ -145,7 +275,10 @@
       var pos0 = 0, anz0 = {}, start0 = {};
       for (var q = 0; q < ab; q++) { var rq = liste[q].rahmen.id, aq = Math.max(0, (alt.anzahl[rq] || 0)); anz0[rq] = aq; start0[rq] = pos0 < n ? st.bloecke[pos0].id : null; pos0 += aq; }
       if (pos0 > n) { ab = 0; pos0 = 0; anz0 = {}; start0 = {}; voll = true; }
-      L = laeufe[id] = { doc: doc, n: n, liste: liste.map(function (x) { return x.rahmen.id; }).join(','), i: ab, ab: ab, pos: pos0, anzahl: anz0, start: start0, sichtbar: 0,
+      var teile0 = {}, vorlauf0 = null;
+      for (var q2 = 0; q2 < ab; q2++) { var rq2 = liste[q2].rahmen.id; if (alt && alt.teile && alt.teile[rq2]) teile0[rq2] = alt.teile[rq2]; }
+      if (ab > 0 && alt && alt.teile) { var tv = alt.teile[liste[ab - 1].rahmen.id]; if (tv && (tv.schnitt || tv.klemme)) { ab = 0; pos0 = 0; anz0 = {}; start0 = {}; teile0 = {}; voll = true; } }   // vor einem geteilten Absatz: vorne beginnen
+      L = laeufe[id] = { doc: doc, n: n, liste: liste.map(function (x) { return x.rahmen.id; }).join(','), i: ab, ab: ab, pos: pos0, anzahl: anz0, start: start0, sichtbar: 0, teile: teile0, vorlauf: vorlauf0,
         voll: voll, schmutzAb: opt.schmutzAb == null ? ab : opt.schmutzAb,
         vorher: liste.map(function (x) { return LW.story.anteil(doc, x.rahmen).map(function (b) { return b.id; }).join(','); }) };
     }
@@ -155,11 +288,12 @@
       for (; L.i < liste.length; L.i++) {
         var i = L.i, x = liste[i], rid = x.rahmen.id;
         // Abbruch: gleicher Anfang wie beim letzten Lauf und ab hier nichts geändert
-        if (!L.voll && i > L.ab && i > L.schmutzAb && L.pos < n && alt.start && alt.start[rid] === st.bloecke[L.pos].id) {
+        if (!L.voll && i > L.ab && i > L.schmutzAb && L.pos < n && alt.start && alt.start[rid] === startKey(st, L.pos, L.vorlauf)) {
           var summe = L.pos;
-          for (var j = i; j < liste.length - 1; j++) { var rj = liste[j].rahmen.id; L.anzahl[rj] = Math.max(0, alt.anzahl[rj] || 0); L.start[rj] = alt.start[rj]; summe += L.anzahl[rj]; }
+          for (var j = i; j < liste.length - 1; j++) { var rj = liste[j].rahmen.id; L.anzahl[rj] = Math.max(0, alt.anzahl[rj] || 0); L.start[rj] = alt.start[rj]; if (alt.teile && alt.teile[rj]) L.teile[rj] = alt.teile[rj]; summe += L.anzahl[rj]; }
+          if (alt.teile && alt.teile[liste[liste.length - 1].rahmen.id]) L.teile[liste[liste.length - 1].rahmen.id] = alt.teile[liste[liste.length - 1].rahmen.id];
           var rl = liste[liste.length - 1].rahmen.id;
-          if (summe > n) { L.voll = true; L.pos = 0; L.anzahl = {}; L.start = {}; L.i = -1; continue; }   // passt nicht zusammen: doch alles messen (L.i++ setzt auf 0)
+          if (summe > n) { L.voll = true; L.pos = 0; L.anzahl = {}; L.start = {}; L.teile = {}; L.vorlauf = null; L.i = -1; continue; }   // passt nicht zusammen: doch alles messen (L.i++ setzt auf 0)
           L.anzahl[rl] = n - summe; L.start[rl] = alt.start[rl];
           uebersatz = Math.min(alt.uebersatz || 0, L.anzahl[rl]); L.sichtbar = L.anzahl[rl] - uebersatz;
           fertig = true; break;
@@ -167,9 +301,21 @@
         var sEl = E.seiteEl(x.seite.id), rEl = rahmenEl(sEl, rid);
         if (!rEl || !sEl.offsetHeight) { delete laeufe[id]; return false; }   // Seite nicht gezeichnet oder Ansicht verborgen: alten Stand behalten
         if (sEl.classList.contains('lw-fern') && gemessen.indexOf(sEl) < 0) { sEl.classList.add('lw-misst'); gemessen.push(sEl); }
-        L.start[rid] = L.pos < n ? st.bloecke[L.pos].id : null;
-        var k = L.pos < n ? F.grenze(doc, st.bloecke, L.pos, messe(rEl, st.bloecke, L.pos, eintraege, kontext)) : 0;
-        if (i === liste.length - 1) { L.anzahl[rid] = n - L.pos; L.sichtbar = k; }
+        L.start[rid] = startKey(st, L.pos, L.vorlauf);
+        var letzter = i === liste.length - 1, vl = L.vorlauf;
+        var m = L.pos < n || vl ? messe(rEl, st.bloecke, L.pos, eintraege, kontext, vl, !letzter) : { k: 0, teil: null, weiter: null };
+        var t = vl ? { vorlauf: { id: st.bloecke[vl.idx].id, versatz: vl.versatz } } : null;
+        if (m.weiter) {   // die Fortsetzung füllt diesen Rahmen und geht im nächsten weiter
+          t.klemme = m.weiter.versatz; L.teile[rid] = t; L.anzahl[rid] = 0;
+          L.vorlauf = { idx: vl.idx, versatz: m.weiter.versatz };
+          continue;
+        }
+        var k = m.k;
+        if (L.pos < n) { var kg = F.grenze(doc, st.bloecke, L.pos, k); if (kg < k) { k = kg; m.teil = null; } }
+        if (m.teil) { t = t || {}; t.schnitt = m.teil.schnitt; }
+        if (t) L.teile[rid] = t; else delete L.teile[rid];
+        L.vorlauf = m.teil ? { idx: m.teil.idx, versatz: m.teil.schnitt } : null;
+        if (letzter) { L.anzahl[rid] = n - L.pos; L.sichtbar = k; }
         else { L.anzahl[rid] = k; L.pos += k; }
         if (opt.frist && i < liste.length - 1 && Date.now() - t0 > opt.frist) {   // Zeitscheibe voll: später weiter
           L.i++; weiterLaufen(id); return true;
@@ -180,7 +326,7 @@
     delete laeufe[id];
     var rl2 = liste[liste.length - 1].rahmen.id;
     if (uebersatz === null) uebersatz = Math.max(0, (L.anzahl[rl2] || 0) - L.sichtbar);
-    F.setze(id, L.anzahl, uebersatz, L.start);
+    F.setze(id, L.anzahl, uebersatz, L.start, L.teile);
     F.letzterLauf = { story: id, ab: L.ab, gemessen: L.i - L.ab, rahmen: liste.length };   // für Prüfungen
     var neuZeichnen = [];
     liste.forEach(function (x, j) {
@@ -188,11 +334,14 @@
       if (jetzt !== L.vorher[j] && neuZeichnen.indexOf(x.seite.id) < 0) neuZeichnen.push(x.seite.id);
     });
     if (neuZeichnen.length) {
+      if (LW.dossier && LW.dossier.vergiss) LW.dossier.vergiss();   // Seiten der Blöcke haben sich verschoben: Verzeichnis (Seitenzahlen, Abschnitte) neu
       var m = E.merkeAuswahl();
       neuZeichnen.forEach(E.zeichneSeiteNeu);
       E.setzeAuswahl(m);
+      if (E.schmueckeAlle) { try { E.schmueckeAlle(null); } catch (e) { console.error('LW Fluss', e); } }   // Kopf/Fuss aller Seiten (Seitenzahlen, Abschnitte)
     }
     markiere(id, st, liste, L.sichtbar);
+    zeichneTeile(id, st, liste);
     nummeriere(st, liste);
     if (st.art === 'haupt' && doc.fluss === 'an') nachfuehren(doc, st, liste);
     LW.melde('fluss-fertig', { story: id, uebersatz: F.uebersatz(id), seitenIds: neuZeichnen });
@@ -244,7 +393,7 @@
      wird sie ein eigener Schritt «Seiten nachgeführt». */
   var neuZaehler = 0, grenzeGemeldet = false;
   function aendernAngehaengt(fn) {
-    var ok = LW.aendern('Seiten nachgeführt', fn, { anhaengen: true });
+    var ok = LW.aendern('Seiten nachgeführt', fn, { anhaengen: true, flussAnhang: true });
     if (ok === false) ok = LW.aendern('Seiten nachgeführt', fn);
     return ok;
   }
@@ -388,7 +537,7 @@
       var opt = { frist: o && o.frist };
       var w = ids && auf[id];
       if (w && w !== true) {   // ab dem frühesten geänderten Rahmen
-        var st = doc.stories[id], idx = w.rahmen.map(function (r) { return st ? st.rahmen.indexOf(r) : -1; }).filter(function (k) { return k >= 0; });
+        var st = doc.stories && doc.stories[id], idx = w.rahmen.map(function (r) { return st ? st.rahmen.indexOf(r) : -1; }).filter(function (k) { return k >= 0; });
         if (idx.length) { opt.ab = Math.min.apply(null, idx); opt.schmutzAb = Math.max.apply(null, idx); } else opt.voll = true;
       } else opt.voll = true;
       delete laeufe[id];

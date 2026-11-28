@@ -184,7 +184,9 @@
   var sich = { letzte: {}, stand: {}, timer: {}, snap: {}, fehlerGemeldet: false, sitzungErste: false, info: null };
   var sichReihe = Promise.resolve();
   function snapshot(doc) {
-    return { id: doc.id, titel: doc.titel || 'Ohne Titel', geaendert: doc.geaendert, json: JSON.stringify({ format: 'lernwerkzeug', v: 1, doc: doc }) };
+    /* K-01d: dieselbe Zielversion wie beim Speichern in der Ablage (v3 nur mit Ketten), damit ältere Fassungen eine Kette nicht still verlieren */
+    var v = LW.ablage && LW.ablage.zielVersion ? LW.ablage.zielVersion(doc) : 1, d = v === doc.v ? doc : Object.assign({}, doc, { v: v });
+    return { id: doc.id, titel: doc.titel || 'Ohne Titel', geaendert: doc.geaendert, json: JSON.stringify({ format: 'lernwerkzeug', v: v, doc: d }) };
   }
   function sicherungsPfad(s) { return SICHERUNG + '/' + saeubere(s.titel).replace(/^_+$/, 'Dokument') + ' (' + saeubere(s.id) + ').lernwerk.json'; }
   /* ask: true = darf nachfragen (nach Klick), sonst nur wenn das Recht schon da ist */

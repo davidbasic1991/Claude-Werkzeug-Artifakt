@@ -21,6 +21,21 @@
 .lw-ma-element-text strong{overflow-wrap:anywhere}
 .lw-ma-element-knoepfe{display:flex;gap:var(--a2);flex:none}
 .lw-ma-reihe{display:flex;flex-direction:column;align-items:flex-start;gap:var(--a2)}
+.lw-ma-wahl{font:inherit;padding:var(--a1) var(--a2);border-radius:var(--r-karte)}
+
+/* ===== Musteransicht (K-09c): Leiste über der Arbeitsfläche, Namensschild über jeder Musterseite ===== */
+.lw-musterleiste{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a2) var(--a3);padding:var(--a2) var(--a3);background-color:var(--kachel);box-shadow:var(--schatten-karte);border-radius:var(--r-karte);margin:0 0 var(--a2) 56px}
+.lw-musterleiste[hidden]{display:none}
+.lw-musterleiste-titel{font-weight:var(--fett-titel)}
+.lw-musterleiste-reihe{display:flex;flex-wrap:wrap;gap:var(--a1)}
+.lw-musterleiste-chip{border:0;border-radius:var(--r-pille);padding:var(--a1) var(--a3);font:inherit;cursor:pointer;background-color:var(--kachel);color:var(--text);box-shadow:inset 0 0 0 1px var(--linie)}
+.lw-musterleiste-chip[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring);font-weight:var(--fett-titel)}
+.lw-musterleiste-chip:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-musterleiste-feld{display:inline-flex;align-items:center;gap:var(--a1)}
+.lw-musterleiste-feld select{font:inherit}
+.lw-musterleiste-zu{margin-inline-start:auto}
+body.lw-musteransicht #lw-seiten .lw-seite[data-muster-name]{margin-top:calc(34px * var(--gz,1))}
+body.lw-musteransicht #lw-seiten .lw-seite[data-muster-name]::before{content:attr(data-muster-name);position:absolute;left:0;bottom:100%;padding-bottom:calc(6px * var(--gz,1));font-size:calc(14px * var(--gz,1));line-height:1.2;font-weight:600;color:var(--text);white-space:nowrap}
 
 /* ===== Designs ===== */
 .lw-de{display:flex;flex-direction:column;gap:var(--a4)}

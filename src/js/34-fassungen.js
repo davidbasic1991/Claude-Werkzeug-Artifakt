@@ -31,22 +31,51 @@
     var v = LW.braucheV3 && LW.braucheV3(doc) ? 3 : 2;
     return v <= LW.MODELL_V ? v : Math.min(Math.max(+doc.v || 2, 2), LW.MODELL_V);
   }
-  function projektSpeichern() {
+  function projektSpeichern(alsV2) {
     var doc = LW.zustand.doc;
     if (!doc) { ui.toast('Öffne zuerst ein Dokument.', 'hinweis'); return false; }
     E.syncAusDom();
+    /* Eine eingetragene Migrationsstufe hat das Dokument umgebaut: LW.alsV2 nimmt nur Ketten zurück, nicht diesen Umbau. Dann keine Datei
+       «Modell 2», sondern auf die Sicherung verweisen (Wortlaut ENTWURF). */
+    if (alsV2 === true && (Array.isArray(doc.migration) ? doc.migration : []).some(function (m) { return m && +m.nach >= 3; })) {
+      ui.toast('Dieses Dokument wurde auf ein neues Format umgestellt. Für ältere Fassungen gibt es die Sicherung: Fassungen › «Als Datei für ältere Fassung».', 'hinweis');
+      return false;
+    }
+    /* X-06e: «als Modell 2» nur, wenn das Dokument etwas hat, das Modell 3 braucht; sonst ist die gewöhnliche Datei schon Modell 2 */
+    var v2 = alsV2 === true && dateiVersion(doc) >= 3 && LW.alsV2;
+    var quelle = v2 ? LW.alsV2(doc) : doc;
     // Bilder liegen getrennt in der Ablage: Sie kommen mit in die Datei, damit sie auf einem anderen Gerät da sind
     var fs = ui.fortschritt ? ui.fortschritt('Die Projektdatei wird gespeichert …') : null;
-    LW.medien.alleVon(doc).then(function (medien) {
-      var text = JSON.stringify({ format: 'lernwerkzeug', v: dateiVersion(doc), doc: doc, medien: medien });
-      return LW.herunterladen(dateiName(doc.titel), text);
+    LW.medien.alleVon(quelle).then(function (medien) {
+      var text = JSON.stringify({ format: 'lernwerkzeug', v: v2 ? 2 : dateiVersion(doc), doc: quelle, medien: medien });
+      return LW.herunterladen(v2 ? dateiName((doc.titel || 'Dokument') + ' (Modell 2)') : dateiName(doc.titel), text);
     }).then(function (ok) { if (fs) { if (ok === false) fs.weg(); else fs.fertig('Die Projektdatei ist gespeichert.', 'ok'); } }).catch(function (e) { if (fs) fs.weg(); fehler('Die Projektdatei liess sich nicht speichern', e); });
     return true;
   }
   /* Die Projektdatei enthält immer alles (Lösungen, Notizen, Kommentare). Aus der Sicht «Lernende» entsteht sie darum nicht. */
   var PROJEKT_LERNENDE = 'Die Projektdatei enthält alles, auch Lösungen und Notizen. Wechsle zuerst in den Modus «Bearbeiten».';
   LW.befehl('projekt.speichern', { titel: 'Projektdatei speichern', funktion: null, auchGeschuetzt: true,
-    aktiv: function () { return !LW.zustand.doc ? 'Öffne zuerst ein Dokument.' : LW.zustand.modus === 'lernende' ? PROJEKT_LERNENDE : true; }, ausfuehren: projektSpeichern });
+    aktiv: function () { return !LW.zustand.doc ? 'Öffne zuerst ein Dokument.' : LW.zustand.modus === 'lernende' ? PROJEKT_LERNENDE : true; }, ausfuehren: function () { return projektSpeichern(); } });
+  /* X-06e Rückweg: Projektdatei im alten Format (Modell 2), ohne verkettete Rahmen (Text steht dann in den Rahmen). ENTWURF Wortlaut. */
+  LW.befehl('projekt.speichern-v2', { titel: 'Projektdatei für ältere Fassung speichern (Modell 2)', funktion: null, auchGeschuetzt: true,
+    aktiv: function () { return !LW.zustand.doc ? 'Öffne zuerst ein Dokument.' : LW.zustand.modus === 'lernende' ? PROJEKT_LERNENDE : true; }, ausfuehren: function () { return projektSpeichern(true); } });
+  /* X-06e Rückweg: Sicherung vor der Umstellung als Projektdatei (Rohtext, alte Version). ENTWURF Wortlaut. */
+  function sicherungDatei(docId, titel, f) {
+    var fs = ui.fortschritt ? ui.fortschritt('Die Sicherung wird als Datei gespeichert …') : null;
+    return A.sicherungAlsDatei(docId, f.fid).then(function (text) {
+      return LW.herunterladen(dateiName(String(titel || 'Dokument').slice(0, 60) + ' (vor Umstellung)'), text);
+    }).then(function (ok) { if (fs) { if (ok === false) fs.weg(); else fs.fertig('Die Sicherung ist als Datei gespeichert.', 'ok'); } }).catch(function (e) { if (fs) fs.weg(); fehler('Die Sicherung liess sich nicht als Datei speichern', e); });
+  }
+  LW.befehl('ablage.sicherung-datei', { titel: 'Sicherung vor der Umstellung als Datei speichern', funktion: null, auchGeschuetzt: true,
+    aktiv: function () { return !LW.zustand.doc ? 'Öffne zuerst ein Dokument.' : LW.zustand.modus === 'lernende' ? PROJEKT_LERNENDE : true; },
+    ausfuehren: function () {
+      var doc = LW.zustand.doc; if (!doc) { ui.toast('Öffne zuerst ein Dokument.', 'hinweis'); return false; }
+      A.neuesteSicherung(doc.id).then(function (f) {
+        if (!f) { ui.toast('Es gibt keine Sicherung: Dieses Dokument wurde noch nie auf ein neues Format umgestellt.', 'hinweis'); return; }
+        return sicherungDatei(doc.id, doc.titel, f);
+      }).catch(function (e) { fehler('Die Sicherung liess sich nicht lesen', e); });
+      return true;
+    } });
 
   /* ---------- Projektdatei mit Kennwort verschlüsseln ---------- */
   var RUNDEN = 600000, GESCHUETZT = 'lernwerkzeug-geschuetzt';
@@ -350,8 +379,9 @@
         var knoepfe = el('div', { class: 'lw-fv-knoepfe' }, [
           ui.knopf('Ansehen', 'klein', function () { ansehen(f); }),
           ui.knopf('Wiederherstellen', 'klein', function () { wiederherstellen(f); }),
+          f.sicherung ? ui.knopf('Als Datei für ältere Fassung', 'klein', function () { sicherungDatei(doc.id, doc.titel, f); }) : null,   // X-06e, ENTWURF Wortlaut
           ui.knopf('Löschen', 'klein', function () { loeschen(f); })
-        ]);
+        ].filter(Boolean));
         return el('tr', { data: { fassung: f.fid } }, [
           el('td', { text: LW.datum(f.zeit) }),
           el('td', { text: f.name || (f.auto ? 'Automatisch' : 'Ohne Namen') }),
