@@ -1883,6 +1883,11 @@
       if (nachInfo.layouts.length) nachInfo.master = true;
       if (LAY.nummer && doc.foliennummer.form === 'n/N') meldungen.push('Foliennummer «n / N»: Die Nummer n rechnet PowerPoint selbst, die Gesamtzahl N steht als fester Text und passt nach Einfügen oder Löschen von Folien nicht mehr.');
       dossierMeldungen(doc);
+      // K-13d: Abschnitte hoch/quer – eine PowerPoint-Datei hat eine Foliengrösse für alle Folien (die des Dokuments)
+      if (doc.art === 'dokument' && LW.dossier && LW.dossier.seitenFormat) {
+        var anders = []; (doc.seiten || []).forEach(function (sx, i) { var f = LW.dossier.seitenFormat(doc, i); if (f && (f.b !== fb.b || f.h !== fb.h)) anders.push(i + 1); });
+        if (anders.length) meldungen.push('PowerPoint kennt nur eine Foliengrösse: ' + (anders.length === 1 ? 'Seite ' : 'Die Seiten ') + anders.join(', ') + (anders.length === 1 ? ' steht' : ' stehen') + ' im Lernwerkzeug quer bzw. hoch, in der Datei im Format des Dokuments; der Inhalt kann dort über den Rand ragen.');
+      }
       if (weg) meldungen.push(weg === 1 ? 'Ein Objekt auf einer ausgeblendeten oder nicht druckbaren Ebene (oder einzeln ausgeblendet) ist nicht in der Datei.' : weg + ' Objekte auf ausgeblendeten oder nicht druckbaren Ebenen (oder einzeln ausgeblendet) sind nicht in der Datei.');
       if (UMFLUSS_FOLIE.length) meldungen.push('Textumbruch um Objekte gibt es in PowerPoint nicht: Der Text läuft auf ' + (UMFLUSS_FOLIE.length === 1 ? 'Folie ' : 'den Folien ') + UMFLUSS_FOLIE.join(', ') + ' unter dem Objekt durch.');
       if (MU_FOLIE.length) meldungen.push('Auf ' + (MU_FOLIE.length === 1 ? 'Folie ' : 'den Folien ') + MU_FOLIE.join(', ') + ' sind Musterobjekte geändert: Die Musterobjekte stehen dort auf der Folie selbst, nicht im Layout.');
