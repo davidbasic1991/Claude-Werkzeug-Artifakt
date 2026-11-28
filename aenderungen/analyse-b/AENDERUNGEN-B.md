@@ -143,7 +143,7 @@ Hängt ab von: – (Streichprobe grün, gemessen)
 Risiko: klein, nur CSS. Auf Geräten ohne Maus erscheint der Seitenleisten-Hinweis nicht (vermutet).
 Stand: gebaut, Tests grün (43 Reihen), im Browser geprüft (Subagent gemessen; Opus B Bild angesehen)
 Dateien: src/css/32-seitenleiste.css, src/css/11c-statusleiste.css
-Commits: 
+Commits: f4767e0
 STRITTIG: nein
 
 ### B13 · STUFE 1 VON 2 · Hoch/Quer im Bereich rechts wie im Band
