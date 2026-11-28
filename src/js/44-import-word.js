@@ -32,6 +32,283 @@
   }
   function zaehle(xml, re) { var m = xml.match(re); return m ? m.length : 0; }
 
+  /* ---------- X-01c: Formatvorlagen, Umbruchregeln, Abschnitte und Textfelder aus der Datei lesen ----------
+     W.alt = true: bisheriger Weg (keine Formatvorlagen, Seiten messen und verteilen). Sonst wird die Datei vor mammoth umgeschrieben:
+     Jeder Absatz im Haupttext bekommt am Anfang einen unsichtbaren Marker (private Zeichen U+E000 … U+E001) mit Formatvorlage, direkten
+     Umbruchregeln, Abschnittswechsel und Textfeld-Anker. mammoth nimmt Absatzstile über den Namen und würde Listen verlieren, darum geht es so. */
+  W.alt = false;
+  var MARK_AUF = '', MARK_ZU = '', MARK_RE = /[^]*/g;
+  var NS_W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  var NS_WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
+  var NS_WPS = 'http://schemas.microsoft.com/office/word/2010/wordprocessingShape';
+  function xmlLesen(xml) { var d = new DOMParser().parseFromString(xml, 'application/xml'); return d && !d.getElementsByTagName('parsererror').length ? d : null; }
+  function kinderVon(e, name) { var a = []; if (!e) return a; for (var k = e.firstElementChild; k; k = k.nextElementSibling) if (k.localName === name) a.push(k); return a; }
+  function kind1(e, name) { return kinderVon(e, name)[0] || null; }
+  function att(e, n) { if (!e) return null; var v = e.getAttribute('w:' + n); if (v === null) v = e.getAttributeNS(NS_W, n); return v; }
+  function wv(e) { return att(e, 'val'); }
+  function zahlAtt(e, n) { var v = att(e, n); v = v === null ? NaN : parseFloat(v); return isFinite(v) ? v : null; }
+  function schalter(e) { if (!e) return null; var v = wv(e); return !(v === '0' || v === 'false' || v === 'off'); }   // null = nicht gesetzt
+  function twipMm(t) { return Math.round(t / 56.693 * 10) / 10; }
+  function istW(e, name) { return !!e && e.localName === name && e.namespaceURI === NS_W; }
+
+  var TOOL_ABSATZ = { hinweis: 'hinweis', zitat: 'zitat', folientitel: 'folientitel', folientext: 'folientext' };
+  var TOOL_ZEICHEN = { betont: 'z-betont', hervorgehoben: 'z-hervorgehoben' };
+  var ZEICHEN_NIE = /^(default paragraph font|standardabsatz-schriftart|hyperlink|followedhyperlink|followed hyperlink|strong|emphasis|footnote reference|endnote reference|footnote characters|annotation reference|page number|line number|placeholder text|fussnotenzeichen|fußnotenzeichen)$/;
+  /* Absatzstile, die mammoth oder der Import schon selbst deuten (Verzeichnis, Beschriftung, Listenebenen, Listenabsatz): kein eigener Stil */
+  var ABSATZ_SONDER = /^((toc|verzeichnis|inhaltsverzeichnis) [1-9]|toc heading|tocheading|inhaltsverzeichnisüberschrift|caption|beschriftung|list paragraph|listenabsatz|(list bullet|list number|aufzählungszeichen|listennummer)( [2-5])?)$/;
+  function slug(name) {
+    var s = String(name || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+    if (s.normalize) s = s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    s = s.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+    return s || 's';
+  }
+  /* styles.xml: Absatz- und Zeichenstile mit den Werten, die das Werkzeug kennt (nur was der Stil selbst setzt, die Vererbung macht «basis») */
+  function stileLesen(xml) {
+    var res = { liste: [], nachId: {} }, dom = xml ? xmlLesen(xml) : null;
+    if (!dom) return res;
+    Array.prototype.forEach.call(dom.getElementsByTagNameNS(NS_W, 'style'), function (s) {
+      var typ = att(s, 'type');
+      if (typ !== 'paragraph' && typ !== 'character') return;
+      var id = att(s, 'styleId');
+      if (!id || res.nachId[id]) return;
+      var d = att(s, 'default');
+      var st = { idx: res.liste.length, id: id, name: wv(kind1(s, 'name')) || id, typ: typ, basedOn: wv(kind1(s, 'basedOn')), next: wv(kind1(s, 'next')),
+        standard: d === '1' || d === 'true', p: {}, r: {}, ziel: null, eingebaut: false };
+      var ppr = kind1(s, 'pPr'), rpr = kind1(s, 'rPr'), p = st.p, r = st.r;
+      if (ppr) {
+        p.kn = schalter(kind1(ppr, 'keepNext')); p.kl = schalter(kind1(ppr, 'keepLines')); p.pb = schalter(kind1(ppr, 'pageBreakBefore'));
+        var ol = zahlAtt(kind1(ppr, 'outlineLvl'), 'val'); if (ol !== null && ol >= 0 && ol <= 2) p.ebene = ol + 1;
+        var sp = kind1(ppr, 'spacing');
+        if (sp) {
+          var vb = zahlAtt(sp, 'before'), na = zahlAtt(sp, 'after'), li = zahlAtt(sp, 'line'), regel = att(sp, 'lineRule');
+          if (vb !== null && vb >= 0) p.davor = Math.round(vb / 20 * 10) / 10;
+          if (na !== null && na >= 0) p.danach = Math.round(na / 20 * 10) / 10;
+          if (li !== null && li > 0 && (!regel || regel === 'auto')) p.zeilenhoehe = Math.round(li / 240 * 100) / 100;
+        }
+        var jc = wv(kind1(ppr, 'jc'));
+        if (jc) { var aj = { left: 'links', start: 'links', center: 'mitte', right: 'rechts', end: 'rechts', both: 'block', distribute: 'block' }[jc]; if (aj) p.ausrichtung = aj; }
+        var ind = kind1(ppr, 'ind');
+        if (ind) {
+          var il = zahlAtt(ind, 'left'); if (il === null) il = zahlAtt(ind, 'start');
+          var ir = zahlAtt(ind, 'right'); if (ir === null) ir = zahlAtt(ind, 'end');
+          var fl = zahlAtt(ind, 'firstLine'), ha = zahlAtt(ind, 'hanging');
+          if (il !== null) p.einzugLinks = twipMm(il);
+          if (ir !== null) p.einzugRechts = twipMm(ir);
+          if (ha) p.einzugErste = -twipMm(ha); else if (fl) p.einzugErste = twipMm(fl);
+        }
+      }
+      if (rpr) {
+        var sz = zahlAtt(kind1(rpr, 'sz'), 'val'); if (sz !== null && sz >= 8 && sz <= 400) r.groesse = sz / 2;
+        r.fett = schalter(kind1(rpr, 'b')); r.kursiv = schalter(kind1(rpr, 'i'));
+        var fa = wv(kind1(rpr, 'color')); if (fa && /^[0-9a-fA-F]{6}$/.test(fa)) r.farbe = '#' + fa.toUpperCase();
+      }
+      res.liste.push(st); res.nachId[id] = st;
+    });
+    return res;
+  }
+  /* Zuordnung Word-Stil -> Vorlagen-Id des Werkzeugs (st.ziel). eingebaut = deutet mammoth oder der Import selbst (kein Marker nötig, keine neue Vorlage). */
+  function stileZuordnen(res) {
+    var belegt = {};
+    Object.keys(LW.standardVorlagen ? LW.standardVorlagen() : {}).forEach(function (k) { belegt[k] = 1; });
+    Object.keys(LW.EINGEBAUTE_ZEICHENVORLAGEN || {}).forEach(function (k) { belegt[k] = 1; });
+    function frei(basis) { var id = basis, n = 1; while (belegt[id]) id = basis + '-' + (++n); belegt[id] = 1; return id; }
+    res.liste.forEach(function (st) {
+      var n = String(st.name).toLowerCase().replace(/\s+/g, ' ').trim(), m;
+      if (st.typ === 'paragraph') {
+        if (st.standard || n === 'normal' || n === 'standard') { st.ziel = 'standard'; st.eingebaut = true; }
+        else if (n === 'title' || n === 'titel') { st.ziel = 'titel'; st.eingebaut = true; }
+        else if ((m = /^(heading|überschrift|ueberschrift) ([1-6])$/.exec(n))) { st.ziel = 'u' + Math.min(3, +m[2]); st.eingebaut = true; }
+        else if (ABSATZ_SONDER.test(n)) { st.ziel = 'standard'; st.eingebaut = true; }
+        else if (TOOL_ABSATZ[n]) { st.ziel = TOOL_ABSATZ[n]; st.vorhanden = true; }
+        else st.ziel = null;   // eigene Vorlage: Id unten
+      } else {
+        if (ZEICHEN_NIE.test(n)) st.ziel = null, st.eingebaut = true;
+        else if (TOOL_ZEICHEN[n]) { st.ziel = TOOL_ZEICHEN[n]; st.vorhanden = true; }
+        else st.ziel = null;
+      }
+    });
+    res.liste.forEach(function (st) {
+      if (st.ziel || st.eingebaut) return;
+      st.ziel = frei((st.typ === 'character' ? 'z-' : '') + slug(st.name)); st.eigen = true;
+    });
+    return res;
+  }
+  /* Eine Vorlage aus den Werten eines Word-Stils (nur die gesetzten Felder) */
+  function vorlageAusStil(st) {
+    var v = { id: st.ziel, name: String(st.name).slice(0, 80), art: st.typ === 'character' ? 'zeichen' : 'absatz', fest: false };
+    var p = st.p, r = st.r;
+    ['groesse', 'fett', 'kursiv', 'farbe'].forEach(function (k) { if (r[k] !== undefined && r[k] !== null) v[k] = r[k]; });
+    if (v.art === 'absatz') ['davor', 'danach', 'zeilenhoehe', 'ausrichtung', 'einzugLinks', 'einzugRechts', 'einzugErste', 'ebene'].forEach(function (k) { if (p[k] !== undefined && p[k] !== null) v[k] = p[k]; });
+    return v;
+  }
+  function umbruchAusStil(st) {
+    var u = {};
+    if (st.p.kn !== null && st.p.kn !== undefined) u.keepNext = st.p.kn;
+    if (st.p.kl !== null && st.p.kl !== undefined) u.keepLines = st.p.kl;
+    if (st.p.pb === true) u.seiteVorher = true;
+    return Object.keys(u).length ? u : null;
+  }
+  /* Nur benutzte Stile plus ihre basedOn-Kette werden Vorlagen. Rückgabe: { absatz: [Namen], zeichen: [Namen] } der neu angelegten. */
+  function vorlagenBauen(d, stile, benutztP, benutztZ) {
+    var neu = { absatz: [], zeichen: [] }, fertig = {};
+    function bau(st, tiefe) {
+      if (!st || fertig[st.idx] || tiefe > 30) return;
+      fertig[st.idx] = true;
+      if (!st.eigen) return;
+      var parent = st.basedOn ? stile.nachId[st.basedOn] : null;
+      if (parent && parent.typ !== st.typ) parent = null;
+      if (parent && parent.eigen) bau(parent, tiefe + 1);
+      var v = vorlageAusStil(st), basis = parent && parent.ziel && d.vorlagen[parent.ziel] ? parent.ziel : (st.typ === 'paragraph' ? 'standard' : null);
+      if (basis) v.basis = basis;
+      if (st.typ === 'paragraph') {
+        var ub = umbruchAusStil(st);
+        if (ub) { var e = LW.vorlageWerte ? LW.vorlageWerte(d, basis) : null; v.umbruch = Object.assign({}, e && e.umbruch || {}, ub); }
+      }
+      d.vorlagen[v.id] = v;
+      (st.typ === 'paragraph' ? neu.absatz : neu.zeichen).push(v.name);
+    }
+    stile.liste.forEach(function (st) { if (st.eigen && (st.typ === 'paragraph' ? benutztP : benutztZ)[st.ziel]) bau(st, 0); });
+    // Folgevorlage («next»): nur wenn es sie im Dokument gibt und sie nicht die Vorlage selbst ist
+    stile.liste.forEach(function (st) {
+      if (!fertig[st.idx] || !st.eigen || st.typ !== 'paragraph' || !st.next || st.next === st.id) return;
+      var nx = stile.nachId[st.next];
+      if (nx && nx.typ === 'paragraph' && nx.ziel && nx.ziel !== st.ziel && d.vorlagen[nx.ziel]) d.vorlagen[st.ziel].folge = nx.ziel;
+    });
+    return neu;
+  }
+
+  /* Text eines Absatzes im Textfeld als HTML (nur fett, kursiv, unterstrichen, durchgestrichen, hoch/tief, Zeichenvorlage); alles andere bleibt Text */
+  function absatzHtml(p, stile, benutzt) {
+    var out = '';
+    (function geh(n) {
+      Array.prototype.forEach.call(n.childNodes, function (k) {
+        if (k.nodeType !== 1) return;
+        var nm = k.localName;
+        if (nm === 'pPr' || nm === 'del' || nm === 'moveFrom') return;
+        if (nm === 'r') {
+          var rpr = kind1(k, 'rPr'), auf = '', zu = '', rs = rpr ? stile.nachId[wv(kind1(rpr, 'rStyle'))] : null;
+          if (rs && rs.ziel && rs.typ === 'character' && !rs.eingebaut) { auf += '<span data-zv="' + LW.esc(rs.ziel) + '">'; zu = '</span>' + zu; benutzt[rs.ziel] = 1; }
+          if (rpr) {
+            if (schalter(kind1(rpr, 'b')) === true) { auf += '<b>'; zu = '</b>' + zu; }
+            if (schalter(kind1(rpr, 'i')) === true) { auf += '<i>'; zu = '</i>' + zu; }
+            var u = wv(kind1(rpr, 'u')); if (u && u !== 'none') { auf += '<u>'; zu = '</u>' + zu; }
+            if (schalter(kind1(rpr, 'strike')) === true) { auf += '<s>'; zu = '</s>' + zu; }
+            var va = wv(kind1(rpr, 'vertAlign')); if (va === 'superscript' || va === 'subscript') { var tg = va === 'superscript' ? 'sup' : 'sub'; auf += '<' + tg + '>'; zu = '</' + tg + '>' + zu; }
+          }
+          var t = '';
+          Array.prototype.forEach.call(k.childNodes, function (c) {
+            if (c.nodeType !== 1) return;
+            if (c.localName === 't') t += LW.esc(c.textContent || '');
+            else if (c.localName === 'tab') t += ' ';
+            else if (c.localName === 'br' && att(c, 'type') !== 'page') t += '<br>';
+            else if (c.localName === 'noBreakHyphen') t += '-';
+          });
+          if (t) out += auf + t + zu;
+          return;
+        }
+        geh(k);   // hyperlink, ins, smartTag, sdt …
+      });
+    })(p);
+    return LW.saeubern(out);
+  }
+
+  /* document.xml: Absatzmarker, Abschnitte, Textfelder. Gibt { xml, abschnitte, rahmen } oder null (nichts zu markieren). */
+  function dokumentPlan(xml, stile, info) {
+    var dom = xmlLesen(xml);
+    if (!dom) return null;
+    var body = null;
+    Array.prototype.forEach.call(dom.documentElement.children, function (k) { if (istW(k, 'body')) body = k; });
+    if (!body) return null;
+    var absaetze = [], sects = [];
+    (function sammle(n) {
+      Array.prototype.forEach.call(n.children, function (k) {
+        if (istW(k, 'p')) { k._top = true; k._lwi = absaetze.length; absaetze.push(k); }
+        else if (k.localName === 'sdt' || k.localName === 'sdtContent' || k.localName === 'customXml') sammle(k);
+      });
+    })(body);
+    function sectLesen(sp) {
+      var sz = kind1(sp, 'pgSz'), mar = kind1(sp, 'pgMar'), ty = kind1(sp, 'type'), nr = kind1(sp, 'pgNumType');
+      var b = zahlAtt(sz, 'w'), h = zahlAtt(sz, 'h'), o = { raender: null, quer: false, typ: ty ? wv(ty) : 'nextPage', start: nr && att(nr, 'start') !== null ? zahlAtt(nr, 'start') : null, b: b ? twipMm(b) : null, h: h ? twipMm(h) : null };
+      if (mar) {
+        var r = { o: zahlAtt(mar, 'top'), r: zahlAtt(mar, 'right'), u: zahlAtt(mar, 'bottom'), l: zahlAtt(mar, 'left') };
+        if (['o', 'r', 'u', 'l'].every(function (k) { return r[k] !== null && r[k] >= 0 && r[k] / 56.693 <= 100; })) o.raender = { o: twipMm(r.o), r: twipMm(r.r), u: twipMm(r.u), l: twipMm(r.l) };
+      }
+      if (b && h) o.quer = b > h; else if (sz && att(sz, 'orient') === 'landscape') o.quer = true;
+      return o;
+    }
+    var jeAbsatz = [];
+    absaetze.forEach(function (p, i) {
+      var ppr = kind1(p, 'pPr'), sp = ppr ? kind1(ppr, 'sectPr') : null;
+      jeAbsatz[i] = { p: p, ppr: ppr, sekt: sp ? sects.length : -1 };
+      if (sp) sects.push(sectLesen(sp));
+    });
+    var lastSp = kind1(body, 'sectPr');
+    sects.push(lastSp ? sectLesen(lastSp) : { raender: null, quer: false, typ: 'nextPage', start: null });
+    // Plan je Abschnitt ab dem zweiten: 'abschnitt' (Marke mit Angaben), 'umbruch' (nur Seitenumbruch), 'fort' (fortlaufend, nichts)
+    var plan = sects.map(function (s, j) {
+      if (!j) return null;
+      var v = sects[j - 1];
+      if (s.typ === 'continuous') return { art: 'fort' };
+      var a = {}, hat = false;
+      if (s.raender && v.raender && JSON.stringify(s.raender) !== JSON.stringify(v.raender)) { a.raender = s.raender; hat = true; }
+      else if (s.raender && !v.raender) { a.raender = s.raender; hat = true; }
+      if (s.quer !== v.quer) { a.ausrichtung = s.quer ? 'quer' : 'hoch'; hat = true; }
+      if (s.start !== null && s.start !== undefined) hat = true;
+      return hat ? { art: 'abschnitt', angaben: a } : { art: 'umbruch' };
+    });
+    // Textfelder (wp:anchor mit wps:txbx oder wps:linkedTxbx), nicht in mc:Fallback
+    var rahmen = [];
+    function imFallback(e) { for (var n = e.parentNode; n && n.nodeType === 1; n = n.parentNode) if (n.localName === 'Fallback') return true; return false; }
+    function naechsterAbsatz(e) { for (var n = e.parentNode; n && n.nodeType === 1; n = n.parentNode) if (istW(n, 'p')) return n; return null; }
+    Array.prototype.forEach.call(dom.getElementsByTagNameNS(NS_WP, 'anchor'), function (an) {
+      if (imFallback(an)) return;
+      var tx = an.getElementsByTagNameNS(NS_WPS, 'txbx')[0] || null, lk = an.getElementsByTagNameNS(NS_WPS, 'linkedTxbx')[0] || null;
+      if (!tx && !lk) return;
+      var p = naechsterAbsatz(an), ph = kind1(an, 'positionH'), pv = kind1(an, 'positionV'), ex = kind1(an, 'extent');
+      function emu(pos) { var o = pos ? kind1(pos, 'posOffset') : null, v = o ? parseFloat(o.textContent) : NaN; return pos && pos.getAttribute('relativeFrom') === 'page' && isFinite(v) ? v / 36000 : null; }
+      var x = emu(ph), y = emu(pv), b = ex ? parseFloat(ex.getAttribute('cx')) / 36000 : NaN, h = ex ? parseFloat(ex.getAttribute('cy')) / 36000 : NaN;
+      var r = { k: rahmen.length, absatz: p && p._top ? p : null, x: x, y: y, b: b, h: h, absaetze: [], kette: null, inhalt: !!tx && !!tx.getElementsByTagNameNS(NS_W, 'txbxContent')[0] };
+      r.ok = r.absatz && x !== null && y !== null && isFinite(b) && isFinite(h) && b > 0 && h > 0;
+      if (lk) r.kette = { n: lk.getAttribute('id'), seq: parseInt(lk.getAttribute('seq'), 10) || 0 };
+      else if (tx && tx.getAttribute('id') !== null) r.kette = { n: tx.getAttribute('id'), seq: 0 };
+      if (r.ok && tx) {
+        var inh = tx.getElementsByTagNameNS(NS_W, 'txbxContent')[0];
+        if (inh) {
+          r.tabellen = inh.getElementsByTagNameNS(NS_W, 'tbl').length;
+          Array.prototype.forEach.call(inh.getElementsByTagNameNS(NS_W, 'p'), function (q) {
+            var ppr = kind1(q, 'pPr'), sid = ppr ? wv(kind1(ppr, 'pStyle')) : null, st = sid ? stile.nachId[sid] : null;
+            r.absaetze.push({ ziel: st && st.ziel ? st.ziel : 'standard', html: absatzHtml(q, stile, info.rahmenZeichen) });
+          });
+        }
+      }
+      rahmen.push(r);
+    });
+    // Marker setzen
+    var markiert = 0;
+    var fehlt = {};
+    rahmen.forEach(function (r) { if (r.ok) (fehlt[r.absatz._lwi] = fehlt[r.absatz._lwi] || []).push(r.k); });
+    jeAbsatz.forEach(function (a, i) {
+      var tok = [], sid = a.ppr ? wv(kind1(a.ppr, 'pStyle')) : null, st = sid ? stile.nachId[sid] : null;
+      if (st && st.ziel && !st.eingebaut) tok.push('v' + st.idx);
+      if (a.ppr) {
+        if (schalter(kind1(a.ppr, 'pageBreakBefore')) === true) tok.push('pb');
+        var kn = schalter(kind1(a.ppr, 'keepNext')), kl = schalter(kind1(a.ppr, 'keepLines'));
+        if (kn !== null) tok.push(kn ? 'kn1' : 'kn0');
+        if (kl !== null) tok.push(kl ? 'kl1' : 'kl0');
+      }
+      if (a.sekt >= 0 && a.sekt + 1 < sects.length && plan[a.sekt + 1].art !== 'fort') tok.push('sec' + (a.sekt + 1));
+      (fehlt[i] || []).forEach(function (k) { tok.push('fr' + k); });
+      if (!tok.length) return;
+      var run = dom.createElementNS(NS_W, 'w:r'), t = dom.createElementNS(NS_W, 'w:t');
+      t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+      t.textContent = MARK_AUF + tok.join(';') + MARK_ZU;
+      run.appendChild(t);
+      a.p.insertBefore(run, a.ppr ? a.ppr.nextSibling : a.p.firstChild);
+      markiert++;
+    });
+    return { xml: markiert ? new XMLSerializer().serializeToString(dom) : null, abschnitte: sects, plan: plan, rahmen: rahmen };
+  }
+
   /* Öffnet das ZIP, prüft, dass es ein Word-Dokument ist, und liest, was mammoth nicht übernimmt. */
   function untersuche(bytes) {
     return LW.ladeSkript('lib/jszip.min.js').then(function () { return window.JSZip.loadAsync(bytes); }).then(function (zip) {
@@ -40,7 +317,7 @@
       if (summe > MAX_ENTPACKT) throw fehler('Die Datei ist entpackt viel zu gross und wird nicht gelesen.');
       var doku = zip.file('word/document.xml');
       if (!doku) throw fehler('Das ist ein ZIP-Archiv, aber kein Word-Dokument (es fehlt «word/document.xml»). Vielleicht wurde eine Excel- oder PowerPoint-Datei umbenannt.');
-      var info = { kopf: [], fuss: [], kopfzeile: null, fusszeile: null, kfBild: {}, kfTabelle: {}, ersteEigene: {}, tocFeld: false, kommentare: 0, textfelder: 0, formfelder: 0, aenderungen: 0, spalten: 0, formeln: 0, diagramme: 0, formen: 0, bildGetrimmt: 0 };
+      var info = { kopf: [], fuss: [], kopfzeile: null, fusszeile: null, kfBild: {}, kfTabelle: {}, ersteEigene: {}, tocFeld: false, kommentare: 0, textfelder: 0, formfelder: 0, aenderungen: 0, spalten: 0, formeln: 0, diagramme: 0, formen: 0, bildGetrimmt: 0, stile: null, plan: null, neueBytes: null, rahmenZeichen: {} };
       var lesen = [doku.async('string').then(function (x) {
         x = x.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, '');
         info.textfelder = zaehle(x, /<w:txbxContent[\s>]/g);
@@ -62,7 +339,20 @@
       });
       var kom = zip.file('word/comments.xml');
       if (kom) lesen.push(kom.async('string').then(function (x) { info.kommentare = zaehle(x, /<w:comment\s/g); }));
-      return Promise.all(lesen).then(function () { return info; });
+      var stf = zip.file('word/styles.xml');
+      var planen = W.alt ? Promise.resolve() : Promise.all([stf ? stf.async('string') : '', doku.async('string')]).then(function (a) {
+        info.stile = stileZuordnen(stileLesen(a[0]));
+        var p = null;
+        try { p = dokumentPlan(a[1], info.stile, info); } catch (e) { console.error('LW Word-Import: Struktur', e); p = null; }
+        info.plan = p;
+        if (!p || !p.xml) return null;
+        zip.file('word/document.xml', p.xml);
+        return zip.generateAsync({ type: 'uint8array', compression: 'STORE' }).then(function (b) { info.neueBytes = b; });
+      });
+      return Promise.all(lesen).then(function () { return planen; }).then(function () {
+        if (info.plan) { var n = info.plan.rahmen.filter(function (r) { return r.ok; }).length, mit = info.plan.rahmen.filter(function (r) { return r.ok && !r.inhalt; }).length; info.formen = Math.max(0, info.formen - mit); info.rahmenOk = n; }
+        return info;
+      });
     }, function () {
       throw fehler('Die Datei ist beschädigt: Sie lässt sich nicht als Word-Datei (ZIP) öffnen.');
     });
@@ -203,11 +493,17 @@
     return s;
   })();
 
-  function umwandeln(bytes) {
+  /* Zeichenstile der Datei als mammoth-Regeln: r[style-name='…'] => span.lw-z-<Nr> (Nr = Stelle in der Stilliste) */
+  function zeichenRegeln(stile) {
+    if (!stile) return [];
+    return stile.liste.filter(function (st) { return st.typ === 'character' && st.ziel && !st.eingebaut; })
+      .map(function (st) { return 'r[style-name=\'' + String(st.name).replace(/\\/g, '\\\\').replace(/'/g, '\\\'') + '\'] => span.lw-z-' + st.idx; });
+  }
+  function umwandeln(bytes, stile) {
     return LW.ladeSkript('lib/mammoth.browser.min.js').then(function () {
       var ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
       return window.mammoth.convertToHtml({ arrayBuffer: ab }, {
-        styleMap: STILE,
+        styleMap: STILE.concat(zeichenRegeln(stile)),
         convertImage: window.mammoth.images.imgElement(function (bild) {
           return bild.read('base64').then(function (b64) { return { src: 'data:' + (bild.contentType || 'application/octet-stream') + ';base64,' + b64 }; });
         })
@@ -228,7 +524,7 @@
     function trenne(t) { zu(); if (buf) out.push({ typ: 'html', html: buf }); buf = ''; if (t) out.push(t); auf(); }
     function gehe(n) {
       Array.prototype.forEach.call(n.childNodes, function (k) {
-        if (k.nodeType === 3) { if (k.nodeValue) { buf += LW.esc(k.nodeValue); if (/\S/.test(k.nodeValue)) hatInhalt = true; } return; }
+        if (k.nodeType === 3) { var tv = k.nodeValue.replace(MARK_RE, ''); if (tv) { buf += LW.esc(tv); if (/\S/.test(tv)) hatInhalt = true; } return; }
         if (k.nodeType !== 1) return;
         var t = k.tagName.toLowerCase();
         if (t === 'img') { hatInhalt = true; trenne({ typ: 'bild', src: k.getAttribute('src') || '', alt: k.getAttribute('alt') || '' }); return; }
@@ -257,6 +553,13 @@
           }
           return;
         }
+        if (t === 'span' && ctx.stile) {   // X-01c: Zeichenvorlage aus Word (mammoth-Klasse lw-z-<Nr>)
+          var zc = /(?:^|\s)lw-z-(\d+)(?:\s|$)/.exec(k.getAttribute('class') || ''), zs = zc && ctx.stile.liste[+zc[1]];
+          if (zs && zs.ziel) {
+            ctx.benutztZ[zs.ziel] = 1;
+            stack.push({ auf: '<span data-zv="' + LW.esc(zs.ziel) + '">', zu: '</span>' }); buf += stack[stack.length - 1].auf; gehe(k); buf += stack.pop().zu; return;
+          }
+        }
         if (t === 'sup' && nurNotenZiffer(k)) { gehe(k); return; }   // Fussnotenziffer nicht zusätzlich hochstellen
         var tag = { strong: 'b', b: 'b', em: 'i', i: 'i', u: 'u', s: 's', strike: 's', del: 's', sub: 'sub', sup: 'sup' }[t];
         if (tag) { stack.push({ auf: '<' + tag + '>', zu: '</' + tag + '>' }); buf += '<' + tag + '>'; gehe(k); buf += stack.pop().zu; return; }
@@ -276,15 +579,73 @@
   }
   function leer(html) { return !LW.textAus(html).replace(/[\s​]/g, ''); }
 
+  /* ---------- X-01c: Marker am Absatzanfang (siehe dokumentPlan) ---------- */
+  function wahl(ctx, std) { return ctx.vor || std; }
+  function markerNehmen(k, ctx) {
+    var tok = { vorlage: null, pb: false, kn: undefined, kl: undefined, sec: 0, fr: [] };
+    var w = document.createTreeWalker(k, NodeFilter.SHOW_TEXT, { acceptNode: function (t) {   // nur der eigene Text, nicht der verschachtelter Listen
+      for (var q = t.parentNode; q && q !== k; q = q.parentNode) if (q.nodeType === 1 && /^(UL|OL)$/.test(q.tagName)) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    } }), n, m;
+    while ((n = w.nextNode())) {
+      m = /\uE000([^\uE001]*)\uE001/.exec(n.nodeValue);
+      if (!m) continue;
+      n.nodeValue = n.nodeValue.replace(m[0], '');
+      m[1].split(';').forEach(function (c) {
+        var z;
+        if ((z = /^v(\d+)$/.exec(c))) { var st = ctx.stile && ctx.stile.liste[+z[1]]; if (st && st.ziel) tok.vorlage = st.ziel; }
+        else if (c === 'pb') tok.pb = true;
+        else if (c === 'kn1' || c === 'kn0') tok.kn = c === 'kn1';
+        else if (c === 'kl1' || c === 'kl0') tok.kl = c === 'kl1';
+        else if ((z = /^sec(\d+)$/.exec(c))) tok.sec = +z[1];
+        else if ((z = /^fr(\d+)$/.exec(c))) tok.fr.push(+z[1]);
+      });
+      break;
+    }
+    return tok;
+  }
+  function markerVorher(tok, ctx) {
+    if (tok.pb) ctx.pend.seiteVorher = true;
+    tok.fr.forEach(function (r) { ctx.pend.rahmen.push(r); });
+    ctx.pend.kn = tok.kn; ctx.pend.kl = tok.kl;
+    ctx.vor = tok.vorlage;
+  }
+  function markerNachher(tok, items, vorher, ctx) {
+    var p = ctx.pend;
+    ctx.vor = null; p.kn = p.kl = undefined;
+    // Ein leerer Absatz, an dem ein Textfeld hängt, bleibt als leerer Absatz stehen (das Textfeld braucht seine Seite)
+    if (tok.fr.length && !items.slice(vorher).some(function (x) { return x.typ === 'absatz'; })) {
+      var leerA = LW.neuerBlock(tok.vorlage || 'standard', ''); pendingAnwenden(leerA, ctx); items.push(leerA);
+    }
+    var erst = items.length > vorher ? items[vorher] : null;
+    if (erst && erst.typ !== 'absatz') {   // Tabelle, Bild, Verzeichnis: tragen den Umbruch selbst; ein Abschnitt braucht einen leeren Absatz davor
+      if (p.seiteVorher) { erst.umbruch = { seiteVorher: true }; p.seiteVorher = false; ctx.umbrueche++; }
+      if (p.abschnitt) { var leerB = LW.neuerBlock('standard', ''); leerB.abschnitt = p.abschnitt; p.abschnitt = null; items.splice(vorher, 0, leerB); }
+    }
+    if (tok.sec) {
+      var pl = ctx.plan && ctx.plan.plan[tok.sec];
+      if (pl && pl.art === 'abschnitt') { p.abschnitt = JSON.parse(JSON.stringify(pl.angaben)); ctx.abschnitte++; }
+      else if (pl && pl.art === 'umbruch') { p.seiteVorher = true; ctx.abschnittUmbrueche++; }
+    }
+  }
+  function pendingAnwenden(b, ctx) {
+    var p = ctx.pend;
+    if (p.seiteVorher) { b.umbruch = Object.assign({}, b.umbruch, { seiteVorher: true }); p.seiteVorher = false; ctx.umbrueche++; }
+    if (p.kn !== undefined || p.kl !== undefined) { ctx.direkt[b.id] = { kn: p.kn, kl: p.kl }; p.kn = p.kl = undefined; }
+    if (p.abschnitt) { b.abschnitt = p.abschnitt; p.abschnitt = null; }
+    while (p.rahmen.length) ctx.ankerBlock[p.rahmen.shift()] = b.id;
+  }
+
   /* Teile in Blöcke/Marker verwandeln und an items hängen */
   function teileZuItems(ts, vorlage, liste, items, ctx) {
     ts.forEach(function (t) {
-      if (t.typ === 'umbruch') { items.push({ typ: 'umbruch' }); return; }
+      if (t.typ === 'umbruch') { if (ctx.neu) ctx.pend.seiteVorher = true; else items.push({ typ: 'umbruch' }); return; }   // X-01c: harter Umbruch wird «Seitenumbruch davor» am nächsten Absatz
       if (t.typ === 'bild') { items.push({ typ: 'bild-roh', src: t.src, alt: t.alt }); return; }
       var h = LW.saeubern(t.html);
       if (leer(h)) return;
       var b = LW.neuerBlock(vorlage, h);
       b.liste = liste || null;
+      if (ctx.neu) pendingAnwenden(b, ctx);
       items.push(b);
     });
   }
@@ -332,9 +693,12 @@
       if (li.tagName.toLowerCase() !== 'li') return;
       var cm = /(?:^|\s)lw-e([1-3])(?:\s|$)/.exec(li.getAttribute('class') || '');
       var eb = cm ? Math.max(ebene, +cm[1]) : ebene;
+      var tok = ctx.neu ? markerNehmen(li, ctx) : null, vorher = items.length;
+      if (tok) markerVorher(tok, ctx);
       var klon = li.cloneNode(true);
       Array.prototype.slice.call(klon.children).forEach(function (k) { if (/^(ul|ol)$/i.test(k.tagName)) klon.removeChild(k); });
-      teileZuItems(teile(klon, ctx), 'standard', { art: art, ebene: Math.min(3, eb) }, items, ctx);
+      teileZuItems(teile(klon, ctx), wahl(ctx, 'standard'), { art: art, ebene: Math.min(3, eb) }, items, ctx);
+      if (tok) markerNachher(tok, items, vorher, ctx);
       Array.prototype.forEach.call(li.children, function (k) {
         if (/^(ul|ol)$/i.test(k.tagName)) listeBauen(k, ebene + 1, items, ctx);
       });
@@ -342,11 +706,17 @@
   }
 
   function blockBauen(k, items, ctx) {
+    if (!ctx.neu || !/^(p|h[1-6])$/i.test(k.tagName)) return blockBauenRoh(k, items, ctx);
+    var tok = markerNehmen(k, ctx), vorher = items.length;
+    markerVorher(tok, ctx);
+    try { blockBauenRoh(k, items, ctx); } finally { markerNachher(tok, items, vorher, ctx); }
+  }
+  function blockBauenRoh(k, items, ctx) {
     var t = k.tagName.toLowerCase();
     if (/^h[1-6]$/.test(t)) {
       var n = parseInt(t.charAt(1), 10), vorher = items.length;
       ctx.offeneAnker = [];
-      teileZuItems(teile(k, ctx), n === 1 ? 'u1' : n === 2 ? 'u2' : 'u3', null, items, ctx);
+      teileZuItems(teile(k, ctx), wahl(ctx, n === 1 ? 'u1' : n === 2 ? 'u2' : 'u3'), null, items, ctx);
       var ziel = null;
       for (var q = vorher; q < items.length; q++) if (items[q].typ === 'absatz') { ziel = items[q]; break; }
       if (ziel) ctx.offeneAnker.forEach(function (a) { if (!ctx.ankerZiel[a]) ctx.ankerZiel[a] = ziel.id; });
@@ -370,7 +740,7 @@
     } else if (t === 'p' && k.classList.contains('lw-beschriftung')) {
       teileZuItems(teile(k, ctx), 'standard', null, items, ctx);
     } else if (t === 'p') {
-      teileZuItems(teile(k, ctx), k.classList.contains('lw-titel') ? 'titel' : 'standard', null, items, ctx);
+      teileZuItems(teile(k, ctx), wahl(ctx, k.classList.contains('lw-titel') ? 'titel' : 'standard'), null, items, ctx);
     } else if (t === 'ul' || t === 'ol') {
       var ersterId = k.firstElementChild && k.firstElementChild.getAttribute('id') || '';
       if (/^(footnote|endnote)-/.test(ersterId)) { ctx.notenListen.push(k); return; }
@@ -378,7 +748,7 @@
     } else if (t === 'table') {
       tabelleBauen(k, items, ctx);
     } else if (t === 'hr') {
-      items.push({ typ: 'umbruch' });
+      if (ctx.neu) ctx.pend.seiteVorher = true; else items.push({ typ: 'umbruch' });
     } else if (t === 'script' || t === 'style') {
       /* nie */
     } else if (k.children.length && Array.prototype.some.call(k.children, function (c) { return /^(p|h[1-6]|ul|ol|table|div|blockquote)$/i.test(c.tagName); })) {
@@ -455,6 +825,7 @@
         var blk = LW.neuerBildblock(med, b);
         blk.alt = String(it.alt || '').replace(/\s+/g, ' ').trim().slice(0, 1000);
         if (it.beschriftung) blk.beschriftung = it.beschriftung;
+        if (it.umbruch) blk.umbruch = it.umbruch;
         if (!blk.alt) ctx.bilderOhneAlt++;
         ctx.bilder++;
         ergebnis[i] = blk;
@@ -515,12 +886,16 @@
   }
 
   /* ---------- 5. Bericht ---------- */
-  function uebersetzeMeldungen(msgs) {
+  function uebersetzeMeldungen(msgs, stile) {
     var unbekannteStile = {}, elemente = {}, sonst = {}, extern = 0;
     msgs.forEach(function (m) {
       var t = String(m.message || '');
       var s = /^Unrecognised (paragraph|run|table) style: '([^']*)'/.exec(t);
-      if (s) { unbekannteStile[s[2]] = 1; return; }
+      if (s) {
+        var sid = /\(Style ID: ([^)]*)\)/.exec(t), st = stile && sid && stile.nachId[sid[1]];
+        if (st && st.ziel && s[1] !== 'table') return;   // X-01c: als Vorlage übernommen (Marker), keine Meldung
+        unbekannteStile[s[2]] = 1; return;
+      }
       var e = /^An unrecognised element was ignored: (.*)$/.exec(t);
       if (e) { elemente[e[1]] = (elemente[e[1]] || 0) + 1; return; }
       if (/external image|linked files/i.test(t)) { extern++; return; }
@@ -540,8 +915,8 @@
   function wort(n, e, m) { return n + ' ' + (n === 1 ? e : m); }
 
   function berichtBauen(a) {
-    var u = a.zahlen, nicht = [], hinweise = [];
-    var teilsatz = [wort(u.seiten, 'Seite', 'Seiten'), wort(u.absaetze, 'Absatz', 'Absätze') + (u.ueberschriften ? ' (davon ' + wort(u.ueberschriften, 'Überschrift', 'Überschriften') + ')' : ''),
+    var u = a.zahlen, nicht = [], hinweise = [], N = a.neu || null;
+    var teilsatz = [N ? '' : wort(u.seiten, 'Seite', 'Seiten'), wort(u.absaetze, 'Absatz', 'Absätze') + (u.ueberschriften ? ' (davon ' + wort(u.ueberschriften, 'Überschrift', 'Überschriften') + ')' : ''),
       u.listenpunkte ? wort(u.listenpunkte, 'Listenpunkt', 'Listenpunkte') : '', wort(u.tabellen, 'Tabelle', 'Tabellen'), wort(u.bilder, 'Bild', 'Bilder')].filter(Boolean);
     var uebernommen = ['Neues Dokument «' + a.titel + '» (A4): ' + teilsatz.join(', ') + '.'];
     if (u.noten) uebernommen.push(wort(u.noten, 'Fussnote', 'Fussnoten') + ': als ' + (u.noten === 1 ? 'echte Fussnote' : 'echte Fussnoten') + ' übernommen (Ziffer im Text, Text unten auf der Seite).');
@@ -565,7 +940,18 @@
     if (a.ankerWeg) nicht.push(wort(a.ankerWeg, 'interner Link', 'interne Links') + ' auf eine Stelle, die keine Überschrift ist: Der Text ist da, der Sprung fehlt.');
     // Etappe 6 (abgestimmt): Kommentare aus Word kommen nicht mit; der Bericht nennt die Zahl (Antworten zählen in Word als eigene Kommentare).
     if (z.kommentare) nicht.push(wort(z.kommentare, 'Kommentar', 'Kommentare') + ' aus Word (Antworten mitgezählt): nicht übernommen. Der kommentierte Text ist da.');
-    if (z.textfelder) nicht.push(wort(z.textfelder, 'Textfeld', 'Textfelder') + ': nicht als freier Rahmen übernommen, Text darin kann fehlen.');
+    if (N) {
+      var tfN = N.rahmen.filter(function (r) { return r.inhalt; }).length, er = N.ergebnis;
+      if (tfN && er) {
+        uebernommen.push(wort(tfN, 'Textfeld', 'Textfelder') + ' mit Lage relativ zur Seite: als freier Rahmen übernommen (Text, Lage und Grösse; Linien und Füllung fehlen).' + (er.ketten ? ' ' + wort(er.ketten, 'Kette verknüpfter Textfelder', 'Ketten verknüpfter Textfelder') + ' als Rahmenkette übernommen.' : ''));
+        if (er.kettenNicht) nicht.push(wort(er.kettenNicht, 'Kette verknüpfter Textfelder', 'Ketten verknüpfter Textfelder') + ': nicht verkettet (Glieder fehlen oder liegen nicht relativ zur Seite), die Rahmen stehen einzeln.');
+        if (er.fallback) hinweise.push(wort(er.fallback, 'Textfeld', 'Textfelder') + ': Der Absatz, an dem es in Word hängt, wurde nicht gefunden. Es steht auf Seite 1.');
+      } else if (tfN) nicht.push(wort(tfN, 'Textfeld', 'Textfelder') + ': nicht als freier Rahmen übernommen.');
+      var tfTab = N.rahmen.reduce(function (n, r) { return n + (r.tabellen || 0); }, 0);
+      if (tfTab) nicht.push(wort(tfTab, 'Tabelle', 'Tabellen') + ' in Textfeldern: nicht übernommen.');
+      var tfRest = Math.max(0, z.textfelder - tfN);
+      if (tfRest) nicht.push(wort(tfRest, 'Textfeld', 'Textfelder') + ': nicht als freier Rahmen übernommen (Lage nicht relativ zur Seite, in einer Tabelle oder nicht lesbar), Text darin kann fehlen.');
+    } else if (z.textfelder) nicht.push(wort(z.textfelder, 'Textfeld', 'Textfelder') + ': nicht als freier Rahmen übernommen, Text darin kann fehlen.');
     if (z.formfelder) nicht.push(wort(z.formfelder, 'Formularfeld oder Inhaltssteuerelement', 'Formularfelder oder Inhaltssteuerelemente') + ' von Word (Textfeld, Kontrollkästchen, Auswahl): nur der Text darin ist übernommen, das Feld selbst fehlt. Setze es hier neu als Ausfüllfeld.');
     if (a.linksWeg) nicht.push(wort(a.linksWeg, 'Link', 'Links') + ' mit einer Adresse, die das Lernwerkzeug nicht zulässt (nur http, https und mailto): Der Text ist da, der Link fehlt.');
     if (z.aenderungen) nicht.push('Änderungsverfolgung (' + wort(z.aenderungen, 'Eintrag', 'Einträge') + '): übernommen ist der Text mit allen Änderungen angenommen, die Markierungen und gelöschter Text fehlen.');
@@ -578,12 +964,158 @@
       else nicht.push(wort(a.bildFehler[f], 'Bild', 'Bilder') + ' im Format ' + f + ': kann der Browser nicht zeigen, nicht übernommen. Speichere es in Word als PNG oder JPEG neu ein.');
     });
     if (a.bilderInTabellen) nicht.push(wort(a.bilderInTabellen, 'Bild', 'Bilder') + ' in Tabellenzellen: nicht übernommen.');
-    uebersetzeMeldungen(a.meldungen).forEach(function (t) { nicht.push(t); });
+    uebersetzeMeldungen(a.meldungen, a.stile).forEach(function (t) { nicht.push(t); });
     if (u.bilder && a.bilderOhneAlt) hinweise.push(wort(a.bilderOhneAlt, 'Bild', 'Bilder') + ' ohne Alternativtext in Word. Ergänze ihn im Dokument.');
     if (a.zuVoll.length) hinweise.push('Seite ' + a.zuVoll.map(function (n) { return n + 1; }).join(', ') + ': ein einzelner Block (z. B. eine lange Tabelle) ist höher als eine Seite. Das Werkzeug meldet dort «Seite zu voll». Eine lange Tabelle teilst du im Tabellenmenü mit «Kopfzeile wiederholen (Tabelle teilen)».');
-    hinweise.push('Die Seiten wurden neu verteilt. Nur Seitenumbrüche, die in Word von Hand gesetzt waren, bleiben an derselben Stelle.');
     var allgemein = 'Immer verloren gehen: Schriftart, Schriftgrösse, Farben, Ausrichtung, Tabellenrahmen und Spaltenbreiten, Seitenränder. Es gelten die Formatvorlagen des Lernwerkzeugs.';
+    if (N) {
+      var vlA = N.vorlagen.absatz, vlZ = N.vorlagen.zeichen;
+      if (vlA.length || vlZ.length) uebernommen.push('Formatvorlagen aus Word (nur die benutzten, samt «basiert auf» und Folgevorlage): ' + [vlA.length ? wort(vlA.length, 'Absatzvorlage', 'Absatzvorlagen') + ' (' + vlA.slice(0, 6).join(', ') + (vlA.length > 6 ? ' …' : '') + ')' : '', vlZ.length ? wort(vlZ.length, 'Zeichenvorlage', 'Zeichenvorlagen') + ' (' + vlZ.slice(0, 6).join(', ') + (vlZ.length > 6 ? ' …' : '') + ')' : ''].filter(Boolean).join(', ') + '. Übernommen sind Grösse, Fett, Kursiv, Farbe, Abstände, Zeilenabstand, Ausrichtung, Einzüge und die Umbruchregeln; die Schriftart bleibt die des Lernwerkzeugs.');
+      if (N.umbrueche) uebernommen.push(wort(N.umbrueche, 'Seitenumbruch', 'Seitenumbrüche') + ' aus Word: als «Seitenumbruch davor» am folgenden Absatz übernommen.');
+      if (N.direktAbweichend) uebernommen.push(wort(N.direktAbweichend, 'Absatz', 'Absätze') + ' mit eigener Umbruchregel (zum Beispiel «Nicht vom nächsten Absatz trennen») übernommen.');
+      if (N.erster) uebernommen.push(N.erster);
+      if (N.abschnitte) uebernommen.push(wort(N.abschnitte, 'Abschnittswechsel', 'Abschnittswechsel') + ' mit anderen Rändern, anderer Ausrichtung oder neuer Seitenzählung: als Abschnitt übernommen. Seitenzahl, Fussnoten und Abbildungen zählen in jedem Abschnitt neu.');
+      if (N.abschnittUmbrueche) uebernommen.push(wort(N.abschnittUmbrueche, 'Abschnittswechsel', 'Abschnittswechsel') + ' ohne anderes Seitenformat: als Seitenumbruch übernommen (die Seitenzahlen laufen weiter).');
+      if (N.abschnittFort) nicht.push(wort(N.abschnittFort, 'fortlaufender Abschnittswechsel', 'fortlaufende Abschnittswechsel') + ': nicht übernommen, der Text läuft weiter.');
+      N.hinweisSeite.forEach(function (t) { hinweise.push(t); });
+      hinweise.push('Die Seiten legt das Lernwerkzeug beim Öffnen selbst an (der Text fliesst durch das ganze Dokument). Die Seitenzahl kann darum von Word abweichen.');
+      allgemein = 'Immer verloren gehen: direkte Formatierung (Schriftart, Schriftgrösse, Farben, Ausrichtung am einzelnen Absatz), Tabellenrahmen und Spaltenbreiten, Kopf- und Fusszeilen ab dem zweiten Abschnitt. Es gelten die Formatvorlagen aus Word und die des Lernwerkzeugs.';
+    } else hinweise.push('Die Seiten wurden neu verteilt. Nur Seitenumbrüche, die in Word von Hand gesetzt waren, bleiben an derselben Stelle.');
     return { uebernommen: uebernommen, nichtUebernommen: nicht, hinweise: hinweise, allgemein: allgemein, zahlen: u };
+  }
+
+  /* ---------- X-01c: ein Textstrom (Hauptstory, Fluss an) ---------- */
+  /* Grobe Schätzung, wie viele Seiten der Text braucht. Der Fluss legt höchstens 50 neue Seiten je Lauf an: bei langen Dokumenten kommen darum
+     vorab so viele leere Seiten dazu, dass der Rest unter dieser Grenze bleibt. Zu viele Seiten am Ende räumt der Fluss selbst weg. */
+  function seitenSchaetzung(haupt, items) {
+    var mm = 0;
+    items.forEach(function (b) {
+      if (b.typ === 'absatz') mm += Math.max(1, Math.ceil(LW.textAus(b.html).length / (haupt.b * 0.58))) * 5.4 + 3;
+      else if (b.typ === 'bild') mm += (b.b || 100) * (b.v || 0.75) + 4;
+      else if (b.typ === 'tabelle') mm += (b.zeilen || []).length * 9;
+      else mm += 20;
+      if (b.umbruch && b.umbruch.seiteVorher) mm += haupt.h / 2;
+    });
+    return Math.floor(mm / haupt.h * 0.85);
+  }
+  function seitenVorab(d, st, items) {
+    var h0 = d.seiten[0].rahmen.filter(function (r) { return r.rolle === 'haupt'; })[0], n = h0 ? seitenSchaetzung(h0, items) : 0;
+    if (n <= 45) return 0;
+    n = Math.min(n, 600);
+    for (var i = 1; i < n; i++) {
+      var s = LW.neueSeite(d, 'text'), h = s.rahmen.filter(function (r) { return r.rolle === 'haupt'; })[0];
+      s.rahmen = [h]; delete h.bloecke; h.story = st.id;
+      d.seiten.push(s); st.rahmen.push(h.id);
+    }
+    return n;
+  }
+  /* Wartet, bis der Fluss die Seiten angelegt hat (kein «fluss-fertig» mehr seit 700 ms), höchstens maxMs */
+  function flussAbwarten(maxMs) {
+    return new Promise(function (ok) {
+      var t0 = Date.now(), letzt = 0, aktiv = true;
+      LW.an('fluss-fertig', function () { if (aktiv) letzt = Date.now(); });
+      var iv = setInterval(function () {
+        if ((letzt && Date.now() - letzt > 700) || Date.now() - t0 > maxMs) { aktiv = false; clearInterval(iv); ok(!!letzt); }
+      }, 150);
+    });
+  }
+  /* Freie Rahmen für die Textfelder (Lage relativ zur Seite). Gesetzt wird nach dem Fluss, damit jeder Rahmen auf der Seite seines Ankerabsatzes steht.
+     Rückgabe: { gesetzt, ketten, kettenNicht, fallback } */
+  function rahmenSetzen(d, rahmen, ankerBlock, st, kettenErlaubt) {
+    var aus = { gesetzt: 0, ketten: 0, kettenNicht: 0, fallback: 0 }, seiteVon = {};
+    if (st) LW.story.rahmenListe(d, st.id).forEach(function (x) { LW.story.anteil(d, x.rahmen).forEach(function (b) { seiteVon[b.id] = x.seite.id; }); });
+    var angelegt = {};
+    rahmen.forEach(function (r) {
+      var sid = ankerBlock[r.k] && seiteVon[ankerBlock[r.k]], seite = null;
+      d.seiten.forEach(function (s) { if (s.id === sid) seite = s; });
+      if (!seite) { seite = d.seiten[0]; aus.fallback++; }
+      var bl = r.bloecke && r.bloecke.length ? r.bloecke : [LW.neuerBlock('standard')];
+      var fr = LW.neuerRahmen(Math.round(r.x * 10) / 10, Math.round(r.y * 10) / 10, Math.round(r.b * 10) / 10, Math.round(r.h * 10) / 10, bl);
+      seite.rahmen.push(fr); angelegt[r.k] = fr; aus.gesetzt++;
+    });
+    // Ketten (linkedTxbx): nur wenn jedes Glied gesetzt ist, die Folge 0, 1, 2 … lückenlos ist und das erste den Text trägt
+    var ketten = {};
+    rahmen.forEach(function (r) { if (r.kette && r.kette.n !== null) (ketten[r.kette.n] = ketten[r.kette.n] || []).push(r); });
+    Object.keys(ketten).forEach(function (n) {
+      var l = ketten[n].slice().sort(function (a, b) { return a.kette.seq - b.kette.seq; });
+      if (l.length < 2) return;
+      var sicher = kettenErlaubt && l.every(function (r, i) { return r.kette.seq === i && angelegt[r.k]; }) && l[0].inhalt;
+      if (!sicher) { aus.kettenNicht++; return; }
+      try { for (var i = 0; i + 1 < l.length; i++) LW.story.verketten(d, angelegt[l[i].k].id, angelegt[l[i + 1].k].id); aus.ketten++; }
+      catch (e) { console.error('LW Word-Import: Kette', e); aus.kettenNicht++; }
+    });
+    return aus;
+  }
+  /* Letzter Schritt im neuen Weg: Vorlagen, Umbruchregeln, Hauptstory, Speichern, Öffnen, Textfelder */
+  function neuAbschluss(d, fertig, zip, ctx, mm, opt) {
+    var benutztP = {}, plan = zip.plan, rahmen = plan ? plan.rahmen.filter(function (r) { return r.ok; }) : [];
+    fertig.forEach(function (b) { if (b.typ === 'absatz') benutztP[b.vorlage] = 1; });
+    rahmen.forEach(function (r) {
+      r.bloecke = r.absaetze.map(function (a) { benutztP[a.ziel] = 1; return LW.neuerBlock(a.ziel, a.html); });
+    });
+    var benutztZ = Object.assign({}, ctx.benutztZ, zip.rahmenZeichen);
+    var vl = zip.stile ? vorlagenBauen(d, zip.stile, benutztP, benutztZ) : { absatz: [], zeichen: [] };
+    // direkte Umbruchregeln am Absatz: nur was von der Vorlage abweicht (sonst zählte der Absatz als «abweichend»)
+    fertig.forEach(function (b) {
+      var dr = ctx.direkt[b.id];
+      if (!dr || b.typ !== 'absatz') return;
+      var w = LW.umbruch(d, b), u = {};
+      if (dr.kn !== undefined && dr.kn !== w.keepNext) u.keepNext = dr.kn;
+      if (dr.kl !== undefined && dr.kl !== w.keepLines) u.keepLines = dr.kl;
+      if (Object.keys(u).length) { b.umbruch = Object.assign({}, b.umbruch, u); ctx.direktAbweichend++; }
+    });
+    // Seitenformat und Ränder des ersten Abschnitts
+    var s0 = plan && plan.abschnitte[0], hinweisSeite = [], erster = '', adoptR = false;
+    if (s0) {
+      if (s0.quer) d.format = { b: Math.max(d.format.b, d.format.h), h: Math.min(d.format.b, d.format.h) };
+      if (s0.raender && s0.raender.l + s0.raender.r < d.format.b - 40 && s0.raender.o + s0.raender.u < d.format.h - 40) { if (JSON.stringify(s0.raender) !== JSON.stringify(d.raender)) { d.raender = JSON.parse(JSON.stringify(s0.raender)); adoptR = true; } }
+      else if (s0.raender) hinweisSeite.push('Die Seitenränder des ersten Abschnitts sind ungewöhnlich gross: Es bleiben die Standardränder.');
+      if (s0.b && s0.h && Math.abs(Math.min(s0.b, s0.h) - 210) > 3 || s0.b && s0.h && Math.abs(Math.max(s0.b, s0.h) - 297) > 3) hinweisSeite.push('Die Seitengrösse in Word ist nicht A4 (' + Math.round(s0.b) + ' × ' + Math.round(s0.h) + ' mm): Das Dokument hier ist A4.');
+      if (LW.raenderAnwenden) LW.raenderAnwenden(d);
+      if (adoptR || s0.quer) erster = 'Seitenränder' + (adoptR ? ' (oben ' + d.raender.o + ', rechts ' + d.raender.r + ', unten ' + d.raender.u + ', links ' + d.raender.l + ' mm)' : '') + (s0.quer ? ' und Querformat' : '') + ' des ersten Abschnitts übernommen.';
+    }
+    try { LW.story.hauptstoryBilden(d); }
+    catch (e) { console.error('LW Word-Import', e); throw fehler('Das Dokument konnte nicht als fortlaufender Text angelegt werden.'); }
+    var st = LW.story.hauptstory(d);
+    st.bloecke = fertig;
+    var vorab = seitenVorab(d, st, fertig);
+    LW.story.ansichtAnbringen(d);
+    if (zip.kopfzeile) d.kopfzeile = zip.kopfzeile;
+    if (zip.fusszeile) d.fusszeile = zip.fusszeile;
+    var z = { seiten: 0, absaetze: 0, ueberschriften: 0, listenpunkte: 0, tabellen: 0, bilder: 0, noten: ctx.noten };
+    fertig.forEach(function (b) {
+      if (b.typ === 'tabelle') z.tabellen++;
+      else if (b.typ === 'bild') z.bilder++;
+      else if (b.typ === 'absatz') {
+        z.absaetze++;
+        if (b.liste) z.listenpunkte++;
+        var vv = d.vorlagen[b.vorlage]; if (vv && vv.ebene > 0 || b.vorlage === 'titel') z.ueberschriften++;
+      }
+    });
+    var ber = { neu: true, vorlagen: vl, umbrueche: ctx.umbrueche, abschnitte: ctx.abschnitte, abschnittUmbrueche: ctx.abschnittUmbrueche, abschnittFort: plan ? plan.plan.filter(function (p) { return p && p.art === 'fort'; }).length : 0,
+      direktAbweichend: ctx.direktAbweichend, hinweisSeite: hinweisSeite, erster: erster, vorab: vorab, rahmen: rahmen, ergebnis: null };
+    function bericht() {
+      return berichtBauen({ titel: d.titel, zahlen: z, zip: zip, meldungen: mm.messages || [], bildFehler: ctx.bildFehler, linksWeg: ctx.linksWeg || 0, bilderInTabellen: ctx.bilderInTabellen,
+        bilderOhneAlt: ctx.bilderOhneAlt, zuVoll: [], endnoten: ctx.endnoten, notenOhneZiffer: ctx.notenOhneZiffer, verzeichnisse: ctx.verzeichnisse,
+        beschriftungen: ctx.beschriftungen, ankerGut: ctx.ankerGut, ankerWeg: ctx.ankerWeg, neu: ber, stile: zip.stile });
+    }
+    var offen = opt.oeffnen !== false;
+    if (rahmen.length && !offen) ber.ergebnis = rahmenSetzen(d, rahmen, ctx.ankerBlock, null, true);   // ohne Öffnen gibt es keinen Fluss: alle Rahmen auf die erste Seite
+    return LW.ablage.speichern(d).then(function () {
+      if (!offen) return null;
+      return LW.oeffne(d.id);
+    }).then(function () {
+      if (!offen || !rahmen.length || !LW.zustand.doc || LW.zustand.doc.id !== d.id) return null;
+      return flussAbwarten(20000).then(function () {
+        var dd = LW.zustand.doc, st2 = dd && LW.story.hauptstory(dd);
+        if (!dd || dd.id !== d.id) return;
+        var erg = null;
+        LW.aendern('Textfelder aus Word', function (x) { erg = rahmenSetzen(x, rahmen, ctx.ankerBlock, LW.story.hauptstory(x), true); });
+        ber.ergebnis = erg || { gesetzt: 0, ketten: 0, kettenNicht: 0, fallback: 0 };
+      });
+    }).then(function () { return { docId: d.id, bericht: bericht() }; }, function (e) {
+      return LW.ablage.loeschen(d.id).catch(function () {}).then(function () { console.error('LW Word-Import', e); throw (e && e.klar ? e : fehler(LW.fehlerText ? LW.fehlerText(e, 'Das Dokument konnte nicht gespeichert werden') : 'Das Dokument konnte nicht gespeichert werden. Versuche es noch einmal.')); });
+    });
   }
 
   /* ---------- 6. Hauptweg ---------- */
@@ -600,22 +1132,28 @@
       pruefeKopf(bytes);
     } catch (e) { return Promise.reject(e); }
     var zip, mm;
-    return untersuche(bytes).then(function (info) { zip = info; return umwandeln(bytes); }).then(function (res) {
+    return untersuche(bytes).then(function (info) { zip = info; return umwandeln(info.neueBytes || bytes, info.stile); }).then(function (res) {
       mm = res;
       var tot = new DOMParser().parseFromString('<!DOCTYPE html><html><body>' + res.value + '</body></html>', 'text/html');
       var ctx = { noteNr: {}, noteFid: {}, notenListen: [], fussnoten: {}, tabellen: 0, bilderInTabellen: 0, bilder: 0, bilderOhneAlt: 0, medien: {}, bildFehler: {},
-        noten: 0, endnoten: 0, notenOhneZiffer: 0, verzeichnisse: 0, beschriftungen: 0, ankerZiel: {}, offeneAnker: null, ankerGut: 0, ankerWeg: 0 };
+        noten: 0, endnoten: 0, notenOhneZiffer: 0, verzeichnisse: 0, beschriftungen: 0, ankerZiel: {}, offeneAnker: null, ankerGut: 0, ankerWeg: 0,
+        neu: !W.alt && !!zip.stile, stile: zip.stile, plan: zip.plan, benutztZ: {}, pend: { seiteVorher: false, kn: undefined, kl: undefined, abschnitt: null, rahmen: [] }, direkt: {}, ankerBlock: {},
+        umbrueche: 0, abschnitte: 0, abschnittUmbrueche: 0, direktAbweichend: 0, vor: null };
       var items = [];
       Array.prototype.forEach.call(tot.body.children, function (k) { blockBauen(k, items, ctx); });
       // Titel eines Inhaltsverzeichnisses ohne Verzeichnis dahinter: gewöhnlicher Absatz
       items = items.map(function (it) { return it.typ === 'toc-titel' ? (it.text ? LW.neuerBlock('standard', LW.esc(it.text)) : null) : it; }).filter(Boolean);
       notenSammeln(ctx);
       ankerAufloesen(items, ctx);
+      if (!items.length && ctx.neu && ctx.plan && ctx.plan.rahmen.some(function (r) { return r.ok && r.inhalt; })) items.push(LW.neuerBlock('standard', ''));   // nur Textfelder: ein leerer Absatz hält den Text
       if (!items.length) throw fehler('Das Dokument ist leer: Es enthält weder Text noch Tabellen noch Bilder.');
       var d = LW.neuesDokument(titelAusName(dateiname), 'dokument');
       if (Object.keys(ctx.fussnoten).length) d.fussnoten = ctx.fussnoten;
+      var fertigNeu = null;
       return bilderEinsetzen(items, d.id, ctx).then(function (fertig) {
+        fertigNeu = fertig;
         if (!fertig.some(function (x) { return x.typ !== 'umbruch'; })) throw fehler('Das Dokument enthält nur Bilder, die der Browser nicht lesen kann. Es wurde nichts übernommen.');
+        if (ctx.neu) return { neu: true };
         return verteilen(d, fertig).then(function (v) {
           if (!fertig.some(function (x) { return x.typ === 'verzeichnis'; })) return v;
           // Mit Verzeichnis: ein zweites Mal verteilen, wenn die Überschriften im Dokument stehen (das Verzeichnis zeigt dann seine volle Länge)
@@ -624,6 +1162,7 @@
           return verteilen(d, fertig);
         });
       }).then(function (v) {
+        if (v && v.neu) return neuAbschluss(d, fertigNeu, zip, ctx, mm, opt);
         if (LW.dossier.vergiss) LW.dossier.vergiss();
         if (zip.kopfzeile) d.kopfzeile = zip.kopfzeile;
         if (zip.fusszeile) d.fusszeile = zip.fusszeile;
@@ -653,6 +1192,8 @@
       });
     });
   };
+
+  W._t = { slug: slug, stileZuordnen: stileZuordnen, vorlagenBauen: vorlagenBauen, seitenSchaetzung: seitenSchaetzung };   // für material-bau/werkzeug/test-word-import.js
 
   /* ---------- 7. Oberfläche ---------- */
   function zeigeBericht(r, name) {
