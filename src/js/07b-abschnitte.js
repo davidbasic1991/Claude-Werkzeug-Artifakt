@@ -4,7 +4,7 @@
    - im Flussdokument (Hauptstory, doc.fluss 'an') bei einem Absatz mit block.abschnitt (Objekt mit Angaben, {} = nur Zählung);
      die Marke wirkt wie «Seitenumbruch davor» (10d-fluss.js LW.umbruch), der Absatz steht also immer oben auf einer Seite;
    - sonst bei einer Seite mit seite.abschnitt === true (setzt der Seriendruck je Kopie, 37-serie.js).
-   Je Abschnitt zählen Seiten, Fussnoten und Abbildungen neu (07-dossier.js D.index). Angaben (Kopf/Fuss, Ränder) folgen mit K-13b/c. */
+   Je Abschnitt zählen Seiten, Fussnoten und Abbildungen neu (07-dossier.js D.index). Angaben: kopf, fuss (Zeilen wie doc.kopfzeile, fehlt = erbt vom vorigen Abschnitt; K-13b), Ränder folgen mit K-13c. imText: Marke im Text (änderbar). */
 (function () {
   'use strict';
   var LW = window.LW;
@@ -18,16 +18,23 @@
     var bl = h.bloecke, b = bl && bl[0];
     return b && b.abschnitt && typeof b.abschnitt === 'object' ? b.abschnitt : null;
   }
+  function imText(s) { return s.abschnitt !== true; }
   LW.abschnitte = function (doc) {
     var aus = [];
     if (!doc || !doc.seiten || !doc.seiten.length) return aus;
-    var akt = { nr: 0, vonSeite: 0, bisSeite: 0, angaben: {} };
+    var akt = { nr: 0, vonSeite: 0, bisSeite: 0, angaben: {}, imText: false };
     doc.seiten.forEach(function (s, si) {
       var a = beginn(doc, s, si);
-      if (a) { akt.bisSeite = si - 1; aus.push(akt); akt = { nr: akt.nr + 1, vonSeite: si, bisSeite: si, angaben: a }; }
+      if (a) { akt.bisSeite = si - 1; aus.push(akt); akt = { nr: akt.nr + 1, vonSeite: si, bisSeite: si, angaben: a, imText: imText(s) }; }
     });
     akt.bisSeite = doc.seiten.length - 1; aus.push(akt);
     return aus;
+  };
+  /* K-13b: Angaben eines Abschnitts, die sich ändern lassen (nur Abschnitte ab 2 mit Marke im Text; der Abschnitt 1 hat keine Marke, seine Angaben
+     stehen im Dokument; Seriendruck-Abschnitte nicht). Das Ergebnis ist das Objekt block.abschnitt: nur innerhalb von LW.aendern beschreiben. */
+  LW.abschnittAngaben = function (doc, nr) {
+    var a = LW.abschnitte(doc)[nr];
+    return a && nr > 0 && a.imText ? a.angaben : null;
   };
   /* Nummer des Abschnitts je Seite: [0, 0, 1, …] */
   LW.abschnittJeSeite = function (doc) {
