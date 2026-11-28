@@ -403,6 +403,8 @@
   }
   var AUSRICHTUNG_CSS = { links: 'text-align:left;', mitte: 'text-align:center;', rechts: 'text-align:right;', block: 'text-align:justify;hyphens:auto;' };
   LW.SCHRIFT_ERSATZ = { 'Source Serif 4': 'Georgia,serif', 'Zilla Slab': 'Georgia,serif', 'IBM Plex Mono': '"Courier New",monospace' };
+  /* K-12a: Mass in pt mal Faktor --lw-fs (12b-autofit.js setzt ihn nur im Speicher am Rahmen-Element, «Text verkleinern»). Ohne --lw-fs gilt 1: dieselbe Darstellung wie vorher. */
+  function fsPt(n) { return 'calc(' + n + 'pt * var(--lw-fs,1))'; }
   function vorlageZusatzCss(doc, v) {
     var c = '', innen = zahlIn(v.innen, 0, 30) || 0, flaeche = LW.farbe(doc, v.flaeche, null);
     if (AUSRICHTUNG_CSS[v.ausrichtung]) c += AUSRICHTUNG_CSS[v.ausrichtung];
@@ -423,7 +425,7 @@
     if (v.versal === 'gross') c += 'text-transform:uppercase;';
     else if (v.versal === 'kapitaelchen') c += 'font-variant:small-caps;';
     var lw = zahlIn(v.laufweite, -5, 20);
-    if (lw) c += 'letter-spacing:' + lw + 'pt;';
+    if (lw) c += 'letter-spacing:' + fsPt(lw) + ';';
     if (v.unterstrichen === true) c += 'text-decoration:underline;';
     return c;
   }
@@ -499,9 +501,9 @@
       var farbe = /^#[0-9a-fA-F]{3,8}$/.test(v.farbe) ? v.farbe : (LW.farbe(doc, v.farbe, null) || '#2C100E');
       css += W + ' [data-vorlage="' + id.replace(/[^a-zA-Z0-9_-]/g, '') + '"]{' +
         'font-family:' + schriftCss(v.schrift) + ';' +
-        'font-size:' + (+v.groesse || 11) + 'pt;font-weight:' + (v.fett ? 700 : 400) + ';font-style:' + (v.kursiv ? 'italic' : 'normal') + ';' +
+        'font-size:' + fsPt(+v.groesse || 11) + ';font-weight:' + (v.fett ? 700 : 400) + ';font-style:' + (v.kursiv ? 'italic' : 'normal') + ';' +
         'color:' + farbe + ';line-height:' + (+v.zeilenhoehe || 1.4) + ';' +
-        'margin-top:' + (+v.davor || 0) + 'pt;margin-bottom:' + (+v.danach || 0) + 'pt' + vorlageZusatzCss(doc, v).replace(/;$/, '').replace(/^(.)/, ';$1') + '}\n';
+        'margin-top:' + fsPt(+v.davor || 0) + ';margin-bottom:' + fsPt(+v.danach || 0) + vorlageZusatzCss(doc, v).replace(/;$/, '').replace(/^(.)/, ';$1') + '}\n';
     });
     /* Runde 4: Tabellen, Kästen sowie Kopf- und Fusszeile tragen die Schrift der Formatvorlage «standard» (wie Word und PowerPoint);
        ohne diese Regel erben sie die Schrift der Oberfläche (Inter, var(--schrift)) von .lw-seite. */
