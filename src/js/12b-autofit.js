@@ -1,9 +1,11 @@
 /* == 12b-autofit.js: AutoFit für Textrahmen (K-12a «Text verkleinern», K-12b «Form an Text»). Besitzer: Leitung ==
    Rahmenfeld rahmen.autofit: fehlt = aus (wie bisher), 'text' = die Schrift wird verkleinert, bis der Text in den Rahmen passt,
-   'form' = der Rahmen wird so hoch wie sein Text (K-12b, noch nicht in diesem Stand).
+   'form' = der Rahmen wird so hoch wie sein Text (wächst und schrumpft).
    'text': Faktor 50 bis 100 % in ganzen Prozent (Binärsuche, höchstens 6 Messungen; 100 % wird zuerst geprüft). Er steht nur im Speicher
    als CSS-Variable --lw-fs am Rahmen-Element (06-modell.js: Schriftgrösse, Abstand davor/danach und Laufweite der Formatvorlage sind
    calc(Xpt * var(--lw-fs,1))) und nie im Dokument. Nach Laden, Rückgängig oder jeder Änderung wird neu gemessen.
+   'form': nach dem Lesen des Textes (Ereignis 'text-gelesen') wird rahmen.h die gemessene Höhe, im selben Rückgängig-Schritt (anhaengen);
+   beim Tippen steht die Höhe sofort im DOM. Wächst und schrumpft; nie kleiner als eine Zeile (leerer Rahmen = eine Zeile).
    Nie gerechnet wird während einer Eingabe mit Zusammensetzen (IME); danach (compositionend) kommt 'tippt' und damit die Messung.
    Gesperrt, mit Grund: verkettete Rahmen (rahmen.story), Lernpfad-Seiten, Haupttext eines Dokuments.
    Für Exporte: LW.autofit.faktor(rahmenId) -> 0.5 … 1 (1 = nichts verkleinert; auch ohne Messung). E.rendereSeite wird so umhüllt, dass jede neu
@@ -13,6 +15,7 @@
   var LW = window.LW, E = LW.editor, A = LW.autofit = {};
   var merk = {};            // rahmenId -> { sig, f }   (Speicher, nie im Dokument)
   var komponiert = false;   // IME-Eingabe läuft
+  var eigen = 0;            // >0 während wir selbst ins Modell schreiben (kein Messen im Echo)
   var MIN = 50;             // Prozent
   var TOL = 1;              // px Toleranz beim Vergleich scrollHeight / clientHeight
 
@@ -31,7 +34,7 @@
     if (d && d.art === 'dokument' && r.rolle === 'haupt') return 'Der Haupttext eines Dokuments läuft über mehrere Seiten; AutoFit ist hier gesperrt.';
     return true;
   };
-  A.modus = function (r) { return r && r.autofit === 'text' ? 'text' : 'aus'; };
+  A.modus = function (r) { return r && (r.autofit === 'text' || r.autofit === 'form') ? r.autofit : 'aus'; };
   A.faktor = function (rahmenId) {
     var m = merk[rahmenId];
     if (!m) return 1;
@@ -62,9 +65,17 @@
     setzeF(rEl, lo);
     return lo;
   }
-  /* Eine Seite durchgehen. */
-  function messeSeite(seite, sEl, d) {
-    if (!sEl || !sEl.offsetHeight || !seite.rahmen) return;
+  function hoeheMm(rEl, sEl, d) {   // Höhe, die der Text braucht, in mm (Rahmen vorübergehend ohne feste Höhe)
+    var alt = rEl.style.height;
+    rEl.style.height = 'auto';
+    var px = rEl.offsetHeight;
+    rEl.style.height = alt;
+    return px / sEl.offsetHeight * d.format.h;
+  }
+  /* Eine Seite durchgehen. Gibt die Rahmen zurück, bei denen 'form' eine andere Höhe verlangt: [{ id, h }] */
+  function messeSeite(seite, sEl, d, opt) {
+    var form = [];
+    if (!sEl || !sEl.offsetHeight || !seite.rahmen) return form;
     var fern = sEl.classList.contains('lw-fern');
     if (fern) sEl.classList.add('lw-misst');
     try {
@@ -76,32 +87,60 @@
         if (m === 'text') {
           var p = sucheProzent(rEl);
           merk[r.id] = { sig: sig(r), f: p / 100 };
+        } else {   // 'form'
+          if (rEl.style.getPropertyValue('--lw-fs')) rEl.style.removeProperty('--lw-fs');
+          delete merk[r.id];
+          var h = Math.max(4, Math.ceil(hoeheMm(rEl, sEl, d) * 10) / 10);
+          if (Math.abs(h - r.h) >= 0.1) {
+            rEl.style.height = h + 'mm';
+            form.push({ id: r.id, h: h });
+          }
         }
       });
     } finally { if (fern) sEl.classList.remove('lw-misst'); }
+    return form;
   }
-  /* seitenIds: Array oder null = alle */
-  function messe(seitenIds) {
+  /* seitenIds: Array oder null = alle. opt.schreibe: Höhen von 'form' ins Modell (im selben Rückgängig-Schritt) */
+  function messe(seitenIds, opt) {
     var d = doc();
     if (!d || LW.zustand.ansicht !== 'editor' || komponiert || !E.seiteEl || (E.gezeigtesDoc && E.gezeigtesDoc() !== d)) return;
+    var neu = [];
     (d.seiten || []).forEach(function (s) {
       if (seitenIds && seitenIds.indexOf(s.id) < 0) return;
       if (!(s.rahmen || []).some(function (r) { return r.autofit; })) return;
-      messeSeite(s, E.seiteEl(s.id), d);
+      var f = messeSeite(s, E.seiteEl(s.id), d, opt);
+      if (f.length) neu.push({ seite: s.id, rahmen: f });
     });
+    if (neu.length && opt && opt.schreibe && bearbeitbar()) {
+      var ids = neu.map(function (n) { return n.seite; });
+      eigen++;
+      var ok = false;
+      try {
+        ok = LW.aendern('Form an Text', function (dd) {
+          neu.forEach(function (n) {
+            var s = LW.seite(n.seite);
+            n.rahmen.forEach(function (x) { (s.rahmen || []).forEach(function (r) { if (r.id === x.id && A.modus(r) === 'form') r.h = x.h; }); });
+          });
+        }, { seiten: ids, ausSync: true, ohneRendern: true, anhaengen: true, auchGesperrt: true });
+      } finally { eigen--; }
+      if (ok === false) neu.forEach(function (n) {   // nicht geschrieben (z. B. nach Rückgängig): Anzeige wieder wie das Modell
+        var sEl = E.seiteEl(n.seite), s = LW.seite(n.seite);
+        n.rahmen.forEach(function (x) { (s.rahmen || []).forEach(function (r) { var rEl = sEl && r.id === x.id && sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]'); if (rEl) rEl.style.height = r.h + 'mm'; }); });
+      });
+    }
   }
-  A.messe = function (seitenIds) { messe(seitenIds || null); };
+  A.messe = function (seitenIds) { messe(seitenIds || null, { schreibe: true }); };
 
   /* ---------- Ereignisse ---------- */
   var planer = 0;
-  function plane() { if (!planer) planer = requestAnimationFrame(function () { planer = 0; try { messe(null); } catch (e) { console.error('LW AutoFit', e); } }); }
+  function plane() { if (!planer) planer = requestAnimationFrame(function () { planer = 0; try { messe(null, { schreibe: true }); } catch (e) { console.error('LW AutoFit', e); } }); }
   document.addEventListener('compositionstart', function () { komponiert = true; }, true);
   document.addEventListener('compositionend', function () { komponiert = false; }, true);
-  LW.an('tippt', function (e) { try { messe(e && e.seitenId ? [e.seitenId] : null); } catch (x) { console.error('LW AutoFit', x); } });   // sofort, nur DOM
-  LW.an('text-gelesen', function (e) { try { messe(e && e.seitenIds ? e.seitenIds : null); } catch (x) { console.error('LW AutoFit', x); } });   // Modell hat den Text: Stand für faktor() nachziehen
+  LW.an('tippt', function (e) { try { messe(e && e.seitenId ? [e.seitenId] : null, { schreibe: false }); } catch (x) { console.error('LW AutoFit', x); } });   // sofort, nur DOM
+  LW.an('text-gelesen', function (e) { if (!eigen) try { messe(e && e.seitenIds ? e.seitenIds : null, { schreibe: true }); } catch (x) { console.error('LW AutoFit', x); } });
   LW.an('doc-geaendert', function (e) {
-    if (e && e.ohneRendern) return;   // ohneRendern = Tippen: 'tippt' hat schon gemessen, der Rahmen wurde nicht neu gezeichnet
-    try { messe(e && e.seitenIds ? e.seitenIds : null); } catch (x) { console.error('LW AutoFit', x); }
+    if (eigen || (e && e.ohneRendern)) return;   // ohneRendern = Tippen: 'tippt' hat gemessen, 'text-gelesen' schreibt
+    try { messe(e && e.seitenIds ? e.seitenIds : null, { schreibe: true }); } catch (x) { console.error('LW AutoFit', x); }
   });
   ['doc-geladen', 'ansicht', 'modus', 'bereit'].forEach(function (ev) { LW.an(ev, plane); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(plane);
@@ -136,9 +175,10 @@
     var f = aktuellerRahmen();
     var g = A.grund(f);
     if (g !== true) return g;
+    if (f.rahmen.gesperrt) return 'Der Rahmen ist gesperrt.';
     return true;
   }
-  var TITEL = { text: 'Text bei Überlauf verkleinern', aus: 'Nicht automatisch anpassen' };
+  var TITEL = { text: 'Text bei Überlauf verkleinern', form: 'Form an Text anpassen', aus: 'Nicht automatisch anpassen' };
   A.TITEL = TITEL;   // ENTWURF
   LW.befehl('rahmen.autofit', {
     titel: 'Textanpassung (Entwurf)',
@@ -146,7 +186,7 @@
     ausfuehren: function (arg) {
       var f = aktuellerRahmen(), g = aktivGrund();
       if (g !== true) { LW.ui.toast(g, 'hinweis'); return false; }
-      var neu = arg === 'text' || arg === 'aus' ? arg : (A.modus(f.rahmen) === 'aus' ? 'text' : 'aus');
+      var neu = arg === 'text' || arg === 'form' || arg === 'aus' ? arg : (A.modus(f.rahmen) === 'aus' ? 'text' : 'aus');
       if (neu === A.modus(f.rahmen)) return true;
       var id = f.rahmen.id, sid = f.seite.id;
       var ok = LW.aendern(TITEL[neu], function () {
