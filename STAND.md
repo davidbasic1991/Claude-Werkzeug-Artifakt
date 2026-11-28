@@ -753,3 +753,11 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster; echte Tasten/Klicks: Cont
 - Neu **test-seitengestalt.js (22)**; `alle-tests.sh`: alle Reihen OK ausser «rundgang-liste» (neue Dateien in REIHENFOLGE.json, Liste schreibt die Leitung).
 - Wörter ENTWURF: «Seitenfarbe …», «Wasserzeichen …», Farbnamen Keine/Creme/Hellblau/Hellgrün/Rosa/Hellgrau, «Eigene Farbe (übernehmen)», «Diagonal», «Waagrecht», «Deckkraft», «Entfernen», Meldung Word «Das Wasserzeichen steht in Word als Bild …».
 - Grenzen: Wasserzeichen im PDF/Word/PowerPoint als Bild (nicht als suchbarer Text); in Word kein «echtes» Word-Wasserzeichen (WordArt), aber an derselben Stelle (Kopfzeile).
+
+## Mitarbeiter 2, Runde 7, M2-D: Verlaufsbereich (NK-03) (`ma-export`, 0280792) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster; echte Tasten: 5× Text + Enter tippen → 10 Schritte; Control+K «Verlauf» → Bereich rechts; Klick auf den 3. Schritt → Stand 3, 7 blass; Control+Umschalt+Z → Stand 4; Klick «Ursprung» → Stand 0). Sonnet-Subagent (ohne Browser); von mir Diff gelesen, im Browser geprüft, zusammengeführt.
+- **00-kern.js:** `LW.verlaufListe()` → `{ schritte: [{ nr, titel, zeit, art: 'rueck'|'vor' }], stand }`; `LW.verlaufSpringe(n)` (über Rückgängig/Wiederholen, bricht an gesperrtem Schritt ab, ungültiges n → false); Ereignis `verlauf` nach jeder Verlaufsänderung (beim Springen einmal); Schritte ohne Titel heissen «Änderung».
+- **Neu 17e-bereich-verlauf.js + css/34e-verlauf.css** (REIHENFOLGE.json): Bereich «Verlauf» (LW.bereiche), «Ursprung» + Schritte mit Uhrzeit, aktueller Stand `aria-current`, rückgängig gemachte blass, Klick/Enter springt, Pfeile/Pos1/Ende. Befehl **`verlauf.zeigen`** «Verlauf» – **Band-Eintrag für L1 (Leitung)**.
+- test-kern.js 37 (13 neu). alle-tests: alle Reihen OK ausser «rundgang-liste» (neue Dateien).
+- Befund: Die Schritte heissen beim Schreiben alle «Tippen» (auch Enter) – Titel kommen aus 10-editor.js (Mitarbeiter 1), nicht geändert. Symbol des Bereichs ist dasselbe wie «Sichern und Fassungen» (`verlauf`) – David: anderes Symbol?
+- Offene Fragen: Verlauf hat höchstens 200 Schritte; «Ursprung» ist dann der älteste erreichbare Stand. Wörter ENTWURF: «Verlauf», «Ursprung», «x von y Schritten», «Noch keine Änderungen.», «Änderung», «Verlauf der Änderungen».
