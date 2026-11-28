@@ -5,7 +5,7 @@ Zuerst lesen: `AUFTRAG.md` (Davids Wünsche im Wortlaut, Stand je Punkt), `MATER
 ## Belegt (wer arbeitet gerade an welchen Dateien)
 - Mitarbeiter (claude.ai/code, ab 28.11.), Bauplan Hybrid-Editor:
   - Zweig `ma-lernpfad` (M-04, M-06, M-07, NM-01): 59-lernpfad.js, 59-lp-zeichner.js, 59-lp-einfuegen.js, 47-direktformat.js, 12-text.js (nur M-06), neu werkzeuge/lp-vorlagen-pruefen.js.
-  - Zweig `ma-erhalt` (goldene Testdokumente, Invarianten, 60-Seiten-Erzeuger, NK-04, X-06a): neu src/js/06d-migrationen.js, REIHENFOLGE.json (eine Zeile), 04-ablage.js, 34-fassungen.js, neu werkzeuge/gold/*. **06-modell.js: nur eine Zeile (Aufruf der Migrationstabelle in LW.migriere), wird vor dem Ändern hier gemeldet. Leitung (K-01 in 06b-story.js): bitte beachten.**
+  - Zweig `ma-erhalt` (goldene Testdokumente, Invarianten, 60-Seiten-Erzeuger, NK-04, X-06a): gebaut, im Browser geprüft (Chromium ohne Fenster), wartet auf Abnahme. Belegt bis zur Zusammenführung: src/js/06d-migrationen.js, 04-ablage.js, 34-fassungen.js, REIHENFOLGE.json (eine Zeile), werkzeuge/gold/*. **06-modell.js NICHT geändert** (siehe unten).
 - Erledigt (Sitzung «Hybrid-Vorschläge», 28.11.): Auswahlrechteck und Kontextreiter Objekt, Bild, Tabelle, gegengeprüft, von David getestet, in main (2bfa611), nicht gepusht. Frei: 13-objekte.js, 14-band.js, 31-band.css, 60-bilder.js.
 
 ## Regeln, die David in dieser Runde gesetzt hat
@@ -367,3 +367,28 @@ Hinweis zur Sonde: Stub für LW.herunterladen muss ein Promise zurückgeben, son
 - M2–M4 behoben (16-rahmen.js), im Browser geprüft: M2 beim gescheiterten Wechsel nur eine Meldung (vorher B4 + «bleibt offen»); M3 nach gelungenem Speichern («Erneut versuchen», «Meinen Stand behalten») Meldung «Gespeichert. Du kannst jetzt weiter.» mit dem Knopf des Wechsels («Öffnen»/«Anlegen»); M4 Ausnahme nur bei «Anderen Stand laden» (LW.oeffne(id, { andererStand: true })), Änderungen während des Ladens desselben Dokuments bleiben im Werkzeug und in der Ablage. «Meinen Stand behalten» und «Anderen Stand laden» selbst nicht vorgeführt (Konflikt nicht nachgestellt). M5–M8 offen.
 - M1 behoben: vor «Öffnen» und «Neu» wird ein geändertes HTML-Dossier gespeichert (35-htmldossier.js D.sichern, 16-rahmen.js allesGespeichert). Im Browser geprüft: Speichern gelingt → Dossier mit Änderung gespeichert, dann Wechsel; Speichern scheitert → Dossier bleibt offen mit Text, kein neues Dokument, eine Meldung; Öffnen eines anderen Dokuments ebenso; Wechsel ohne Dossier unverändert.
 - Offen: ausgefüllte Auswahlknöpfe (Radio) werden im Werkzeug wie Textfelder geschrieben und kommen nicht ins PDF. Nichts davon ist im Artifact (Live weiter 1795851925-2e58).
+
+## Mitarbeiter, 28.11.: Spur Erhalt (Zweig `ma-erhalt`), Bauplan X-06a mit goldenen Dokumenten und NK-04
+Stand: **im Browser geprüft (Chromium ohne Fenster)**. Die Leitung nimmt auf dem Mac ab.
+
+**Für die Leitung (K-01):** `06-modell.js` ist **nicht** geändert. `06d-migrationen.js` hängt sich an `LW.migriere` an (Umhüllung, lädt direkt nach 06-modell.js). K-01 hebt nur `LW.MODELL_V` auf 3 und trägt seine Umstellung ein: `LW.migriereSchritt(3, function (doc) { … })`. Wollt ihr den Aufruf lieber als eine Zeile in `LW.migriere`, sagt es: dann ändere ich das.
+
+- **Goldene Dokumente** `werkzeuge/gold/` (2e216a8, Sonnet-Subagent, von mir nachgeprüft: `sha256sum -c` OK, Selbsttest Node und Browser selbst laufen lassen: bestanden):
+  - `gold-60-seiten`: 60 Seiten, Seiten 5/40/58 zu voll
+  - `gold-alles`: 16 Seitenvorlagen und alle Blocktypen, Kommentare, Schutz, Serie
+  - `gold-praesentation`: 7 Layouts, Gruppe, Animationen, Übergänge, Master
+  - `gold-lernpfad-probe`: **Ersatz** für LS 1.05
+
+  Dazu: Kennzahlen (Node = Browser), Invarianten I1–I10 (`invarianten.js`), Seitenbild-Vergleich NK-04 (`seitenbilder.js`), Anleitung in `LIESMICH.md`. «Probe Folien» und LS 1.05 fehlen (Platzhalter).
+- **X-06a** (082b940): `LW.MIGRATIONEN`/`LW.migriereSchritt`, Spurenfeld `doc.migration`. Sicherung: `A.laden` merkt den Rohtext, `A.speichern` schreibt vorher die Fassung «Vor Umstellung auf Modell N» (`sicherung: true, v`). Löschen nur nach zweiter Rückfrage. `einheiten` teilt auch `doc.stories`. Befehl «Umstellung der Dokumente prüfen» (`ablage.migration-pruefen`), dazu `LW.migrationInvarianten`.
+  - Geprüft (gemessen), Modell 3 nur in der Testseite simuliert (Testumstellung):
+    - Trockenlauf über 4 goldene Dokumente: 4/4 in Ordnung, 0 Schreibvorgänge (Modell 2 und 3).
+    - Erstes Speichern: genau eine Sicherung (v 2). Zweites Speichern und nach dem Neuladen: keine zweite.
+    - Auf der Platte bleibt v 2 bis zum Speichern.
+    - Sicherung wiederherstellen: alter Inhalt, migriert.
+    - Programm mit Modell 2 öffnet v 3 nur lesend.
+    - Löschen ohne Bestätigung abgelehnt; im Fassungsfenster zwei Rückfragen, Abbrechen lässt die Sicherung stehen.
+    - Stücke = JSON des Dokuments, auch mit `stories`.
+  - **Nicht drin / offen:** Messung «Tippen schreibt ≤ 2 Teile» ist am 60-Seiten-Dokument nicht aussagekräftig (175 KB = 1 Teil; gemessen 1 geschrieben). Grenze der Konto-Datenbank nicht gemessen (NX-04, später). Rückweg X-06e später. I6 (Zeichnung) nur im Browser-Werkzeug `werkzeuge/gold`, nicht im Trockenlauf. Nicht im echten Artifact (Konto-Datenbank) geprüft.
+
+**Befunde des Subagenten (nicht geändert):** `ausStudio` mit `seiten: []` legt eine leere Textseite an (59-lernpfad.js); Ids der Lernpfad-Vorlagen nicht reproduzierbar (Math.random); Projektdatei öffnen vergibt neue Dokument- und Medien-Ids; volles Inhaltsverzeichnis über 58 Überschriften macht Seite 2 zu voll.
