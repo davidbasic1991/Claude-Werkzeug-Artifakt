@@ -69,13 +69,57 @@ E.verschiebe('e_1', 1);
 gleich('Ebenen umgeordnet', ids(d3.ebenen), [e2, 'e_1']);
 gleich('Zeichenfolge nach Umordnen (a liegt jetzt unter b, c)', ids(E.zeichenfolge(d3, d3.seiten[0])), ['a', 'b', 'c']);
 
-/* löschen: Objekte wandern, eine unveränderte Restebene -> v2 */
+/* löschen: Objekte werden mitgelöscht (ein Schritt, ⌘Z), eine unveränderte Restebene -> v2 */
+E.setzeSichtbar(e2, true);
+LW.aendern('x', function (doc) { doc.seiten[0].rahmen[0].ebene = e2; doc.seiten[1].rahmen[0].ebene = e2; }, { seiten: ['s1', 's2'] });
+d3 = LW.zustand.doc;
+var vs = E.loeschVorschau(e2);
+pruefe('Vorschau: 2 Objekte weg, 0 bleiben', vs && vs.weg === 2 && vs.bleiben === 0 && vs.ziel === 'Ebene 1');
+var schritteVor = LW.zustand.verlauf ? LW.zustand.verlauf.length : null;
 pruefe('löschen', E.loesche(e2) === true);
 d3 = LW.zustand.doc;
 pruefe('wieder ohne doc.ebenen', d3.ebenen === undefined);
+gleich('Objekte der Ebene sind mitgelöscht', ids(d3.seiten[0].rahmen).concat(ids(d3.seiten[1].rahmen)), ['b', 'c']);
 pruefe('rahmen.ebene entfernt', d3.seiten[0].rahmen.every(function (x) { return x.ebene === undefined; }));
 pruefe('wieder v2', !LW.braucheV3(d3));
 pruefe('letzte Ebene nicht löschbar', E.loesche('e_1') === false);
+LW.rueckgaengig();
+d3 = LW.zustand.doc;
+gleich('⌘Z: Ebene und Objekte zurück (ein Schritt)', [d3.ebenen.length, ids(d3.seiten[0].rahmen), ids(d3.seiten[1].rahmen)], [2, ['a', 'b', 'c'], ['d']]);
+gleich('⌘Z: Zuordnung wieder da', [d3.seiten[0].rahmen[0].ebene, d3.seiten[1].rahmen[0].ebene], [e2, e2]);
+
+/* Textfluss-Hauptrahmen und verkettete Rahmen werden nicht gelöscht, sondern wandern auf die Nachbarebene */
+LW.aendern('h', function (doc) {
+  doc.seiten[0].rahmen[1].rolle = 'haupt'; doc.seiten[0].rahmen[1].ebene = e2;
+  doc.seiten[1].rahmen[0].story = 'st1'; doc.stories = { st1: { id: 'st1', bloecke: [], rahmen: ['d'] } };
+}, { seiten: ['s1', 's2'] });
+d3 = LW.zustand.doc;
+vs = E.loeschVorschau(e2);
+pruefe('Vorschau: 1 weg (a), 2 bleiben (haupt, verkettet)', vs && vs.weg === 1 && vs.bleiben === 2);
+E.loesche(e2); d3 = LW.zustand.doc;
+gleich('Haupt- und Kettenrahmen bleiben, a weg', ids(d3.seiten[0].rahmen).concat(ids(d3.seiten[1].rahmen)), ['b', 'c', 'd']);
+pruefe('geschützte Rahmen liegen auf der Nachbarebene (Standard: Feld fehlt)', d3.seiten[0].rahmen[0].ebene === undefined && d3.ebenen === undefined);
+LW.rueckgaengig(); d3 = LW.zustand.doc;
+gleich('⌘Z holt auch hier alles zurück', [d3.ebenen.length, ids(d3.seiten[0].rahmen)], [2, ['a', 'b', 'c']]);
+LW.aendern('z', function (doc) { delete doc.stories; delete doc.seiten[1].rahmen[0].story; delete doc.seiten[0].rahmen[1].rolle; }, { seiten: ['s1', 's2'] });
+E.loesche(e2); LW.rueckgaengig(); d3 = LW.zustand.doc;
+
+/* Druckbar */
+var e2b = e2, ie = LW.zustand.doc.ebenen.map(function (x) { return x.id; }).indexOf(e2);
+pruefe('Druckbar aus', E.setzeDruck(e2b, false) === true && LW.zustand.doc.ebenen[ie].druck === false);
+pruefe('Druckbar aus: im Editor sichtbar', E.sichtbar(LW.zustand.doc, LW.zustand.doc.seiten[0].rahmen[0]) === true);
+gleich('Druckbar aus: a fehlt in der Ausgabe', ids(E.ausgabe(LW.zustand.doc).seiten[0].rahmen), ['c']);
+pruefe('Druckbar aus: Ebene bleibt, Doppelklick ändert nichts', E.setzeDruck(e2b, false) === false);
+LW.rueckgaengig();
+pruefe('⌘Z: wieder druckbar', LW.zustand.doc.ebenen[ie].druck !== false);
+LW.fuehreAus('ebene.druck', { id: e2b });
+pruefe('Befehl ebene.druck schaltet um', LW.zustand.doc.ebenen[ie].druck === false);
+LW.fuehreAus('ebene.druck', { id: e2b });
+pruefe('Befehl ebene.druck schaltet zurück', LW.zustand.doc.ebenen[ie].druck === true);
+d3 = LW.zustand.doc;
+E.setzeDruck(e2b, false); E.loesche(e2b); d3 = LW.zustand.doc;
+pruefe('nicht druckbare Ebene gelöscht: Rest unverändert, wieder v2', d3.ebenen === undefined);
+LW.rueckgaengig(); LW.rueckgaengig();
 
 /* Gruppen: Mitglieder wandern gemeinsam */
 E.neu(); d3 = LW.zustand.doc; var e3 = d3.ebenen[1].id;
