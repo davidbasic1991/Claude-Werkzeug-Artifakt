@@ -37,6 +37,7 @@
     'kette.zeigen': 'verketten verkettung textfluss textrahmen',
     'absatz.seitenumbruch': 'seitenumbruch textfluss umbruch',
     'absatz.zusammenhalten': 'zusammenhalten textfluss umbruch',
+    'objekt.einrasten': 'intelligente führungslinien führungslinien einrasten objektkanten',
     'raster.zeigen': 'raster anzeigen gitter',
     'raster.ausrichten': 'am raster ausrichten einrasten gitter'
   };

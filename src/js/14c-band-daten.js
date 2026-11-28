@@ -580,7 +580,7 @@
             stapel: [
               { haken: 'lineal.zeigen', kurz: 'Lineal', taste: 'R' },
               { haken: 'navigation.zeigen', f: 'W24', kurz: 'Navigationsbereich', taste: 'K' },
-              { haken: 'objekt.einrasten', kurz: 'Führungslinien', taste: 'G', gedrueckt: function () { return !!(LW.objekte && LW.objekte.einrasten && LW.objekte.einrasten()); } }
+              { haken: 'objekt.einrasten', kurz: 'Intelligente Führungslinien', taste: 'G', gedrueckt: function () { return !!(LW.objekte && LW.objekte.einrasten && LW.objekte.einrasten()); } }
             ]
           },
           { stapel: [
