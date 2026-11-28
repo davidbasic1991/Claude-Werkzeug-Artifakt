@@ -512,6 +512,9 @@
     return t;
   };
   LW.verlaufLeeren = function () { verlauf.rueck = []; verlauf.vor = []; meldeVerlauf(); };
+  /* Wunsch Mitarbeiter 1 (M1-4 «fluss.verbinden»): nach einer Probe mit LW.aendern + LW.rueckgaengig die Wiederholen-Schritte verwerfen,
+     damit ⇧⌘Z die Probe nicht ohne Rückfrage ausführt. Gibt die Zahl der verworfenen Schritte zurück. */
+  LW.verlaufVorVerwerfen = function () { var n = verlauf.vor.length; if (n) { verlauf.vor = []; meldeVerlauf(); } return n; };
   /* NK-03: Schritte in zeitlicher Reihenfolge (ältester zuerst): erst die gültigen («rueck»), danach die rückgängig gemachten («vor»,
      der nächste Wiederholen-Schritt zuerst). stand = Zahl der gültigen Schritte (0 = Ursprung, vor dem ersten Schritt). nr zählt ab 1. */
   LW.verlaufListe = function () {

@@ -143,7 +143,7 @@
         var aus = !!(erster && erster.block.liste && erster.block.liste.art === art);
         return aendereBloecke(aus ? 'Liste entfernen' : titel, function (b) {
           if (aus) b.liste = null;
-          else { var l = b.liste || { ebene: 0 }; l.art = art; b.liste = l; }
+          else { var l = b.liste || { ebene: 0 }; if (l.def && l.art !== art) { delete l.def; delete l.neu; } l.art = art; b.liste = l; }   // Runde 7, M2-B: andere Listenart verlässt die Definition
         });
       }
     });
@@ -504,19 +504,22 @@
           form.appendChild(gruppe('Grundlinienraster', wirk.anGrundlinie === true, glKinder, 'grundlinie'));
         }
       }
+      /* aufgelöste Werte einer Vorlage (Basis-Kette, 06c-kaskade.js), sonst die Vorlage selbst */
+      function vw(v) { return (v && LW.vorlageWerte && LW.vorlageWerte(LW.zustand.doc, v.id || gewaehlt)) || v; }
       function zeichneListe() {
         liste.textContent = '';
         LW.vorlagenListe().forEach(function (v) {
           var b = el('button', { type: 'button', class: 'lw-vorlagen-eintrag', role: 'option', 'aria-selected': v.id === gewaehlt ? 'true' : 'false', data: { vorlage: v.id } },
-            [el('span', { text: v.name, style: { fontWeight: v.fett ? '700' : '400', fontStyle: v.kursiv ? 'italic' : 'normal' } }), el('small', { text: v.groesse + ' pt' })]);
+            [el('span', { text: v.name, style: { fontWeight: vw(v).fett ? '700' : '400', fontStyle: vw(v).kursiv ? 'italic' : 'normal' } }), el('small', { text: vw(v).groesse + ' pt' })]);
           b.addEventListener('click', function () { gewaehlt = v.id; zeichneListe(); zeichneForm(); });
           liste.appendChild(b);
         });
       }
       function zeichneForm() {
-        var v = LW.zustand.doc.vorlagen[gewaehlt];
+        var v0 = LW.zustand.doc.vorlagen[gewaehlt];
         form.textContent = '';
-        if (!v) return;
+        if (!v0) return;
+        var v = vw(v0);   // Wunsch Mitarbeiter 1: Felder zeigen die aufgelösten Werte (abgeleitete Vorlage, Feld basis); Ändern setzt den eigenen Wert
         var name = el('input', { class: 'lw-eingabe', type: 'text', value: v.name, data: { feld: 'name' } });
         name.addEventListener('change', function () { if (name.value.trim()) setze('name', name.value.trim(), 'Formatvorlage umbenennen'); });
         var fett = el('input', { type: 'checkbox', data: { feld: 'fett' } }); fett.checked = !!v.fett;

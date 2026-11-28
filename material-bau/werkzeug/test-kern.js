@@ -158,6 +158,17 @@ function verlaufTests() {
     assert.ok(/ist-vor/.test(ziel2.kinder[1].kinder[2].className));
     assert.strictEqual(ziel2.kinder[1].kinder[1].kinder[0].attrs['aria-current'], 'step');
   });
+  pruefe('Verlauf: LW.verlaufVorVerwerfen nach Probe (Wunsch M1-4) – Wiederholen leer, Stand bleibt', function () {
+    assert.strictEqual(setzeNotiz('Probe'), true);
+    K.rueckgaengig();
+    var st = K.verlaufListe().stand, nVor = K.verlaufListe().schritte.filter(function (x) { return x.art === 'vor'; }).length;
+    assert.ok(nVor >= 1, 'nach der Probe gibt es einen Wiederholen-Schritt');
+    assert.strictEqual(K.verlaufVorVerwerfen(), nVor);
+    assert.strictEqual(K.verlaufListe().stand, st);
+    assert.strictEqual(K.verlaufListe().schritte.filter(function (x) { return x.art === 'vor'; }).length, 0);
+    assert.strictEqual(K.wiederholen(), false, 'nichts mehr zu wiederholen');
+    assert.strictEqual(K.verlaufVorVerwerfen(), 0);
+  });
 }
 
 /* --- Start lädt nichts --- */
