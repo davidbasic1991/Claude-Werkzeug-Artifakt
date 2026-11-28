@@ -1,0 +1,1670 @@
+{
+ "kennzahlenVersion": 1,
+ "titel": "Gold 60 Seiten",
+ "art": "dokument",
+ "modellVersion": 2,
+ "format": {
+  "b": 210,
+  "h": 297
+ },
+ "seiten": 60,
+ "rahmen": 60,
+ "rahmenJeTyp": {
+  "text": 60
+ },
+ "bloecke": 201,
+ "bloeckeJeTyp": {
+  "absatz": 188,
+  "bild": 4,
+  "tabelle": 8,
+  "verzeichnis": 1
+ },
+ "absatzLaengen": [
+  {
+   "id": "b_g00009",
+   "laenge": 27
+  },
+  {
+   "id": "b_g0000a",
+   "laenge": 49
+  },
+  {
+   "id": "b_g0000e",
+   "laenge": 18
+  },
+  {
+   "id": "b_g0000j",
+   "laenge": 39
+  },
+  {
+   "id": "b_g0000k",
+   "laenge": 210
+  },
+  {
+   "id": "b_g0000l",
+   "laenge": 340
+  },
+  {
+   "id": "b_g0000p",
+   "laenge": 11
+  },
+  {
+   "id": "b_g0000q",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0000r",
+   "laenge": 138
+  },
+  {
+   "id": "b_g0000s",
+   "laenge": 150
+  },
+  {
+   "id": "b_g0000w",
+   "laenge": 11
+  },
+  {
+   "id": "b_g0000x",
+   "laenge": 86
+  },
+  {
+   "id": "b_g00012",
+   "laenge": 11
+  },
+  {
+   "id": "b_g00013",
+   "laenge": 185
+  },
+  {
+   "id": "b_g00014",
+   "laenge": 261
+  },
+  {
+   "id": "b_g00018",
+   "laenge": 11
+  },
+  {
+   "id": "b_g00019",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0001a",
+   "laenge": 338
+  },
+  {
+   "id": "b_g0001f",
+   "laenge": 11
+  },
+  {
+   "id": "b_g0001g",
+   "laenge": 331
+  },
+  {
+   "id": "b_g0001h",
+   "laenge": 150
+  },
+  {
+   "id": "b_g0001i",
+   "laenge": 142
+  },
+  {
+   "id": "b_g0001m",
+   "laenge": 39
+  },
+  {
+   "id": "b_g0001n",
+   "laenge": 193
+  },
+  {
+   "id": "b_g0001p",
+   "laenge": 202
+  },
+  {
+   "id": "b_g0001t",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0001u",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0001v",
+   "laenge": 272
+  },
+  {
+   "id": "b_g0001z",
+   "laenge": 12
+  },
+  {
+   "id": "b_g00020",
+   "laenge": 345
+  },
+  {
+   "id": "b_g00021",
+   "laenge": 336
+  },
+  {
+   "id": "b_g00025",
+   "laenge": 12
+  },
+  {
+   "id": "b_g00026",
+   "laenge": 204
+  },
+  {
+   "id": "b_g00027",
+   "laenge": 142
+  },
+  {
+   "id": "b_g00029",
+   "laenge": 138
+  },
+  {
+   "id": "b_g0002d",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0002e",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0002f",
+   "laenge": 197
+  },
+  {
+   "id": "b_g0002j",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0002k",
+   "laenge": 338
+  },
+  {
+   "id": "b_g0002l",
+   "laenge": 264
+  },
+  {
+   "id": "b_g0002q",
+   "laenge": 39
+  },
+  {
+   "id": "b_g0002r",
+   "laenge": 210
+  },
+  {
+   "id": "b_g0002s",
+   "laenge": 340
+  },
+  {
+   "id": "b_g0002w",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0002x",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0002y",
+   "laenge": 138
+  },
+  {
+   "id": "b_g0002z",
+   "laenge": 150
+  },
+  {
+   "id": "b_g00033",
+   "laenge": 12
+  },
+  {
+   "id": "b_g00034",
+   "laenge": 347
+  },
+  {
+   "id": "b_g00035",
+   "laenge": 204
+  },
+  {
+   "id": "b_g00039",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0003a",
+   "laenge": 186
+  },
+  {
+   "id": "b_g0003c",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0003g",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0003h",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0003i",
+   "laenge": 338
+  },
+  {
+   "id": "b_g0003m",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0003n",
+   "laenge": 331
+  },
+  {
+   "id": "b_g0003o",
+   "laenge": 150
+  },
+  {
+   "id": "b_g0003p",
+   "laenge": 142
+  },
+  {
+   "id": "b_g0003t",
+   "laenge": 39
+  },
+  {
+   "id": "b_g0003u",
+   "laenge": 192
+  },
+  {
+   "id": "b_g0003v",
+   "laenge": 202
+  },
+  {
+   "id": "b_g00040",
+   "laenge": 12
+  },
+  {
+   "id": "b_g00041",
+   "laenge": 261
+  },
+  {
+   "id": "b_g00042",
+   "laenge": 272
+  },
+  {
+   "id": "b_g00046",
+   "laenge": 12
+  },
+  {
+   "id": "b_g00047",
+   "laenge": 345
+  },
+  {
+   "id": "b_g00048",
+   "laenge": 336
+  },
+  {
+   "id": "b_g0004c",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0004d",
+   "laenge": 204
+  },
+  {
+   "id": "b_g0004e",
+   "laenge": 142
+  },
+  {
+   "id": "b_g0004f",
+   "laenge": 138
+  },
+  {
+   "id": "b_g0004j",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0004k",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0004l",
+   "laenge": 197
+  },
+  {
+   "id": "b_g0004p",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0004q",
+   "laenge": 338
+  },
+  {
+   "id": "b_g0004r",
+   "laenge": 264
+  },
+  {
+   "id": "b_g0004v",
+   "laenge": 39
+  },
+  {
+   "id": "b_g0004w",
+   "laenge": 211
+  },
+  {
+   "id": "b_g0004y",
+   "laenge": 340
+  },
+  {
+   "id": "b_g00052",
+   "laenge": 12
+  },
+  {
+   "id": "b_g00053",
+   "laenge": 261
+  },
+  {
+   "id": "b_g00054",
+   "laenge": 138
+  },
+  {
+   "id": "b_g00056",
+   "laenge": 150
+  },
+  {
+   "id": "b_g0005a",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0005b",
+   "laenge": 347
+  },
+  {
+   "id": "b_g0005c",
+   "laenge": 204
+  },
+  {
+   "id": "b_g0005g",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0005h",
+   "laenge": 185
+  },
+  {
+   "id": "b_g0005i",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0005m",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0005n",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0005o",
+   "laenge": 338
+  },
+  {
+   "id": "b_g0005s",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0005t",
+   "laenge": 331
+  },
+  {
+   "id": "b_g0005u",
+   "laenge": 150
+  },
+  {
+   "id": "b_g0005v",
+   "laenge": 142
+  },
+  {
+   "id": "b_g0005z",
+   "laenge": 39
+  },
+  {
+   "id": "b_g00060",
+   "laenge": 192
+  },
+  {
+   "id": "b_g00061",
+   "laenge": 202
+  },
+  {
+   "id": "b_g00065",
+   "laenge": 12
+  },
+  {
+   "id": "b_g00066",
+   "laenge": 261
+  },
+  {
+   "id": "b_g00067",
+   "laenge": 272
+  },
+  {
+   "id": "b_g0006b",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0006c",
+   "laenge": 345
+  },
+  {
+   "id": "b_g0006d",
+   "laenge": 336
+  },
+  {
+   "id": "b_g0006i",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0006j",
+   "laenge": 205
+  },
+  {
+   "id": "b_g0006l",
+   "laenge": 142
+  },
+  {
+   "id": "b_g0006m",
+   "laenge": 138
+  },
+  {
+   "id": "b_g0006q",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0006r",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0006s",
+   "laenge": 197
+  },
+  {
+   "id": "b_g0006w",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0006x",
+   "laenge": 338
+  },
+  {
+   "id": "b_g0006y",
+   "laenge": 264
+  },
+  {
+   "id": "b_g00072",
+   "laenge": 39
+  },
+  {
+   "id": "b_g00073",
+   "laenge": 210
+  },
+  {
+   "id": "b_g00074",
+   "laenge": 340
+  },
+  {
+   "id": "b_g00078",
+   "laenge": 12
+  },
+  {
+   "id": "b_g00079",
+   "laenge": 86
+  },
+  {
+   "id": "b_g0007e",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0007f",
+   "laenge": 347
+  },
+  {
+   "id": "b_g0007g",
+   "laenge": 204
+  },
+  {
+   "id": "b_g0007k",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0007l",
+   "laenge": 185
+  },
+  {
+   "id": "b_g0007m",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0007r",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0007s",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0007t",
+   "laenge": 338
+  },
+  {
+   "id": "b_g0007x",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0007y",
+   "laenge": 331
+  },
+  {
+   "id": "b_g0007z",
+   "laenge": 150
+  },
+  {
+   "id": "b_g00080",
+   "laenge": 142
+  },
+  {
+   "id": "b_g00084",
+   "laenge": 39
+  },
+  {
+   "id": "b_g00085",
+   "laenge": 193
+  },
+  {
+   "id": "b_g00087",
+   "laenge": 202
+  },
+  {
+   "id": "b_g0008b",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0008c",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0008d",
+   "laenge": 272
+  },
+  {
+   "id": "b_g0008h",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0008i",
+   "laenge": 345
+  },
+  {
+   "id": "b_g0008j",
+   "laenge": 336
+  },
+  {
+   "id": "b_g0008n",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0008o",
+   "laenge": 204
+  },
+  {
+   "id": "b_g0008p",
+   "laenge": 142
+  },
+  {
+   "id": "b_g0008q",
+   "laenge": 138
+  },
+  {
+   "id": "b_g0008u",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0008v",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0008w",
+   "laenge": 197
+  },
+  {
+   "id": "b_g00091",
+   "laenge": 12
+  },
+  {
+   "id": "b_g00092",
+   "laenge": 338
+  },
+  {
+   "id": "b_g00093",
+   "laenge": 264
+  },
+  {
+   "id": "b_g00097",
+   "laenge": 39
+  },
+  {
+   "id": "b_g00098",
+   "laenge": 210
+  },
+  {
+   "id": "b_g00099",
+   "laenge": 340
+  },
+  {
+   "id": "b_g0009d",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0009e",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0009f",
+   "laenge": 138
+  },
+  {
+   "id": "b_g0009g",
+   "laenge": 150
+  },
+  {
+   "id": "b_g0009k",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0009l",
+   "laenge": 347
+  },
+  {
+   "id": "b_g0009m",
+   "laenge": 204
+  },
+  {
+   "id": "b_g0009q",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0009r",
+   "laenge": 186
+  },
+  {
+   "id": "b_g0009t",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0009x",
+   "laenge": 12
+  },
+  {
+   "id": "b_g0009y",
+   "laenge": 261
+  },
+  {
+   "id": "b_g0009z",
+   "laenge": 338
+  },
+  {
+   "id": "b_g000a3",
+   "laenge": 12
+  },
+  {
+   "id": "b_g000a4",
+   "laenge": 331
+  },
+  {
+   "id": "b_g000a5",
+   "laenge": 150
+  },
+  {
+   "id": "b_g000a7",
+   "laenge": 142
+  },
+  {
+   "id": "b_g000ab",
+   "laenge": 40
+  },
+  {
+   "id": "b_g000ac",
+   "laenge": 192
+  },
+  {
+   "id": "b_g000ad",
+   "laenge": 202
+  },
+  {
+   "id": "b_g000ah",
+   "laenge": 12
+  },
+  {
+   "id": "b_g000ai",
+   "laenge": 86
+  },
+  {
+   "id": "b_g000an",
+   "laenge": 12
+  },
+  {
+   "id": "b_g000ao",
+   "laenge": 345
+  },
+  {
+   "id": "b_g000ap",
+   "laenge": 336
+  },
+  {
+   "id": "b_g000at",
+   "laenge": 12
+  },
+  {
+   "id": "b_g000au",
+   "laenge": 204
+  },
+  {
+   "id": "b_g000av",
+   "laenge": 142
+  },
+  {
+   "id": "b_g000aw",
+   "laenge": 138
+  }
+ ],
+ "absatzLaengeSumme": 30977,
+ "tabellen": [
+  {
+   "id": "b_g0001b",
+   "zeilen": 4,
+   "spalten": 3,
+   "textlaenge": 93
+  },
+  {
+   "id": "b_g0002m",
+   "zeilen": 4,
+   "spalten": 3,
+   "textlaenge": 96
+  },
+  {
+   "id": "b_g0003w",
+   "zeilen": 4,
+   "spalten": 3,
+   "textlaenge": 96
+  },
+  {
+   "id": "b_g00055",
+   "zeilen": 4,
+   "spalten": 3,
+   "textlaenge": 96
+  },
+  {
+   "id": "b_g0006e",
+   "zeilen": 4,
+   "spalten": 3,
+   "textlaenge": 96
+  },
+  {
+   "id": "b_g0007n",
+   "zeilen": 4,
+   "spalten": 3,
+   "textlaenge": 96
+  },
+  {
+   "id": "b_g0008x",
+   "zeilen": 4,
+   "spalten": 3,
+   "textlaenge": 96
+  },
+  {
+   "id": "b_g000a6",
+   "zeilen": 4,
+   "spalten": 3,
+   "textlaenge": 96
+  }
+ ],
+ "ids": {
+  "seiten": [
+   "s_g00006",
+   "s_g0000b",
+   "s_g0000g",
+   "s_g0000m",
+   "s_g0000t",
+   "s_g0000z",
+   "s_g00015",
+   "s_g0001c",
+   "s_g0001j",
+   "s_g0001q",
+   "s_g0001w",
+   "s_g00022",
+   "s_g0002a",
+   "s_g0002g",
+   "s_g0002n",
+   "s_g0002t",
+   "s_g00030",
+   "s_g00036",
+   "s_g0003d",
+   "s_g0003j",
+   "s_g0003q",
+   "s_g0003x",
+   "s_g00043",
+   "s_g00049",
+   "s_g0004g",
+   "s_g0004m",
+   "s_g0004s",
+   "s_g0004z",
+   "s_g00057",
+   "s_g0005d",
+   "s_g0005j",
+   "s_g0005p",
+   "s_g0005w",
+   "s_g00062",
+   "s_g00068",
+   "s_g0006f",
+   "s_g0006n",
+   "s_g0006t",
+   "s_g0006z",
+   "s_g00075",
+   "s_g0007b",
+   "s_g0007h",
+   "s_g0007o",
+   "s_g0007u",
+   "s_g00081",
+   "s_g00088",
+   "s_g0008e",
+   "s_g0008k",
+   "s_g0008r",
+   "s_g0008y",
+   "s_g00094",
+   "s_g0009a",
+   "s_g0009h",
+   "s_g0009n",
+   "s_g0009u",
+   "s_g000a0",
+   "s_g000a8",
+   "s_g000ae",
+   "s_g000ak",
+   "s_g000aq"
+  ],
+  "rahmen": [
+   "r_g00007",
+   "r_g0000c",
+   "r_g0000h",
+   "r_g0000n",
+   "r_g0000u",
+   "r_g00010",
+   "r_g00016",
+   "r_g0001d",
+   "r_g0001k",
+   "r_g0001r",
+   "r_g0001x",
+   "r_g00023",
+   "r_g0002b",
+   "r_g0002h",
+   "r_g0002o",
+   "r_g0002u",
+   "r_g00031",
+   "r_g00037",
+   "r_g0003e",
+   "r_g0003k",
+   "r_g0003r",
+   "r_g0003y",
+   "r_g00044",
+   "r_g0004a",
+   "r_g0004h",
+   "r_g0004n",
+   "r_g0004t",
+   "r_g00050",
+   "r_g00058",
+   "r_g0005e",
+   "r_g0005k",
+   "r_g0005q",
+   "r_g0005x",
+   "r_g00063",
+   "r_g00069",
+   "r_g0006g",
+   "r_g0006o",
+   "r_g0006u",
+   "r_g00070",
+   "r_g00076",
+   "r_g0007c",
+   "r_g0007i",
+   "r_g0007p",
+   "r_g0007v",
+   "r_g00082",
+   "r_g00089",
+   "r_g0008f",
+   "r_g0008l",
+   "r_g0008s",
+   "r_g0008z",
+   "r_g00095",
+   "r_g0009b",
+   "r_g0009i",
+   "r_g0009o",
+   "r_g0009v",
+   "r_g000a1",
+   "r_g000a9",
+   "r_g000af",
+   "r_g000al",
+   "r_g000ar"
+  ],
+  "bloecke": [
+   "b_g00009",
+   "b_g0000a",
+   "b_g0000e",
+   "b_g0000f",
+   "b_g0000j",
+   "b_g0000k",
+   "b_g0000l",
+   "b_g0000p",
+   "b_g0000q",
+   "b_g0000r",
+   "b_g0000s",
+   "b_g0000w",
+   "b_g0000x",
+   "b_g0000y",
+   "b_g00012",
+   "b_g00013",
+   "b_g00014",
+   "b_g00018",
+   "b_g00019",
+   "b_g0001a",
+   "b_g0001b",
+   "b_g0001f",
+   "b_g0001g",
+   "b_g0001h",
+   "b_g0001i",
+   "b_g0001m",
+   "b_g0001n",
+   "b_g0001p",
+   "b_g0001t",
+   "b_g0001u",
+   "b_g0001v",
+   "b_g0001z",
+   "b_g00020",
+   "b_g00021",
+   "b_g00025",
+   "b_g00026",
+   "b_g00027",
+   "b_g00028",
+   "b_g00029",
+   "b_g0002d",
+   "b_g0002e",
+   "b_g0002f",
+   "b_g0002j",
+   "b_g0002k",
+   "b_g0002l",
+   "b_g0002m",
+   "b_g0002q",
+   "b_g0002r",
+   "b_g0002s",
+   "b_g0002w",
+   "b_g0002x",
+   "b_g0002y",
+   "b_g0002z",
+   "b_g00033",
+   "b_g00034",
+   "b_g00035",
+   "b_g00039",
+   "b_g0003a",
+   "b_g0003c",
+   "b_g0003g",
+   "b_g0003h",
+   "b_g0003i",
+   "b_g0003m",
+   "b_g0003n",
+   "b_g0003o",
+   "b_g0003p",
+   "b_g0003t",
+   "b_g0003u",
+   "b_g0003v",
+   "b_g0003w",
+   "b_g00040",
+   "b_g00041",
+   "b_g00042",
+   "b_g00046",
+   "b_g00047",
+   "b_g00048",
+   "b_g0004c",
+   "b_g0004d",
+   "b_g0004e",
+   "b_g0004f",
+   "b_g0004j",
+   "b_g0004k",
+   "b_g0004l",
+   "b_g0004p",
+   "b_g0004q",
+   "b_g0004r",
+   "b_g0004v",
+   "b_g0004w",
+   "b_g0004y",
+   "b_g00052",
+   "b_g00053",
+   "b_g00054",
+   "b_g00055",
+   "b_g00056",
+   "b_g0005a",
+   "b_g0005b",
+   "b_g0005c",
+   "b_g0005g",
+   "b_g0005h",
+   "b_g0005i",
+   "b_g0005m",
+   "b_g0005n",
+   "b_g0005o",
+   "b_g0005s",
+   "b_g0005t",
+   "b_g0005u",
+   "b_g0005v",
+   "b_g0005z",
+   "b_g00060",
+   "b_g00061",
+   "b_g00065",
+   "b_g00066",
+   "b_g00067",
+   "b_g0006b",
+   "b_g0006c",
+   "b_g0006d",
+   "b_g0006e",
+   "b_g0006i",
+   "b_g0006j",
+   "b_g0006l",
+   "b_g0006m",
+   "b_g0006q",
+   "b_g0006r",
+   "b_g0006s",
+   "b_g0006w",
+   "b_g0006x",
+   "b_g0006y",
+   "b_g00072",
+   "b_g00073",
+   "b_g00074",
+   "b_g00078",
+   "b_g00079",
+   "b_g0007a",
+   "b_g0007e",
+   "b_g0007f",
+   "b_g0007g",
+   "b_g0007k",
+   "b_g0007l",
+   "b_g0007m",
+   "b_g0007n",
+   "b_g0007r",
+   "b_g0007s",
+   "b_g0007t",
+   "b_g0007x",
+   "b_g0007y",
+   "b_g0007z",
+   "b_g00080",
+   "b_g00084",
+   "b_g00085",
+   "b_g00087",
+   "b_g0008b",
+   "b_g0008c",
+   "b_g0008d",
+   "b_g0008h",
+   "b_g0008i",
+   "b_g0008j",
+   "b_g0008n",
+   "b_g0008o",
+   "b_g0008p",
+   "b_g0008q",
+   "b_g0008u",
+   "b_g0008v",
+   "b_g0008w",
+   "b_g0008x",
+   "b_g00091",
+   "b_g00092",
+   "b_g00093",
+   "b_g00097",
+   "b_g00098",
+   "b_g00099",
+   "b_g0009d",
+   "b_g0009e",
+   "b_g0009f",
+   "b_g0009g",
+   "b_g0009k",
+   "b_g0009l",
+   "b_g0009m",
+   "b_g0009q",
+   "b_g0009r",
+   "b_g0009t",
+   "b_g0009x",
+   "b_g0009y",
+   "b_g0009z",
+   "b_g000a3",
+   "b_g000a4",
+   "b_g000a5",
+   "b_g000a6",
+   "b_g000a7",
+   "b_g000ab",
+   "b_g000ac",
+   "b_g000ad",
+   "b_g000ah",
+   "b_g000ai",
+   "b_g000aj",
+   "b_g000an",
+   "b_g000ao",
+   "b_g000ap",
+   "b_g000at",
+   "b_g000au",
+   "b_g000av",
+   "b_g000aw"
+  ]
+ },
+ "medienIds": [
+  "m_g00005"
+ ],
+ "medienInDatei": [
+  "m_g00005"
+ ],
+ "kommentare": [],
+ "kommentarMarkenImText": [],
+ "fussnoten": {
+  "ziffernFolge": [
+   {
+    "nr": 1,
+    "id": "f_g0001o"
+   },
+   {
+    "nr": 2,
+    "id": "f_g0003b"
+   },
+   {
+    "nr": 3,
+    "id": "f_g0004x"
+   },
+   {
+    "nr": 4,
+    "id": "f_g0006k"
+   },
+   {
+    "nr": 5,
+    "id": "f_g00086"
+   },
+   {
+    "nr": 6,
+    "id": "f_g0009s"
+   }
+  ],
+  "eintraege": [
+   "f_g0001o",
+   "f_g0003b",
+   "f_g0004x",
+   "f_g0006k",
+   "f_g00086",
+   "f_g0009s"
+  ],
+  "ohneZiffer": []
+ },
+ "animationsziele": [],
+ "weitere": {
+  "gruppen": {},
+  "uebergaenge": [],
+  "master": null,
+  "felder": [],
+  "verzeichnisse": [
+   {
+    "id": "b_g0000f",
+    "art": "inhalt"
+   }
+  ],
+  "seitenMitNotizen": 6,
+  "foliennummer": null,
+  "kopfzeile": {
+   "links": "{titel}",
+   "mitte": "",
+   "rechts": "{kapitel}",
+   "ersteAnders": true
+  },
+  "fusszeile": {
+   "links": "",
+   "mitte": "Seite {seite} von {seiten}",
+   "rechts": "",
+   "ersteAnders": false
+  },
+  "serie": null,
+  "schutz": null,
+  "seitenMitFassung": 0,
+  "dokumentFelder": [
+   "art",
+   "erstellt",
+   "format",
+   "fussnoten",
+   "fusszeile",
+   "geaendert",
+   "id",
+   "kopfzeile",
+   "raender",
+   "seiten",
+   "sprache",
+   "titel",
+   "v",
+   "vorlagen"
+  ]
+ },
+ "seitenListe": [
+  {
+   "nr": 1,
+   "id": "s_g00006",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 2
+  },
+  {
+   "nr": 2,
+   "id": "s_g0000b",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 2
+  },
+  {
+   "nr": 3,
+   "id": "s_g0000g",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 4,
+   "id": "s_g0000m",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 5,
+   "id": "s_g0000t",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 6,
+   "id": "s_g0000z",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 7,
+   "id": "s_g00015",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 8,
+   "id": "s_g0001c",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 9,
+   "id": "s_g0001j",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 10,
+   "id": "s_g0001q",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 11,
+   "id": "s_g0001w",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 12,
+   "id": "s_g00022",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 5
+  },
+  {
+   "nr": 13,
+   "id": "s_g0002a",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 14,
+   "id": "s_g0002g",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 15,
+   "id": "s_g0002n",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 16,
+   "id": "s_g0002t",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 17,
+   "id": "s_g00030",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 18,
+   "id": "s_g00036",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 19,
+   "id": "s_g0003d",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 20,
+   "id": "s_g0003j",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 21,
+   "id": "s_g0003q",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 22,
+   "id": "s_g0003x",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 23,
+   "id": "s_g00043",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 24,
+   "id": "s_g00049",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 25,
+   "id": "s_g0004g",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 26,
+   "id": "s_g0004m",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 27,
+   "id": "s_g0004s",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 28,
+   "id": "s_g0004z",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 5
+  },
+  {
+   "nr": 29,
+   "id": "s_g00057",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 30,
+   "id": "s_g0005d",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 31,
+   "id": "s_g0005j",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 32,
+   "id": "s_g0005p",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 33,
+   "id": "s_g0005w",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 34,
+   "id": "s_g00062",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 35,
+   "id": "s_g00068",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 36,
+   "id": "s_g0006f",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 37,
+   "id": "s_g0006n",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 38,
+   "id": "s_g0006t",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 39,
+   "id": "s_g0006z",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 40,
+   "id": "s_g00075",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 41,
+   "id": "s_g0007b",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 42,
+   "id": "s_g0007h",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 43,
+   "id": "s_g0007o",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 44,
+   "id": "s_g0007u",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 45,
+   "id": "s_g00081",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 46,
+   "id": "s_g00088",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 47,
+   "id": "s_g0008e",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 48,
+   "id": "s_g0008k",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 49,
+   "id": "s_g0008r",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 50,
+   "id": "s_g0008y",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 51,
+   "id": "s_g00094",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 52,
+   "id": "s_g0009a",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  },
+  {
+   "nr": 53,
+   "id": "s_g0009h",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 54,
+   "id": "s_g0009n",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 55,
+   "id": "s_g0009u",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 56,
+   "id": "s_g000a0",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 5
+  },
+  {
+   "nr": 57,
+   "id": "s_g000a8",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 58,
+   "id": "s_g000ae",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 59,
+   "id": "s_g000ak",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 3
+  },
+  {
+   "nr": 60,
+   "id": "s_g000aq",
+   "layout": "text",
+   "rahmen": 1,
+   "bloecke": 4
+  }
+ ],
+ "lernpfad": null
+}
