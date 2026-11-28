@@ -791,3 +791,41 @@ Stand: **im Browser geprüft** (Chromium ohne Fenster, Befehlsfeld mit Strg+K, e
   - `padding-top` und `text-indent` der Vorlage werden bei ueber/inline überschrieben.
   - Lernpfad-Sperre nicht an einem echten Dossier geprüft.
   - Word-Export (M2) und Band (L1) fehlen noch.
+
+## Mitarbeiter 1, Verlaufstitel beim Schreiben: Enter heisst «Absatz» (`ma-objekte`, ff7a485) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Tasten). Von mir selbst gebaut.
+- **10-editor.js:**
+  - Vor dem Enter wird das bisher Getippte als eigener Schritt «Tippen» übernommen (`beforeinput`).
+  - Das Enter selbst ist ein eigener Schritt «Absatz». Er wird drei Takte später übernommen, damit die Folgevorlage (12-text.js, K-05b) im selben Schritt steckt.
+  - Kein Neuzeichnen der Seite. Danach beginnt wieder ein neuer Tipp-Schritt.
+- **Gemessen** («Hallo» Enter «Welt» Enter «Drei», dann Strg+Z Schritt für Schritt):
+  - Ohne Fluss: Tippen, Absatz, Tippen, Absatz, Tippen (5 Schritte, vorher 4 mal «Tippen»).
+  - Mit Fluss (gold-60-seiten): ebenfalls 5. Vor dem Umbau der Takte waren es 6, weil die Folgevorlage titel → standard als leerer «Tippen»-Schritt folgte.
+  - Jeder Schritt nimmt genau seinen Teil zurück. Die Folgevorlage «standard» steckt im Schritt «Absatz».
+  - 0 Fehler. `alle-tests.sh` GRÜN, 25 Reihen.
+- Nicht geändert: Umschalt+Enter (Zeilenumbruch) bleibt «Tippen». 59-lernpfad.js hat einen eigenen Weg «Tippen» (Lernpfad-Text); er ist noch nicht umgestellt.
+
+## Mitarbeiter 1, F477: Bausteine auf Lernpfad-Seiten mit der Maus umordnen (`ma-lernpfad`, 2f3ee32 + 3d60a2c + 1a1a160) — **bereit**
+Stand: **im Browser geprüft** (Chromium ohne Fenster, echte Maus mit HTML5-Ziehen, echte Tasten). Sonnet-Subagent; von mir Diff gelesen, Lesestellen auf `LW.rahmenBloecke` umgestellt, Probe selbst wiederholt, Foto angesehen, alle Tests selbst. ma-lernpfad = main + F477 (vorspulbar).
+- **59-lp-einfuegen.js** und die zugehörige CSS:
+  - Ein Griff ⠿ erscheint links neben dem Baustein unter der Maus. Er liegt ausserhalb des Textes, darum bleiben Tippen und Markieren unberührt (0 `draggable` im Dokument, gemessen).
+  - Eine Linie zeigt beim Ziehen die Einfügestelle.
+  - `LW.lpEinfuegen.verschiebeZu(id, zielId, davor)` macht einen Schritt «Baustein verschieben», über den gleichen Weg wie hoch/runter.
+  - Gesperrt bei «Lernende», Schutz und nurLesen. Tastatur (⌥⇧↑/↓) unverändert.
+- **Gemessen (von mir):**
+  - Dritter vor Ersten: kopf,p3,p1,p2, ein Schritt. Strg+Z gibt wieder kopf,p1,p2,p3, Wiederholen geht.
+  - Erster hinter Dritten: kopf,p2,p3,p1, Strg+Z geht.
+  - Ziehen auf denselben Platz: kein Schritt.
+  - Tippen nach dem Ziehen geht. Markieren mit der Maus zieht nicht.
+  - «Vorschau Lernende»: kein Griff.
+  - 0 Fehler. `alle-tests.sh` GRÜN, 27 Reihen (neu `test-lpziehen`, 13 Prüfungen). `lp-vorlagen-pruefen` in Ordnung (Subagent).
+- **Nicht gebaut:** Ziehen zwischen Seiten. Seitenzonen, Stationen und seitenspezifische Bausteine (kopf, kq) müssten dabei stimmig bleiben. Das Ablegen auf einer fremden Seite bewirkt nichts.
+- Befehls-IDs für L1: keine.
+- Offen: Touch-Geräte (HTML5-Ziehen per Finger geht oft nicht, dort bleibt hoch/runter); Safari/Firefox ungeprüft. Bei sehr schmalem Rand liegt der Griff über der Werkzeugleiste.
+
+## Mitarbeiter 1: Hinweis für die Leitung zur Prüfregel `.bloecke` (NX-03) beim Zusammenführen
+- **Gemessen** (Probe ma-objekte + ma-lernpfad im Wegwerf-Arbeitsbaum): Die Regel meldet 375 statt 369.
+  - Davon 45-export-word.js +3. Das sind Stellen aus ma-export, die schon in main sind, z. B. Z. 959 und 1082.
+  - Dazu 59-lp-einfuegen.js +2 (F477): ein Rückfall für Stände ohne `LW.rahmenBloecke` und ein Schreibzugriff im erlaubten Muster. Den Kommentar habe ich danach bereinigt, die Zahl ist jetzt +2.
+- Dazu kommen 2 Konflikte: `browser-rundgang.js` (neu erzeugen) und STAND.md.
+- **Vorschlag:** Nach dem Zusammenführen die Lesestellen in 45-export-word.js auf `LW.rahmenBloecke` umstellen (Wunsch an M2). Danach den Grundwert mit `BLOECKE_GRUNDWERT_SCHREIBEN=1 sh pruefen.sh` neu schreiben (+2 für F477).
