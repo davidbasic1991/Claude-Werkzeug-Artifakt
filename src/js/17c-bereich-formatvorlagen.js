@@ -1,7 +1,8 @@
 /* == 17c-bereich-formatvorlagen.js: Formatvorlagen-Bereich rechts (aus O-04, registriert in O-07 LW.bereiche).
    Zeigt aktuelle Formatvorlage, Verwalten-Knopf, Formatierung löschen, Filter (Empfohlen / Alle) und die Liste aller
    Formatvorlagen in ihrer eigenen Darstellung. Klick weist per vorlage.setzen zu (ohne Auswahlverlust).
-   Abweichungen («Standard + Fett») und Führungslinien für Formatvorlagen warten auf den Kern (K-05). == */
+   K-05d: Weicht der Absatz von seiner Formatvorlage ab, steht «+» hinter dem Namen («Standard+»), dazu «Abweichungen löschen» und «Neu definieren».
+   Führungslinien für Formatvorlagen warten noch. == */
 (function () {
   'use strict';
   var LW = window.LW, E = LW.editor, ui = LW.ui, el = ui.el;
@@ -18,19 +19,20 @@
     if (!doc) return { status: 'kein-doc', id: null, vorlage: null };
     var a = E && E.auswahl ? E.auswahl() : null;
     if (!a || !a.blockIds || !a.blockIds.length) return { status: 'kein-text', id: null, vorlage: null };
-    var ids = {}, absaetze = 0;
+    var ids = {}, absaetze = 0, abweichung = false;
     a.blockIds.forEach(function (bid) {
       var f = LW.block ? LW.block(bid) : null;
       if (f && f.block && f.block.typ === 'absatz') {
         absaetze += 1;
+        if (LW.abweichung && LW.abweichung(f.block)) abweichung = true;
         ids[f.block.vorlage || 'standard'] = 1;
       }
     });
     if (!absaetze) return { status: 'kein-text', id: null, vorlage: null };
     var k = Object.keys(ids);
-    if (k.length > 1) return { status: 'gemischt', id: null, vorlage: null };
+    if (k.length > 1) return { status: 'gemischt', id: null, vorlage: null, abweichung: abweichung };
     var id = k[0];
-    return { status: 'eindeutig', id: id, vorlage: (doc.vorlagen && doc.vorlagen[id]) || null };
+    return { status: 'eindeutig', id: id, vorlage: (doc.vorlagen && doc.vorlagen[id]) || null, abweichung: abweichung };
   }
 
   function benutzteVorlagen(doc) {
@@ -82,7 +84,7 @@
     ]);
     if (lage.status === 'eindeutig' && lage.vorlage) {
       aktKachel.appendChild(el('div', { class: 'lw-fv-vorschau lw-hell' }, [
-        el('span', { class: 'lw-fv-vorschau-name', style: zeigeVorschauStil(doc, lage.vorlage), text: lage.vorlage.name }),
+        el('span', { class: 'lw-fv-vorschau-name', style: zeigeVorschauStil(doc, lage.vorlage), text: lage.vorlage.name + (lage.abweichung ? '+' : '') }),
         el('span', { class: 'lw-fv-vorschau-meta', text: (lage.vorlage.schrift || 'Inter') + ' · ' + lage.vorlage.groesse + ' pt' })
       ]));
     } else if (lage.status === 'gemischt') {
@@ -116,6 +118,14 @@
     }
     aktionZeile.appendChild(knVerwalten);
     aktionZeile.appendChild(knWeg);
+    if (lage.abweichung && !gesperrt) {   /* K-05d: nur, wenn es etwas zu löschen oder zu übernehmen gibt */
+      [['Abweichungen löschen', 'vorlage.abweichungen-loeschen'], ['Neu definieren', 'vorlage.neu-definieren']].forEach(function (x) {
+        aktionZeile.appendChild(el('button', {
+          type: 'button', class: 'lw-knopf lw-knopf--ghost lw-fv-knopf', text: x[0],
+          on: { mousedown: function (e) { e.preventDefault(); }, click: function () { LW.fuehreAus(x[1]); if (LW.panelSofort) LW.panelSofort(); if (LW.bereiche && LW.bereiche.zeichneUnten) LW.bereiche.zeichneUnten(); } }
+        }));
+      });
+    }
     aktKachel.appendChild(aktionZeile);
     ziel.appendChild(aktKachel);
 

@@ -232,6 +232,34 @@
     }, 0); }, 0);
     return false;
   });
+  /* K-05d Abweichungen vom Absatz: «Abweichungen löschen» setzt die gewählten Absätze auf ihre Formatvorlage zurück (direkte Auszeichnung, Ausrichtung,
+     Zeilenabstand, Umbruchregeln), «Neu definieren» übernimmt die Abweichungen des ersten gewählten Absatzes in seine Formatvorlage (alle Absätze mit ihr folgen).
+     Beides am Modell, je ein Schritt für Rückgängig. Wortlaut der Meldung ENTWURF, von David freizugeben. */
+  var KEINE_ABW = 'Der Absatz folgt schon seiner Formatvorlage.';
+  function abwAktiv() {
+    var g = LW.gesperrt(); if (g) return g;
+    if (imLernpfadText()) return LP_GRUND;
+    if (LW.zustand.modus !== 'bearbeiten') return 'Nur im Modus «Bearbeiten» möglich.';
+    var a = E.auswahl(); if (!a.blockIds.length) return 'Setze zuerst die Schreibmarke in einen Text.';
+    return a.blockIds.some(function (id) { var f = LW.block(id); return f && LW.abweichung(f.block); }) ? true : KEINE_ABW;
+  }
+  LW.befehl('vorlage.abweichungen-loeschen', { titel: 'Abweichungen löschen', aktiv: abwAktiv,
+    ausfuehren: function () {
+      if (abwAktiv() !== true) { var g = abwAktiv(); ui.toast(g, 'hinweis'); return false; }
+      return aendereBloecke('Abweichungen löschen', function (b) { LW.abweichungenEntfernen(b); });
+    } });
+  LW.befehl('vorlage.neu-definieren', { titel: 'Neu definieren', aktiv: abwAktiv,
+    ausfuehren: function () {
+      var g = abwAktiv(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+      var erster = true, name = '';
+      E.syncAusDom();
+      var a = E.auswahl(), fb = a.blockIds.map(function (id) { return LW.block(id); }).filter(function (f) { return f && LW.abweichung(f.block); })[0];
+      if (fb && LW.zustand.doc.vorlagen[fb.block.vorlage]) name = LW.zustand.doc.vorlagen[fb.block.vorlage].name;
+      return aendereBloecke('Formatvorlage «' + name + '» neu definieren', function (b) {
+        if (!erster || !LW.abweichung(b)) return;
+        erster = false; LW.neuDefinieren(LW.zustand.doc, b);
+      });
+    } });
   LW.aktuelleVorlage = function () {
     var a = E.auswahl(), f = a.blockIds[0] && LW.block(a.blockIds[0]);
     return f && f.block.typ === 'absatz' ? f.block.vorlage : null;

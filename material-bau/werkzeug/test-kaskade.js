@@ -160,5 +160,66 @@ if (LW.zeichenvorlagen) {
   pruefe('Präsentation: Folientitel (fett) bekommt XOR', LW.vorlagenCss(pr).indexOf('[data-vorlage="folientitel"] [data-zv="z-betont"]{font-weight:400}') >= 0);
 }
 
+/* --- 7. K-05d Abweichung «+», Abweichungen löschen, Neu definieren (reine Teile; Anzeige und Befehle: nur im Browser geprüft) --- */
+pruefe('abweichung vorhanden', typeof LW.abweichung === 'function');
+if (LW.abweichung) {
+  var FMT = '<span data-fmt="1" style="color:#FF0000">x</span>';
+  pruefe('Prüffall: Absatz mit direkter Schriftfarbe -> Abweichung', LW.abweichung({ typ: 'absatz', vorlage: 'standard', html: 'a ' + FMT }) === true);
+  pruefe('ohne alles: keine', LW.abweichung({ typ: 'absatz', vorlage: 'standard', html: 'Hallo <br> Welt', liste: null, ausrichtung: null }) === false);
+  ['<b>x</b>', '<i>x</i>', '<u>x</u>', '<strong>x</strong>', '<em>x</em>'].forEach(function (h) { pruefe('Abweichung: ' + h, LW.abweichung({ typ: 'absatz', html: 'a ' + h }) === true); });
+  pruefe('<br> ist kein <b>', LW.abweichung({ typ: 'absatz', html: 'a<br>b' }) === false);
+  pruefe('Zeichenvorlage ist keine Abweichung', LW.abweichung({ typ: 'absatz', html: '<span data-zv="z-betont">x</span>' }) === false);
+  pruefe('ausrichtung', LW.abweichung({ typ: 'absatz', html: 'x', ausrichtung: 'mitte' }) === true);
+  pruefe('zeilenhoehe', LW.abweichung({ typ: 'absatz', html: 'x', zeilenhoehe: 1.6 }) === true);
+  pruefe('umbruch gesetzt', LW.abweichung({ typ: 'absatz', html: 'x', umbruch: { seiteVorher: true } }) === true);
+  pruefe('umbruch leer: keine', LW.abweichung({ typ: 'absatz', html: 'x', umbruch: {} }) === false);
+  pruefe('kein Absatz / null: keine', LW.abweichung({ typ: 'tabelle', html: FMT }) === false && LW.abweichung(null) === false);
+}
+pruefe('abweichungenEntfernen vorhanden', typeof LW.abweichungenEntfernen === 'function');
+if (LW.abweichungenEntfernen) {
+  var B1 = { typ: 'absatz', vorlage: 'standard', html: 'a <span data-fmt="1" style="color:#FF0000">rot</span> <b>fett <i>beides</i></b>', ausrichtung: 'mitte', zeilenhoehe: 1.8, umbruch: { seiteVorher: true } };
+  LW.abweichungenEntfernen(B1);
+  gleich('löschen: html, Absatzwerte weg', [B1.html, B1.ausrichtung || null, B1.zeilenhoehe, B1.umbruch], ['a rot fett beides', null, undefined, undefined]);
+  pruefe('danach keine Abweichung (das «+» verschwindet)', LW.abweichung(B1) === false);
+  var B2 = { typ: 'absatz', html: '<span data-zv="z-betont"><span data-fmt="1" style="font-size:20pt">x</span></span> <mark data-farbe="gelb">m</mark> <a href="#k">l</a><br>z' };
+  LW.abweichungenEntfernen(B2);
+  gleich('löschen: Zeichenvorlage, Marker, Link, Umbruch bleiben', B2.html, '<span data-zv="z-betont">x</span> <mark data-farbe="gelb">m</mark> <a href="#k">l</a><br>z');
+}
+pruefe('neuDefinieren vorhanden', typeof LW.neuDefinierenWerte === 'function');
+if (LW.neuDefinierenWerte) {
+  var q = '<span data-fmt="1" style="font-family:&quot;Georgia&quot;,serif;font-size:14pt;color:#FF0000">Hallo</span>';
+  var n1 = LW.neuDefinierenWerte({ typ: 'absatz', html: q });
+  gleich('ganzer Absatz gleich: Schrift, Grösse, Farbe in die Vorlage, aus dem Text', [n1.werte, n1.html], [{ schrift: 'Georgia', groesse: 14, farbe: '#FF0000' }, 'Hallo']);
+  var n2 = LW.neuDefinierenWerte({ typ: 'absatz', html: 'A <span data-fmt="1" style="color:#FF0000">B</span>' });
+  gleich('nur ein Teil formatiert: nichts übernommen', [n2.werte, n2.html], [{}, 'A <span data-fmt="1" style="color:#FF0000">B</span>']);
+  var n3 = LW.neuDefinierenWerte({ typ: 'absatz', html: '<span data-fmt="1" style="font-size:12pt;color:#00FF00">a</span><span data-fmt="1" style="font-size:14pt;color:#00FF00">b</span>' });
+  gleich('Farbe gleich, Grösse verschieden: nur Farbe', [n3.werte, n3.html], [{ farbe: '#00FF00' }, '<span data-fmt="1" style="font-size:12pt">a</span><span data-fmt="1" style="font-size:14pt">b</span>']);
+  var n4 = LW.neuDefinierenWerte({ typ: 'absatz', html: '<span data-fmt="1" style="color:#0000FF">a <span data-fmt="1" style="font-size:9pt">b</span> c</span>' });
+  gleich('verschachtelt: Farbe über alles, Grösse nur innen -> nur Farbe', [n4.werte, n4.html], [{ farbe: '#0000FF' }, 'a <span data-fmt="1" style="font-size:9pt">b</span> c']);
+  var n5 = LW.neuDefinierenWerte({ typ: 'absatz', html: 'Text', ausrichtung: 'rechts', zeilenhoehe: 1.5, umbruch: { keepNext: true } });
+  gleich('Absatzwerte werden übernommen', n5.werte, { ausrichtung: 'rechts', zeilenhoehe: 1.5, umbruch: { keepNext: true } });
+  var n6 = LW.neuDefinierenWerte({ typ: 'absatz', html: '<b>fett</b> <span data-zv="z-betont">z</span>' });
+  gleich('fett und Zeichenvorlage bleiben im Text', [n6.werte, n6.html], [{}, '<b>fett</b> <span data-zv="z-betont">z</span>']);
+  gleich('leerer Absatz: nichts', LW.neuDefinierenWerte({ typ: 'absatz', html: '' }).werte, {});
+}
+/* Anwenden auf das Dokument: Vorlage bekommt die Werte, der Block verliert sie; andere Absätze mit der Vorlage folgen */
+pruefe('neuDefinieren anwenden vorhanden', typeof LW.neuDefinieren === 'function');
+if (LW.neuDefinieren) {
+  var dd = LW.neuesDokument('T', 'dokument');
+  var bl = { id: 'b1', typ: 'absatz', vorlage: 'standard', html: '<span data-fmt="1" style="font-size:13pt;color:#FF0000">Hallo</span>', ausrichtung: 'mitte', zeilenhoehe: 1.7, umbruch: { seiteVorher: true } };
+  var ok2 = LW.neuDefinieren(dd, bl);
+  gleich('Vorlage standard bekommt Werte', [ok2, dd.vorlagen.standard.groesse, dd.vorlagen.standard.farbe, dd.vorlagen.standard.ausrichtung, dd.vorlagen.standard.zeilenhoehe, dd.vorlagen.standard.umbruch && dd.vorlagen.standard.umbruch.seiteVorher], [true, 13, '#FF0000', 'mitte', 1.7, true]);
+  gleich('Block danach ohne Abweichung', [bl.html, bl.ausrichtung || null, bl.zeilenhoehe, bl.umbruch, LW.abweichung(bl)], ['Hallo', null, undefined, undefined, false]);
+  var cs = LW.vorlagenCss(dd).split('\n').filter(function (z) { return z.indexOf('[data-vorlage="standard"]{') >= 0; })[0] || '';
+  pruefe('CSS der Vorlage zeigt die neuen Werte', cs.indexOf('font-size:13pt') >= 0 && cs.indexOf('color:#FF0000') >= 0);
+  var bu = { id: 'b2', typ: 'absatz', vorlage: 'u1', html: 'x', umbruch: { seiteVorher: true } };
+  LW.neuDefinieren(dd, bu);
+  gleich('umbruch wird mit der Vorgabe der Vorlage vereint', dd.vorlagen.u1.umbruch, { keepNext: true, keepLines: true, seiteVorher: true });
+  var dalt = LW.neuesDokument('T', 'dokument'); delete dalt.vorlagen.u1.umbruch;
+  LW.neuDefinieren(dalt, { id: 'b3', typ: 'absatz', vorlage: 'u1', html: 'x', umbruch: { seiteVorher: true } });
+  gleich('altes Dokument ohne umbruch: Vorgabe der Standardvorlage bleibt erhalten', dalt.vorlagen.u1.umbruch, { keepNext: true, keepLines: true, seiteVorher: true });
+  pruefe('unbekannte Vorlage: false', LW.neuDefinieren(dd, { typ: 'absatz', vorlage: 'nix', html: 'x' }) === false);
+}
+
 console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' ok' : 'GRUEN: ' + ok + ' Prüfungen ok');
 process.exit(fehler ? 1 : 0);
