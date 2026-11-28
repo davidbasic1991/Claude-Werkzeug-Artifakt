@@ -247,7 +247,7 @@
     });
   }
   function dokumentGespeichert() {
-    return jetztSpeichern().then(function (ok) {
+    return jetztSpeichern(false, false, true).then(function (ok) {   // M2: stumm, die Meldung kommt einmal von bleibtOffen
       var doc = LW.zustand.doc;
       if (!ok) return false;
       if (!doc || doc.nurLesen) return true;
@@ -256,8 +256,10 @@
     });
   }
   /* Ging das Speichern nicht, bleibt das offene Dokument, wie es ist. Die Meldung ersetzt die Speicher-Fehlermeldung (B4), es steht nur eine da. */
+  var offenerWechsel = null;   // M3: { nochmal, knopfText } des Wechsels, der am Speichern scheiterte
   function bleibtOffen(nochmal, knopfText) {
     if (dossierNichtGespeichert) { dossierNichtGespeichert = false; return null; }   // M1: das Dossier bleibt offen, seine Meldung steht schon (D.speichern)
+    offenerWechsel = { nochmal: nochmal, knopfText: knopfText };
     if (fehlerMeldung && fehlerMeldung.isConnected) fehlerMeldung.remove();
     fehlerPhase = true;
     var satz = 'Das Dokument bleibt offen, weil es sich nicht speichern liess. Deine Änderungen sind noch da';
@@ -269,22 +271,29 @@
     }
     return null;
   }
-  LW.oeffne = function (id) {
+  /* opt.andererStand (M4): nur der Konfliktdialog «Anderen Stand laden» lädt das offene Dokument neu, ohne es vorher zu speichern */
+  LW.oeffne = function (id, opt) {
     function nochmal() { LW.oeffne(id); }
+    offenerWechsel = null;   // ein neuer Wechsel ersetzt den gemerkten (M3)
     return allesGespeichert().then(function (ok) { if (!ok) { var e = new Error('nicht gespeichert'); e.nichtGespeichert = true; throw e; } return A.laden(id); }).then(function (doc) {
       if (doc && doc.art === 'htmldossier' && LW.htmlDossier) { A.merke('zuletzt', id); return LW.htmlDossier.zeige(doc); }   // Original 1:1 (35-htmldossier.js)
       /* während des Ladens geändert: erst das sichern. Nicht beim selben Dokument («Anderen Stand laden»): das Laden hat dessen Stand übernommen, Speichern überschriebe ihn */
-      var gleich = LW.zustand.doc && LW.zustand.doc.id === id;
-      return (gleich ? Promise.resolve(true) : allesGespeichert()).then(function (ok) {
+      /* M4: Die Ausnahme gilt nur für «Anderen Stand laden». Öffnet jemand das schon offene Dokument erneut (Bibliothek, Beamer) und wurde
+         während des Ladens daran geändert, ist der Stand im Speicher der neuste: er wird gesichert und bleibt (statt des älteren geladenen). */
+      var selbes = LW.zustand.doc && LW.zustand.doc.id === id, anders = !!(opt && opt.andererStand);
+      var behalte = selbes && !anders && (ungespeichert || !!speichertGerade);
+      return (selbes && anders ? Promise.resolve(true) : allesGespeichert()).then(function (ok) {
         if (!ok) return bleibtOffen(nochmal, 'Öffnen');
-        setzeDoc(doc); LW.setzeModus('bearbeiten'); LW.zeigeAnsicht('editor');
+        var neuDoc = behalte ? LW.zustand.doc : doc;
+        setzeDoc(neuDoc); LW.setzeModus('bearbeiten'); LW.zeigeAnsicht('editor');
         A.merke('zuletzt', id);
-        return doc;
+        return neuDoc;
       });
     }, function (e) { if (e && e.nichtGespeichert) return bleibtOffen(nochmal, 'Öffnen'); meldeFehler('Das Dokument liess sich nicht öffnen', e); zeichneBibliothek(); return null; });
   };
   LW.neu = function (titel, art, paketId) {
     function nochmal() { LW.neu(titel, art, paketId); }
+    offenerWechsel = null;   // M3
     return allesGespeichert().then(function (ok) {
       if (!ok) return bleibtOffen(nochmal, 'Anlegen');
       var doc = LW.neuesDokument(titel, art);
@@ -496,11 +505,12 @@
     ui.dialog({ titel: 'Zwei Stände dieses Dokuments', breite: 480, fest: true,
       inhalt: el('p', { text: 'Dieses Dokument wurde in einem anderen Fenster oder auf einem anderen Gerät geändert. Welcher Stand soll gelten? Der andere geht verloren, ausser du hältst ihn vorher als Fassung fest.' }),
       knoepfe: [
-        { text: 'Anderen Stand laden', art: 'ghost', aktion: function () { E.syncAusDom(); ungespeichert = false; LW.oeffne(LW.zustand.doc.id); } },
+        { text: 'Anderen Stand laden', art: 'ghost', aktion: function () { E.syncAusDom(); ungespeichert = false; LW.oeffne(LW.zustand.doc.id, { andererStand: true }); } },
         { text: 'Meinen Stand behalten', art: 'haupt', aktion: function () { jetztSpeichern(true); } }] });
   }
-  /* vonHand: ausdrücklich ausgelöst («Erneut versuchen»); nur für die Fehlermeldung (B4), das Speichern selbst bleibt gleich */
-  function jetztSpeichern(erzwingen, vonHand) {
+  /* vonHand: ausdrücklich ausgelöst («Erneut versuchen»); nur für die Fehlermeldung (B4), das Speichern selbst bleibt gleich.
+     stumm (M2): vor einem Wechsel; ein Fehler zeigt keine B4-Meldung, weil bleibtOffen gleich danach die eine Meldung zeigt. */
+  function jetztSpeichern(erzwingen, vonHand, stumm) {
     clearTimeout(speicherTimer); speicherTimer = null;
     var doc = LW.zustand.doc;
     if (!doc || doc.nurLesen) return Promise.resolve(true);
@@ -509,7 +519,10 @@
     ungespeichert = false;
     setzeSpeicher('speichert');
     var p = A.speichern(doc, { erzwingen: !!erzwingen }).then(function () {
+      var w = offenerWechsel; offenerWechsel = null;
       speicherFehlerVorbei();
+      /* M3: Der Wechsel, der am Speichern scheiterte, wird nach dem gelungenen Speichern («Erneut versuchen», «Meinen Stand behalten») angeboten */
+      if (w) ui.toast('Gespeichert. Du kannst jetzt weiter.', 'ok', { knoepfe: [{ text: w.knopfText, aktion: w.nochmal }] });
       if (!ungespeichert) setzeSpeicher('gespeichert');
       if (aenderungenSeitFassung > 0 && Date.now() - letzteFassung > FASSUNG_ALLE_MS) {
         letzteFassung = Date.now(); aenderungenSeitFassung = 0;
@@ -518,7 +531,8 @@
       return true;
     }, function (e) {
       ungespeichert = true; letzterSpeicherFehler = e;
-      if (e && e.konflikt) setzeSpeicher('konflikt'); else { setzeSpeicher('fehler', e && e.message ? e.message : 'unbekannter Fehler'); zeigeSpeicherFehler(e, vonHand); }
+      if (e && e.konflikt) setzeSpeicher('konflikt');
+      else { setzeSpeicher('fehler', e && e.message ? e.message : 'unbekannter Fehler'); if (stumm) console.error('Speichern', e); else zeigeSpeicherFehler(e, vonHand); }
       return false;
     }).then(function (r) { if (speichertGerade === p) speichertGerade = null; return r; });
     speichertGerade = p;
