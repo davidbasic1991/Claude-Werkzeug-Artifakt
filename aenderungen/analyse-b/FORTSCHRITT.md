@@ -30,15 +30,23 @@ Hinweis: Eine gemeinsame Liste `aenderungen/analyse-gemeinsam/VORSCHLAEGE.md` ga
 ## Plan je Vorschlag
 | Nr | Drin | Nicht drin | Hängt ab von | Stand |
 |---|---|---|---|---|
-| B1 | Neue Lösungsseite im Lernpfad = «Nur Lehrperson»; Prüfregel für alte Lösungsseiten ohne Fassung mit Knopf «Nur Lehrperson»; «Alles» heisst «Lehrperson und Lernende» | Änderung bestehender Dossiers ohne Klick | – | geplant |
+| B1 | ~~Neue Lösungsseite im Lernpfad = «Nur Lehrperson»; Prüfregel; «Alles» umbenennen~~ | Änderung bestehender Dossiers ohne Klick | – | **nicht gebaut, Entscheid David 28.11.** |
 | B2 | Grund gesperrter Befehle: fester Tooltip ausserhalb des Bands, `aria-description`, zweite Zeile im Befehlsfeld, Menü | neue Sperrgründe | B3 (Datei 31b) | geplant |
 | B3 | Werte `--deck-vorn-innen`, `--aus`, `--linie`, `--text-3`; aktiver Statusknopf; Fokusring innen; `--flaeche`; Kontrasttest | Markenfarben des Lernpfad-Designs (Frage an David 3) | – | geplant |
 | B4 | F6 / Umschalt+F6 Bereichssprung; Band-Gruppen als Werkzeugleiste mit Pfeiltasten; Tab verlässt die Objektfläche | – | B2 | geplant |
 | B5 | Namenspaare angleichen, «&» → «und», Prüfregel-Meldungen ohne Kürzel, Titel-Hinweis erst beim Export | Wortliste-Seite der Leitung (`aenderungen/wortliste.html`): nur Bitte | B1 | geplant |
-| B6 | Menüs und Befehlsfeld deckend, höchstens eine Glasebene | Glas des Bands und der Bereiche | – | geplant |
+| B6 | ~~Menüs und Befehlsfeld deckend~~ | – | – | **nicht gebaut, Entscheid David 28.11.** |
 | B7 | Zahlenfeld neben jedem Schieberegler | – | – | geplant |
 | B8 | Klickziele unter 24 px auf mindestens 24 px | – | B2, B3 | geplant |
 | B9 | «?» immer am gleichen Ort, auch in der Präsentation | – | – | geplant |
 | B10 | Leeres Dokument ruhiger: Anleitung nur beim Überfahren, eine Speicheranzeige | – | B3 | geplant |
 | B11 | «Lernpfad-Dossier» als Art in «Neues Dokument»; Designliste gruppiert | – | – | geplant |
-| B12 | Stufe 1: Vorlagen «Lernkontrolle» und «Plakat A3» in «Neues Dokument > Vorlage»; ⌘K findet «Plakat» und «A3» | eigene Dokumentart (Empfehlung: keine) | B11 | geplant |
+| B12 | Dokument-Vorlagen «Plakat A3/A2 hoch und quer» und «Lernkontrolle» in «Neues Dokument > Vorlage»; ⌘K findet «Plakat» und «A3» (Entscheid David 28.11.) | eigene Dokumentart | A9, B11 | geplant |
+
+## Entscheide David (28.11. spät), für B
+- B1 nicht bauen (Lösungsseiten gehen an die Lernenden).
+- B6 nicht bauen (Glas bleibt). B3 wird gebaut, mit Bildern vorher und nachher.
+- Lernpfad-Design bleibt (Gold, Mittelbraun): in B3 nicht drin.
+- B12: Plakat als Dokument-Vorlage A3/A2 hoch und quer, Lernkontrolle als Vorlage.
+- Hell-Modus später: nicht gebaut.
+- Rollen: Mitarbeiter 1 = Opus B, Mitarbeiter 2 = Opus A.
