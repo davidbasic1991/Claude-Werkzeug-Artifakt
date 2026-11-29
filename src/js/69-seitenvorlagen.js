@@ -3,7 +3,7 @@
    (die 16 Seitenvorlagen und ihre Namen), web/daten/formatvorlagen.json (Schriftname Century Gothic); Davids eigener Code, angepasst:
    kein ES-Modul, kein Studio-Datenmodell. Der Aufbau jeder Vorlage ist eigene Arbeit (Daten in 69-seitenvorlagen-daten.js).
    Befehle:
-     seitenvorlage.zeigen   Dialog mit der Liste der 16 Vorlagen: «Neue Seite» (nach der aktuellen) oder «Seite zurücksetzen» (ersetzt den Inhalt
+     seitenvorlage.zeigen   Dialog mit den Vorlagen, gruppiert in «Titelseiten», «Trennseiten» (beide mit Vorschaubild, aus 69b-dossier-seiten.js) und «Seiten» (die 16 Vorlagen): «Neue Seite» (nach der aktuellen) oder «Seite zurücksetzen» (ersetzt den Inhalt
                             der aktuellen Seite; die Notizen der Lehrperson bleiben). Je ein Rückgängig-Schritt.
      seite.quer             Dokument zwischen Hochformat und Querformat drehen (Argument 'quer' oder 'hoch' setzt gezielt). Ein Rückgängig-Schritt.
    Querformat gilt für das ganze Dokument (doc.format { b, h } tauscht), nicht je Seite: Editor, Vorschau und alle Exporte lesen nur doc.format.
@@ -17,8 +17,14 @@
   var LW = window.LW, E = LW.editor, el = LW.ui.el, ui = LW.ui;
   var SV = LW.seitenvorlagen = {};
 
-  function daten() { return (LW.seitenvorlagenDaten && LW.seitenvorlagenDaten.vorlagen) || []; }
-  SV.liste = function () { return daten().map(function (v) { return { id: v.id, name: v.name, beschreibung: v.beschreibung }; }); };
+  /* Die 16 Seitenvorlagen (Daten) und die Titel- und Trennseiten aus 69b-dossier-seiten.js (LW.dossierSeiten, Vorlagen mit dossier:true) */
+  function daten() {
+    var l = (LW.seitenvorlagenDaten && LW.seitenvorlagenDaten.vorlagen) || [];
+    return LW.dossierSeiten ? l.concat(LW.dossierSeiten.vorlagen()) : l;
+  }
+  SV.gruppen = ['Titelseiten', 'Trennseiten', 'Seiten'];
+  function gruppeVon(v) { return v.gruppe || 'Seiten'; }
+  SV.liste = function () { return daten().map(function (v) { return { id: v.id, name: v.name, beschreibung: v.beschreibung, gruppe: gruppeVon(v) }; }); };
   SV.vorlage = function (id) { var l = daten(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; };
 
   function grundDokument() {
@@ -57,6 +63,7 @@
   /* Neue Seite im Format des Dokuments mit dem Aufbau der Vorlage; die Feldnamen sind im Dokument eindeutig (einmalig pro Aufruf). */
   SV.baue = function (doc, id) {
     var v = SV.vorlage(id); if (!v) throw new Error('Diese Seitenvorlage gibt es nicht.');
+    if (v.dossier) return LW.dossierSeiten.baue(doc, id);   // Titel- und Trennseiten: freie Rahmen (69b-dossier-seiten.js)
     var s = LW.neueSeite(doc, 'text'), haupt = s.rahmen[0], extra = [], rest = [];
     haupt.bloecke = [];
     if (v.fassung) s.fassung = v.fassung;   // z. B. die Vorlage «Lösung»: nur für die Lehrperson
@@ -97,6 +104,8 @@
     });
     if (!ok || !zielId) return null;
     E.zeige(zielId);
+    var vq = SV.vorlage(id), dq = LW.zustand.doc;
+    if (vq && vq.quer && dq && dq.format.b < dq.format.h) ui.toast('Diese Vorlage ist für das Querformat gemacht. Mit «Seite drehen» stellst du das Dokument ins Querformat.', 'hinweis');
     return zielId;
   };
 
@@ -104,22 +113,32 @@
   LW.befehl('seitenvorlage.zeigen', { titel: 'Seitenvorlage wählen', kuerzel: null,
     aktiv: function () { if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.'; return grundDokument(); },
     ausfuehren: function () {
-      var gewaehlt = daten()[0].id, name = 'lw-sv-' + LW.neueId('g');
-      var box = el('div', { class: 'lw-sv-liste', role: 'radiogroup', 'aria-label': 'Seitenvorlagen' });
-      daten().forEach(function (v, i) {
+      var gewaehlt = daten()[0].id, name = 'lw-sv-' + LW.neueId('g'), box = el('div', { class: 'lw-sv-gruppen' });
+      function eintrag(v, i, raster) {
         var r = el('input', { type: 'radio', name: name, value: v.id, id: name + '-' + v.id, data: { vorlage: v.id } });
-        if (i === 0) r.checked = true;
         r.addEventListener('change', function () { gewaehlt = v.id; });
-        box.appendChild(el('label', { class: 'lw-sv-eintrag', for: name + '-' + v.id }, [r,
-          el('span', { class: 'lw-sv-name', text: v.name }), el('span', { class: 'lw-sv-text lw-text-leise', text: v.beschreibung })]));
+        var vs = v.dossier && LW.dossierSeiten ? LW.dossierSeiten.vorschau(v.id) : null;
+        var kinder = [r];
+        if (vs) kinder.push(el('span', { class: 'lw-sv-bild' + (v.quer ? ' lw-sv-bild--quer' : '') }, [vs]));
+        kinder.push(el('span', { class: 'lw-sv-name', text: v.name }), el('span', { class: 'lw-sv-text lw-text-leise', text: v.beschreibung }));
+        raster.appendChild(el('label', { class: 'lw-sv-eintrag' + (vs ? ' lw-sv-eintrag--bild' : ''), for: name + '-' + v.id }, kinder));
+        return r;
+      }
+      SV.gruppen.forEach(function (g) {
+        var liste = daten().filter(function (v) { return gruppeVon(v) === g; });
+        if (!liste.length) return;
+        var mitBild = liste.some(function (v) { return v.dossier; });
+        var raster = el('div', { class: 'lw-sv-liste' + (mitBild ? ' lw-sv-liste--bilder' : ''), role: 'radiogroup', 'aria-label': g });
+        liste.forEach(function (v, i) { var r = eintrag(v, i, raster); if (v.id === gewaehlt) r.checked = true; });
+        box.appendChild(el('section', { class: 'lw-sv-gruppe' }, [el('h3', { class: 'lw-sv-gruppentitel', text: g }), raster]));
       });
       var seiteNr = LW.seitenNr(LW.zustand.seitenId) + 1;
-      var dlg = ui.dialog({ titel: 'Seitenvorlage', breite: 560, klasse: 'lw-dialog--vorlagen',
+      var dlg = ui.dialog({ titel: 'Seitenvorlage', breite: 760, klasse: 'lw-dialog--vorlagen',
         inhalt: el('div', {}, [el('p', { text: 'Wähle eine Vorlage. Sie legt eine neue Seite nach Seite ' + seiteNr + ' an, oder sie ersetzt den Inhalt von Seite ' + seiteNr + '. Beides kannst du rückgängig machen.' }), box]),
         knoepfe: [{ text: 'Abbrechen', art: 'ghost' },
           { text: 'Seite ' + seiteNr + ' zurücksetzen', art: 'ghost', id: 'zuruecksetzen', aktion: function () { SV.anwenden(gewaehlt, 'zuruecksetzen'); } },
           { text: 'Neue Seite', art: 'haupt', id: 'neu', aktion: function () { SV.anwenden(gewaehlt, 'neu'); } }] });
-      var erste = dlg && dlg.el && dlg.el.querySelector('input[type=radio]'); if (erste) erste.focus();
+      var ersteEl = dlg && dlg.el && dlg.el.querySelector('input[type=radio]:checked'); if (ersteEl) ersteEl.focus();
       return true;
     } });
 
