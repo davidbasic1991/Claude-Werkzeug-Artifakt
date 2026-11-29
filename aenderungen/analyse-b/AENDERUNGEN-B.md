@@ -310,3 +310,9 @@ Stand: gebaut (Fenster: Sonnet-Subagent, von Opus B durchgesehen), im Browser ge
 Dateien: src/js/17f-einstellungen.js (neu), src/css/34f-einstellungen.css (neu), src/REIHENFOLGE.json, src/js/19b-statusleiste.js, werkzeuge/test-einstellungen.js
 Commits: 7e5e152, 695dd45
 STRITTIG: nein
+
+## S1 Schriften: 20 freie Google-Schriften (29.11.2026, Wunsch David «ich möchte bitte alle»)
+- Belegt (Absprache Opus A, STAND.md bleibt während der Vorschau unverändert): src/rest/00-kopf.html (nur @font-face), src/js/12-text.js (nur LW.SCHRIFTEN, LW.SCHRIFT_DATEIEN), schriften-neu/<name>/.
+- Neu: Questrial, Didact Gothic, Mulish, Nunito, Quicksand, Comfortaa, Lexend, Lato, Open Sans, Source Sans 3, Work Sans, Lora, Merriweather, Crimson Pro, Caveat, Patrick Hand, Schoolbell, Fraunces, Playfair Display, Abril Fatface. Statische TTF von fonts.googleapis.com, 57 Schnitte, ca. 8,3 MB. OFL.txt je Ordner; Schoolbell steht unter Apache 2.0 (LICENSE.txt).
+- Gemessen: keine Datei variabel (kein fvar); äöüÄÖÜß«»–€ in allen Dateien (cmap). Im Browser (Port 8874): LW.SCHRIFTEN 29 Einträge, jeder Schnitt mit document.fonts.load geladen = ok, Schriftfeld zeigt 29 Optionen, keine Konsolenfehler. alle-tests: 62/63 grün, rot nur «rundgang-liste» (Liste erneuert Opus A beim Zusammenführen).
+- Century Gothic bleibt Standardschrift (Davids Lizenz).
