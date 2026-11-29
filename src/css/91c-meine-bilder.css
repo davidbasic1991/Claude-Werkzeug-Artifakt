@@ -1,0 +1,10 @@
+/* 91c-meine-bilder: Kacheln und Verwaltung für «Meine Bilder» (58d-meine-bilder.js). */
+.lw-ep-mb{position:absolute;inset:0;display:grid;place-items:center;background:#fff;padding:3px;box-sizing:border-box}
+.lw-ep-mb img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.lw-mb-verw{display:flex;flex-direction:column;gap:10px}
+.lw-mb-kopf{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lw-mb-kopf p{margin:0}
+.lw-mb-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow-y:auto}
+.lw-mb-zeile{display:flex;align-items:center;gap:8px}
+.lw-mb-mini{width:44px;height:44px;object-fit:contain;background:#fff;border:1px solid rgba(0,0,0,.15);border-radius:6px;flex:0 0 auto}
+.lw-mb-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
