@@ -587,9 +587,9 @@
         G('sprache', [
           T({ f: 'W10', gr: 'g', kurz: 'Übersetzen', taste: 'L' }),
           T({ f: 'W2', gr: 'g', kurz: 'Sprache', taste: 'U' }),
+          /* Wunsch David 29.11.2026: «Autokorrektur» ein/aus wandert in die Einstellungen (Opus B, Gruppe «Schreiben»); über ⌘K bleibt sie auffindbar */
           {
             stapel: [
-              T({ f: 'W4', gr: 'k', kurz: 'Autokorrektur', taste: 'AK' }),
               { haken: 'sprache.wellen', kurz: 'Wellenlinien', taste: 'WL' }
             ]
           }

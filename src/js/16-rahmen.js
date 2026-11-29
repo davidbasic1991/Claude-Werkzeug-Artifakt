@@ -160,8 +160,12 @@
   function zeichneWerkzeug() {
     var w = document.getElementById('lw-kopf-werkzeug'); if (!w) return;
     var c = document.getElementById('lw-kopf-claude'), h = document.getElementById('lw-kopf-hilfe'), s = document.getElementById('lw-kopf-suche');
+    /* Wunsch David 29.11.2026: Das Zahnrad ersetzt «?». Es öffnet die Einstellungen (Fenster von Opus B, Befehl einstellungen.zeigen);
+       die Hilfe steht dort als eigene Gruppe (unten, LW.einstellungen.gruppe). Ohne das Fenster öffnet es wie bisher das Hilfe-Menü.
+       Die id lw-kopf-hilfe bleibt, damit Prüfungen und Tastenwege weiter greifen. */
     if (!h) {
-      h = el('button', { type: 'button', class: 'lw-symbolknopf', id: 'lw-kopf-hilfe', 'aria-label': 'Hilfe und Optionen', 'aria-haspopup': 'menu', data: { tipp: 'Hilfe und Optionen' }, text: '?', on: { click: function () { hilfeMenu(h); } } });
+      h = el('button', { type: 'button', class: 'lw-symbolknopf', id: 'lw-kopf-hilfe', 'aria-label': 'Einstellungen und Hilfe', 'aria-haspopup': 'dialog', data: { tipp: 'Einstellungen und Hilfe' },
+        on: { click: function () { if (LW.befehle['einstellungen.zeigen']) LW.fuehreAus('einstellungen.zeigen'); else hilfeMenu(h); } } }, [ui.sym('zahnrad')]);
       w.appendChild(h);
     }
     /* sieht aus wie ein Suchfeld, öffnet das Befehlsfeld; im schmalen Fenster nur das Symbol (11-kopf.css) */
@@ -765,5 +769,38 @@
   LW.einzeilig = einzeilig;
   LW.an('ansicht', function () { einzeilig(); });
   LW.an('doc-geladen', function () { requestAnimationFrame(einzeilig); });
+
+  /* ---------- Hilfe als Gruppe in den Einstellungen (Wunsch David 29.11.2026) ----------
+     Inhalt wie das bisherige Hilfe-Menü am «?». Die Schalter «Ruhiger Modus» und «Deckende Flächen» zeichnet Opus B in seiner Gruppe. */
+  function hilfeGruppe(ziel) {
+    var k = function (text, aktion, kuerzel) {
+      var b = ui.knopf(text, 'ghost', aktion); b.classList.add('lw-knopf--klein');
+      if (kuerzel) b.appendChild(el('kbd', { text: kuerzel }));
+      return b;
+    };
+    var reihe = el('div', { class: 'lw-einst-hilfe', style: 'display:flex;flex-wrap:wrap;gap:6px' });
+    if (LW.befehle['app.zeigen']) reihe.appendChild(k('App und Dateien', function () { LW.fuehreAus('app.zeigen'); }));
+    if (LW.befehle['app.installieren'] && LW.befehlAktiv('app.installieren') === true) reihe.appendChild(k('Als App installieren', function () { LW.fuehreAus('app.installieren'); }));
+    reihe.appendChild(k('Tastenkürzel', zeigeKuerzel));
+    reihe.appendChild(k('Befehle suchen', function () { LW.fuehreAus('befehlsfeld'); }, kuerzelK()));
+    reihe.appendChild(k('Funktionsverzeichnis', function () { LW.zeigeAnsicht('funktionen'); }));
+    reihe.appendChild(k('Wo wird gespeichert?', function () {
+      ui.dialog({ titel: 'Wo wird gespeichert?', breite: 480, inhalt: el('div', {}, [
+        el('p', { text: A.art === 'konto' ? 'Deine Dokumente liegen in deinem Claude-Konto. Sie sind privat und bleiben über Neuladen und andere Geräte hinweg erhalten.'
+          : A.art === 'datei' ? 'Deine Dokumente liegen als Dateien auf diesem Computer.'
+          : 'Die Ablage in deinem Claude-Konto ist hier nicht erreichbar. Deine Dokumente liegen nur im Speicher dieses Browsers. Sichere wichtige Arbeit zusätzlich als Projektdatei.' }),
+        el('p', { text: 'Gespeichert wird automatisch 1,5 Sekunden nach der letzten Änderung. Etwa alle 10 Minuten Arbeit entsteht eine frühere Fassung.' })]) });
+    }));
+    ziel.appendChild(reihe);
+  }
+  function meldeHilfeGruppe() {
+    if (LW.einstellungen && typeof LW.einstellungen.gruppe === 'function' && !meldeHilfeGruppe.da) {
+      meldeHilfeGruppe.da = true;
+      LW.einstellungen.gruppe('hilfe', { titel: 'Hilfe', zeichne: hilfeGruppe });
+    }
+  }
+  LW.an('start', meldeHilfeGruppe);
+  LW.an('einstellungen-bereit', meldeHilfeGruppe);
+  meldeHilfeGruppe();
   LW.start = start;
 })();
