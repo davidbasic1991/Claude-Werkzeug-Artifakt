@@ -630,7 +630,7 @@
       var m = k.closest('mark'), fm = k.closest('span[data-fmt]');
       pinsel = {
         seit: Date.now(), dauer: false,
-        vorlage: f.block.vorlage, liste: f.block.liste ? JSON.parse(JSON.stringify(f.block.liste)) : null, ausrichtung: f.block.ausrichtung || null, rahmenlinie: f.block.rahmenlinie || null, zeilenhoehe: f.block.zeilenhoehe || null,
+        vorlage: f.block.vorlage, liste: f.block.liste ? JSON.parse(JSON.stringify(f.block.liste)) : null, ausrichtung: f.block.ausrichtung || null, rahmenlinie: f.block.rahmenlinie || null, zeilenhoehe: f.block.zeilenhoehe || null, tabs: Array.isArray(f.block.tabs) ? JSON.parse(JSON.stringify(f.block.tabs)) : null,
         fmt: fm ? fm.getAttribute('style') : null,
         fett: !!k.closest('b'), kursiv: !!k.closest('i'), unter: !!k.closest('u'), marker: m ? m.getAttribute('data-farbe') : null
       };
@@ -673,6 +673,8 @@
       else { kind.removeAttribute('data-liste'); kind.removeAttribute('data-ebene'); kind.removeAttribute('data-nr'); }
       if (p.ausrichtung) kind.setAttribute('data-aus', p.ausrichtung); else kind.removeAttribute('data-aus');
       if (p.rahmenlinie) kind.setAttribute('data-rl', p.rahmenlinie); else kind.removeAttribute('data-rl');   // D6
+      var fb = LW.block(kind.getAttribute('data-block'));   // Tabstopps gehen mit (Auftrag 29.11.2026); im Modell, der Abgleich unten übernimmt sie in den Schritt
+      if (fb && fb.block.typ === 'absatz') { if (p.tabs) fb.block.tabs = JSON.parse(JSON.stringify(p.tabs)); else delete fb.block.tabs; }
       if (p.zeilenhoehe) { kind.setAttribute('data-zh', String(p.zeilenhoehe)); kind.style.lineHeight = String(p.zeilenhoehe); } else { kind.removeAttribute('data-zh'); kind.style.lineHeight = ''; if (!kind.getAttribute('style')) kind.removeAttribute('style'); }
     });
     E.markiereSchmutzig(a.seitenId);
@@ -687,4 +689,323 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pinsel) { pinselAus(); ui.toast('Format übertragen abgebrochen.', 'hinweis'); } });
   });
   LW.funktionEcht('W18', 'format.uebertragen');
+})();
+
+/* ===== Tabulatoren wie in Word (Auftrag 29.11.2026) =====
+   Modell: 06-modell.js (block.tabs, vorlage.tabs, doc.standardTab; im Text <span data-tab="1">\t</span>).
+   Darstellung: Jeder Tab-Span wird ein nicht editierbarer Inline-Block, dessen Breite hier gemessen und gesetzt wird (in mm, darum zoomfest):
+   links = bis zum Stopp, rechts/zentriert = der folgende Text endet am bzw. mittig um den Stopp, dezimal = am ersten Komma (oder Punkt) vor einer Ziffer.
+   Füllzeichen als gepunktete, gestrichelte oder volle untere Linie des Spans (das PDF zeichnet Rahmenlinien, 40-export-pdf.js randSeiten).
+   Vertikale Linie (art 'linie'): ein Strich über die Absatzhöhe an der Stelle, im Editor als Hintergrund des Absatzes, im PDF als eigenes Element.
+   Ohne eigenen Stopp gilt der Standardabstand (doc.standardTab, Vorgabe 12,5 mm). Bei hängendem Einzug ist der linke Einzug ein Stopp (wie Word).
+   Tab-Taste: setzt im Text einen Tabulator. In Listen und Tabellen bleibt sie, wie sie war (einrücken bzw. nächste Zelle), mit Umschalt geht der Fokus zurück.
+   Schnittstelle LW.tabs: layout(wurzel, doc, opt), einfuegen(), dialog(), wahl()/setzeWahl(art), ARTEN, NAMEN, FUELL_NAMEN, ursprung(pEl).
+   Befehle: tabs.dialog, tabs.setzen {pos, art, fuell}, tabs.verschieben {von, nach}, tabs.loeschen {pos}, tabs.alle-loeschen. */
+(function () {
+  'use strict';
+  var LW = window.LW, E = LW.editor, ui = LW.ui, el = ui.el;
+  var T = LW.tabs = {};
+  var NAMEN = { links: 'Links', mitte: 'Zentriert', rechts: 'Rechts', dezimal: 'Dezimal', linie: 'Vertikale Linie' };
+  var FUELL_NAMEN = { keine: 'Keine', punkte: 'Punkte ……', striche: 'Striche ----', linie: 'Linie ____' };
+  T.ARTEN = ['links', 'mitte', 'rechts', 'dezimal', 'linie']; T.NAMEN = NAMEN; T.FUELL_NAMEN = FUELL_NAMEN;
+  var MM_CSS = 96 / 25.4;
+  function cmText(mm) { return (Math.round(mm / 10 * 100) / 100).toFixed(2).replace('.', ','); }
+  T.cmText = cmText;
+  function liesCm(t) { var z = parseFloat(String(t == null ? '' : t).replace(',', '.').replace(/[^0-9.\-]/g, '')); return isFinite(z) ? Math.round(z * 1000) / 100 : null; }   // cm-Text -> mm
+  T.liesCm = liesCm;
+
+  /* ---------- Messen ---------- */
+  function massstab(e) { var s = e.closest('.lw-seite') || e, w = s.offsetWidth; return w > 0 ? s.getBoundingClientRect().width / w : 1; }   // Bildschirm-px je CSS-px (Zoom)
+  /* Linker und rechter Rand des Textbereichs eines Absatzes in Bildschirm-px: Inhaltskante des umgebenden Rahmens (bzw. der Zelle) */
+  T.ursprung = function (pEl) {
+    var par = pEl.parentNode; if (!par || !par.getBoundingClientRect) return null;
+    var r = par.getBoundingClientRect(), cs = getComputedStyle(par), k = massstab(pEl);
+    return { links: r.left + ((parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.paddingLeft) || 0)) * k,
+      rechts: r.right - ((parseFloat(cs.borderRightWidth) || 0) + (parseFloat(cs.paddingRight) || 0)) * k, pxProMm: MM_CSS * k, k: k };
+  };
+  function blockIn(doc, id) {
+    if (!id) return null;
+    if (doc === LW.zustand.doc) { var f = LW.block(id); return f ? f.block : null; }
+    var tr = null;
+    (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { if (!tr) LW.rahmenBloecke(r, doc).forEach(function (b) { if (b && b.id === id) tr = b; }); }); });
+    return tr;
+  }
+  function segmentBreite(pEl, sp, naechste, dezimal) {
+    var rg = document.createRange();
+    rg.setStartAfter(sp);
+    if (naechste) rg.setEndBefore(naechste); else rg.setEnd(pEl, pEl.childNodes.length);
+    if (dezimal) {
+      var tw = document.createTreeWalker(pEl, NodeFilter.SHOW_TEXT), n, gefunden = false;
+      while ((n = tw.nextNode())) {
+        if (!rg.intersectsNode(n) || n === sp.firstChild) continue;
+        var m = /[,.](?=\d)/.exec(n.nodeValue);
+        if (m) { rg.setEnd(n, m.index); gefunden = true; break; }
+      }
+      if (!gefunden && naechste) rg.setEndBefore(naechste);
+    }
+    var rc = rg.getBoundingClientRect();
+    return rc.width || 0;
+  }
+  var FUELL_KL = ['lw-tab--punkte', 'lw-tab--striche', 'lw-tab--linie'];
+  function layoutAbsatz(pEl, doc, opt, cache) {
+    var spans = pEl.querySelectorAll('span[data-tab]');
+    var block = blockIn(doc, pEl.getAttribute('data-block'));
+    var stopps = [];
+    if (block) {
+      if (Array.isArray(block.tabs)) stopps = LW.absatzTabs(doc, block);
+      else { if (cache[block.vorlage] === undefined) cache[block.vorlage] = LW.absatzTabs(doc, block); stopps = cache[block.vorlage]; }
+    }
+    var balken = stopps.filter(function (s) { return s.art === 'linie'; });
+    // alte Balken weg
+    if (pEl.classList.contains('lw-tab-balken-an')) { pEl.classList.remove('lw-tab-balken-an'); pEl.style.backgroundImage = ''; pEl.style.backgroundSize = ''; pEl.style.backgroundPosition = ''; pEl.style.backgroundRepeat = ''; if (!pEl.getAttribute('style')) pEl.removeAttribute('style'); }
+    Array.prototype.forEach.call(pEl.querySelectorAll(':scope > .lw-tab-balken'), function (b) { b.remove(); });
+    if (!spans.length && !balken.length) return;
+    var u = T.ursprung(pEl); if (!u || !(u.pxProMm > 0)) return;
+    var ppm = u.pxProMm, std = LW.standardTab(doc), csP = getComputedStyle(pEl);
+    var textStopps = stopps.filter(function (s) { return s.art !== 'linie'; });
+    if ((parseFloat(csP.textIndent) || 0) < -0.5) {   // hängender Einzug: der linke Einzug ist ein Stopp
+      var pr = pEl.getBoundingClientRect(), einz = (pr.left + (parseFloat(csP.paddingLeft) || 0) * u.k - u.links) / ppm;
+      if (einz > 0.2 && !textStopps.some(function (s) { return Math.abs(s.pos - einz) < 0.3; })) textStopps = textStopps.concat([{ pos: einz, art: 'links', fuell: 'keine' }]).sort(function (a, b) { return a.pos - b.pos; });
+    }
+    var liste = Array.prototype.slice.call(spans);
+    liste.forEach(function (sp) {
+      if (sp.getAttribute('contenteditable') !== 'false') sp.setAttribute('contenteditable', 'false');
+      if (!sp.classList.contains('lw-tab')) sp.classList.add('lw-tab');
+      FUELL_KL.forEach(function (k) { sp.classList.remove(k); });
+      sp.style.width = '0mm';
+    });
+    var breiteMm = (u.rechts - u.links) / ppm;
+    liste.forEach(function (sp, i) {
+      var r = sp.getBoundingClientRect(), x = (r.left - u.links) / ppm, st = null;
+      for (var j = 0; j < textStopps.length; j++) if (textStopps[j].pos > x + 0.05) { st = textStopps[j]; break; }
+      var ziel, art = 'links', fuell = 'keine';
+      if (st) { ziel = st.pos; art = st.art; fuell = st.fuell; }
+      else { ziel = (Math.floor(Math.max(0, x) / std + 1e-6) + 1) * std; while (ziel <= x + 0.05) ziel += std; }
+      var w = ziel - x;
+      if (art !== 'links') {
+        var seg = segmentBreite(pEl, sp, liste[i + 1] || null, art === 'dezimal') / ppm;
+        w = art === 'mitte' ? ziel - x - seg / 2 : ziel - x - seg;
+      }
+      var platz = breiteMm - x - 0.3;
+      if (w > platz) w = Math.max(0, platz);
+      if (!(w > 0)) w = 0;
+      sp.style.width = (Math.round(w * 100) / 100) + 'mm';
+      if (fuell !== 'keine') sp.classList.add('lw-tab--' + fuell);
+    });
+    if (balken.length) {
+      var prb = pEl.getBoundingClientRect(), kk = u.k;
+      if (opt && opt.pdf) {
+        if (getComputedStyle(pEl).position === 'static') pEl.style.position = 'relative';
+        balken.forEach(function (b) {
+          var e = document.createElement('span'); e.className = 'lw-tab-balken'; e.setAttribute('contenteditable', 'false'); e.setAttribute('aria-hidden', 'true');
+          e.style.left = ((u.links + b.pos * ppm - prb.left) / kk) + 'px';
+          pEl.appendChild(e);
+        });
+      } else {
+        pEl.classList.add('lw-tab-balken-an');
+        pEl.style.backgroundImage = balken.map(function () { return 'linear-gradient(currentColor,currentColor)'; }).join(',');
+        pEl.style.backgroundSize = balken.map(function () { return '1px 100%'; }).join(',');
+        pEl.style.backgroundPosition = balken.map(function (b) { return ((u.links + b.pos * ppm - prb.left) / kk).toFixed(2) + 'px 0'; }).join(',');
+        pEl.style.backgroundRepeat = 'no-repeat';
+      }
+    }
+  }
+  /* Alle Absätze unter wurzel (Vorgabe: alle Seiten im Editor) neu setzen */
+  T.layout = function (wurzel, doc, opt) {
+    doc = doc || LW.zustand.doc; wurzel = wurzel || document.getElementById('lw-seiten');
+    if (!doc || !wurzel) return 0;
+    var cache = {}, n = 0, mitTabs = !!(doc.vorlagen && Object.keys(doc.vorlagen).some(function (k) { return doc.vorlagen[k] && Array.isArray(doc.vorlagen[k].tabs) && doc.vorlagen[k].tabs.length; }));
+    Array.prototype.forEach.call(wurzel.querySelectorAll('p.lw-b'), function (p) {
+      if (!mitTabs && !p.querySelector('span[data-tab]') && !p.classList.contains('lw-tab-balken-an')) {
+        var b = blockIn(doc, p.getAttribute('data-block'));
+        if (!b || !Array.isArray(b.tabs) || !b.tabs.length) return;
+      }
+      try { layoutAbsatz(p, doc, opt, cache); n++; } catch (e) { console.error('LW Tabs', e); }
+    });
+    return n;
+  };
+  var geplant = false;
+  function plane() { if (geplant) return; geplant = true; requestAnimationFrame(function () { geplant = false; if (LW.zustand.doc && LW.zustand.ansicht === 'editor') T.layout(); }); }
+  T.plane = plane;
+  ['doc-geladen', 'doc-geaendert', 'zoom', 'ansicht', 'modus', 'tippt', 'auswahl'].forEach(function (ev) { LW.an(ev, plane); });
+  window.addEventListener('resize', plane);
+  LW.an('start', function () {
+    var b = document.getElementById('lw-seiten');
+    if (b && window.MutationObserver) new MutationObserver(function (l) {
+      for (var i = 0; i < l.length; i++) { if (l[i].type === 'childList') { plane(); return; } }
+    }).observe(b, { childList: true, subtree: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(plane);
+    /* Tab-Taste im Text: Tabulator setzen (vor 10-editor.js, das Tab sonst nur in Listen nutzt) */
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.defaultPrevented) return;
+      var sel = window.getSelection(); if (!sel || !sel.rangeCount) return;
+      var rg = sel.getRangeAt(0), k = rg.startContainer; k = k.nodeType === 3 ? k.parentNode : k;
+      if (!k || !k.closest || !k.isContentEditable) return;
+      var p = k.closest('#lw-seiten p.lw-b'); if (!p) return;
+      if (p.hasAttribute('data-liste') || k.closest('td, th, table, .lw-kf-edit')) return;
+      if (LW.gesperrt && LW.gesperrt()) return;
+      if (LW.lernpfad && LW.lernpfad.imText && LW.lernpfad.imText()) return;
+      e.preventDefault(); e.stopPropagation();
+      T.einfuegen(rg, p);
+    }, true);
+  });
+  /* Schreibmarke hinter den nr-ten Tabulator des Absatzes (Hilfe auch für Prüfungen) */
+  T.schreibmarkeNach = function (p, nr) {
+    var sp = p ? p.querySelectorAll('span[data-tab]')[nr] : null; if (!sp) return false;
+    var nach = sp.nextSibling, off = 0;
+    if (!nach || nach.nodeType !== 3 || nach.nodeValue === '') { nach = document.createTextNode('\u200B'); sp.parentNode.insertBefore(nach, sp.nextSibling); off = 1; }
+    var r = document.createRange(); r.setStart(nach, off); r.collapse(true);
+    var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r);
+    return true;
+  };
+  T.einfuegen = function (rg, p) {
+    if (!rg) { var s0 = window.getSelection(); if (!s0 || !s0.rangeCount) return false; rg = s0.getRangeAt(0); }
+    if (!p) { var k0 = rg.startContainer; k0 = k0.nodeType === 3 ? k0.parentNode : k0; p = k0 && k0.closest ? k0.closest('#lw-seiten p.lw-b') : null; }
+    if (!p) return false;
+    rg.deleteContents();
+    var sp = document.createElement('span'); sp.setAttribute('data-tab', '1'); sp.setAttribute('contenteditable', 'false'); sp.className = 'lw-tab'; sp.textContent = '\t';
+    rg.insertNode(sp);
+    var nach = sp.nextSibling, off = 0;
+    if (!nach || nach.nodeType !== 3 || nach.nodeValue === '') { nach = document.createTextNode('​'); sp.parentNode.insertBefore(nach, sp.nextSibling); off = 1; }
+    var r2 = document.createRange(); r2.setStart(nach, off); r2.collapse(true);
+    var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r2);
+    try { p.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: '\t' })); } catch (e) { var ev = document.createEvent('Event'); ev.initEvent('input', true, false); p.dispatchEvent(ev); }
+    var blockId = p.getAttribute('data-block'), nr = Array.prototype.indexOf.call(p.querySelectorAll('span[data-tab]'), sp);
+    E.syncAusDom('Tabulator');
+    /* Der Abgleich kann den Absatz neu zeichnen (die Knoten oben sind dann weg): Absatz frisch suchen, Schreibmarke hinter den Tabulator */
+    var p2 = blockId ? document.querySelector('#lw-seiten p.lw-b[data-block="' + blockId + '"]') : null;
+    if (p2 && p2 !== p) p = p2;
+    T.schreibmarkeNach(p, nr);
+    T.layout(p.closest('.lw-seite') || undefined);
+    return true;
+  };
+
+  /* ---------- Ändern (je markiertem Absatz) ---------- */
+  function imTextGrund() {
+    if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.';
+    if (LW.zustand.modus !== 'bearbeiten') return 'Nur im Modus «Bearbeiten» möglich.';
+    if (LW.gesperrt && LW.gesperrt()) return LW.gesperrt();
+    return E.auswahl().blockIds.length ? true : 'Setze zuerst die Schreibmarke in einen Text.';
+  }
+  T.aktuelle = function () {
+    var a = E.auswahl(), f = a && a.blockIds.length ? LW.block(a.blockIds[0]) : null;
+    return f && f.block.typ === 'absatz' ? LW.absatzTabs(LW.zustand.doc, f.block) : [];
+  };
+  function aendere(titel, fn) { return LW.aendereBloecke(titel, function (b) { var l = LW.absatzTabs(LW.zustand.doc, b); l = fn(l) || l; b.tabs = LW.normTabs(l) || []; }); }
+  T.aendere = aendere;
+  LW.befehl('tabs.setzen', { titel: 'Tabstopp setzen', versteckt: true, aktiv: imTextGrund, ausfuehren: function (a) {
+    if (!a || !isFinite(+a.pos)) return false;
+    var neu = { pos: Math.round(+a.pos * 100) / 100, art: LW.TAB_ARTEN.indexOf(a.art) >= 0 ? a.art : 'links', fuell: LW.TAB_FUELL.indexOf(a.fuell) >= 0 ? a.fuell : 'keine' };
+    return aendere('Tabstopp setzen', function (l) { return l.filter(function (t) { return Math.abs(t.pos - neu.pos) >= 0.05; }).concat([neu]); });
+  } });
+  LW.befehl('tabs.verschieben', { titel: 'Tabstopp verschieben', versteckt: true, aktiv: imTextGrund, ausfuehren: function (a) {
+    if (!a || !isFinite(+a.von) || !isFinite(+a.nach)) return false;
+    return aendere('Tabstopp verschieben', function (l) {
+      var t = null; l.forEach(function (x) { if (!t && Math.abs(x.pos - a.von) < 0.05) t = x; });
+      if (!t) return l;
+      var rest = l.filter(function (x) { return x !== t && Math.abs(x.pos - a.nach) >= 0.05; });
+      return rest.concat([{ pos: Math.max(0, Math.round(+a.nach * 100) / 100), art: t.art, fuell: t.fuell }]);
+    });
+  } });
+  LW.befehl('tabs.loeschen', { titel: 'Tabstopp löschen', versteckt: true, aktiv: imTextGrund, ausfuehren: function (a) {
+    if (!a || !isFinite(+a.pos)) return false;
+    return aendere('Tabstopp löschen', function (l) { return l.filter(function (x) { return Math.abs(x.pos - a.pos) >= 0.05; }); });
+  } });
+  LW.befehl('tabs.alle-loeschen', { titel: 'Alle Tabstopps des Absatzes löschen', aktiv: imTextGrund, ausfuehren: function () {
+    return aendere('Alle Tabstopps löschen', function () { return []; });
+  } });
+
+  /* ---------- Wahl der Art im Lineal (gemerkt) ---------- */
+  var wahl = LW.ablage && LW.ablage.gemerkt ? LW.ablage.gemerkt('tab-art', 'links') : 'links';
+  if (T.ARTEN.indexOf(wahl) < 0) wahl = 'links';
+  T.wahl = function () { return wahl; };
+  T.setzeWahl = function (a) { if (T.ARTEN.indexOf(a) >= 0) { wahl = a; if (LW.ablage && LW.ablage.merke) LW.ablage.merke('tab-art', a); LW.melde('tab-wahl', a); } return wahl; };
+  T.naechsteWahl = function () { return T.setzeWahl(T.ARTEN[(T.ARTEN.indexOf(wahl) + 1) % T.ARTEN.length]); };
+
+  /* ---------- Dialog «Tabstopps» ---------- */
+  T.dialog = function (arg) {
+    var g = imTextGrund(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+    E.syncAusDom();
+    var doc = LW.zustand.doc, a = E.auswahl(), ids = a.blockIds.slice(), seitenId = a.seitenId;
+    var f0 = LW.block(ids[0]), vid = f0 ? f0.block.vorlage : null, vname = vid && doc.vorlagen[vid] ? (doc.vorlagen[vid].name || vid) : 'Standard';
+    var liste = (f0 ? LW.absatzTabs(doc, f0.block) : []).map(function (t) { return { pos: t.pos, art: t.art, fuell: t.fuell }; });
+    var std = LW.standardTab(doc);
+    var pos = el('input', { type: 'text', class: 'lw-feld', id: 'lw-tabs-pos', inputmode: 'decimal', 'aria-label': 'Tabstoppposition in cm', autocomplete: 'off' });
+    var stdFeld = el('input', { type: 'text', class: 'lw-feld', id: 'lw-tabs-std', inputmode: 'decimal', value: cmText(std), 'aria-label': 'Standardtabstopps in cm' });
+    function radios(name, werte, namen, start) {
+      var box = el('div', { class: 'lw-tabs-wahl', role: 'radiogroup' });
+      werte.forEach(function (w) {
+        var r = el('input', { type: 'radio', name: name, value: w, id: 'lw-tabs-' + name + '-' + w }); if (w === start) r.checked = true;
+        box.appendChild(el('label', { class: 'lw-tabs-radio', for: 'lw-tabs-' + name + '-' + w }, [r, document.createTextNode(' ' + namen[w])]));
+      });
+      return box;
+    }
+    var artBox = radios('art', T.ARTEN, NAMEN, (arg && arg.art) || wahl), fuellBox = radios('fuell', LW.TAB_FUELL, FUELL_NAMEN, 'keine');
+    function gewaehlt(box) { var r = box.querySelector('input:checked'); return r ? r.value : null; }
+    function setzeRadio(box, w) { Array.prototype.forEach.call(box.querySelectorAll('input'), function (r) { r.checked = r.value === w; }); }
+    var lb = el('select', { class: 'lw-feld lw-tabs-liste', id: 'lw-tabs-liste', size: '6', 'aria-label': 'Tabstopps' });
+    var zielBox = el('div', { class: 'lw-tabs-wahl', role: 'radiogroup' });
+    [['absatz', ids.length > 1 ? 'Markierte Absätze (' + ids.length + ')' : 'Dieser Absatz'], ['vorlage', 'Formatvorlage «' + vname + '»']].forEach(function (z, i) {
+      var r = el('input', { type: 'radio', name: 'ziel', value: z[0], id: 'lw-tabs-ziel-' + z[0] }); if (i === 0) r.checked = true;
+      zielBox.appendChild(el('label', { class: 'lw-tabs-radio', for: 'lw-tabs-ziel-' + z[0] }, [r, document.createTextNode(' ' + z[1])]));
+    });
+    function zeichneListe(wahlPos) {
+      liste.sort(function (x, y) { return x.pos - y.pos; });
+      lb.textContent = '';
+      liste.forEach(function (t, i) {
+        var o = el('option', { value: String(i), text: cmText(t.pos) + ' cm · ' + NAMEN[t.art] + (t.fuell !== 'keine' ? ' · ' + FUELL_NAMEN[t.fuell].split(' ')[0] : '') });
+        if (wahlPos != null && Math.abs(t.pos - wahlPos) < 0.05) o.selected = true;
+        lb.appendChild(o);
+      });
+    }
+    lb.addEventListener('change', function () { var t = liste[+lb.value]; if (!t) return; pos.value = cmText(t.pos); setzeRadio(artBox, t.art); setzeRadio(fuellBox, t.fuell); });
+    function festlegen() {
+      var mm = liesCm(pos.value);
+      if (mm == null || mm < 0 || mm > 600) { ui.toast('Gib eine Position in cm ein, zum Beispiel 4,5.', 'hinweis'); pos.focus(); return; }
+      var art = gewaehlt(artBox) || 'links', fu = gewaehlt(fuellBox) || 'keine';
+      liste = liste.filter(function (t) { return Math.abs(t.pos - mm) >= 0.05; });
+      liste.push({ pos: mm, art: art, fuell: fu });
+      zeichneListe(mm);
+    }
+    function loeschen() { var i = +lb.value; if (!(i >= 0) || !liste[i]) { var mm = liesCm(pos.value); liste = liste.filter(function (t) { return mm == null || Math.abs(t.pos - mm) >= 0.05; }); } else liste.splice(i, 1); zeichneListe(); pos.value = ''; }
+    pos.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); festlegen(); } });
+    if (arg && isFinite(+arg.pos)) { pos.value = cmText(+arg.pos); var t0 = null; liste.forEach(function (t) { if (Math.abs(t.pos - arg.pos) < 0.05) t0 = t; }); if (t0) { setzeRadio(artBox, t0.art); setzeRadio(fuellBox, t0.fuell); } }
+    zeichneListe(arg && arg.pos);
+    var inhalt = el('div', { class: 'lw-tabs-dialog' }, [
+      el('div', { class: 'lw-tabs-spalten' }, [
+        el('div', { class: 'lw-tabs-links' }, [
+          el('label', { for: 'lw-tabs-pos', text: 'Tabstoppposition (cm)' }), pos, lb,
+          el('div', { class: 'lw-tabs-knoepfe' }, [
+            ui.knopf('Festlegen', 'ghost', festlegen), ui.knopf('Löschen', 'ghost', loeschen), ui.knopf('Alle löschen', 'ghost', function () { liste = []; zeichneListe(); })
+          ])
+        ]),
+        el('div', { class: 'lw-tabs-rechts' }, [
+          el('div', { class: 'lw-tabs-titel', text: 'Ausrichtung' }), artBox,
+          el('div', { class: 'lw-tabs-titel', text: 'Füllzeichen' }), fuellBox,
+          el('label', { for: 'lw-tabs-std', text: 'Standardtabstopps (cm)' }), stdFeld,
+          el('div', { class: 'lw-tabs-titel', text: 'Gilt für' }), zielBox
+        ])
+      ])
+    ]);
+    var dlg = ui.dialog({ titel: 'Tabstopps', breite: 560, klasse: 'lw-dialog--tabs', eingabe: true, inhalt: inhalt, knoepfe: [
+      { text: 'Abbrechen', art: 'ghost', id: 'abbrechen' },
+      { text: 'OK', art: 'haupt', id: 'ok', aktion: function () {
+        if (String(pos.value).trim() && !liste.some(function (t) { return Math.abs(t.pos - (liesCm(pos.value) || -1)) < 0.05; })) festlegen();   // wie Word: eine eingetippte Position gilt beim OK
+        var s = liesCm(stdFeld.value); if (s == null || s < 1 || s > 100) s = std;
+        var ziel = gewaehlt(zielBox), sauber = LW.normTabs(liste) || [];
+        return LW.aendern('Tabstopps', function (d) {
+          if (Math.abs(s - LW.STANDARD_TAB) < 0.01) delete d.standardTab; else d.standardTab = s;
+          ids.forEach(function (id) {
+            var f = LW.block(id); if (!f || f.block.typ !== 'absatz') return;
+            if (ziel === 'vorlage') delete f.block.tabs; else f.block.tabs = JSON.parse(JSON.stringify(sauber));
+          });
+          if (ziel === 'vorlage' && vid && d.vorlagen[vid]) { if (sauber.length) d.vorlagen[vid].tabs = sauber; else delete d.vorlagen[vid].tabs; }
+        }, ziel === 'vorlage' || Math.abs(s - std) > 0.01 ? undefined : { seiten: [seitenId] }) !== false;
+      } }
+    ] });
+    setTimeout(function () { try { pos.focus(); } catch (e) { /* egal */ } }, 30);
+    return dlg;
+  };
+  LW.befehl('tabs.dialog', { titel: 'Tabstopps …', aktiv: imTextGrund, ausfuehren: function (arg) { return T.dialog(arg); } });
+
 })();

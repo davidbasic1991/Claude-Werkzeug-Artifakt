@@ -26,3 +26,26 @@
 /* Senkrechte Hilfslinie und Live-Tipp waehrend des Ziehens */
 .lw-lineal-hilfslinie{position:fixed;width:1px;z-index:var(--z-schwebe);pointer-events:none;border-left:1px dashed var(--auswahl-strich)}
 .lw-lineal-ziehtipp{position:fixed;z-index:var(--z-menue);pointer-events:none;padding:3px 9px;border-radius:var(--r-pille);background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),var(--schatten-knopf);font-family:var(--schrift);font-size:var(--fs-mini);font-weight:600;white-space:nowrap}
+
+/* ===== Tabulatoren (Auftrag 29.11.2026, 12-text.js LW.tabs) =====
+   Im Text: <span data-tab> als nicht editierbarer Inline-Block; die Breite setzt LW.tabs.layout in mm. Füllzeichen als untere Linie
+   (das PDF übernimmt Rahmenlinien). Vorgabebreite 12,5 mm, bis die Messung läuft. */
+span[data-tab]{display:inline-block;white-space:pre;tab-size:0;-moz-tab-size:0;width:12.5mm;height:1em;line-height:1em;vertical-align:baseline;overflow:visible;user-select:none;-webkit-user-select:none}
+span[data-tab].lw-tab--punkte{border-bottom:1px dotted currentColor}
+span[data-tab].lw-tab--striche{border-bottom:1px dashed currentColor}
+span[data-tab].lw-tab--linie{border-bottom:1px solid currentColor}
+.lw-tab-balken{position:absolute;top:0;bottom:0;width:0;border-left:.75px solid currentColor;pointer-events:none}
+
+/* Tabstopps im Lineal: Wahlknopf links, Marken je Art, Standardstopps als feine Striche */
+.lw-lineal-tabwahl{position:absolute;left:2px;top:2px;z-index:4;pointer-events:auto;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background-color:var(--flaeche-erhoeht);color:var(--text);cursor:pointer}
+.lw-lineal-tabwahl:hover{box-shadow:var(--ring)}
+.lw-lineal-tabwahl:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-lineal-tabwahl svg,.lw-lineal-tab svg{width:12px;height:12px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:square}
+.lw-lineal-tab{position:absolute;top:13px;transform:translateX(-50%);z-index:3;pointer-events:auto;display:grid;place-items:center;width:14px;height:12px;padding:0;border:0;background:transparent;color:var(--text);cursor:ew-resize}
+.lw-lineal-tab[data-art="links"]{transform:translateX(-2px)}
+.lw-lineal-tab[data-art="rechts"]{transform:translateX(calc(-100% + 2px))}
+.lw-lineal-tab:focus-visible{outline:2px solid var(--fokus);outline-offset:1px;border-radius:3px}
+.lw-lineal-tab--vorlage{opacity:.7}
+.lw-lineal-std{position:absolute;top:21px;width:1px;height:3px;background:var(--text-3);pointer-events:none}
+.lw-lineal-tabzone{position:absolute;top:11px;height:13px;z-index:2;pointer-events:auto;cursor:copy}
+@media print{.lw-tab-balken{border-left-color:#000}}
