@@ -629,6 +629,223 @@
     return { html: html, text: text };
   };
 
+  /* ---------- Leseansicht: Markdown zu sicherem HTML ---------- */
+  /* V.mdLesen(md, opt) -> { html, abschnitte: [{ id, h, l, art }], arten, fm }. Rein: kein DOM, kein Zugriff. Aller Text wird maskiert, Roh-HTML erscheint als Text,
+     es gibt weder href/src noch Ereignis-Attribute. opt.idPraefix (Standard «vl»). Frontmatter-Werte in fm sind Rohtext (beim Anzeigen maskieren). */
+  var VL_MAX = 300000, VL_TIEFE = 8, VL_ZEILE = 10000;
+  function vlFold(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/ae|oe|ue/g, function (m) { return m.charAt(0); }); }
+  var VL_ARTEN = [
+    ['lernziele', ['Lernziel', 'Ziele', 'Kompetenz']],
+    ['zusammenfassung', ['Zusammenfassung', 'Fazit', 'Überblick', 'Kurzfassung', 'Das Wichtigste', 'Summary']],
+    ['aufgaben', ['Aufgabe', 'Auftrag', 'Übung', 'Arbeitsauftrag']],
+    ['loesung', ['Lösung', 'Erwartungshorizont', 'Musterlösung', 'Bewertung']],
+    ['merke', ['Merke', 'Merksatz', 'Wichtig', 'Kernaussage']],
+    ['begriffe', ['Begriff', 'Glossar', 'Definition']],
+    ['ablauf', ['Ablauf', 'Vorgehen', 'Schritte']],
+    ['reflexion', ['Reflexion']],
+    ['quellen', ['Quelle', 'Literatur']]
+  ].map(function (a) { return [a[0], new RegExp('^(?:' + a[1].map(vlFold).join('|') + ')')]; });
+  V.abschnittArt = function (text) {
+    if (typeof text !== 'string') return '';
+    var t = vlFold(text).replace(/^[^a-z]+/, '');
+    for (var i = 0; i < VL_ARTEN.length; i++) if (VL_ARTEN[i][1].test(t)) return VL_ARTEN[i][0];
+    return '';
+  };
+  var VL_TITEL = { note: 'Notiz', info: 'Info', tip: 'Tipp', hint: 'Tipp', important: 'Wichtig', warning: 'Achtung', caution: 'Achtung', attention: 'Achtung', danger: 'Achtung', error: 'Achtung',
+    question: 'Frage', help: 'Frage', faq: 'Frage', example: 'Beispiel', abstract: 'Zusammenfassung', summary: 'Zusammenfassung', tldr: 'Zusammenfassung', todo: 'Aufgabe',
+    success: 'Erledigt', check: 'Erledigt', done: 'Erledigt', failure: 'Fehler', fail: 'Fehler', missing: 'Fehler', bug: 'Fehler', quote: 'Zitat', cite: 'Zitat' };
+  var VL_TAGZ = '0-9A-Za-z\\u00c0-\\u024f_\\/-';
+  var VL_TAG = new RegExp('(^|[\\s(*_~=])#([' + VL_TAGZ + ']*[A-Za-z\\u00c0-\\u024f_\\/-][' + VL_TAGZ + ']*)', 'g');
+  function vlEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function vlPlain(h) { return h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
+  function vlFmt(e) {   // e ist maskiert
+    return e.replace(VL_TAG, function (m, v, t) { return v + '<span class="lw-vl-tag">#' + t + '</span>'; })
+      .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+      .replace(/\*\*(.+?)\*\*|__(.+?)__/g, function (m, a, b) { return '<strong>' + (a || b) + '</strong>'; })
+      .replace(/(^|[\s(>])\*([^*\s](?:[^*]*[^*\s])?)\*(?=[\s).,;:!?<]|$)/g, '$1<em>$2</em>')
+      .replace(/(^|[\s(>])_([^_\s](?:[^_]*[^_\s])?)_(?=[\s).,;:!?<]|$)/g, '$1<em>$2</em>')
+      .replace(/~~(.+?)~~/g, '<s>$1</s>').replace(/==(.+?)==/g, '<mark class="lw-vl-hl">$1</mark>');
+  }
+  function vlEinb(name, ziel, bild) {
+    var pfad = String(ziel == null ? name : ziel).split(/[?#|]/)[0], e = /\.([A-Za-z0-9]+)$/.exec(pfad), md = e ? e[1].toLowerCase() === 'md' : !bild;
+    var n = String(name).replace(/\\/g, '/').split('/').pop();
+    if (md) n = n.replace(/\.md$/i, '');
+    return '<span class="lw-vl-einbettung">' + (md ? 'Eingebettet' : 'Bild') + ': ' + vlEsc(n) + '</span>';
+  }
+  function vlProc(s, st) {
+    function sp(h) { st.push(h); return '\u0001' + (st.length - 1) + '\u0002'; }
+    s = s.replace(/`([^`\n]+)`/g, function (m, c) { return sp('<code>' + vlEsc(c) + '</code>'); })
+      .replace(/!\[\[([^\]\n]*)\]\]/g, function (m, t) { var z = t.split('|')[0].split('#')[0]; return sp(vlEinb(z, z, false)); })
+      .replace(/!\[([^\]\n]*)\]\(((?:[^()\n]|\([^()\n]*\))*)\)/g, function (m, a, u) { return sp(vlEinb(a.trim() || u, u, true)); })
+      .replace(/\[\^([^\]\s]+)\]/g, function (m, t) { return sp('<sup>' + vlEsc(t) + '</sup>'); })
+      .replace(/\[\[([^\]\n]*)\]\]/g, function (m, t) {
+        var p = t.split('|'), ziel = p[0], alias = p.slice(1).join('|').trim(), x = alias || ziel.split('#')[0].trim() || ziel.replace(/^#+/, '').trim();
+        return sp('<span class="lw-vl-link">' + vlEsc(x) + '</span>');
+      })
+      .replace(/\[([^\]\n]*)\]\(((?:[^()\n]|\([^()\n]*\))*)\)/g, function (m, t) { return sp('<span class="lw-vl-link">' + vlFmt(vlEsc(t)) + '</span>'); });
+    return vlFmt(vlEsc(s));
+  }
+  function vlInline(roh) {
+    var s = String(roh);
+    if (s.length > VL_ZEILE) return vlEsc(s);
+    var st = [];
+    s = vlProc(s.replace(/[\u0001\u0002]/g, ''), st);
+    for (var n = 0; n < 6 && s.indexOf('\u0001') >= 0; n++) s = s.replace(/\u0001(\d+)\u0002/g, function (m, i) { return st[+i]; });
+    return s;
+  }
+  function vlHr(l) { return /^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(l); }
+  function vlListe(l) { return /^(\s*)([-*+]|\d{1,9}[.)])(?:\s+(.*))?$/.exec(l); }
+  function vlTab(l) { return /^\s*\|[^\n]*\|\s*$/.test(l); }
+  function vlBreite(w) { return w.replace(/\t/g, '    ').length; }
+  function vlStart(l) { return /^\s*(```|~~~)/.test(l) || /^ {0,3}#{1,6}(\s|$)/.test(l) || /^\s{0,3}>/.test(l) || vlHr(l) || !!vlListe(l) || vlTab(l); }
+  function vlZellen(l) {
+    var t = l.trim().replace(/^\|/, ''), z = [], c = '', ende = false;
+    for (var i = 0; i < t.length; i++) {
+      var ch = t.charAt(i); ende = false;
+      if (ch === '\\' && t.charAt(i + 1) === '|') { c += '|'; i++; } else if (ch === '|') { z.push(c); c = ''; ende = true; } else c += ch;
+    }
+    if (c !== '' || !ende) z.push(c);
+    return z.map(function (x) { return x.trim(); });
+  }
+  function vlListeHtml(L) {
+    var tag = L.ord ? 'ol' : 'ul', a = (L.ord && L.start !== 1) ? ' start="' + L.start + '"' : '';
+    return '<' + tag + a + '>' + L.items.map(function (it) {
+      var t = it.t.slice(), k = /^\[( |x|X)\](?:\s+(.*))?$/.exec(t[0]), kids = it.kids.map(vlListeHtml).join('');
+      if (k) { t[0] = k[2] || ''; return '<li class="lw-vl-task" data-erledigt="' + (k[1] === ' ' ? '0' : '1') + '"><span class="lw-vl-box" aria-hidden="true">' + (k[1] === ' ' ? '☐' : '☑') + '</span> ' + t.map(vlInline).join('<br>') + kids + '</li>'; }
+      return '<li>' + t.map(vlInline).join('<br>') + kids + '</li>';
+    }).join('') + '</' + tag + '>';
+  }
+  function vlBaue(zeilen, tiefe, top) {   // -> Liste aus HTML-Texten und (nur oben) Überschriften { kopf, l, html }
+    var aus = [], i = 0, n = zeilen.length, z, m;
+    while (i < n) {
+      z = zeilen[i];
+      if (!z.trim()) { i++; continue; }
+      if ((m = /^\s*(```|~~~)/.exec(z))) {
+        var code = []; i++;
+        while (i < n && zeilen[i].replace(/^\s+/, '').indexOf(m[1]) !== 0) code.push(zeilen[i++]);
+        i++;
+        aus.push('<pre class="lw-vl-code"><code>' + vlEsc(code.join('\n')) + '</code></pre>');
+        continue;
+      }
+      if ((m = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/.exec(z))) {
+        var ht = vlInline((m[2] || '').replace(/\s+#+\s*$/, '').replace(/^#+$/, ''));
+        aus.push(top ? { kopf: true, l: m[1].length, html: ht } : '<p><strong>' + ht + '</strong></p>');
+        i++; continue;
+      }
+      if (vlHr(z)) { aus.push('<hr>'); i++; continue; }
+      if (/^\s{0,3}>/.test(z) && tiefe < VL_TIEFE) {
+        var q = [];
+        while (i < n && /^\s{0,3}>/.test(zeilen[i])) { q.push(zeilen[i].replace(/^\s{0,3}>[ \t]?/, '')); i++; }
+        var c = /^\[!([^\]\s]*)\][+-]?[ \t]*(.*)$/.exec(q[0]);
+        if (c) {
+          var typ = c[1].toLowerCase(), titel = c[2].trim();
+          if (!/^[a-z-]+$/.test(typ)) typ = 'note';
+          aus.push('<aside class="lw-vl-callout" data-callout="' + typ + '"><div class="lw-vl-callout-t">' + (titel ? vlInline(titel) : vlEsc(VL_TITEL[typ] || typ)) + '</div>' +
+            vlBaue(q.slice(1), tiefe + 1, false).join('') + '</aside>');
+        } else aus.push('<blockquote>' + vlBaue(q, tiefe + 1, false).join('') + '</blockquote>');
+        continue;
+      }
+      if (vlTab(z)) {
+        var rows = [];
+        while (i < n && vlTab(zeilen[i])) rows.push(vlZellen(zeilen[i++]));
+        var kopf = rows.length > 1 && rows[1].length > 0 && rows[1].every(function (x) { return /^:?-+:?$/.test(x); });
+        var zeile = function (r, t) { return '<tr>' + r.map(function (x) { return '<' + t + '>' + vlInline(x) + '</' + t + '>'; }).join('') + '</tr>'; };
+        aus.push('<div class="lw-vl-tabelle"><table>' + (kopf ? '<thead>' + zeile(rows[0], 'th') + '</thead>' : '') +
+          '<tbody>' + rows.slice(kopf ? 2 : 0).map(function (r) { return zeile(r, 'td'); }).join('') + '</tbody></table></div>');
+        continue;
+      }
+      if ((m = vlListe(z))) {
+        var items = [], l, m2, j;
+        while (i < n) {
+          l = zeilen[i];
+          if (!l.trim()) {
+            j = i + 1; while (j < n && !zeilen[j].trim()) j++;
+            if (j < n && !vlHr(zeilen[j]) && (m2 = vlListe(zeilen[j])) && vlBreite(m2[1]) > 0) { i = j; continue; }
+            break;
+          }
+          if (vlHr(l)) break;
+          if ((m2 = vlListe(l))) { items.push({ w: vlBreite(m2[1]), ord: /\d/.test(m2[2].charAt(0)), nr: m2[2], t: [m2[3] || ''] }); i++; continue; }
+          if (!items.length || vlStart(l)) break;
+          items[items.length - 1].t.push(l.trim()); i++;
+        }
+        var wurzel = [], stapel = [];
+        var neu = function (besitzer, it) { var L = { ord: it.ord, start: it.ord ? parseInt(it.nr, 10) : 1, items: [] }; besitzer.push(L); stapel.push({ w: it.w, L: L, besitzer: besitzer }); };
+        items.forEach(function (it) {
+          var o = stapel[stapel.length - 1];
+          while (stapel.length > 1 && o.w - it.w >= 2) { stapel.pop(); o = stapel[stapel.length - 1]; }
+          if (!o) neu(wurzel, it);
+          else if (it.w - o.w >= 2) neu(o.L.items[o.L.items.length - 1].kids, it);
+          else if (o.L.ord !== it.ord) { stapel.pop(); neu(o.besitzer, it); }
+          stapel[stapel.length - 1].L.items.push({ t: it.t, kids: [] });
+        });
+        aus.push(wurzel.map(vlListeHtml).join(''));
+        continue;
+      }
+      var p = [z.trim()]; i++;
+      while (i < n && zeilen[i].trim() && !vlStart(zeilen[i])) p.push(zeilen[i++].trim());
+      aus.push('<p>' + p.map(vlInline).join('<br>') + '</p>');
+    }
+    return aus;
+  }
+  function vlKomm(s) {   // %%Kommentar%% und <!-- -->, ausser in Codeblöcken
+    var z = s.split('\n'), aus = [], buf = [], zaun = null;
+    function leere() { if (buf.length) { aus.push(buf.join('\n').replace(/%%[\s\S]*?%%/g, '').replace(/<!--[\s\S]*?-->/g, '')); buf = []; } }
+    z.forEach(function (l) {
+      var f = /^\s*(```|~~~)/.exec(l);
+      if (zaun) { aus.push(l); if (f && f[1] === zaun) zaun = null; return; }
+      if (f) { leere(); zaun = f[1]; aus.push(l); return; }
+      buf.push(l);
+    });
+    leere();
+    return aus.join('\n');
+  }
+  function vlFront(s) {
+    var fm = {};
+    if (!/^---[ \t]*\n/.test(s)) return { fm: fm, rest: s };
+    var z = s.split('\n'), e = -1, k, m, cur = null, liste = [];
+    for (k = 1; k < z.length; k++) if (/^(---|\.\.\.)[ \t]*$/.test(z[k])) { e = k; break; }
+    if (e < 0) return { fm: fm, rest: s };
+    for (k = 1; k < e; k++) {
+      var l = z[k];
+      if (/^[^\s:#-][^:]*?\s*:/.test(l) && (m = /^([^:]*?)\s*:\s*(.*)$/.exec(l))) {
+        var v = m[2].trim(); cur = null;
+        if (m[1] === '__proto__') continue;
+        if (v === '') { cur = m[1]; liste = []; fm[cur] = ''; }
+        else if (/^\[.*\]$/.test(v)) fm[m[1]] = v.slice(1, -1).split(',').map(entferneAnfuehrung).filter(Boolean).join(', ');
+        else fm[m[1]] = entferneAnfuehrung(v);
+      } else if (cur && (m = /^\s*-\s+(.*)$/.exec(l))) { liste.push(entferneAnfuehrung(m[1])); fm[cur] = liste.join(', '); }
+    }
+    return { fm: fm, rest: z.slice(e + 1).join('\n') };
+  }
+  V.mdLesen = function (md, opt) {
+    opt = opt || {};
+    if (md == null) return { html: '', abschnitte: [], arten: [], fm: {} };
+    var s = String(md).replace(/^﻿/, '').replace(/\r\n?/g, '\n'), zu = false;
+    if (s.length > VL_MAX) { s = s.slice(0, VL_MAX); zu = true; }
+    try {
+      var pre = /^[A-Za-z0-9_-]+$/.test(opt.idPraefix || '') ? opt.idPraefix : 'vl', fr = vlFront(s);
+      var teile = vlBaue(vlKomm(fr.rest).split('\n'), 0, true), html = '', abs = [], arten = [], cur = null, buf = '', nr = 0;
+      var zu_ = function () {
+        if (cur) html += '<section class="lw-vl-ab" data-art="' + cur.art + '">' + cur.kopf + buf + '</section>';
+        else if (buf) html += '<section class="lw-vl-ab">' + buf + '</section>';
+        buf = ''; cur = null;
+      };
+      teile.forEach(function (t) {
+        if (typeof t === 'string') { buf += t; return; }
+        zu_();
+        var id = pre + '-' + (++nr), h = vlPlain(t.html), art = V.abschnittArt(h), tag = 'h' + Math.min(t.l + 1, 6);
+        abs.push({ id: id, h: h, l: t.l, art: art });
+        if (art && arten.indexOf(art) < 0) arten.push(art);
+        cur = { art: art, kopf: '<' + tag + ' class="lw-vl-h" id="' + id + '">' + t.html + '</' + tag + '>' };
+      });
+      zu_();
+      if (zu) html += '<p class="lw-vl-hinweis">Der Rest ist zu lang für die Ansicht.</p>';
+      return { html: html, abschnitte: abs, arten: arten, fm: fr.fm };
+    } catch (e) {
+      return { html: '<p>' + vlEsc(s) + '</p>', abschnitte: [], arten: [], fm: {} };
+    }
+  };
+
   /* V.inhalt(treffer, umfang) -> Promise<{ md, titel, abschnitt, rel, vault, vaultName, ausDatei }>. umfang: 'abschnitt' (Standard) oder 'notiz'.
      Liest wenn möglich die Datei selbst (dort steht fett noch drin) und fällt sonst auf den Index zurück. Schreibt nichts. */
   V.inhalt = function (t, umfang) {
