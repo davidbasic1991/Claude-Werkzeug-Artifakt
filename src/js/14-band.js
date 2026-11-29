@@ -221,7 +221,7 @@
       F('P20', 'Übergänge', 'uebergang', null, { nur: 'praesentation' }), F('P21', 'Animationen', 'animation', null, { nur: 'praesentation' }) ] },
     { id: 'verweise', name: 'Verweise', teile: [
       F('W23', 'Inhaltsverzeichnis', 'gliederung', null, { nur: 'dokument' }), F('W24', 'Navigation', 'kompass'),
-      F('W25', 'Fussnoten', 'fussnote', null, { nur: 'dokument' }), F('W26', 'Verweise und Links', 'lesezeichen') ] },
+      F('W25', 'Fussnoten', 'fussnote', null, { nur: 'dokument' }), F('W26', 'Links, Sprünge und Verweise', 'lesezeichen') ] },
     { id: 'felder', name: 'Felder', teile: [
       F('W29', 'Ausfüllfelder', 'feld'), F('W31', 'Seriendruck', 'brief'), F('W28', 'Lehr- und Lernendenfassung', 'abschluss') ] },
     { id: 'pruefen', name: 'Prüfen', teile: [
