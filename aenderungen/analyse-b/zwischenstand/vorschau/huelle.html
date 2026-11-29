@@ -1,0 +1,145 @@
+<title>Dossier-Bausteine Auswahl</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Questrial&family=Didact+Gothic&family=Mulish:wght@400;700&family=Nunito:wght@400;700&family=Quicksand:wght@400;700&family=Comfortaa:wght@400;700&family=Lexend:wght@400;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;700&family=Source+Sans+3:wght@400;700&family=Work+Sans:wght@400;700&family=Lora:wght@400;700&family=Merriweather:wght@400;700&family=Crimson+Pro:wght@400;700&family=Caveat:wght@400;700&family=Patrick+Hand&family=Schoolbell&family=Fraunces:wght@400;700&family=Playfair+Display:wght@400;700&family=Abril+Fatface&display=swap">
+<style>
+@font-face{font-family:"Century Gothic";src:url("fonts/centurygothic.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Century Gothic";src:url("fonts/centurygothic_bold.ttf") format("truetype");font-weight:700;font-display:swap}
+/* Layout: schmale Kopfzone, klebende Sprungleiste, dann Abschnitte mit «Papier»-Flächen für die Muster */
+:root{
+  --bg:#f4f1ee; --fg:#2a1a10; --leise:#76665b; --linie:#e2d9cf; --akzent:#5b3726; --akzent-fg:#fff; --flaeche:#fff; --mark:#a4502c;
+  --schrift:"Century Gothic","TeX Gyre Adventor",Questrial,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171310;--fg:#f3ece4;--leise:#b5a597;--linie:#3a302a;--akzent:#e0b48a;--akzent-fg:#1d140e;--flaeche:#221b16;--mark:#f0a070;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171310;--fg:#f3ece4;--leise:#b5a597;--linie:#3a302a;--akzent:#e0b48a;--akzent-fg:#1d140e;--flaeche:#221b16;--mark:#f0a070;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--schrift);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 80px}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:28px}
+h1{font-size:28px;margin:0;text-wrap:balance}
+h2{font-size:20px;margin:0;text-wrap:balance}
+.lead{color:var(--leise);max-width:70ch;margin:6px 0 0}
+.leiste{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;border-bottom:1px solid var(--linie);align-items:center}
+.leiste a{color:var(--fg);text-decoration:none;border:1px solid var(--linie);border-radius:999px;padding:4px 12px;font-size:13px}
+.leiste a:hover,.leiste a:focus-visible{border-color:var(--akzent);outline:none}
+.auswahl{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px}
+button{font:inherit;font-size:13px;border-radius:999px;padding:5px 14px;border:1px solid var(--akzent);background:var(--akzent);color:var(--akzent-fg);cursor:pointer}
+button.leer{background:none;color:var(--fg);border-color:var(--linie)}
+button:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+.hinweis{font-size:13px;color:var(--leise)}
+.teil{display:grid;gap:10px;scroll-margin-top:60px}
+.teil-kopf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font-size:12px;border-radius:999px;padding:2px 10px;background:var(--akzent);color:var(--akzent-fg)}
+.chip.leise{background:none;color:var(--leise);border:1px solid var(--linie)}
+.papier{background:#fff;color:#2a1a10;border-radius:10px;padding:16px;overflow-x:auto;min-width:0}
+.folgt{margin:0;color:#76665b}
+.fw{background:var(--flaeche);border:1px solid var(--linie);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
+.farben{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.fw h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center}
+.buchst{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--akzent);color:var(--akzent-fg);font-size:13px}
+.fr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fz{display:grid;gap:2px;font-size:12px;min-width:0}
+.fl{height:34px;border-radius:6px;border:1px solid rgba(0,0,0,.12)}
+.fz code{font-size:11px;color:var(--leise)}
+/* Auswahl je Muster */
+.papier figure{position:relative;cursor:pointer;border-radius:8px;outline:2px solid transparent;outline-offset:4px;transition:outline-color .15s}
+.papier figure:hover{outline-color:#e2c9b4}
+.papier figure.gewaehlt{outline-color:#a4502c}
+.papier figure.gewaehlt::after{content:"✓ gewählt";position:absolute;top:-10px;right:-6px;background:#a4502c;color:#fff;font:700 11px/1 var(--schrift);padding:4px 8px;border-radius:999px}
+/* Schriften */
+.schriften{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.sk{background:#fff;color:#2a1a10;border-radius:10px;padding:14px 16px;display:grid;gap:4px;min-width:0}
+.sk .gr{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8a7060}
+.sk .t1{font-size:24px;line-height:1.2}
+.sk .t1 b{font-weight:700}
+.sk .t2{font-size:14px;color:#4a382c}
+.sk .nm{font-size:12px;color:#76665b;font-family:var(--schrift)}
+.sk{cursor:pointer;outline:2px solid transparent;outline-offset:3px}
+.sk.gewaehlt{outline-color:#a4502c}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Bausteine aus deinen Dossiers</h1>
+    <p class="lead">Alles stammt aus LS 1.05, 2.05, 2.06, 2.07 und 2.08. Jedes Bauteil zeigen wir zuerst so, wie es in deinem Dossier aussieht (A, B oder C), danach folgen freie Abwandlungen. Klick auf ein Muster, dann ist es markiert. Mit «Auswahl kopieren» kannst du deine Liste in den Chat einfügen. Ohne Markierung bauen wir alles ein.</p>
+  </header>
+
+  <nav class="leiste" aria-label="Abschnitte">
+    <a href="#farben">Farbwelten</a><a href="#schriften">Schriften</a>{{NAV}}
+    <span class="auswahl"><span class="hinweis" id="zaehler">0 markiert</span><button type="button" id="kopieren">Auswahl kopieren</button><button type="button" class="leer" id="leeren">Leeren</button></span>
+  </nav>
+
+  <section class="teil" id="farben">
+    <header class="teil-kopf"><h2>Drei Farbwelten</h2><span class="chip leise">am Seitenbild gemessen</span></header>
+    <div class="farben">{{FARBEN}}</div>
+  </section>
+
+  <section class="teil" id="schriften">
+    <header class="teil-kopf"><h2>Schriften</h2><span class="chip leise">alle frei nutzbar</span></header>
+    <p class="hinweis" style="margin:0">Century Gothic bleibt deine Standardschrift. Klick auf eine Schrift, um sie fürs Artefakt auszuwählen.</p>
+    <div class="schriften" id="schriftliste"></div>
+  </section>
+
+  {{TEILE}}
+  <p class="hinweis">Zusammen {{TOTAL}} Varianten in den fertigen Abschnitten.</p>
+</div>
+
+<script>
+(function(){
+  var SCHRIFTEN=[
+    ['Deine Standardschrift','Century Gothic'],
+    ['Rund und geometrisch','Questrial'],['Rund und geometrisch','Didact Gothic'],['Rund und geometrisch','Mulish'],['Rund und geometrisch','Nunito'],['Rund und geometrisch','Quicksand'],['Rund und geometrisch','Comfortaa'],['Rund und geometrisch','Lexend'],
+    ['Fliesstext','Lato'],['Fliesstext','Open Sans'],['Fliesstext','Source Sans 3'],['Fliesstext','Work Sans'],
+    ['Mit Serifen','Lora'],['Mit Serifen','Merriweather'],['Mit Serifen','Crimson Pro'],
+    ['Handschrift','Caveat'],['Handschrift','Patrick Hand'],['Handschrift','Schoolbell'],
+    ['Für Titel','Fraunces'],['Für Titel','Playfair Display'],['Für Titel','Abril Fatface']
+  ];
+  var liste=document.getElementById('schriftliste');
+  SCHRIFTEN.forEach(function(s){
+    var d=document.createElement('div'); d.className='sk'; d.tabIndex=0; d.setAttribute('role','button');
+    d.dataset.name='Schrift: '+s[1];
+    var fam='"'+s[1]+'",sans-serif';
+    d.innerHTML='<span class="gr"></span><span class="t1" style="font-family:'+fam.replace(/"/g,'&quot;')+'">Ihr Weg durch die <b>Lernsituation</b></span><span class="t2" style="font-family:'+fam.replace(/"/g,'&quot;')+'">Selbstbestimmung ermöglichen und Entscheidungsfindung unterstützen. Äöü ß 0123456789</span><span class="nm"></span>';
+    d.querySelector('.gr').textContent=s[0]; d.querySelector('.nm').textContent=s[1];
+    liste.appendChild(d);
+  });
+
+  var KEY='lw-dossier-auswahl';
+  var gewaehlt={};
+  try{gewaehlt=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){gewaehlt={};}
+  function speichern(){try{localStorage.setItem(KEY,JSON.stringify(gewaehlt));}catch(e){}}
+
+  var ziele=[];
+  document.querySelectorAll('.teil').forEach(function(t){
+    var teilName=(t.querySelector('.teil-kopf h2')||{}).textContent||'';
+    t.querySelectorAll('.papier figure').forEach(function(f,i){
+      var h=f.closest('.papier').querySelectorAll('h2,.a1-h,.a2-h,.a3-h');
+      var gruppe='';
+      for(var k=0;k<h.length;k++){ if(h[k].compareDocumentPosition(f)&Node.DOCUMENT_POSITION_FOLLOWING){ gruppe=h[k].childNodes[0].textContent.trim(); } }
+      var cap=(f.querySelector('figcaption')||{}).textContent||('Muster '+(i+1));
+      f.dataset.name=teilName+' › '+gruppe+' › '+cap.trim();
+      f.tabIndex=0; ziele.push(f);
+    });
+  });
+  document.querySelectorAll('.sk').forEach(function(s){ziele.push(s);});
+
+  var zaehler=document.getElementById('zaehler');
+  function zeige(){
+    var n=0;
+    ziele.forEach(function(z){var an=!!gewaehlt[z.dataset.name]; z.classList.toggle('gewaehlt',an); z.setAttribute('aria-pressed',an?'true':'false'); if(an)n++;});
+    zaehler.textContent=n+' markiert';
+  }
+  ziele.forEach(function(z){
+    function umschalten(){ if(gewaehlt[z.dataset.name]) delete gewaehlt[z.dataset.name]; else gewaehlt[z.dataset.name]=1; speichern(); zeige(); }
+    z.addEventListener('click',umschalten);
+    z.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); umschalten(); } });
+  });
+  document.getElementById('leeren').addEventListener('click',function(){gewaehlt={};speichern();zeige();});
+  document.getElementById('kopieren').addEventListener('click',function(){
+    var text=Object.keys(gewaehlt).join('\n')||'(nichts markiert: alles einbauen)';
+    var btn=this;
+    function ok(){btn.textContent='Kopiert';setTimeout(function(){btn.textContent='Auswahl kopieren';},1600);}
+    try{navigator.clipboard.writeText(text).then(ok,function(){fallback();});}catch(e){fallback();}
+    function fallback(){var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok();}catch(e){}ta.remove();}
+  });
+  zeige();
+})();
+</script>

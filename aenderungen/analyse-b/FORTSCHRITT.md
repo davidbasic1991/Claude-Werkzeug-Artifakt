@@ -67,3 +67,27 @@ Alles gebaut, geprüft, gepusht; nichts offen. Vorschau (Artifact von Opus A) Ve
 - Arbeitsweise: Bau im Worktree scratchpad/wb (Zweig ma-analyse-b, Server 8874), Prüfstand scratchpad/wa (ma-bedienung-a + ma-analyse-b, Server 8875); Playwright nur über flock scratchpad/playwright.lock; Streichprobe scratchpad/vb/streich-wb.sh NR. Vor dem Weiterbauen origin/ma-bedienung-a zusammenführen.
 - Regel David: zuerst Vorschlag mit Bild vorher/nachher, gebaut wird erst nach seiner Wahl; nichts als «nicht gebaut» eintragen ohne sein ausdrückliches Wort; Wünsche, die Opus A weitergibt, bei David bestätigen lassen.
 - Nächster Schritt: David stellt einen letzten Auftrag; Ziel zurückspiegeln, mit Opus A gleichmässig nach Dateibesitz aufteilen, Plan mit drin/nicht drin, nach OK parallel mit Subagenten bauen.
+
+## Stand 29.11.2026 ca. 09:40 – Pause bis 11:30 (Kontingent 90 %, Entscheid David: «sichere alles»)
+Auftrag: Davids 5 Dossiers (LS 1.05, 2.05, 2.06, 2.07, 2.08) → alle Bauteile mit Varianten ins Artefakt, ALLES (alle 373 Muster + neue Varianten), vollständig bearbeitbar (G1), Century Gothic Standard (G2), sofort bauen, parallel mit Opus A. Plan: ma-bedienung-a aenderungen/analyse-a/dossier/PLAN.md.
+
+Fertig und gepusht (ma-analyse-b):
+- a70fc89 KATALOG.md (139 Bauteile, Farbwelten A/B/C) – aenderungen/analyse-b/dossier/
+- 9f6cd54 Century Gothic ins private Repo (CLAUDE.md angepasst)
+- 0a330de [S1] 20 Google-Schriften (57 TTF), im Browser geprüft; Artifact V22 (Opus A) enthält sie
+- 2906bb1 + f18d171 [V0] LW.varianten (src/js/17g-varianten.js, css/34g), Galerie (Werkzeugleiste «Bausteine», Befehl varianten.zeigen), Schalter in Eigenschaften (17-panel Hook), Teiltyp «objekte» für Opus A, Baustein «Merken» (17h). Im Browser geprüft: einfügen, tippen, fett, Enter erbt Kasten, umschalten, Ctrl+Z, Objekte ersetzen.
+- 8544e8c Rundgang-Liste ohne Konfliktmarken (255 Dateien)
+- Muster-Seite: https://claude.ai/artifact/Drz4BXyXuMsf7scRNaML28 (V3, 373 Varianten; Quellen in zwischenstand/vorschau/, Bau: python3 -I bau.py mit huelle.html)
+
+Unterbrochen (Subagenten gestoppt, Zwischenstand in aenderungen/analyse-b/zwischenstand/):
+- B1 Kästen (17h-bs-kaesten.js): Teile in wt-b1/b1-teil1..4.js (410 Zeilen, ungeprüft) – zusammenführen, prüfen, Rest der 14 Bauteile fertig.
+- B2 Lernpfad (17i-bs-lernpfad.js): wt-b2/aenderungen.diff (409 Zeilen, ungeprüft).
+- B3/B4 Felder+Tabellen (17j-bs-felder.js): wt-b34/aenderungen.diff (568 Zeilen, ungeprüft).
+- Noch nicht begonnen (gestoppt nach Start): echte Auswahl-/Zahl-/Datumsfelder (36-felder.js, 09-feld.js – belegt von B, Opus A einverstanden), Zellen verbinden/teilen ohne Sperre (30-tabellen.js, gehört B), Bildrahmen/Masken (60-bilder.js + neu 60b-bildstil.js).
+- Briefe der Subagenten: zwischenstand/briefe/ (bau-brief.md gilt für B1/B2/B34; Aufträge der drei neuen stehen unten in dieser Datei nicht – Kurzform: siehe PLAN.md B3/B4/B5).
+
+Weitermachen um 11:30:
+1. git pull; Diffs/Teile in Worktrees anwenden (Worktrees scratchpad/wt-b1, wt-b2, wt-b34 liegen evtl. noch; sonst neu aus HEAD: git worktree add --detach) und je einen Sonnet-Subagenten mit bau-brief.md + «setze fort, Zwischenstand liegt bei» starten; Ports 8881–8883.
+2. Danach die drei neuen (Felder-Arten 8884, Zellen 8885, Bild 8886) starten.
+3. Jedes Ergebnis selbst prüfen (Galerie-Bild ansehen, var-test-artig), zusammenführen, alle-tests, push, Opus A melden (er lädt ins Artifact).
+Belegt von B: 17g/h/i/j, 34g, 17-panel (Hook), 58-werkzeugleiste, 00-kopf (@font-face), 12-text (Schriftliste+Vorlagenformular), 30-tabellen, 36-felder, 09-feld, 60-bilder, 60b neu; additiv vorlageZusatzCss in 06-modell (NICHT standardVorlagen = Opus A); Export 40/45 für neue Vorlagenfelder.
