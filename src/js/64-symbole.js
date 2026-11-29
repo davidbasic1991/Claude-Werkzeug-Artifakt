@@ -46,16 +46,24 @@
   /* ---------- Bild zeichnen ---------- */
   function pixel(mm) { return Math.max(512, Math.min(1024, Math.ceil((+mm || STANDARD_MM) * 8))); }
   /* -> Promise<Blob> (PNG, transparent, quadratisch) */
-  function png(name, hex, mm) {
-    var px = pixel(mm), svg = LW.vorrat.symbolSvg(name, hex, 2);
-    if (!svg) return Promise.reject(new Error('Dieses Symbol gibt es nicht.'));
-    svg = svg.replace('width="24" height="24"', 'width="' + px + '" height="' + px + '"');
+  /* extra (freiwillig): { darstellung, wort } -> Dossier-Piktogramm (64b); das Bild hat dann das Seitenverhältnis der Darstellung (Pille: breiter) */
+  function bau(name, hex, extra) {
+    return extra && extra.darstellung && LW.piktogramme && LW.piktogramme.darstellungOk(extra.darstellung) ? LW.piktogramme.baue(name, hex, extra.darstellung, extra.wort) : null;
+  }
+  function png(name, hex, mm, extra) {
+    var px = pixel(mm), pxH = px, svg, z = bau(name, hex, extra);
+    if (z) { svg = z.svg.replace('width="' + z.b + '" height="' + z.h + '"', 'width="' + px + '" height="' + Math.round(px * z.h / z.b) + '"'); pxH = Math.round(px * z.h / z.b); }
+    else {
+      svg = LW.vorrat.symbolSvg(name, hex, 2);
+      if (!svg) return Promise.reject(new Error('Dieses Symbol gibt es nicht.'));
+      svg = svg.replace('width="24" height="24"', 'width="' + px + '" height="' + px + '"');
+    }
     return new Promise(function (ja, nein) {
       var img = new Image();
       img.onload = function () {
         try {
-          var c = document.createElement('canvas'); c.width = px; c.height = px;
-          c.getContext('2d').drawImage(img, 0, 0, px, px);
+          var c = document.createElement('canvas'); c.width = px; c.height = pxH;
+          c.getContext('2d').drawImage(img, 0, 0, px, pxH);
           G.blobAusCanvas(c).then(ja, nein);
         } catch (e) { nein(e); }
       };
@@ -67,7 +75,17 @@
     d = d && typeof d === 'object' ? d : {};
     var rolle = typeof d.rolle === 'string' && /^@[a-z]+$/.test(d.rolle) ? d.rolle : null;
     var farbe = LW.farbe(doc, d.farbe, null) || (rolle ? LW.farbe(doc, rolle, null) : null) || '#2C100E';
-    return { v: 1, name: String(d.name || ''), farbe: farbe, rolle: rolle };
+    var o = { v: 1, name: String(d.name || ''), farbe: farbe, rolle: rolle };
+    if (LW.piktogramme && LW.piktogramme.darstellungOk(d.darstellung)) {
+      o.darstellung = d.darstellung;
+      if (d.darstellung === 'b' && typeof d.wort === 'string') o.wort = d.wort.replace(/\s+/g, ' ').slice(0, 60);
+    }
+    return o;
+  }
+  /* Seitenverhältnis Breite : Höhe des Bildes (Pille breiter als hoch, sonst 1) */
+  function seitenverhaeltnis(daten) {
+    var z = bau(daten.name, daten.farbe, daten);
+    return z ? z.b / z.h : 1;
   }
 
   /* ---------- Symbole im Dokument finden ---------- */
@@ -99,20 +117,21 @@
     obj.medienId = medium.id; obj.symbol = daten;
   }
   function fuegeBlockEin(daten, mm, ort) {
-    var hex = daten.farbe;
-    return png(daten.name, hex, mm).then(function (blob) {
+    var hex = daten.farbe, asp = seitenverhaeltnis(daten), bmm = mm * asp;   // «Grösse» ist die Höhe; die Pille ist breiter
+    return png(daten.name, hex, bmm, daten).then(function (blob) {
       return G.einfuegen('Symbol einfügen', blob, 'symbol.png', ort, function (block, rahmen, m) {
-        block.b = G.passeBreite(rahmen, mm, 1); block.v = 1;
+        block.b = G.passeBreite(rahmen, bmm, 1 / asp); block.v = Math.round(1000 / asp) / 1000;
         schreibe(block, daten, m, '');
       });
     });
   }
   function fuegeFreiEin(daten, mm, ort) {
-    return png(daten.name, daten.farbe, mm).then(function (blob) { return LW.medien.ausBlob(blob, 'symbol.png'); })
+    var asp = seitenverhaeltnis(daten), bmm = mm * asp;
+    return png(daten.name, daten.farbe, bmm, daten).then(function (blob) { return LW.medien.ausBlob(blob, 'symbol.png'); })
       .then(function (m) { return LW.medien.speichere(m); }).then(function (m) {
-        var doc = LW.zustand.doc, b = Math.min(mm, doc.format.b - 4, doc.format.h - 4);
+        var doc = LW.zustand.doc, b = Math.min(bmm, doc.format.b - 4, (doc.format.h - 4) * asp);
         var r = LW.neuerBildrahmen(m, undefined, undefined, b);
-        r.h = b;
+        r.h = Math.round(b / asp * 10) / 10;
         schreibe(r, daten, m, '');
         var id = LW.objekte.einfuegen(r, { titel: 'Symbol einfügen', seitenId: ort.seitenId });
         if (!id) throw new Error('Das Einfügen ging nicht.');
@@ -124,12 +143,18 @@
     var vorher = finde(id);
     if (!vorher) return Promise.reject(new Error('Dieses Symbol gibt es nicht mehr.'));
     var mm = +vorher.obj.b || STANDARD_MM, alterName = deName(symbolDaten(vorher.obj.symbol.name));
-    return png(daten.name, daten.farbe, mm).then(function (blob) { return LW.medien.ausBlob(blob, 'symbol.png'); })
+    var asp = seitenverhaeltnis(daten), asp0 = seitenverhaeltnis(vorher.obj.symbol);
+    if (asp !== asp0) mm = Math.round(mm * asp / asp0 * 10) / 10;   // Pille <-> Kreis: die Höhe bleibt, die Breite folgt
+    return png(daten.name, daten.farbe, mm, daten).then(function (blob) { return LW.medien.ausBlob(blob, 'symbol.png'); })
       .then(function (m) { return LW.medien.speichere(m); }).then(function (m) {
         var ok = LW.aendern('Symbol ändern', function (doc) {
           var f = finde(id, doc);
           if (!f) throw new Error('Dieses Symbol gibt es nicht mehr.');
           schreibe(f.obj, daten, m, alterName);
+          if (asp !== asp0) {
+            f.obj.b = mm;
+            if (f.frei) f.obj.h = Math.round(mm / asp * 10) / 10; else f.obj.v = Math.round(1000 / asp) / 1000;
+          }
         }, { seiten: [vorher.seite.id] });
         if (!ok) throw new Error('Das Ändern ging nicht.');
         return id;
@@ -155,7 +180,7 @@
   function symbolSvgEl(name, gross) {
     var svg = LW.vorrat.symbolSvg(name, '#000000', 2);
     var w = el('span', { class: 'lw-sy-bild', 'aria-hidden': 'true' });
-    if (svg) w.innerHTML = svg.replace('stroke="#000000"', 'stroke="currentColor"').replace('width="24" height="24"', 'width="100%" height="100%"');   // Vorrat der Seite selbst, keine fremde Eingabe
+    if (svg) w.innerHTML = svg.replace('stroke="#000000"', 'stroke="currentColor"').split('fill="#000000"').join('fill="currentColor"').replace('width="24" height="24"', 'width="100%" height="100%"');   // Vorrat der Seite selbst, keine fremde Eingabe
     return w;
   }
   function dialog(id, start) {
@@ -167,7 +192,10 @@
     var zustand = {
       name: vorhanden ? vorhanden.obj.symbol.name : (symbolDaten(start.name) ? start.name : ''),
       farbe: vorhanden ? (vorhanden.obj.symbol.rolle || vorhanden.obj.symbol.farbe) : (start.farbe || '@akzent'),
-      such: '', kat: ''
+      such: '', kat: '',
+      darst: vorhanden && vorhanden.obj.symbol.darstellung ? vorhanden.obj.symbol.darstellung : '',
+      wort: vorhanden && typeof vorhanden.obj.symbol.wort === 'string' ? vorhanden.obj.symbol.wort : null,
+      darstWahl: !!(vorhanden && vorhanden.obj.symbol.darstellung)
     };
     var gezeigt = [], zu = false, laeuft = false;
 
@@ -181,6 +209,27 @@
     var fMm = el('input', { class: 'lw-eingabe lw-eingabe--zahl', type: 'number', min: String(MIN_MM), max: String(MAX_MM), step: '1', value: String(start.mm || (istFolie ? 30 : STANDARD_MM)), 'aria-label': 'Grösse in Millimetern', 'data-feld': 'groesse' });
     var fFrei = el('input', { type: 'checkbox', class: 'lw-schalter', 'data-feld': 'frei' });
     var fehler = el('p', { class: 'lw-fehlertext', role: 'alert', hidden: '' });
+    /* Dossier-Piktogramme (64b): Darstellung und, bei der Pille, das Wort */
+    var PK = LW.piktogramme;
+    var fDarst = el('select', { class: 'lw-auswahl', 'aria-label': 'Darstellung', 'data-feld': 'darstellung' },
+      [el('option', { value: '', text: 'Nur Symbol (Linien)' })].concat(PK ? PK.DARSTELLUNGEN.map(function (x) { return el('option', { value: x.id, text: x.name }); }) : []));
+    var fWort = el('input', { class: 'lw-eingabe', type: 'text', maxlength: '60', 'aria-label': 'Wort in der Pille', 'data-feld': 'wort', autocomplete: 'off' });
+    var darstZeile = el('div', { class: 'lw-ic-darst', 'data-feld': 'darstellung-zeile', hidden: '' }, [
+      el('h3', { text: 'Darstellung' }), fDarst,
+      el('label', { class: 'lw-sy-zeile lw-ic-wort' }, [el('span', { text: 'Wort in der Pille' }), fWort])]);
+    function dossierGewaehlt() { return !!PK && PK.istDossier(zustand.name); }
+    function zeigeDarst() {
+      var d = dossierGewaehlt();
+      darstZeile.hidden = !d;
+      if (d && !zustand.darstWahl && !zustand.darst) zustand.darst = 'a';   // ein Dossier-Piktogramm kommt zuerst als Kreis
+      if (!d) { if (!zustand.darstWahl) zustand.darst = ''; }
+      fDarst.value = d ? zustand.darst : '';
+      var sv = symbolDaten(zustand.name);
+      fWort.parentNode.hidden = !(d && zustand.darst === 'b');
+      if (zustand.wort === null) fWort.value = sv ? deName(sv) : ''; else fWort.value = zustand.wort;
+    }
+    fDarst.addEventListener('change', function () { zustand.darst = fDarst.value; zustand.darstWahl = true; zeigeDarst(); zeichneVorschau(); });
+    fWort.addEventListener('input', function () { zustand.wort = fWort.value; zeichneVorschau(); });
 
     function hexVon(wert) { return LW.farbe(doc, wert, '#2C100E'); }
     function farbeKnoepfe() {
@@ -200,6 +249,8 @@
       var s = symbolDaten(zustand.name);
       if (!s) { vorschauName.textContent = 'Noch kein Symbol gewählt.'; return; }
       var b = symbolSvgEl(zustand.name); b.style.color = hexVon(zustand.farbe);
+      var z = dossierGewaehlt() && zustand.darst ? PK.baue(zustand.name, hexVon(zustand.farbe), zustand.darst, zustand.wort === null ? deName(s) : zustand.wort) : null;
+      if (z) { b.innerHTML = z.svg.replace('width="' + z.b + '" height="' + z.h + '"', 'width="100%" height="100%"'); b.style.width = Math.min(72 * z.b / z.h, 240) + 'px'; }   // eigener Satz (64b), keine fremde Eingabe
       vorschau.appendChild(b);
       vorschauName.textContent = deName(s);
     }
@@ -218,10 +269,12 @@
         galerie.appendChild(b);
       });
       if (gezeigt.length && !galerie.querySelector('[tabindex="0"]')) galerie.firstChild.setAttribute('tabindex', '0');
-      zeichneVorschau();
+      zeigeDarst(); zeichneVorschau();
     }
     function waehle(name) {
+      if (name !== zustand.name) zustand.wort = null;   // neues Symbol: das Wort der Pille folgt wieder dem Namen
       zustand.name = name;
+      zeigeDarst();
       Array.prototype.forEach.call(galerie.children, function (b) { var an = b.getAttribute('data-symbol') === name; b.setAttribute('aria-pressed', an ? 'true' : 'false'); b.setAttribute('tabindex', an ? '0' : '-1'); });
       zeichneVorschau();
     }
@@ -253,6 +306,7 @@
       ]),
       el('div', { class: 'lw-sy-rechts' }, [
         el('h3', { text: 'Gewählt' }), vorschau, vorschauName,
+        darstZeile,
         el('h3', { text: 'Farbe' }), farbGruppe,
         el('p', { class: 'lw-text-leise', text: 'Die ersten sechs Farben gehören zum Design und ändern sich mit ihm.' })
       ].concat(optionen).concat([fehler]))
@@ -267,6 +321,10 @@
       var mm = parseFloat(String(fMm.value).replace(',', '.'));
       if (neu && !(mm >= MIN_MM && mm <= MAX_MM)) return meldeFehler('Die Grösse muss zwischen ' + MIN_MM + ' und ' + MAX_MM + ' mm liegen.');
       var daten = { v: 1, name: zustand.name, farbe: hexVon(zustand.farbe), rolle: zustand.farbe.charAt(0) === '@' ? zustand.farbe : null };
+      if (dossierGewaehlt() && zustand.darst) {
+        daten.darstellung = zustand.darst;
+        if (zustand.darst === 'b') daten.wort = (zustand.wort === null ? deName(symbolDaten(zustand.name)) : zustand.wort).replace(/\s+/g, ' ').trim().slice(0, 60);
+      }
       laeuft = true;
       var p = neu ? ((istFolie || fFrei.checked) ? fuegeFreiEin(daten, mm, ort) : fuegeBlockEin(daten, mm, ort)) : aendereSymbol(id, daten);
       return p.then(function (neuId) {
@@ -278,7 +336,7 @@
       }, function (e) { laeuft = false; meldeFehler(LW.fehlerText ? LW.fehlerText(e, 'Das Symbol liess sich nicht ' + (neu ? 'einfügen' : 'ändern')) : 'Das Symbol liess sich nicht speichern.'); return false; });
     } });
     var dlg = ui.dialog({ eingabe: true, titel: neu ? 'Symbol einfügen' : 'Symbol ändern', breite: 880, klasse: 'lw-dialog--symbole', inhalt: inhalt, knoepfe: knoepfe, beimSchliessen: function () { zu = true; clearTimeout(timer); } });
-    farbeKnoepfe(); zeichneGalerie();
+    farbeKnoepfe(); zeichneGalerie(); zeigeDarst();
     return dlg;
   }
 
@@ -292,10 +350,10 @@
     if (!offen.length) { if (!still) ui.toast('Alle Symbole haben schon die Farben des Designs.', 'ok'); return Promise.resolve(0); }
     var karte = {}, wartend = [];
     offen.forEach(function (x) {
-      var hex = LW.farbe(doc, x.obj.symbol.rolle, '#2C100E'), key = x.obj.symbol.name + '|' + hex + '|' + pixel(x.obj.b);
+      var hex = LW.farbe(doc, x.obj.symbol.rolle, '#2C100E'), key = x.obj.symbol.name + '|' + hex + '|' + pixel(x.obj.b) + '|' + (x.obj.symbol.darstellung || '') + '|' + (x.obj.symbol.wort || '');
       if (karte[key]) return;
       karte[key] = {};
-      wartend.push(png(x.obj.symbol.name, hex, x.obj.b).then(function (b) { return LW.medien.ausBlob(b, 'symbol.png'); }).then(function (m) { return LW.medien.speichere(m); }).then(function (m) { karte[key].id = m.id; }));
+      wartend.push(png(x.obj.symbol.name, hex, x.obj.b, x.obj.symbol).then(function (b) { return LW.medien.ausBlob(b, 'symbol.png'); }).then(function (m) { return LW.medien.speichere(m); }).then(function (m) { karte[key].id = m.id; }));
     });
     return Promise.all(wartend).then(function () {
       var n = 0;
@@ -303,7 +361,7 @@
         alle(d).forEach(function (x) {
           var s = x.obj.symbol, hex = s.rolle ? LW.farbe(d, s.rolle, null) : null;
           if (!hex || hex === String(s.farbe).toUpperCase()) return;
-          var key = s.name + '|' + hex + '|' + pixel(x.obj.b), m = karte[key];
+          var key = s.name + '|' + hex + '|' + pixel(x.obj.b) + '|' + (s.darstellung || '') + '|' + (s.wort || ''), m = karte[key];
           if (!m || !m.id) return;
           s.farbe = hex; x.obj.medienId = m.id; n++;
         });

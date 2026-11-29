@@ -82,6 +82,7 @@
     'klammer-eckig-links': 1, 'klammer-eckig-rechts': 1, 'klammer-rund-links': 1, 'klammer-rund-rechts': 1 };
   function istLinie(id) { return OFFEN[id] === 1; }
   F.istLinie = istLinie;
+  F.istLinie = istLinie;
 
   /* ---------- Neue Formen (Runde 2) ----------
      Jede Form ist eine Funktion: NEU[id](c) -> { d, t } oder { teile: [{ d, art, regel }], t }.
@@ -520,7 +521,8 @@
     if (!strich) lw = 0;
     var sz = +r.textgroesse; if (!isFinite(sz) || sz < 1) sz = 14;
     return { form: def(r.form) ? r.form : 'rechteck', lin: lin, lw: lw, strich: strich, fuell: lin ? null : LW.farbe(doc, r.fuellung, null),
-      text: lin ? '' : String(r.text || ''), tfarbe: LW.farbe(doc, r.textfarbe, '#2C100E'), tgr: sz, fett: !!r.fett };
+      text: lin ? '' : String(r.text || ''), tfarbe: LW.farbe(doc, r.textfarbe, '#2C100E'), tgr: sz, fett: !!r.fett,
+      strichart: r.strichart === 'gestrichelt' || r.strichart === 'gepunktet' ? r.strichart : 'voll', schatten: !!r.schatten };
   }
   function ladeSchrift() {
     if (document.fonts && document.fonts.load) { try { document.fonts.load('400 12px Inter'); document.fonts.load('700 12px Inter'); } catch (e) { /* egal */ } }
@@ -539,9 +541,13 @@
       if (w.strich && w.lw > 0) {
         p.setAttribute('stroke', w.strich); p.setAttribute('stroke-width', String(Math.round(w.lw * 96 / 72 * 100) / 100));
         p.setAttribute('stroke-linejoin', 'round'); p.setAttribute('stroke-linecap', 'butt'); p.setAttribute('vector-effect', 'non-scaling-stroke');
+        var lpx = w.lw * 96 / 72;   // Strichart (Dossier-Bau ic): Strich und Lücke in Bildpunkten, weil die Linie nicht mitskaliert
+        if (w.strichart === 'gestrichelt') p.setAttribute('stroke-dasharray', (Math.round(lpx * 4 * 100) / 100) + ' ' + (Math.round(lpx * 2.5 * 100) / 100));
+        else if (w.strichart === 'gepunktet') { p.setAttribute('stroke-dasharray', '0.01 ' + (Math.round(lpx * 2 * 100) / 100)); p.setAttribute('stroke-linecap', 'round'); }
       } else p.setAttribute('stroke', 'none');
       svg.appendChild(p);
     });
+    if (w.schatten) svg.style.filter = 'drop-shadow(0.9mm 0.9mm 0.5mm rgba(0,0,0,.3))';
     return svg;
   }
   function zeichne(r, k) {
@@ -585,8 +591,21 @@
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     g.teile.forEach(function (teil) {
       var p = new Path2D(teil.d), fuell = teil.art === 'form' ? w.fuell : teil.art === 'spitze' ? w.strich : null;
-      if (fuell) { ctx.fillStyle = fuell; if (teil.regel) ctx.fill(p, teil.regel); else ctx.fill(p); }
-      if (w.strich && w.lw > 0) { ctx.strokeStyle = w.strich; ctx.lineWidth = w.lw * PT; ctx.stroke(p); }
+      if (fuell) {
+        ctx.fillStyle = fuell;
+        if (w.schatten) {   // Schatten: Versatz zählt in Leinwandpunkten, nicht in mm
+          var k = ctx.getTransform ? ctx.getTransform().a : 1;
+          ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowOffsetX = 0.9 * k; ctx.shadowOffsetY = 0.9 * k; ctx.shadowBlur = 0.5 * k;
+        }
+        if (teil.regel) ctx.fill(p, teil.regel); else ctx.fill(p);
+        ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowBlur = 0;
+      }
+      if (w.strich && w.lw > 0) {
+        ctx.strokeStyle = w.strich; ctx.lineWidth = w.lw * PT;
+        if (w.strichart === 'gestrichelt') ctx.setLineDash([w.lw * PT * 4, w.lw * PT * 2.5]);
+        else if (w.strichart === 'gepunktet') { ctx.setLineDash([0.01, w.lw * PT * 2]); ctx.lineCap = 'round'; }
+        ctx.stroke(p); ctx.setLineDash([]); ctx.lineCap = 'butt';
+      }
     });
     if (w.text && g.text) {
       var t = g.text, gr = w.tgr * PT, zh = gr * 1.25;
@@ -662,14 +681,18 @@
   };
 
   /* ---------- Einfügen ---------- */
-  function einfuegen(id) {
+  function einfuegen(id, opt) {
     var v = verweis(id), form = v ? v.ziel : id, d = def(form);
     if (!d) { ui.toast('Diese Form kenne ich nicht.', 'hinweis'); return false; }
     var doc = LW.zustand.doc, k = doc && doc.art === 'praesentation' ? 1.6 : 1;
     var lin = istLinie(form), bb = v ? v.b : d.b, hh = v ? v.h : d.h;
     var r = { id: LW.neueId('r'), typ: 'form', platzhalter: null, rolle: 'frei', bloecke: [], b: Math.round(bb * k), h: Math.round(hh * k),
       form: form, fuellung: lin ? null : '@akzent', linie: '@akzent', linienbreite: lin ? 2.5 : 1, text: '', textfarbe: '#FFFFFF', textgroesse: k > 1 ? 20 : 14, fett: false };
-    return O.einfuegen(r, { titel: (v ? v.name : d.name) + ' einfügen' });
+    if (opt && typeof opt === 'object') {   // Dossier-Bauteile (Nummernkreise, Pfeile): eigene Grösse, Farben, Text
+      if (opt.b) { r.b = Math.round(opt.b * k * 10) / 10; r.h = Math.round((opt.h || opt.b) * k * 10) / 10; }
+      ['fuellung', 'linie', 'linienbreite', 'text', 'textfarbe', 'textgroesse', 'fett', 'strichart', 'schatten', 'alt'].forEach(function (n) { if (opt[n] !== undefined) r[n] = n === 'textgroesse' ? Math.round(opt[n] * k) : opt[n]; });
+    }
+    return O.einfuegen(r, { titel: (opt && opt.titel) || (v ? v.name : d.name) + ' einfügen' });
   }
   F.einfuegen = einfuegen;
 
@@ -682,23 +705,90 @@
     Array.prototype.forEach.call(s.querySelectorAll('path'), function (p) { if (p.getAttribute('data-art') === 'form') p.setAttribute('fill-opacity', '0.22'); });
     return s;
   }
+  /* ---------- Dossier-Bauteile (ic): Nummernkreise 1–20 (A4-08), Pfeile und Trennzeichen (A4-06, A4-10) ----------
+     Alles sind gewöhnliche Formen: Text, Farbe, Grösse, Linie lassen sich wie bei jeder Form ändern (Doppelklick: «Form bearbeiten»). */
+  var FAM_FALLBACK = { A: { haupt: '#8B4303', dunkel: '#391809' }, B: { haupt: '#A4502C', dunkel: '#5B3726' }, C: { haupt: '#5B3A29', dunkel: '#5B3A29' } };
+  function fam(f) { var x = LW.objektformate && LW.objektformate.FAMILIEN ? LW.objektformate.FAMILIEN[f] : null; return x || FAM_FALLBACK[f] || FAM_FALLBACK.A; }
+  F.dossierFamilien = ['A', 'B', 'C'];
+  /* Nummernkreis n (1–99) in der Familie f: A und B gefüllter Kreis, C eckig umrandet */
+  F.nummernkreis = function (n, f) {
+    var c = fam(f), t = String(n), gross = t.length > 1;
+    var o = { b: 11, h: 11, text: t, textgroesse: gross ? 9 : 12, fett: true, titel: 'Nummernkreis ' + t + ' einfügen', alt: 'Nummer ' + t };
+    if (f === 'C') { o.form = 'quadrat'; o.fuellung = '#FFFFFF'; o.linie = c.haupt; o.linienbreite = 1.4; o.textfarbe = c.haupt; }
+    else { o.form = 'kreis'; o.fuellung = c.haupt; o.linie = c.haupt; o.linienbreite = 0; o.textfarbe = '#FFFFFF'; }
+    return o;
+  };
+  /* Pfeile und Trennzeichen: id, Name, Form, Optionen */
+  F.dossierPfeile = function (f) {
+    var c = fam(f), h = c.haupt, d = c.dunkel || c.haupt, orange = '#ECA204';
+    return [
+      { id: 'weiter', name: 'Weiter-Pille', form: 'start-ende', o: { b: 34, h: 11, fuellung: h, linie: h, linienbreite: 0, text: 'Weiter →', textfarbe: '#FFFFFF', textgroesse: 11, fett: true } },
+      { id: 'prozess', name: 'Prozess-Pfeil ➜', form: 'pfeil-linie', o: { b: 40, h: 8, fuellung: null, linie: d, linienbreite: 3 } },
+      { id: 'schritt', name: 'Prozessschritt', form: 'fuenfeck-pfeil', o: { b: 48, h: 14, fuellung: h, linie: h, linienbreite: 0, text: 'Schritt', textfarbe: '#FFFFFF', textgroesse: 11, fett: true } },
+      { id: 'kreislauf', name: 'Kreislauf-Pfeile', form: 'kreispfeil', o: { b: 30, h: 30, fuellung: h, linie: h, linienbreite: 0 } },
+      { id: 'wende', name: 'U-Pfeil (Kreislauf, Rückblick)', form: 'wendepfeil', o: { b: 28, h: 28, fuellung: d, linie: d, linienbreite: 0 } },
+      { id: 'doppel', name: 'Doppelpfeil', form: 'doppelpfeil', o: { b: 50, h: 14, fuellung: h, linie: h, linienbreite: 0 } },
+      { id: 'chevron', name: 'Winkel «»»', form: 'chevron', o: { b: 22, h: 14, fuellung: h, linie: h, linienbreite: 0 } },
+      { id: 'plus', name: 'Trennzeichen «+»', form: 'rechteck', o: { b: 10, h: 10, fuellung: null, linie: null, linienbreite: 0, text: '+', textfarbe: orange, textgroesse: 24, fett: true } },
+      { id: 'ungleich', name: 'Trennzeichen «≠»', form: 'rechteck', o: { b: 10, h: 10, fuellung: null, linie: null, linienbreite: 0, text: '≠', textfarbe: orange, textgroesse: 24, fett: true } },
+      { id: 'pfeil', name: 'Trennzeichen «→»', form: 'rechteck', o: { b: 10, h: 10, fuellung: null, linie: null, linienbreite: 0, text: '→', textfarbe: orange, textgroesse: 24, fett: true } }
+    ];
+  };
+  function dossierEinfuegen(form, o) { var c = {}; Object.keys(o).forEach(function (k) { c[k] = o[k]; }); return einfuegen(form, c); }
+  F.dossierEinfuegen = dossierEinfuegen;
+
   function galerie() {
     var g = O.grund(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
     var knoepfe = [], dlg, alle = eintraege(), gruppenEl = [];
     var suche = el('input', { class: 'lw-eingabe lw-formen-suche', type: 'search', placeholder: 'Form suchen, zum Beispiel «Pfeil» oder «Klammer»', 'aria-label': 'Form suchen', autocomplete: 'off', spellcheck: 'false' });
     var leer = el('p', { class: 'lw-text-leise lw-formen-leer', role: 'status', hidden: true, text: 'Keine Form gefunden. Probiere ein anderes Wort.' });
-    var inhalt = el('div', { class: 'lw-formen-galerie' }, [suche]);
+    /* Dossier (ic): Farbwelt für Nummernkreise und Pfeile, Schnellformat für neue Formen */
+    var OF = LW.objektformate;
+    var selFam = el('select', { class: 'lw-auswahl', 'aria-label': 'Farbwelt für Nummernkreise und Pfeile', 'data-feld': 'farbwelt' }, F.dossierFamilien.map(function (x) { return el('option', { value: x, text: 'Familie ' + x }); }));
+    var selSchnell = el('select', { class: 'lw-auswahl', 'aria-label': 'Schnellformat für die neue Form', 'data-feld': 'schnellformat' }, [el('option', { value: '', text: 'Kein Schnellformat' })].concat(
+      OF && OF.SCHNELL ? OF.SCHNELL.map(function (x) { return el('option', { value: x.id, text: x.name }); }) : []));
+    var dossierKopf = el('div', { class: 'lw-ic-galeriekopf' }, [
+      el('label', { class: 'lw-feld' }, [el('span', { text: 'Neue Form mit Schnellformat' }), selSchnell]),
+      el('label', { class: 'lw-feld' }, [el('span', { text: 'Farbwelt Nummernkreise und Pfeile' }), selFam])]);
+    var inhalt = el('div', { class: 'lw-formen-galerie' }, [suche, dossierKopf]);
+    function neuEin(id) {
+      var neu = einfuegen(id);
+      if (neu && selSchnell.value && OF && OF.schnellAnwenden) OF.schnellAnwenden(selSchnell.value, { art: 'objekt', ids: [neu] });
+      return neu;
+    }
     F.GRUPPEN.forEach(function (gr) {
       var raster = el('div', { class: 'lw-formen-raster', role: 'group', 'aria-label': gr });
       var kopf = el('h3', { class: 'lw-formen-titel', text: gr });
       alle.filter(function (e) { return e.gruppe === gr; }).forEach(function (e) {
         var tip = e.name + (e.id !== e.form ? ' (wie ' + def(e.form).name + ')' : '');
-        var b = el('button', { type: 'button', class: 'lw-formen-knopf lw-w lw-wahlkarte', title: tip, 'aria-label': e.name, data: { form: e.form }, on: { click: function () { dlg.schliessen(); einfuegen(e.id); } } }, [vorschauBild(e, 32)]);
+        var b = el('button', { type: 'button', class: 'lw-formen-knopf lw-w lw-wahlkarte', title: tip, 'aria-label': e.name, data: { form: e.form }, on: { click: function () { dlg.schliessen(); neuEin(e.id); } } }, [vorschauBild(e, 32)]);
         b._e = e; knoepfe.push(b); raster.appendChild(b);
       });
       var grp = el('div', { class: 'lw-feldgruppe' }, [kopf, raster]); gruppenEl.push({ el: grp, raster: raster });
       inhalt.appendChild(grp);
     });
+    /* Dossier-Gruppen: Nummernkreise und Pfeile */
+    var nrRaster = el('div', { class: 'lw-formen-raster lw-ic-nummern', role: 'group', 'aria-label': 'Nummernkreise 1 bis 20' }), pfRaster = el('div', { class: 'lw-formen-raster lw-ic-pfeile', role: 'group', 'aria-label': 'Pfeile und Trennzeichen' });
+    var dossier = el('div', { class: 'lw-feldgruppe lw-ic-dossier' }, [
+      el('h3', { class: 'lw-formen-titel', text: 'Dossier: Nummernkreise 1–20' }), nrRaster,
+      el('h3', { class: 'lw-formen-titel', text: 'Dossier: Pfeile und Trennzeichen' }), pfRaster]);
+    function fuelleDossier() {
+      var f = selFam.value || 'A'; nrRaster.textContent = ''; pfRaster.textContent = '';
+      for (var n = 1; n <= 20; n++) (function (n) {
+        var o = F.nummernkreis(n, f), c = fam(f);
+        var b = el('button', { type: 'button', class: 'lw-formen-knopf lw-w lw-wahlkarte lw-ic-nr' + (f === 'C' ? ' lw-ic-nr--eckig' : ''), title: 'Nummernkreis ' + n, 'aria-label': 'Nummernkreis ' + n, data: { nummer: n }, text: String(n),
+          style: f === 'C' ? { color: c.haupt, borderColor: c.haupt } : { background: c.haupt, color: '#fff' }, on: { click: function () { dlg.schliessen(); dossierEinfuegen(o.form, o); } } });
+        nrRaster.appendChild(b);
+      })(n);
+      F.dossierPfeile(f).forEach(function (p) {
+        var e = { form: p.form, b: p.o.b, h: p.o.h }, v = vorschauBild(e, 34);
+        v.style.color = p.o.fuellung || p.o.linie || p.o.textfarbe;
+        var b = el('button', { type: 'button', class: 'lw-formen-knopf lw-w lw-wahlkarte lw-ic-pf', title: p.name, 'aria-label': p.name, data: { pfeil: p.id }, on: { click: function () { dlg.schliessen(); dossierEinfuegen(p.form, p.o); } } }, [v, el('span', { class: 'lw-ic-pf-name', text: p.name })]);
+        pfRaster.appendChild(b);
+      });
+    }
+    selFam.addEventListener('change', fuelleDossier);
+    inhalt.appendChild(dossier); fuelleDossier();
     inhalt.appendChild(leer);
     function sichtbar() { return knoepfe.filter(function (k) { return !k.hidden; }); }
     function filtere() {
@@ -707,13 +797,14 @@
       knoepfe.forEach(function (k) { k.hidden = !treffer[k._e.id]; if (!k.hidden) n++; });
       gruppenEl.forEach(function (x) { x.el.hidden = !x.raster.querySelector('button:not([hidden])'); });
       leer.hidden = n > 0;
+      dossier.hidden = !!suche.value.trim();
     }
     var zeit = null;
     suche.addEventListener('input', function () { clearTimeout(zeit); zeit = setTimeout(filtere, 80); });
     suche.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && suche.value) { e.preventDefault(); suche.value = ''; filtere(); return; }   // erst das Feld leeren, dann schliessen
       if (e.key === 'ArrowDown') { clearTimeout(zeit); filtere(); var s = sichtbar(); if (s.length) { e.preventDefault(); s[0].focus(); } }
-      else if (e.key === 'Enter') { clearTimeout(zeit); filtere(); var t = sichtbar(); if (t.length) { e.preventDefault(); dlg.schliessen(); einfuegen(t[0]._e.id); } }
+      else if (e.key === 'Enter') { clearTimeout(zeit); filtere(); var t = sichtbar(); if (t.length) { e.preventDefault(); dlg.schliessen(); neuEin(t[0]._e.id); } }
     });
     inhalt.addEventListener('keydown', function (e) {
       var sb = sichtbar(), i = sb.indexOf(document.activeElement); if (i < 0) return;
@@ -787,6 +878,13 @@
     lwIn.value = lw0 === undefined ? '' : String(+lw0 || 0);
     var tgIn = el('input', { class: 'lw-eingabe lw-eingabe--zahl', type: 'number', min: '6', max: '120', step: '1', 'data-feld': 'textgroesse', on: { input: function () { beruehrt.textgroesse = true; } } });
     tgIn.value = tg0 === undefined ? '' : String(+tg0 || 14);
+    var strichListe = liste.map(function (r) { return { s: r.strichart === 'gestrichelt' || r.strichart === 'gepunktet' ? r.strichart : 'voll', sch: !!r.schatten }; });
+    var st0 = gleich(strichListe, 's'), sch0 = gleich(strichListe, 'sch');
+    var selStrich = el('select', { class: 'lw-auswahl', 'data-feld': 'strichart', 'aria-label': 'Strichart der Linie', on: { change: function () { beruehrt.strichart = true; } } },
+      (st0 === undefined ? [el('option', { value: '', text: 'Verschiedene' })] : []).concat([['voll', 'Durchgezogen'], ['gestrichelt', 'Gestrichelt'], ['gepunktet', 'Gepunktet']].map(function (o) { return el('option', { value: o[0], text: o[1] }); })));
+    selStrich.value = st0 === undefined ? '' : st0;
+    var schatten = el('input', { type: 'checkbox', class: 'lw-schalter', 'data-feld': 'schatten', on: { change: function () { beruehrt.schatten = true; } } });
+    schatten.checked = sch0 === true; if (sch0 === undefined) schatten.indeterminate = true;
     var fett0 = gleich(liste, 'fett');
     var fett = el('input', { type: 'checkbox', class: 'lw-schalter', 'data-feld': 'fett', on: { change: function () { beruehrt.fett = true; } } });
     fett.checked = fett0 === true; if (fett0 === undefined) fett.indeterminate = true;
@@ -824,6 +922,8 @@
       el('label', { class: 'lw-feld' }, [el('span', { text: 'Form' }), selForm]),
       gTextBlock, gFuell, wLinie.el,
       el('label', { class: 'lw-feld' }, [el('span', { text: 'Linienbreite (pt, 0 = keine Linie)' }), lwIn]),
+      el('label', { class: 'lw-feld' }, [el('span', { text: 'Strichart' }), selStrich]),
+      el('label', { class: 'lw-schalter-zeile' }, [schatten, 'Schatten']),
       warn
     ]);
     passeAn(); pruefeKontrast();
@@ -839,6 +939,8 @@
         if (beruehrt.linienbreite) { var z = parseFloat(String(lwIn.value).replace(',', '.')); if (isFinite(z)) ae.linienbreite = Math.max(0, Math.min(30, z)); }
         if (beruehrt.textgroesse) { var s = parseFloat(String(tgIn.value).replace(',', '.')); if (isFinite(s)) ae.textgroesse = Math.max(6, Math.min(120, s)); }
         if (beruehrt.fett) ae.fett = !!fett.checked;
+        if (beruehrt.strichart && selStrich.value) ae.strichart = selStrich.value;
+        if (beruehrt.schatten) ae.schatten = !!schatten.checked;
         var namen = Object.keys(ae);
         if (!namen.length) return true;
         O.aendere('Form ändern', function (rl) {
