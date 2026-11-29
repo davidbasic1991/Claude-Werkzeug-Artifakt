@@ -1,20 +1,49 @@
 /* 58b-einfuegepanel: Seitenspalte «Einfügen» neben der Werkzeugleiste. Hülle in Programmfarben (Glas), Vorschauen auf Papierweiss. */
-.lw-einfuegepanel{position:fixed;z-index:45;pointer-events:auto;width:340px;max-width:calc(100vw - 90px);display:flex;flex-direction:column;gap:8px;padding:10px 10px 8px;border-radius:14px;box-sizing:border-box;overflow:hidden}
-.lw-ep-kopf,.lw-ep-suche,.lw-ep-marken,.lw-ep-tipp{flex:0 0 auto}
+.lw-einfuegepanel{position:fixed;z-index:45;pointer-events:auto;width:340px;max-width:calc(100vw - 90px);display:flex;flex-direction:column;gap:8px;padding:10px 10px 8px;border-radius:14px;box-sizing:border-box}
+.lw-ep-kopf,.lw-ep-suche,.lw-ep-tipp{flex:0 0 auto}
 .lw-ep-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lw-ep-kopf h2{margin:0;font-size:15px}
 .lw-ep-suche{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid rgba(250,247,242,.35);background:rgba(0,0,0,.18);color:inherit}
 .lw-ep-suche:focus-visible{outline:2px solid currentColor;outline-offset:1px}
-.lw-ep-marken{display:flex;flex-wrap:wrap;gap:4px;max-height:58px;overflow-y:auto;padding-bottom:2px;scrollbar-width:thin}
-.lw-ep-marke{flex:0 0 auto;font:inherit;font-size:11px;border-radius:999px;padding:3px 9px;border:1px solid rgba(250,247,242,.35);background:none;color:inherit;cursor:pointer;white-space:nowrap}
-.lw-ep-marke:hover,.lw-ep-marke:focus-visible{border-color:currentColor;outline:none}
-.lw-ep-rolle{position:relative;flex:1 1 auto;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+/* Stufe 1: Kategorienliste, darunter kompakt «Häufig genutzt» */
+.lw-ep-scroll{position:relative;overflow-y:auto;min-height:0;scrollbar-width:thin}
+.lw-ep-stufe1,.lw-ep-suchrolle{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.lw-ep-stufe1[hidden],.lw-ep-suchrolle[hidden],.lw-ep-flyout[hidden]{display:none}
+.lw-ep-katliste{display:flex;flex-direction:column;gap:1px}
+.lw-ep-zeile{display:flex;align-items:center;gap:10px;width:100%;padding:3px 8px;border-radius:9px;border:1px solid transparent;background:none;color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer;min-width:0}
+.lw-ep-zeile:hover,.lw-ep-zeile--an{background:rgba(250,247,242,.12);border-color:rgba(250,247,242,.28)}
+.lw-ep-zeile:focus-visible,.lw-ep-zurueck:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+.lw-ep-zsym{flex:0 0 auto;display:grid;place-items:center;width:24px;height:24px}
+.lw-ep-zsym .lw-sym{width:20px;height:20px}
+.lw-ep-zname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-ep-zahl{flex:0 0 auto;font-size:11px;opacity:.6}
+.lw-ep-zpfeil{flex:0 0 auto;display:grid;place-items:center;opacity:.7}
+.lw-ep-zpfeil .lw-sym{width:14px;height:14px}
+.lw-ep-haeufigbox{padding-top:8px;border-top:1px solid rgba(250,247,242,.2)}
+.lw-ep-raster.lw-ep-haeufig{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.lw-ep-haeufig .lw-ep-kachel{padding:3px;gap:2px}
+.lw-ep-haeufig .lw-ep-bild{height:44px}
+.lw-ep-haeufig .lw-ep-bild .lw-var-vorschau{transform:scale(.2)}
+.lw-ep-haeufig .lw-ep-name{font-size:10px;-webkit-line-clamp:1}
+/* Stufe 2: Galerie klappt rechts neben dem Panel auf (Word-Untermenü) */
+.lw-ep-flyout{position:absolute;left:calc(100% + 6px);top:0;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.lw-ep-flykopf{flex:0 0 auto;display:flex;align-items:center;gap:10px}
+.lw-ep-flyname{font-size:15px;font-weight:600}
+.lw-ep-zurueck{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:12px;padding:3px 10px 3px 6px;border-radius:999px;border:1px solid rgba(250,247,242,.35);background:none;color:inherit;cursor:pointer}
+.lw-ep-zurueck:hover{border-color:currentColor}
+.lw-ep-zurueck .lw-sym{width:14px;height:14px}
+.lw-ep-flyrolle{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+.lw-ep-flyrolle .lw-ep-raster{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+.lw-ep-flyrolle .lw-ep-g{margin-top:8px}
+/* beim Ziehen die Galerie durchsichtig und durchlässig, damit man auf die Seite dahinter loslassen kann */
+.lw-ep-zieht .lw-ep-flyout{opacity:.2;pointer-events:none}
 .lw-ep-kat{display:flex;flex-direction:column;gap:6px}
 .lw-ep-h{margin:4px 0 0;font-size:13px;padding:3px 0}
 .lw-ep-g{margin:4px 0 0;font-size:11px;font-weight:600;opacity:.75}
 .lw-ep-raster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .lw-ep-kachel{display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:9px;border:1px solid rgba(250,247,242,.22);background:rgba(0,0,0,.12);color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
-.lw-ep-kachel:hover,.lw-ep-kachel:focus-visible{border-color:currentColor;outline:none}
+.lw-ep-kachel:hover{border-color:currentColor}
+.lw-ep-kachel:focus-visible{border-color:currentColor;outline:2px solid currentColor;outline-offset:1px}
 .lw-ep-kachel:active{cursor:grabbing}
 .lw-ep-bild{height:74px;overflow:hidden;border-radius:6px;background:#fff;pointer-events:none;position:relative}
 .lw-ep-bild .lw-var-vorschau{width:330px;zoom:1;transform:scale(.43);transform-origin:0 0;min-height:0;padding:8px;position:absolute;left:0;top:0}
@@ -23,7 +52,7 @@
 .lw-ep-symbol .lw-sym{width:26px;height:26px}
 .lw-ep-name{font-size:11px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .lw-ep-leer,.lw-ep-tipp{margin:0;font-size:11px;opacity:.75}
-@media (prefers-reduced-motion:reduce){.lw-ep-rolle{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){.lw-ep-scroll{scroll-behavior:auto}}
 
 /* Übersicht «Links, Sprünge und Verweise» (55-verweise.js / 61-spruenge.js, 29.11.2026): Reiter Alle/Links/Sprünge/Querverweise */
 .lw-sp-reiter{display:flex;flex-wrap:wrap;gap:var(--a1)}
