@@ -688,6 +688,9 @@
       if (fl1.length !== 1 || !fo.karte[fl1[0].getAttribute('data-block')]) return;
       var kc = getComputedStyle(k), kbg = farbe(kc.backgroundColor);
       if (!((parseFloat(kc.borderTopWidth) || 0) > 0 && kc.borderTopStyle !== 'none') && !(kbg && kbg.a > 0)) return;
+      // Hat das Feld eine sichtbare Beschriftung (Name, Klasse, Datum), würde das Widget sie samt Füllung zudecken: dann zeichnet die Seite den Rahmen, das Widget bleibt auf der Feldfläche
+      var bt = fl1[0].querySelector('.lw-feld-text');
+      if (bt && bt.textContent.trim() && getComputedStyle(bt).display !== 'none' && getComputedStyle(bt).visibility !== 'hidden') return;
       feldRahmen.set(k, fl1[0].querySelector('.lw-feld-flaeche'));
     });
     // Bilder: Lage aus der gesetzten Grösse des img (die Bilddaten laden im DOM asynchron und werden hier nicht gebraucht)
