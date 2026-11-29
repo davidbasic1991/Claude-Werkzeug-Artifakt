@@ -462,10 +462,39 @@
     });
   } });
 
+  /* ---------- Titelleiste ausblenden (David 29.11.2026: «Claude · Basic Skills Studio» soll weg) ----------
+     In der installierten App setzt die Claude-App «Claude ·» vor den Seitentitel. Umbenennen geht nicht, ausblenden schon
+     (desktop.d.ts: titleBarStyle, braucht kein Recht). Dann sitzen die drei Fensterknöpfe in der oberen Leiste (#lw-kopf),
+     die das Fenster verschiebt (CSS app-region, 10-rahmen.css, Klasse html.lw-titel-aus). setOptions mit anderen Optionen
+     baut das Fenster neu und lädt die Seite: darum immer GENAU diese Optionen, vorher getOptions().applied vergleichen,
+     und höchstens zwei Versuche je Sitzung (sonst lädt die Seite endlos). Laserpunkt und Stift (78-schwebe.js) kehren
+     zu App.FENSTER_NORMAL zurück. Nur im normalen Fenster, nie während Laserpunkt oder schwebendem Fenster. */
+  var FENSTER_NORMAL = { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 22, y: 23 }, dragHeight: 8 };
+  App.FENSTER_NORMAL = FENSTER_NORMAL;
+  function titelLeisteAus() {
+    if (!(D && D.window && D.window.getOptions && D.window.setOptions)) return Promise.resolve(false);
+    var schwebe = LW.ablage && LW.ablage.gemerkt ? LW.ablage.gemerkt('schwebe', null) : null;
+    if (schwebe && schwebe.modus && schwebe.modus !== 'normal') return Promise.resolve(false);
+    function markiere() { document.documentElement.classList.add('lw-titel-aus'); return true; }
+    return Promise.resolve().then(function () { return D.window.getOptions(); }).then(function (o) {
+      var a = (o && o.applied) || {};
+      if (a.titleBarStyle === FENSTER_NORMAL.titleBarStyle) return markiere();
+      if (a.frame === false || a.transparent || a.alwaysOnTop) return false;   // anderer Modus: nicht anfassen
+      var n = 0; try { n = +(sessionStorage.getItem('lw-titel-versuch') || 0); sessionStorage.setItem('lw-titel-versuch', String(n + 1)); } catch (e) { n = 9; }
+      if (n >= 2) return false;
+      return D.window.setOptions(FENSTER_NORMAL).then(function (r) {
+        if (r && r.applied === 'now' && !r.reloading) return markiere();
+        return false;   // lädt neu (danach stimmt applied) oder gilt erst beim nächsten Öffnen
+      });
+    }).catch(function (e) { console.warn('Titelleiste:', msg(e)); return false; });
+  }
+  App._titelLeisteAus = titelLeisteAus;   // zum Prüfen
+
   /* ---------- Start ---------- */
   var startOk = new Promise(function (ok) { var fertig = false; LW.an('bereit', function () { if (!fertig) { fertig = true; ok(); } }); });
   App.bereit = LW.faehigkeit('desktop').then(function (ns) {
     D = ns || null;
+    titelLeisteAus();
     return ladeInstallStand();
   }).then(function () {
     if (!App.da()) return true;

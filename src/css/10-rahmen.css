@@ -30,6 +30,10 @@ button{background:none;border:0;cursor:pointer;padding:0}
 #lw-kopf{border-radius:var(--r-pille);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:0 7px 0 8px;z-index:40;min-width:0}
 .lw-kopf-links{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}
 .lw-kopf-rechts{display:flex;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
+/* Installierte App ohne Titelleiste (20-app.js titelLeisteAus, Klasse html.lw-titel-aus): links Platz für die drei Fensterknöpfe,
+   die Leiste verschiebt das Fenster, alles Bedienbare darin bleibt klickbar. Im Browser greift nichts davon. */
+html.lw-titel-aus #lw-kopf{padding-left:82px;-webkit-app-region:drag;app-region:drag}
+html.lw-titel-aus #lw-kopf :is(button,a,input,select,textarea,label,nav,[role="button"],[role="group"],[role="menu"],[tabindex],.lw-knopf,.lw-marke,#lw-pfad,#lw-modus,#lw-kopf-werkzeug,#lw-kopf-aktion){-webkit-app-region:no-drag;app-region:no-drag}
 #lw-kopf-werkzeug,#lw-kopf-aktion{display:flex;align-items:center;gap:8px;flex:none}
 #lw-kopf-werkzeug:empty,#lw-kopf-aktion:empty{display:none}
 .lw-marke{flex:none;display:flex;align-items:center}

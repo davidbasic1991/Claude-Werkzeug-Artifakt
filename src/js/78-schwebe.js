@@ -20,6 +20,8 @@
   var wurzel = null;
 
   function D() { return LW.app && LW.app.roh ? LW.app.roh() : null; }
+  /* Normales Fenster: das gemerkte (vorher), sonst das der App ohne Titelleiste (20-app.js App.FENSTER_NORMAL), sonst Vorgabe */
+  function normal(v) { return v && typeof v === 'object' && Object.keys(v).length ? v : ((LW.app && LW.app.FENSTER_NORMAL) || {}); }
   function msg(e) { return e && e.message ? e.message : String(e); }
   function fehler(t) { var e = new Error(t); e.lw = true; return e; }
   function stand() { var s = LW.ablage.gemerkt('schwebe', null); return s && typeof s === 'object' ? s : { modus: 'normal' }; }
@@ -66,7 +68,7 @@
       })
       .then(function (o) {
         var alt = stand();
-        var vorher = o && modusAus(o.applied) === 'normal' ? (o.options || {}) : (alt.vorher || {});
+        var vorher = o && modusAus(o.applied) === 'normal' ? normal(o.options) : normal(alt.vorher);
         merke({ modus: ziel, vorher: vorher, docId: doc ? doc.id : alt.docId || null, seitenId: LW.zustand.seitenId || alt.seitenId || null,
           stoppuhr: alt.stoppuhr || { basis: 0, seit: null }, werkzeug: 'laser', farbe: alt.farbe || FARBEN[0][0], zeit: Date.now() });
         return versuch(function () { return d.window.setOptions(ziel === 'laser' ? LASER : FENSTER); });
@@ -75,7 +77,7 @@
         if (r && r.applied === 'next_open') {
           var s = stand();
           aendereStand(function (x) { x.modus = 'normal'; });
-          return versuch(function () { return d.window.setOptions(s.vorher || {}); }).then(null, function () {}).then(function () {
+          return versuch(function () { return d.window.setOptions(normal(s.vorher)); }).then(null, function () {}).then(function () {
             throw fehler('Die App hat das Fenster nur für das nächste Öffnen umgestellt. Versuche es gleich nochmals.');
           });
         }
@@ -93,12 +95,12 @@
   F.zurueck = function (meldung) {
     var d = D(), s = stand();
     stoppeUhren();
-    merke({ modus: 'normal', vorher: s.vorher || {}, docId: s.docId || null, seitenId: s.seitenId || null, stoppuhr: s.stoppuhr, farbe: s.farbe,
+    merke({ modus: 'normal', vorher: normal(s.vorher), docId: s.docId || null, seitenId: s.seitenId || null, stoppuhr: s.stoppuhr, farbe: s.farbe,
       zurueck: true, versuch: Date.now(), meldung: meldung || null });
     if (!d) { entferneAnsicht(); aktuell = 'normal'; return Promise.resolve(false); }
     return versuch(function () { return d.window.setIgnoreMouseEvents(false); }).then(null, function () {})
       .then(function () { return Promise.all(angemeldet.splice(0).map(function (k) { return versuch(function () { return d.globalShortcut.unregister(k); }).then(null, function () {}); })); })
-      .then(function () { return versuch(function () { return d.window.setOptions(s.vorher || {}); }); })
+      .then(function () { return versuch(function () { return d.window.setOptions(normal(s.vorher)); }); })
       .then(function (r) {
         if (!r || !r.reloading) { entferneAnsicht(); aktuell = 'normal'; nachRueckkehr(); }
         return true;
