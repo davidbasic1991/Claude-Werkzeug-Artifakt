@@ -295,7 +295,7 @@
         } else geh(v, k2, k);
       });
     }
-    (d.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (b && b.typ === 'lp' && b.props) geh(b.props, [], ''); }); }); });
+    (d.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { LW.rahmenBloecke(r, d).forEach(function (b) { if (b && b.typ === 'lp' && b.props) geh(b.props, [], ''); }); }); });
     return Promise.all(tab.map(function (t) {
       return Promise.resolve(LW.medien.hole(t.mid)).then(symbolRaster).then(function (x) { return x; }, function () { return null; });
     })).then(function (liste) { liste.forEach(function (x) { if (!x) verloren++; }); return { doc: d, tabelle: liste, verloren: verloren }; });
@@ -311,7 +311,7 @@
     var benutzt = {};
     function pruefe(b) { if (b && (b.typ === 'absatz' || !b.typ) && b.vorlage && ids.indexOf(b.vorlage) >= 0) benutzt[b.vorlage] = true; }
     LW.dossier.jederBlock(d, pruefe);
-    Object.keys(d.stories || {}).forEach(function (sid) { ((d.stories[sid] || {}).bloecke || []).forEach(pruefe); });
+    Object.keys(d.stories || {}).forEach(function (sid) { LW.story.bloeckeVon(d, sid).forEach(pruefe); });
     Object.keys(benutzt).forEach(function (id) {
       var v = vs[id], sy = document.getElementById('s-' + v.symbol), fb = /^#[0-9a-f]{6}$/i.test(v.symbolFarbe || '') ? v.symbolFarbe : (/^#[0-9a-f]{6}$/i.test(v.farbe || '') ? v.farbe : '#2A1A10');
       var h = Math.max(8, Math.round(1.15 * (+v.groesse || 11) * 96 / 72));
@@ -322,7 +322,7 @@
     return Promise.all(jobs).then(function () {
       function setze(b) { var m = b && marken[b.vorlage]; if (m && (b.typ === 'absatz' || !b.typ) && String(b.html || '').indexOf(m) !== 0) b.html = m + (b.html || ''); }
       LW.dossier.jederBlock(d, setze);
-      Object.keys(d.stories || {}).forEach(function (sid) { ((d.stories[sid] || {}).bloecke || []).forEach(setze); });
+      Object.keys(d.stories || {}).forEach(function (sid) { LW.story.bloeckeVon(d, sid).forEach(setze); });
       return d;
     });
   }
