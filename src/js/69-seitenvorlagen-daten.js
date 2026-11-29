@@ -9,6 +9,7 @@
      { typ:'feld', art:'mehrzeilig'|'text'|'ankreuz', beschriftung:'…', zeilen?:4 }
      { typ:'verzeichnis', art:'inhalt' }
      { typ:'rahmen', unten:true, hoehe:30, bloecke:[ … ] }   freier Rahmen am unteren Rand des Satzspiegels (Breite des Satzspiegels)
+   Optional je Vorlage: gruppe:'Titelseiten'|'Trennseiten' (Galerie; ohne Angabe «Seiten»). Die Titel- und Trennseiten mit Vorschaubild stehen in 69b-dossier-seiten.js.
    Ein Absatz am Schluss entsteht automatisch, wenn der letzte Teil kein Absatz ist (Platz zum Weiterschreiben). */
 (function () {
   'use strict';
@@ -21,7 +22,7 @@
   function e(titel, text) { return { titel: titel, text: text || '' }; }
 
   LW.seitenvorlagenDaten = { v: 1, vorlagen: [
-    { id: 'titelseite', name: 'Titel', beschreibung: 'Titel, Untertitel und unten ein Feld für Name, Klasse und Datum.', aufbau: [
+    { id: 'titelseite', name: 'Titel', gruppe: 'Titelseiten', beschreibung: 'Titel, Untertitel und unten ein Feld für Name, Klasse und Datum.', aufbau: [
       p('Titel des Dokuments', 'titel'), p('Untertitel oder Lernsituation', 'hinweis'),
       { typ: 'rahmen', unten: true, hoehe: 30, bloecke: [p('Name:'), p('Klasse:'), p('Datum:')] }] },
     { id: 'landkarte', name: 'Landkarte', beschreibung: 'Überblick über die Lernsituation: Teile, Inhalt und Seite in einer Tabelle.', aufbau: [

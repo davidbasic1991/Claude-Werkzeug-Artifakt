@@ -123,3 +123,9 @@
 .lw-rr-mini-seite{position:absolute;left:0;top:0;transform:scale(.5);transform-origin:0 0;zoom:.2;transform:none}
 .lw-rr-zeile{display:grid;grid-template-columns:1fr 1fr 40px;gap:6px;align-items:center;margin-bottom:4px}
 .lw-rr-opt{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+/* == ts == Vorschaubilder der Titel- und Trennseiten (Präfix .lw-ts-), gezeichnet aus denselben Teilen wie die Seite */
+.lw-ts-seite{position:relative;container-type:inline-size;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.14);width:100%}
+.lw-ts-seite .lw-ts-teil{position:absolute;box-sizing:border-box;overflow:hidden}
+.lw-ts-seite .lw-ts-b{background:rgba(128,128,128,.32)}
+.lw-ts-seite .lw-ts-absatz{font-family:"Century Gothic","TeX Gyre Adventor",sans-serif;white-space:normal;overflow:hidden}
+.lw-ts-seite .lw-ts-haupt{position:absolute;border-top:1px dotted rgba(0,0,0,.35);background:repeating-linear-gradient(to bottom,transparent 0 5px,rgba(0,0,0,.14) 5px 6px)}
