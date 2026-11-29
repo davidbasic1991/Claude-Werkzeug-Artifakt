@@ -191,8 +191,11 @@ html.lw-tipp-aus [data-tipp]::after{opacity:0!important;visibility:hidden!import
   background:rgb(var(--aussen));color:var(--text);writing-mode:vertical-rl;font-weight:650;font-size:12px}
 
 /* ===== Vordergrundfenster: das Interface dahinter weicht räumlich zurück (94 % Grösse, 60 % Helligkeit) ===== */
-#lw-app{transition:transform var(--t-lang,450ms) var(--feder),filter var(--t-lang,450ms) var(--gleit)}
-body.lw-vorn #lw-app{transform:scale(.94);filter:brightness(.6)}
+/* D11c: Abdunkeln über eine Ebene mit opacity statt filter (brightness(.6) = schwarz mit 40 % Deckkraft); nur transform und opacity bewegen sich */
+#lw-app{transition:transform var(--t-lang,450ms) var(--feder)}
+#lw-app::after{content:"";position:absolute;inset:0;z-index:2147483000;background:#000;opacity:0;pointer-events:none;transition:opacity var(--t-lang,450ms) var(--gleit)}
+body.lw-vorn #lw-app{transform:scale(.94)}
+body.lw-vorn #lw-app::after{opacity:.4}
 .lw-schwebt-herein{animation:lw-vor var(--t-lang,450ms) var(--feder) both}
 .lw-schwebt-hinaus{animation:lw-zurueck .4s var(--gleit) both;pointer-events:none}
 @keyframes lw-vor{from{opacity:0;transform:translateY(18px) scale(.94)}}

@@ -52,10 +52,10 @@
 
   /* Die vier bisherigen Standard-Bereiche (Inhalt zeichnet weiterhin 17-panel.js) */
   [
+    /* D12 (Entscheid David 29.11.): rechts Eigenschaften, Claude, Hinweise in dieser Reihenfolge; «Vaults» steht links (11-seiten.js, Opus A) */
     { id: 'eigenschaften', name: 'Eigenschaften', symbol: 'regler', prio: 10 },
-    { id: 'hinweise', name: 'Hinweise', symbol: 'warnung', prio: 20 },
-    { id: 'claude', name: 'Claude-Hilfen', symbol: 'funken', prio: 40 },
-    { id: 'vaults', name: 'Vaults', symbol: 'bibliothek', prio: 50 }
+    { id: 'claude', name: 'Claude-Hilfen', symbol: 'funken', prio: 20 },
+    { id: 'hinweise', name: 'Hinweise', symbol: 'warnung', prio: 30 }
   ].forEach(registriere);
 
   /* ---------- Zustand merken (bereiche2, Version 1) ---------- */

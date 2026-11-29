@@ -34,6 +34,7 @@ body[data-stimmung="Warmgrau"]{
 /* D10 (Entscheid David 29.11., Variante S7): Schwarz statt Warmgrau. Schwarz getöntes Glas, Schrift und Linien fast weiss,
    ein einziges Braun #321E06 (siehe 96b). Fokusring weiss statt Kupfer. */
 body[data-stimmung="Warmgrau"]{
+  --wg-braun:#321E06;   /* das eine Braun (S7); auf P3-Bildschirmen satter, siehe D11d in 96b */
   --aussen:18,18,18; --innen:24,24,24;
   --kachel:rgba(255,255,255,.06);
   --tief:rgba(0,0,0,.45);
@@ -44,9 +45,9 @@ body[data-stimmung="Warmgrau"]{
   --linie:rgba(250,247,242,.72);
   --text:#FAF7F2; --text-2:#FAF7F2; --text-3:var(--text);
   --fokus:#FFFFFF; --fokus-rahmen:#FFFFFF;
-  --auf-sand:#FAF7F2; --sand-leiste:#321E06; --sand-aktiv:#321E06;   /* frühere Beige-Flächen (Meldungen, aktive Einträge) im selben Braun, Schrift hell */
-  --bordeaux:#321E06; --auf-bordeaux:#FAF7F2;
-  --akzent:#321E06; --akzent-hover:#321E06; --auf-akzent:#FAF7F2;   /* Akzent im selben Braun (Galerie-Rand, Plaketten); als Schrift wird er nirgends benutzt */
+  --auf-sand:#FAF7F2; --sand-leiste:var(--wg-braun); --sand-aktiv:var(--wg-braun);   /* frühere Beige-Flächen (Meldungen, aktive Einträge) im selben Braun, Schrift hell */
+  --bordeaux:var(--wg-braun); --auf-bordeaux:#FAF7F2;
+  --akzent:var(--wg-braun); --akzent-hover:var(--wg-braun); --auf-akzent:#FAF7F2;   /* Akzent im selben Braun (Galerie-Rand, Plaketten); als Schrift wird er nirgends benutzt */
   --sperre-f:rgba(50,30,6,.85); --hinweis-f:rgba(50,30,6,.75);
   --ok:#FAF7F2;
   --feld:rgba(0,0,0,.45); --feld-rand:rgba(255,255,255,.40); --feld-linie:rgba(250,247,242,.66);

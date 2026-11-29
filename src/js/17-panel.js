@@ -272,7 +272,7 @@
     /* O-07: Reiter aus LW.bereiche (Border-Modell); ohne Register Rückfall auf die vier Standard-Reiter. */
     var REITER_P = LW.bereiche && LW.bereiche.liste
       ? LW.bereiche.liste('rechts').map(function (d) { return [d.id, d.name, d.symbol, d]; })
-      : [['eigenschaften', 'Eigenschaften', 'regler', null], ['hinweise', 'Hinweise', 'warnung', null], ['claude', 'Claude-Hilfen', 'funken', null], ['vaults', 'Vaults', 'bibliothek', null]];
+      : [['eigenschaften', 'Eigenschaften', 'regler', null], ['claude', 'Claude-Hilfen', 'funken', null], ['hinweise', 'Hinweise', 'warnung', null]];
     if (!REITER_P.some(function (x) { return x[0] === reiter; })) reiter = REITER_P[0] ? REITER_P[0][0] : 'eigenschaften';
     var idsSig = REITER_P.map(function (x) { return x[0]; }).join('|');
     if (kopf.getAttribute('data-ids') !== idsSig || kopf.querySelectorAll('button[role="tab"][data-panel]').length !== REITER_P.length) {
@@ -392,6 +392,8 @@
     return name === 'hinweise' || name === 'claude' || name === 'vaults' ? name : 'eigenschaften';
   }
   LW.zeigePanel = function (name) {
+    /* D12: «Vaults» wohnt jetzt links in der Seitenleiste (LW.seitenReiter von Opus A); alte Aufrufe (vault.suche) landen dort */
+    if (name === 'vaults' && LW.seitenReiter && LW.seitenReiter.zeige) { LW.seitenReiter.zeige('vaults'); return; }
     reiter = gueltigerReiter(name);
     zeichnePanel();
     oeffnePanel();
