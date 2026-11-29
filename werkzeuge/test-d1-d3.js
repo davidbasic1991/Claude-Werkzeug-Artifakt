@@ -43,7 +43,7 @@ var pw = require('playwright'), teil = process.argv[2] || 'alle';
     pruefe('D3 Klick auf Ursprung springt zurück', await p.evaluate(function () { return LW.verlaufListe().stand === 0; }));
   }
   if (teil === 'd3' || teil === 'alle') {
-    await p.evaluate(function () { var s = document.getElementById('lw-kopf-suche'); s.parentNode.insertBefore(LW.verlaufKnopf(), s); });
+    await p.evaluate(function () { if (document.querySelector('[data-verlauf-knopf]')) return; var s = document.getElementById('lw-kopf-suche'); s.parentNode.insertBefore(LW.verlaufKnopf(), s); });   // Opus A setzt ihn im Kopf selbst (16-rahmen.js); nur ohne ihn einsetzen
     await p.click('[data-verlauf-knopf]'); await p.waitForTimeout(300);
     pruefe('D3 Knopf im Kopf öffnet die Liste an sich selbst', await p.evaluate(function () { var k = document.querySelector('[data-verlauf-knopf]'), l = document.querySelector('.lw-verlauf-klapp'); return !!(l && k.getAttribute('aria-expanded') === 'true' && Math.abs(l.getBoundingClientRect().right - k.getBoundingClientRect().right) < 20); }));
     await p.click('[data-verlauf-knopf]'); await p.waitForTimeout(300);
