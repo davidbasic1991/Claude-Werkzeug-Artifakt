@@ -289,6 +289,11 @@
     if (d.art === 'linien') cfg.options.scales.x.offset = true;   // Punkte nicht auf den Rand setzen (sonst stossen Zahl und Achse zusammen)
     return new Chart(canvas, cfg);
   }
+  /* Pixelbreite der Vorschau: mindestens 800, sonst mindestens doppelt so viele Pixel wie die Anzeige breit ist (Retina: Math.max(2, devicePixelRatio)) */
+  function vorschauPx(leinwand) {
+    var css = leinwand.getBoundingClientRect().width || 0, f = Math.max(2, window.devicePixelRatio || 1);
+    return Math.min(3200, Math.max(800, Math.ceil(css * f)));
+  }
   /* Fertiges PNG (1600 px breit) -> Promise<Blob> */
   function png(d) {
     return lade().then(function (Chart) {
@@ -455,7 +460,7 @@
       if (m) { leinwand.hidden = true; vorschauText.textContent = m; return; }
       vorschauText.textContent = rund(s.art) && s.reihen.length > 1 ? 'Ein ' + artDef(s.art).wort + ' zeigt nur die erste Zahlenspalte.' : s.art === 'blasen' && s.reihen.length > 3 ? 'Ein Blasendiagramm nutzt nur die ersten drei Zahlenspalten.' : '';
       leinwand.hidden = false;
-      lade().then(function (Chart) { if (zu) return; if (chart) chart.destroy(); chart = zeichne(Chart, leinwand, s, 800); leinwand.style.width = '100%'; leinwand.style.height = 'auto'; }, function (e) { vorschauText.textContent = (LW.fehlerText ? LW.fehlerText(e, 'Die Vorschau geht nicht') : 'Die Vorschau geht nicht. Versuche es noch einmal.'); });
+      lade().then(function (Chart) { if (zu) return; if (chart) chart.destroy(); leinwand.style.width = '100%'; leinwand.style.height = 'auto'; chart = zeichne(Chart, leinwand, s, vorschauPx(leinwand)); }, function (e) { vorschauText.textContent = (LW.fehlerText ? LW.fehlerText(e, 'Die Vorschau geht nicht') : 'Die Vorschau geht nicht. Versuche es noch einmal.'); });
     }
     function plane() { clearTimeout(timer); timer = setTimeout(zeigeVorschau, 200); }
     function aendereGitter(fn) { lies(); fn(); baueGitter(); zeigeVorschau(); }

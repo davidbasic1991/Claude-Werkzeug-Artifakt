@@ -30,3 +30,30 @@ body[data-stimmung="Warmgrau"]{
   --tiefe-3:var(--dicke),0 6px 12px rgba(0,0,0,.20),0 34px 64px -20px rgba(0,0,0,.72);
   --schatten-menue:var(--tiefe-3); --schatten-dialog:var(--tiefe-3); --schatten-toast:var(--tiefe-3);
 }
+
+/* D10 (Entscheid David 29.11., Variante S7): Schwarz statt Warmgrau. Schwarz getöntes Glas, Schrift und Linien fast weiss,
+   ein einziges Braun #321E06 (siehe 96b). Fokusring weiss statt Kupfer. */
+body[data-stimmung="Warmgrau"]{
+  --aussen:18,18,18; --innen:24,24,24;
+  --kachel:rgba(255,255,255,.06);
+  --tief:rgba(0,0,0,.45);
+  --trennstrich:linear-gradient(transparent,rgba(255,255,255,.30),transparent);
+  --trennstrich-quer:linear-gradient(90deg,transparent,rgba(255,255,255,.30),transparent);
+  --rahmen:#000; --rahmen-2:rgba(255,255,255,.16); --rahmen-text:#FAF7F2; --rahmen-text-2:#FAF7F2;
+  --grund:#1A1A1A;
+  --linie:rgba(250,247,242,.72);
+  --text:#FAF7F2; --text-2:#FAF7F2; --text-3:var(--text);
+  --fokus:#FFFFFF; --fokus-rahmen:#FFFFFF;
+  --auf-sand:#FAF7F2; --sand-leiste:#321E06; --sand-aktiv:#321E06;   /* frühere Beige-Flächen (Meldungen, aktive Einträge) im selben Braun, Schrift hell */
+  --bordeaux:#321E06; --auf-bordeaux:#FAF7F2;
+  --akzent:#321E06; --akzent-hover:#321E06; --auf-akzent:#FAF7F2;   /* Akzent im selben Braun (Galerie-Rand, Plaketten); als Schrift wird er nirgends benutzt */
+  --sperre-f:rgba(50,30,6,.85); --hinweis-f:rgba(50,30,6,.75);
+  --ok:#FAF7F2;
+  --feld:rgba(0,0,0,.45); --feld-rand:rgba(255,255,255,.40); --feld-linie:rgba(250,247,242,.66);
+  --raum-grund:#050505; --m1:#2e2e2e; --m2:#292929; --m3:#303030; --m4:#202020;
+  --tiefe-1:var(--dicke),0 8px 18px -12px rgba(0,0,0,.8);
+  --tiefe-2:var(--dicke),0 2px 4px rgba(0,0,0,.3),0 18px 34px -18px rgba(0,0,0,.9);
+  --tiefe-3:var(--dicke),0 6px 12px rgba(0,0,0,.4),0 34px 64px -20px rgba(0,0,0,.95);
+}
+html:has(body[data-stimmung="Warmgrau"]){background:#050505}
+body[data-stimmung="Warmgrau"],body[data-stimmung="Warmgrau"] :is(.lw-menu,.lw-dialog,.lw-glas){--t-aus:rgba(250,247,242,.70)}   /* gesperrte Einträge: leiser, aber lesbar (sonst aus der dunklen Grundschrift berechnet) */

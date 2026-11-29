@@ -1,0 +1,921 @@
+[
+ {
+  "n": "Kopf: Pfad «Bibliothek»",
+  "fg": "#FAF7F2",
+  "bg": "#1B1B1B",
+  "v": 16.12,
+  "worst": 15.6,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Kopf: Dokumenttitel",
+  "fg": "#FAF7F2",
+  "bg": "#1A1A1A",
+  "v": 16.29,
+  "worst": 16.12,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Kopf: «Seite 1»",
+  "fg": "#FAF7F2",
+  "bg": "#1B1B1B",
+  "v": 16.12,
+  "worst": 15.25,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Kopf: Modus aktiv «Bearbeiten»",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Kopf: Modus inaktiv «Vorschau Lernende»",
+  "fg": "#FAF7F2",
+  "bg": "#222222",
+  "v": 14.89,
+  "worst": 14.89,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Kopf: Modus inaktiv (hover)",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Kopf: «Befehle suchen»",
+  "err": "zu klein"
+ },
+ {
+  "n": "Kopf: Kürzel «Strg+K»",
+  "err": "zu klein"
+ },
+ {
+  "n": "Kopf: «Exportieren»",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Kopf: «Exportieren» (hover)",
+  "fg": "#FAF7F2",
+  "bg": "#3B2811",
+  "v": 13.12,
+  "worst": 12.41,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Kopf: Hilfe «?» (Symbol)",
+  "fg": "#FAF7F2",
+  "bg": "#1C1C1C",
+  "v": 15.95,
+  "worst": 15.77,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Kopf: Speichern (Symbol)",
+  "fg": "#FAF7F2",
+  "bg": "#0F0F0F",
+  "v": 17.94,
+  "worst": 17.94,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Kopf: Rückgängig gesperrt",
+  "fg": "#A19F9C (a0.62)",
+  "bg": "#0F0F0F",
+  "v": 7.24,
+  "worst": 7.24,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": true
+ },
+ {
+  "n": "Band: Reiter aktiv «Start»",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Band: Reiter inaktiv «Einfügen»",
+  "fg": "#FAF7F2",
+  "bg": "#181818",
+  "v": 16.62,
+  "worst": 16.62,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Band: Reiter inaktiv (hover)",
+  "fg": "#FAF7F2",
+  "bg": "#272727",
+  "v": 13.98,
+  "worst": 13.8,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Band: Reiter «Überprüfen»",
+  "fg": "#FAF7F2",
+  "bg": "#121212",
+  "v": 17.53,
+  "worst": 17.24,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Band: Knopf gross «Einfügen»",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Band: Knopf gross «Suchen»",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Band: «Fett» normal",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Band: «Fett» hover",
+  "fg": "#FAF7F2",
+  "bg": "#4E3D29",
+  "v": 9.71,
+  "worst": 9.71,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Band: «Fett» Fokus",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Band: «Ausschneiden» gesperrt",
+  "fg": "#ADA498 (a0.62)",
+  "bg": "#301C05",
+  "v": 6.59,
+  "worst": 6.55,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": true
+ },
+ {
+  "n": "Band: «Zeichen▾» gesperrt",
+  "fg": "#AEA598 (a0.62)",
+  "bg": "#321E06",
+  "v": 6.5,
+  "worst": 6.5,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": true
+ },
+ {
+  "n": "Band: Schriftart-Feld",
+  "fg": "#FAF7F2",
+  "bg": "#1F1202",
+  "v": 17.15,
+  "worst": 17,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Band: Formatvorlagen-Kachel «Titel»",
+  "fg": "#2C100E",
+  "bg": "#FFFFFF",
+  "v": 17.68,
+  "worst": 17.68,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Band: Einklapp-Pfeil",
+  "fg": "#FAF7F2",
+  "bg": "#1C1C1C",
+  "v": 15.95,
+  "worst": 15.6,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "SL: Reiter aktiv «Seiten»",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "SL: Reiter inaktiv «Gliederung»",
+  "err": "nicht gefunden"
+ },
+ {
+  "n": "SL: Seitenkarte Titel",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "SL: Seitenkarte Untertitel",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "SL: Seitennummer",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "SL: Hinweis «Seite verschieben…»",
+  "fg": "#191919 (a0.00)",
+  "bg": "#191919",
+  "v": 1,
+  "worst": 1,
+  "soll": 4.5,
+  "ok": "NICHT OK",
+  "gesperrt": false
+ },
+ {
+  "n": "SL: «Neue Seite»",
+  "fg": "#FAF7F2",
+  "bg": "#191919",
+  "v": 16.45,
+  "worst": 16.29,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "SL: «Sortieren»",
+  "fg": "#FAF7F2",
+  "bg": "#191919",
+  "v": 16.45,
+  "worst": 16.45,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "SL: «Aus Vorlage» (hover)",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "SL: Fixieren (Symbol)",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "WL: Werkzeug aktiv (Symbol)",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "WL: Werkzeug «Text» (Symbol)",
+  "fg": "#FAF7F2",
+  "bg": "#161616",
+  "v": 16.93,
+  "worst": 16.78,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Panel: Reiter aktiv «Eigenschaften»",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Panel: Reiter inaktiv «Hinweise»",
+  "fg": "#FAF7F2",
+  "bg": "#262626",
+  "v": 14.16,
+  "worst": 14.16,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Panel: Titel «Eigenschaften»",
+  "fg": "#FAF7F2",
+  "bg": "#191919",
+  "v": 16.45,
+  "worst": 16.45,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Panel: Abschnitt «Absatz»",
+  "fg": "#FAF7F2",
+  "bg": "#242424",
+  "v": 14.53,
+  "worst": 14.53,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Panel: Beschriftung «Formatvorlage»",
+  "fg": "#FAF7F2",
+  "bg": "#242424",
+  "v": 14.53,
+  "worst": 14.53,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Panel: Auswahlfeld",
+  "fg": "#FAF7F2",
+  "bg": "#131313",
+  "v": 17.39,
+  "worst": 17.39,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Panel: Eingabefeld",
+  "fg": "#FAF7F2",
+  "bg": "#131313",
+  "v": 17.39,
+  "worst": 17.39,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Panel: Segment aktiv «Keine»",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Panel: Segment inaktiv «Mitte»",
+  "fg": "#FAF7F2",
+  "bg": "#2F2F2F",
+  "v": 12.53,
+  "worst": 12.53,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Panel: Hilfetext «Dokument A4…»",
+  "fg": "#FAF7F2",
+  "bg": "#242424",
+  "v": 14.53,
+  "worst": 12.53,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Status: «Gespeichert»",
+  "fg": "#FAF7F2",
+  "bg": "#191919",
+  "v": 16.45,
+  "worst": 15.95,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Status: «Seite 1 von 1»",
+  "fg": "#FAF7F2",
+  "bg": "#161616",
+  "v": 16.93,
+  "worst": 16.45,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Status: «0 Wörter»",
+  "fg": "#FAF7F2",
+  "bg": "#141414",
+  "v": 17.24,
+  "worst": 16.45,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Status: «Deutsch (CH)»",
+  "fg": "#FAF7F2",
+  "bg": "#131313",
+  "v": 17.39,
+  "worst": 16.62,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Status: «Barrierefreiheit»",
+  "fg": "#FAF7F2",
+  "bg": "#131313",
+  "v": 17.39,
+  "worst": 16.62,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Status: Zoomwert",
+  "fg": "#FAF7F2",
+  "bg": "#0F0F0F",
+  "v": 17.94,
+  "worst": 17.67,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Status: «Nur in diesem Browser gespeichert»",
+  "fg": "#FAF7F2",
+  "bg": "#1D1D1D",
+  "v": 15.77,
+  "worst": 15.6,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Status: Ansicht «Seiten sortieren» gesperrt",
+  "fg": "#A3A29E (a0.62)",
+  "bg": "#161616",
+  "v": 7.06,
+  "worst": 6.88,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": true
+ },
+ {
+  "n": "Status: Ansicht «Seitenansicht» aktiv",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Status: Zoom Verkleinern (Symbol)",
+  "fg": "#FAF7F2",
+  "bg": "#171717",
+  "v": 16.78,
+  "worst": 15.95,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Rand: Panel-Eingabefeld",
+  "fg": "#AAA8A4",
+  "bg": "#242424",
+  "v": 6.54,
+  "worst": 6.54,
+  "soll": 3,
+  "ok": "ok"
+ },
+ {
+  "n": "Rand: Panel-Auswahlfeld",
+  "fg": "#AAA8A4",
+  "bg": "#232323",
+  "v": 6.62,
+  "worst": 6.62,
+  "soll": 3,
+  "ok": "ok"
+ },
+ {
+  "n": "Rand: Schriftart-Auswahl im Band",
+  "fg": "#CAC5BD",
+  "bg": "#321E06",
+  "v": 9.24,
+  "worst": 9.24,
+  "soll": 3,
+  "ok": "ok"
+ },
+ {
+  "n": "Rand: «Befehle suchen»",
+  "fg": "#A4A29E",
+  "bg": "#191919",
+  "v": 6.9,
+  "worst": 6.9,
+  "soll": 3,
+  "ok": "ok"
+ },
+ {
+  "n": "Rand: «Neue Seite»",
+  "fg": "#BAB8B5",
+  "bg": "#191919",
+  "v": 8.88,
+  "worst": 8.88,
+  "soll": 3,
+  "ok": "ok"
+ },
+ {
+  "n": "Rand: Statuszeile Zoom-Regler",
+  "fg": "#D7D0C5",
+  "bg": "#161616",
+  "v": 11.82,
+  "worst": 11.82,
+  "soll": 3,
+  "ok": "ok"
+ },
+ {
+  "n": "Fokus: Band «Fett»",
+  "fg": "236 Pixel",
+  "bg": "max 15.86",
+  "v": 11.83,
+  "worst": 15.86,
+  "soll": 3,
+  "ok": "ok"
+ },
+ {
+  "n": "Fokus: Band-Reiter «Einfügen»",
+  "fg": "200 Pixel",
+  "bg": "max 17.93",
+  "v": 9.52,
+  "worst": 17.93,
+  "soll": 3,
+  "ok": "ok"
+ },
+ {
+  "n": "Fokus: Kopf «Exportieren»",
+  "fg": "667 Pixel",
+  "bg": "max 18.58",
+  "v": 14.16,
+  "worst": 18.58,
+  "soll": 3,
+  "ok": "ok"
+ },
+ {
+  "n": "Fokus: «Neue Seite»",
+  "fg": "2827 Pixel",
+  "bg": "max 17.76",
+  "v": 1.91,
+  "worst": 17.76,
+  "soll": 3,
+  "ok": "NICHT OK"
+ },
+ {
+  "n": "Fokus: Panel-Eingabefeld",
+  "fg": "840 Pixel",
+  "bg": "max 15.52",
+  "v": 15.33,
+  "worst": 15.52,
+  "soll": 3,
+  "ok": "ok"
+ },
+ {
+  "n": "Fokus: Statuszeile «0 Wörter»",
+  "fg": "163 Pixel",
+  "bg": "max 18.73",
+  "v": 10.65,
+  "worst": 18.73,
+  "soll": 3,
+  "ok": "ok"
+ },
+ {
+  "n": "Fokus: Statuszeile Ansicht aktiv",
+  "fg": "204 Pixel",
+  "bg": "max 18.58",
+  "v": 8.72,
+  "worst": 18.58,
+  "soll": 3,
+  "ok": "ok"
+ },
+ {
+  "n": "Befehlsfeld: Platzhalter",
+  "fg": "#FAF7F2",
+  "bg": "#0C0B0B",
+  "v": 18.39,
+  "worst": 18.19,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Befehlsfeld: Eingabefeld",
+  "fg": "#FAF7F2",
+  "bg": "#0C0B0B",
+  "v": 18.39,
+  "worst": 18.19,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Befehlsfeld: Eintrag normal",
+  "fg": "#FAF7F2",
+  "bg": "#1C1C1C",
+  "v": 15.95,
+  "worst": 15.95,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Befehlsfeld: Eintrag gewählt",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Befehlsfeld: Kürzel im Eintrag",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Toast ok: Text",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.67,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Toast Fehler: Text",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Toast Fehler: Schliessen (Symbol)",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.49,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Toast Hinweis: Text",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.67,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Dialog: Titel",
+  "fg": "#FAF7F2",
+  "bg": "#1C1C1C",
+  "v": 15.95,
+  "worst": 15.95,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Dialog: Text",
+  "fg": "#FAF7F2",
+  "bg": "#1C1C1C",
+  "v": 15.95,
+  "worst": 15.95,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Dialog: Knopf «Behalten»",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Dialog: Knopf «Abbrechen»",
+  "fg": "#FAF7F2",
+  "bg": "#1C1C1C",
+  "v": 15.95,
+  "worst": 15.95,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Dialog: Knopf «Abbrechen» hover",
+  "fg": "#FAF7F2",
+  "bg": "#321E06",
+  "v": 14.84,
+  "worst": 14.84,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Dialog: Knopf «Löschen»",
+  "fg": "#FFD9CF",
+  "bg": "#2E1D08",
+  "v": 12.41,
+  "worst": 12.41,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Dialog: Schliessen (Symbol)",
+  "fg": "#FAF7F2",
+  "bg": "#1C1C1C",
+  "v": 15.95,
+  "worst": 15.95,
+  "soll": 3,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Menü über Papier: Eintrag «Ausschneiden»",
+  "fg": "#FAF7F2",
+  "bg": "#232323",
+  "v": 14.71,
+  "worst": 14.71,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Menü über Papier: Kürzel «Strg+X»",
+  "fg": "#FAF7F2",
+  "bg": "#232323",
+  "v": 14.71,
+  "worst": 14.71,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Menü über Papier: hover «Kopieren»",
+  "fg": "#FAF7F2",
+  "bg": "#393939",
+  "v": 10.81,
+  "worst": 10.81,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Menü über Papier: gesperrt «Einfügen»",
+  "fg": "#B7B5B2 (a0.69)",
+  "bg": "#232323",
+  "v": 7.71,
+  "worst": 7.71,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": true
+ },
+ {
+  "n": "Menü über Papier: Fokus «Absatz…»",
+  "fg": "#FAF7F2",
+  "bg": "#393939",
+  "v": 10.81,
+  "worst": 10.81,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Menü über Seitenleiste: Eintrag",
+  "fg": "#FAF7F2",
+  "bg": "#1B1917",
+  "v": 16.4,
+  "worst": 15.93,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": false
+ },
+ {
+  "n": "Menü über Seitenleiste: gesperrt",
+  "fg": "#B6B4B1 (a0.70)",
+  "bg": "#181818",
+  "v": 8.59,
+  "worst": 8.59,
+  "soll": 4.5,
+  "ok": "ok",
+  "gesperrt": true
+ }
+]

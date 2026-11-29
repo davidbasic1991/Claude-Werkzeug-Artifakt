@@ -698,10 +698,22 @@
     return ladeDaten(e).then(function () {
       var src = e.t || (e.s ? vorschauUrl(e, farbe, px * 2) : null);
       if (!src) return el('span', { class: 'lw-mat-ersatz', 'aria-hidden': 'true', text: '?' });
-      var img = el('img', { alt: '', draggable: 'false', decoding: 'async', src: src });
+      var img = el('img', { alt: '', draggable: 'false', decoding: 'async', loading: 'lazy', src: src });
       img.addEventListener('error', function () { img.hidden = true; });   // kaputter Eintrag (D): leere Kachel, keine Meldung
       return el('span', { class: 'lw-mat-papier lw-hell' + (e.t || e.d ? ' lw-mat-papier--foto' : ''), 'aria-hidden': 'true' }, img);
     });
+  }
+  /* D11a: Vorschau e.t ist 240 px breit. Ist die Kachel (Breite x Pixeldichte) breiter, kommt das grosse Bild e.d
+     (nur fuer sichtbare Kacheln, da fuelleKachel erst beim Sichtbarwerden laeuft); e.t bleibt, bis e.d geladen ist. */
+  var VORSCHAU_BREITE = 240;
+  function schaerfeNach(b, e) {
+    if (!e.d || !e.t || b.classList.contains('lw-mat-kachel--klein')) return;
+    var img = b.querySelector('.lw-mat-papier--foto > img');
+    if (!img || img.clientWidth * (window.devicePixelRatio || 1) <= VORSCHAU_BREITE) return;
+    var gross = new Image();
+    gross.decoding = 'async';
+    gross.onload = function () { if (img.isConnected) img.src = e.d; };   // Fehler: e.t bleibt stehen
+    gross.src = e.d;
   }
   function fuelleKachel(b, farbe) {
     if (b.lwGefuellt) return;
@@ -710,6 +722,7 @@
     kachelBild(e, px, farbe).then(function (inhalt) {
       var alt = b.querySelector('.lw-mat-leer'); if (alt) alt.remove();
       b.insertBefore(inhalt, b.firstChild); b.classList.remove('lw-mat-kachel--laedt');
+      schaerfeNach(b, e);
     }, function (err) {
       console.error('Material: Vorschau', err);
       b.classList.remove('lw-mat-kachel--laedt'); b.classList.add('lw-mat-kachel--fehlt');
