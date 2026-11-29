@@ -19,7 +19,7 @@
   ];
   var MERKE_WAHL = 'vault-wahl';
   var INDEX_ORDNER = '~/Bau/Lernwerkzeug-Artefakt/Daten';   // Zwischenspeicher, nur diese Dateien werden je geschrieben
-  var INDEX_VERSION = 1;
+  var INDEX_VERSION = 2;   // 2: Lesetext ohne Callout- und Kursiv-Zeichen (alte Indexe werden einmal neu eingelesen)
   var PARALLEL = 8;               // Dateien gleichzeitig lesen
   var MAX_BYTES = 2 * 1024 * 1024;  // grössere .md-Dateien werden nur mit Titel erfasst
   var MAX_TIEFE = 30, MAX_ORDNER = 20000, MAX_DATEIEN = 100000;
@@ -148,7 +148,10 @@
     s = s.replace(/!\[\[[^\]]*\]\]/g, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/%%[\s\S]*?%%/g, '')
       .replace(/\[\[([^\]|\n]*)\|([^\]\n]*)\]\]/g, '$2').replace(/\[\[([^\]|\n]*)\]\]/g, function (m, t) { return t.replace(/#.*/, '') || t; })
       .replace(/\[([^\]\n]*)\]\((?:[^)\n]*)\)/g, '$1');
-    if (!behalteFett) s = s.replace(/(\*\*|__)(.+?)\1/g, '$2');
+    if (!behalteFett) s = s.replace(/(\*\*|__)(.+?)\1/g, '$2')
+      /* Lesetext im Index (Trefferliste, Suche): Zitat- und Callout-Zeichen und *kursiv* weg; das Einfügen (behalteFett) wertet sie selbst aus */
+      .replace(/^[ \t]*(?:>[ \t]?)+/gm, '').replace(/^\[![a-zA-Z-]+\][+-]?[ \t]*/gm, '')
+      .replace(/(^|[\s(«"])\*(?!\s)([^*\n]+?)\*(?=[\s).,;:!?»"]|$)/gm, '$1$2').replace(/(^|[\s(«"])_(?!\s)([^_\n]+?)_(?=[\s).,;:!?»"]|$)/gm, '$1$2');
     return s.replace(/==(.+?)==/g, '$1');
   }
   function entferneAnfuehrung(w) { w = w.trim(); var a = w.charAt(0); if ((a === '"' || a === "'") && w.charAt(w.length - 1) === a) w = w.slice(1, -1); return w; }
@@ -931,6 +934,25 @@
     if (p < text.length) huelle.appendChild(document.createTextNode(text.slice(p)));
     return huelle;
   }
+  /* Suchtreffer in schon gesetztem DOM markieren (nur Textknoten, nie HTML). klasse '' = einfaches <mark>. */
+  function markiereIn(wurzel, q, klasse) {
+    if (!q || !String(q).trim() || !document.createTreeWalker) return;
+    var tw = document.createTreeWalker(wurzel, NodeFilter.SHOW_TEXT, null, false), liste = [], n, summe = 0;
+    while ((n = tw.nextNode())) if (n.nodeValue && n.nodeValue.trim()) liste.push(n);
+    liste.forEach(function (k) {
+      if (summe > 500) return;
+      var s = k.nodeValue, b = V.bereiche(s, q);
+      if (!b || !b.length) return;
+      var f = document.createDocumentFragment(), p = 0;
+      b.forEach(function (x) {
+        if (x[0] > p) f.appendChild(document.createTextNode(s.slice(p, x[0])));
+        f.appendChild(el('mark', { class: klasse || null, text: s.slice(x[0], x[1]) }));
+        p = x[1]; summe++;
+      });
+      if (p < s.length) f.appendChild(document.createTextNode(s.slice(p)));
+      k.parentNode.replaceChild(f, k);
+    });
+  }
   function zeit(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function zahl(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '’'); }
   var FUND = { titel: 'Titel', ueberschrift: 'Überschrift', text: 'Text', tag: 'Tag', feld: 'Angabe', link: 'Link' };
@@ -947,6 +969,7 @@
   function lebt() { return !!(P.r && P.r.liste && P.r.liste.isConnected); }
 
   function zeigeStatus() {
+    lvStatus();
     if (!lebt()) return;
     var r = P.r, s = V.stand(false, P.wahl), l = V.letzter(P.wahl), nl = l ? l.fehler.length + l.fehlerOrdner.length : 0, t;
     if (s.laeuft) t = P.fortschritt || 'Liest …';
@@ -964,6 +987,7 @@
     if (!lebt()) return;
     [P.r.knEinfuegen, P.r.knZitat].forEach(function (b) { if (P.gewaehlt < 0) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); });
   }
+  var vorNr = 0;
   function zeigeVorschau() {
     if (!lebt()) return;
     var v = P.r.vorschau, t = P.treffer[P.gewaehlt];
@@ -977,9 +1001,21 @@
     v.appendChild(el('div', { class: 'lw-vp-pillen lw-vp-pillen--klein', role: 'group', 'aria-label': 'Umfang' }, [['abschnitt', 'Abschnitt'], ['notiz', 'Ganze Notiz']].map(function (x) {
       return el('button', { type: 'button', class: 'lw-vp-pille', 'aria-pressed': P.umfang === x[0] ? 'true' : 'false', data: { umfang: x[0] }, text: x[1], on: { click: function () { P.umfang = x[0]; zeigeVorschau(); } } });
     })));
-    var tx = a.text || '(Hier ist kein Text.)';
+    var tx = a.text || '(Hier ist kein Text.)', nr = ++vorNr;
     if (tx.length > 8000) tx = tx.slice(0, 8000) + ' …';
-    v.appendChild(markiertAls(el('div', { class: 'lw-vp-text' }), tx, a.text ? bereiche(tx, zerlege(P.q)) : []));
+    var box = el('div', { class: 'lw-vp-text lw-vp-formatiert', text: tx });
+    v.appendChild(box);
+    function setze(md) {   // sicher: V.mdLesen maskiert alles
+      box.innerHTML = V.mdLesen(md, { idPraefix: 'vp' }).html;
+      markiereIn(box, P.q, '');
+    }
+    if (a.text) setze(tx);   // sofort aus dem Index, danach (wenn möglich) aus der Datei mit allen Auszeichnungen
+    V.inhalt(t, P.umfang).then(function (r) {
+      if (nr !== vorNr || !box.isConnected || !r) return;
+      var md = String(r.md).replace(/^#[^\n]*\n+/, '');
+      if (md.length > 8000) md = md.slice(0, 8000) + ' …';
+      if (md.trim()) setze(md);
+    }, function () { /* Index-Fassung bleibt */ });
   }
   function waehle(i, fokus) {
     if (!lebt()) return;
@@ -1012,8 +1048,10 @@
         t.ausschnitt ? markiertAls(el('span', { class: 'lw-vp-aus' }), t.ausschnitt, t.markiert) : null,
         fund ? el('span', { class: 'lw-vp-fund', text: 'Fundstelle: ' + fund }) : null
       ]);
+      b.addEventListener('dblclick', function () { waehle(i); V.leseansicht(); });
       b.addEventListener('keydown', function (ev) {
-        if (ev.key === 'ArrowDown' && i < P.treffer.length - 1) { ev.preventDefault(); waehle(i + 1, true); }
+        if (ev.key === 'Enter') { ev.preventDefault(); waehle(i); V.leseansicht(); }
+        else if (ev.key === 'ArrowDown' && i < P.treffer.length - 1) { ev.preventDefault(); waehle(i + 1, true); }
         else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (i > 0) waehle(i - 1, true); else r.feld.focus(); }
       });
       r.liste.appendChild(b);
@@ -1022,7 +1060,7 @@
     P.treffer.forEach(function (t, i) { if (t.pfad === P.pfad) alt = i; });
     waehle(alt >= 0 ? alt : 0);
   }
-  function aktualisiere() { zeigeStatus(); zeichneListe(); }
+  function aktualisiere() { zeigeStatus(); zeichneListe(); if (lvOffen()) lvSuche(); }
 
   function einlesen(neu, wahl) {
     if (V.stand().laeuft) return Promise.resolve();
@@ -1107,6 +1145,10 @@
     ziel.appendChild(el('div', { class: 'lw-kachel lw-vp-kopf' }, [pillen, feld, zaehler]));
     ziel.appendChild(el('div', { class: 'lw-kachel lw-vp-statuskachel' }, [status, pfad, el('div', { class: 'lw-vp-knoepfe' }, [knEinlesen, knOrdner, knStopp])]));
     ziel.appendChild(liste);
+    var knLesen = ui.knopf('Gross lesen', 'haupt', function () { V.leseansicht(); });
+    knLesen.classList.add('lw-vp-knopf', 'lw-vp-gross'); knLesen.setAttribute('data-vault-lesen', '1');
+    knLesen.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    ziel.appendChild(knLesen);
     ziel.appendChild(el('div', { class: 'lw-kachel lw-vp-vorschaukachel' }, [vorschau]));
     ziel.appendChild(el('div', { class: 'lw-vp-aktionen' }, [knEinfuegen, knZitat]));
     var timer = null;
@@ -1127,6 +1169,313 @@
     setTimeout(function () { var f = document.getElementById('lw-vp-suche'); if (f && f.focus) f.focus(); }, 0);
     return true;
   };
+
+  /* ================= Leseansicht «Vault lesen»: grosses Fenster zum Lesen ================= */
+  var LART = [['lernziele', 'Lernziele'], ['zusammenfassung', 'Zusammenfassung'], ['aufgaben', 'Aufgaben'], ['loesung', 'Lösung'], ['merke', 'Merke'], ['begriffe', 'Begriffe'], ['ablauf', 'Ablauf'], ['reflexion', 'Reflexion'], ['quellen', 'Quellen']];
+  var MERKE_GROESSE = 'vault-lesegroesse', G_MIN = 14, G_MAX = 22;
+  var L = { w: null, ladeNr: 0, groesse: 0, abschnitte: [], aktiv: -1, sprung: 0, vorher: null, timer: null, hervor: null, taste: null, ab: null };
+  function lvOffen() { return !!(L.w && L.w.isConnected); }
+  function lvGroesse() {
+    if (!L.groesse) {
+      var g = LW.ablage && LW.ablage.gemerkt ? parseInt(LW.ablage.gemerkt(MERKE_GROESSE, 16), 10) : 16;
+      L.groesse = isNaN(g) ? 16 : Math.max(G_MIN, Math.min(G_MAX, g));
+    }
+    return L.groesse;
+  }
+  function lvSetzeGroesse(g) {
+    L.groesse = Math.max(G_MIN, Math.min(G_MAX, g));
+    if (LW.ablage && LW.ablage.merke) LW.ablage.merke(MERKE_GROESSE, L.groesse);
+    if (!lvOffen()) return;
+    L.papier.style.fontSize = L.groesse + 'px';
+    L.knKlein.disabled = L.groesse <= G_MIN; L.knGross.disabled = L.groesse >= G_MAX;
+  }
+  function lvStatus() {
+    if (!lvOffen()) return;
+    var s = V.stand(false, P.wahl), t = '';
+    if (s.laeuft) t = P.fortschritt || 'Liest …';
+    else if (!s.dateien) t = P.ohneRecht ? 'Die App darf deine Dateien noch nicht lesen. «Einlesen» fragt danach.' : 'Noch nichts eingelesen.';
+    L.hinweis.textContent = '';
+    L.hinweis.hidden = !t;
+    if (t) {
+      L.hinweis.appendChild(el('span', { text: t }));
+      if (!s.laeuft) L.hinweis.appendChild(ui.knopf('Einlesen', 'haupt', function () { einlesen(true, P.wahl); }));
+    }
+  }
+  function lvHilfeEnde(nr) { return nr === L.ladeNr && lvOffen(); }
+
+  function lvSuche() {
+    if (!lvOffen()) return;
+    var q = P.q.trim(), alt = P.pfad;
+    L.liste.textContent = '';
+    P.treffer = q ? V.suche(q, { max: 30, vault: P.wahl }) : [];
+    L.zaehler.textContent = q ? (P.treffer.gesamt > P.treffer.length ? P.treffer.length + ' von ' + P.treffer.gesamt + ' Treffern' : P.treffer.gesamt + ' Treffer') : '';
+    lvStatus();
+    if (!P.treffer.length) {
+      var s = V.stand(false, P.wahl);
+      var lt = !q ? (s.dateien ? 'Gib oben ein Wort ein.' : s.laeuft ? 'Der Vault wird gerade gelesen …' : 'Noch nichts eingelesen.') : (s.laeuft ? 'Noch nichts gefunden, der Vault wird noch gelesen …' : 'Nichts gefunden.');
+      L.liste.appendChild(el('p', { class: 'lw-vp-leer', text: lt }));
+      P.gewaehlt = -1; P.pfad = '';
+      lvZeigeLeer(q ? 'Kein Treffer ausgewählt.' : 'Suche links einen Begriff, dann erscheint hier die Notiz zum Lesen.');
+      lvAktionen();
+      return;
+    }
+    P.treffer.forEach(function (t, i) {
+      var ort = (P.wahl === 'alle' ? t.vaultName + (t.ordner ? ' · ' : '') : '') + t.ordner;
+      var b = el('button', { type: 'button', class: 'lw-vp-eintrag', role: 'option', 'aria-selected': 'false', data: { pfad: t.pfad }, on: { click: function () { lvWaehle(i); } } }, [
+        el('span', { class: 'lw-vp-t', text: t.titel }),
+        ort ? el('span', { class: 'lw-vp-ordner', text: ort }) : null,
+        t.abschnitt ? markiertAls(el('span', { class: 'lw-vp-abschn' }), '› ' + t.abschnitt, (t.abschnittMarkiert || []).map(function (x) { return [x[0] + 2, x[1] + 2]; })) : null,
+        t.ausschnitt ? markiertAls(el('span', { class: 'lw-vp-aus' }), t.ausschnitt, t.markiert) : null
+      ]);
+      b.addEventListener('keydown', function (ev) {
+        if (ev.altKey) return;
+        if (ev.key === 'ArrowDown' && i < P.treffer.length - 1) { ev.preventDefault(); lvWaehle(i + 1, true); }
+        else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (i > 0) lvWaehle(i - 1, true); else L.feld.focus(); }
+      });
+      L.liste.appendChild(b);
+    });
+    var idx = -1;
+    P.treffer.forEach(function (t, i) { if (t.pfad === alt) idx = i; });
+    lvWaehle(idx >= 0 ? idx : 0);
+  }
+  function lvZeigeLeer(text) {
+    L.papier.textContent = '';
+    L.papier.appendChild(el('p', { class: 'lw-vl-leer', text: text }));
+    L.gl.textContent = ''; L.abschnitte = []; L.aktiv = -1;
+  }
+  function lvAktionen() {
+    if (!lvOffen()) return;
+    var aus = P.gewaehlt < 0;
+    [L.knEin, L.knNotiz, L.knZitat, L.knVor, L.knNach].forEach(function (b) { if (aus) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); });
+    if (!aus) {
+      if (P.gewaehlt <= 0) L.knVor.setAttribute('aria-disabled', 'true');
+      if (P.gewaehlt >= P.treffer.length - 1) L.knNach.setAttribute('aria-disabled', 'true');
+    }
+  }
+  function lvWaehle(i, fokus) {
+    if (!lvOffen() || !P.treffer[i]) return;
+    P.gewaehlt = i; P.pfad = P.treffer[i].pfad;
+    Array.prototype.forEach.call(L.liste.children, function (k, n) {
+      k.setAttribute('aria-selected', n === i ? 'true' : 'false');
+      if (n === i) { if (k.scrollIntoView) k.scrollIntoView({ block: 'nearest' }); if (fokus) k.focus(); }
+    });
+    lvAktionen();
+    lvLade();
+  }
+  function lvNachbar(d) {
+    var i = P.gewaehlt + d;
+    if (P.gewaehlt < 0 || i < 0 || i >= P.treffer.length) return;
+    lvWaehle(i, document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('lw-vp-eintrag'));
+  }
+  function lvLade() {
+    var t = P.treffer[P.gewaehlt], nr = ++L.ladeNr;
+    if (!t) { lvZeigeLeer('Kein Treffer ausgewählt.'); return; }
+    L.papier.textContent = '';
+    L.papier.appendChild(el('p', { class: 'lw-vl-leer', text: 'Liest …' }));
+    L.gl.textContent = '';
+    V.lese(t.pfad).then(function (f) { return f.text; }, function () { var n = V.notiz(t.pfad); return n ? n.text : null; }).then(function (md) {
+      if (!lvHilfeEnde(nr)) return;
+      lvZeigeNotiz(t, md);
+    });
+  }
+  function lvFeldname(k) { return String(k).slice(0, 40); }
+  function lvZeigeNotiz(t, md) {
+    var n = V.notiz(t.pfad);
+    if (md == null) { lvZeigeLeer('Diese Notiz ist nicht mehr im Index. Lies den Vault neu ein.'); return; }
+    var r = V.mdLesen(md, { idPraefix: 'vl' }), p = L.papier;
+    L.abschnitte = r.abschnitte; L.aktiv = -1;
+    p.textContent = '';
+    var titel = n ? n.titel : t.titel, ort = (n ? n.vaultName + ' · ' + n.rel : t.vaultName);
+    var tags = n && n.tags ? n.tags : [];
+    var kopf = el('header', { class: 'lw-vl-kopf' }, [
+      el('h1', { class: 'lw-vl-titel', text: titel }),
+      el('div', { class: 'lw-vl-ort', text: ort })
+    ]);
+    if (tags.length) kopf.appendChild(el('div', { class: 'lw-vl-tags' }, tags.map(function (x) { return el('span', { class: 'lw-vl-pille', text: '#' + x }); })));
+    var fk = Object.keys(r.fm).filter(function (k) { return !/^tags?$/i.test(k) && String(r.fm[k]).trim(); }).slice(0, 12);
+    if (fk.length) kopf.appendChild(el('div', { class: 'lw-vl-felder' }, fk.map(function (k) {
+      var w = String(r.fm[k]); if (w.length > 200) w = w.slice(0, 200) + ' …';
+      return el('span', { class: 'lw-vl-feld' }, [el('b', { text: lvFeldname(k) + ': ' }), el('span', { text: w })]);
+    })));
+    p.appendChild(kopf);
+    var chips = LART.filter(function (a) { return r.arten.indexOf(a[0]) >= 0; });
+    if (chips.length) p.appendChild(el('nav', { class: 'lw-vl-chips', 'aria-label': 'Inhalt dieser Notiz' }, [el('span', { class: 'lw-vl-chips-t', text: 'Inhalt dieser Notiz' })].concat(chips.map(function (a) {
+      return el('button', { type: 'button', class: 'lw-vl-chip', data: { art: a[0] }, text: a[1], on: { click: function () {
+        for (var k = 0; k < L.abschnitte.length; k++) if (L.abschnitte[k].art === a[0]) { lvSpringe(k, true); return; }
+      } } });
+    }))));
+    var inh = el('div', { class: 'lw-vl-inhalt' });
+    if (r.html) inh.innerHTML = r.html;   // sicher: V.mdLesen maskiert alles
+    else inh.appendChild(el('p', { class: 'lw-vl-leer', text: '(Hier ist kein Text.)' }));
+    p.appendChild(inh);
+    L.inhalt = inh;
+    markiereIn(inh, P.q, 'lw-vl-treffer');
+    // Gliederung
+    L.gl.textContent = '';
+    if (!r.abschnitte.length) L.gl.appendChild(el('p', { class: 'lw-vp-leer', text: 'Keine Überschriften.' }));
+    r.abschnitte.forEach(function (a, k) {
+      L.gl.appendChild(el('button', { type: 'button', class: 'lw-vl-gl-e', data: { stufe: Math.min(a.l, 6), art: a.art || null, nr: k }, style: { paddingLeft: (8 + (Math.min(a.l, 6) - 1) * 12) + 'px' }, on: { click: function () { lvSpringe(k, true); } } },
+        [el('span', { class: 'lw-vl-gl-m', 'aria-hidden': 'true' }), el('span', { class: 'lw-vl-gl-t', text: a.h || '(ohne Titel)' })]));
+    });
+    // zum Abschnitt des Treffers
+    var ziel = -1;
+    if (t.abschnitt) {
+      var w = String(t.abschnitt).trim().toLowerCase();
+      for (var k = 0; k < r.abschnitte.length; k++) if (r.abschnitte[k].h.trim().toLowerCase() === w) { ziel = k; break; }
+    }
+    L.lese.scrollTop = 0;
+    if (ziel >= 0) lvSpringe(ziel, true); else { L.sprung = 0; lvScroll(); }
+  }
+  function lvSpringe(k, hervor) {
+    var a = L.abschnitte[k], h = a && document.getElementById(a.id);
+    if (!h) return;
+    var top = h.getBoundingClientRect().top - L.lese.getBoundingClientRect().top + L.lese.scrollTop - 14;
+    L.lese.scrollTop = Math.max(0, top);
+    L.sprung = Date.now(); L.aktiv = k; lvMarkiereGl();
+    if (hervor && h.parentNode) {
+      if (L.hervor) L.hervor.classList.remove('lw-vl-ab--fokus');
+      clearTimeout(L.timer);
+      var sec = h.parentNode; L.hervor = sec;
+      void sec.offsetWidth;
+      sec.classList.add('lw-vl-ab--fokus');
+      L.timer = setTimeout(function () { sec.classList.remove('lw-vl-ab--fokus'); }, 1500);
+    }
+  }
+  function lvMarkiereGl() {
+    Array.prototype.forEach.call(L.gl.children, function (b, n) {
+      if (n === L.aktiv) { b.setAttribute('aria-current', 'true'); if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest' }); } else b.removeAttribute('aria-current');
+    });
+  }
+  function lvScroll() {
+    if (!lvOffen() || !L.abschnitte.length || Date.now() - L.sprung < 250) return;
+    var top = L.lese.getBoundingClientRect().top, k = 0, i, h;
+    for (i = 0; i < L.abschnitte.length; i++) {
+      h = document.getElementById(L.abschnitte[i].id);
+      if (h && h.getBoundingClientRect().top <= top + 28) k = i; else if (h) break;
+    }
+    var unten = L.lese.scrollTop + L.lese.clientHeight >= L.lese.scrollHeight - 2;
+    if (unten && L.aktiv > k && L.aktiv < L.abschnitte.length) {
+      var ha = document.getElementById(L.abschnitte[L.aktiv].id);
+      if (ha && ha.getBoundingClientRect().top < top + L.lese.clientHeight) k = L.aktiv;
+    }
+    if (k !== L.aktiv) { L.aktiv = k; lvMarkiereGl(); }
+  }
+  function lvIndexVon(pfad, k) {
+    var f = eintragVon(pfad), a = L.abschnitte[k];
+    if (!f || !a) return -1;
+    var mal = 0, i;
+    for (i = 0; i < k; i++) if (L.abschnitte[i].h === a.h) mal++;
+    for (i = 0; i < f.e.ab.length; i++) if (f.e.ab[i].h === a.h) { if (mal === 0) return i; mal--; }
+    return -1;
+  }
+  function lvNimm(art) {
+    var t = P.treffer[P.gewaehlt];
+    if (!t) { ui.toast('Wähle zuerst einen Treffer.', 'hinweis'); return; }
+    if (!LW.zustand || !LW.zustand.doc) { ui.toast('Öffne zuerst ein Dokument.', 'hinweis'); return; }
+    if (typeof LW.einfuegenHtml === 'function' && LW.gesperrt && LW.gesperrt()) { ui.toast(LW.gesperrt(), 'hinweis'); return; }
+    var t2 = {};
+    Object.keys(t).forEach(function (x) { t2[x] = t[x]; });
+    if (art !== 'notiz' && L.aktiv >= 0) { var i = lvIndexVon(t.pfad, L.aktiv); if (i >= 0) t2.abschnittNr = i; }
+    if (art === 'zitat') V.zitatEinfuegen(t2); else V.einfuegen(t2, art === 'notiz' ? 'notiz' : 'abschnitt');
+  }
+
+  function lvBaue() {
+    var feld = el('input', { class: 'lw-eingabe lw-vl-suche', type: 'search', id: 'lw-vl-suche', placeholder: 'Suchen …', 'aria-label': 'Im Vault suchen, «Phrase» in Anführungszeichen', autocomplete: 'off', spellcheck: 'false', value: P.q });
+    var pillen = el('div', { class: 'lw-vp-pillen lw-vl-pillen', role: 'group', 'aria-label': 'Vault wählen' }, WAHLEN.map(function (x) {
+      return el('button', { type: 'button', class: 'lw-vp-pille', 'aria-pressed': P.wahl === x[0] ? 'true' : 'false', data: { vault: x[0] }, text: x[1], on: { click: function () {
+        P.wahl = x[0]; P.pfad = '';
+        if (LW.ablage && LW.ablage.merke) LW.ablage.merke(MERKE_WAHL, P.wahl);
+        Array.prototype.forEach.call(pillen.children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-vault') === P.wahl ? 'true' : 'false'); });
+        lvSuche();
+      } } });
+    }));
+    var zaehler = el('div', { class: 'lw-vp-zaehler lw-vl-zaehler', role: 'status' });
+    var klein = el('button', { type: 'button', class: 'lw-knopf lw-knopf--ghost lw-knopf--klein lw-vl-kn', 'aria-label': 'Schrift kleiner', text: 'A−', on: { click: function () { lvSetzeGroesse(lvGroesse() - 2); } } });
+    var gross = el('button', { type: 'button', class: 'lw-knopf lw-knopf--ghost lw-knopf--klein lw-vl-kn', 'aria-label': 'Schrift grösser', text: 'A+', on: { click: function () { lvSetzeGroesse(lvGroesse() + 2); } } });
+    var zu = el('button', { type: 'button', class: 'lw-knopf lw-knopf--ghost lw-knopf--klein lw-vl-kn lw-vl-zu', 'aria-label': 'Schliessen', text: '×', on: { click: function () { lvZu(); } } });
+    var hinweis = el('div', { class: 'lw-vl-hinweisbox', role: 'status' });
+    var liste = el('div', { class: 'lw-vl-liste', role: 'listbox', 'aria-label': 'Treffer' });
+    var gl = el('nav', { class: 'lw-vl-gl-liste', 'aria-label': 'Gliederung' });
+    var papier = el('div', { class: 'lw-vl-papier' });
+    var lese = el('div', { class: 'lw-vl-lese lw-hell', tabindex: '0', 'aria-label': 'Notiz' }, [papier]);
+    function fk(text, art, f) { var b = ui.knopf(text, art || 'ghost', function () { if (b.getAttribute('aria-disabled') !== 'true') f(); }); b.classList.add('lw-knopf--klein', 'lw-vl-fkn'); b.addEventListener('mousedown', function (e) { e.preventDefault(); }); return b; }
+    var knVor = fk('‹ Vorheriger', '', function () { lvNachbar(-1); }), knNach = fk('Nächster ›', '', function () { lvNachbar(1); });
+    var knEin = fk('Abschnitt einfügen', 'haupt', function () { lvNimm('abschnitt'); }), knNotiz = fk('Ganze Notiz einfügen', '', function () { lvNimm('notiz'); }), knZitat = fk('Als Zitat einfügen', '', function () { lvNimm('zitat'); });
+    var w = el('div', { id: 'lw-vl', class: 'lw-vl', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Vault lesen' }, [
+      el('div', { class: 'lw-vl-fenster' }, [
+        el('div', { class: 'lw-vl-kopfzeile' }, [
+          el('h2', { class: 'lw-vl-fenstertitel', text: 'Vault lesen' }), pillen, feld, zaehler,
+          el('div', { class: 'lw-vl-kns' }, [klein, gross, zu])
+        ]),
+        el('aside', { class: 'lw-vl-links' }, [hinweis, liste]),
+        lese,
+        el('aside', { class: 'lw-vl-rechts' }, [el('div', { class: 'lw-vl-gl-kopf', text: 'Gliederung' }), gl]),
+        el('div', { class: 'lw-vl-fuss' }, [el('div', { class: 'lw-vl-fuss-nav' }, [knVor, knNach]), el('div', { class: 'lw-vl-fuss-ein' }, [knEin, knNotiz, knZitat])])
+      ])
+    ]);
+    L.w = w; L.feld = feld; L.zaehler = zaehler; L.liste = liste; L.hinweis = hinweis; L.gl = gl; L.papier = papier; L.lese = lese; L.inhalt = null;
+    L.knKlein = klein; L.knGross = gross; L.knVor = knVor; L.knNach = knNach; L.knEin = knEin; L.knNotiz = knNotiz; L.knZitat = knZitat; L.pillen = pillen;
+    papier.style.fontSize = lvGroesse() + 'px';
+    klein.disabled = L.groesse <= G_MIN; gross.disabled = L.groesse >= G_MAX;
+    w.addEventListener('mousedown', function (e) { if (e.target === w) lvZu(); });
+    lese.addEventListener('scroll', lvScroll);
+    var timer = null;
+    feld.addEventListener('input', function () { P.q = feld.value; clearTimeout(timer); timer = setTimeout(lvSuche, 120); });
+    feld.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown' && P.treffer.length && !ev.altKey) { ev.preventDefault(); lvWaehle(Math.max(0, Math.min(P.treffer.length - 1, P.gewaehlt)), true); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(timer); P.q = feld.value; lvSuche(); }
+    });
+    w.addEventListener('keydown', function (ev) {
+      if (ev.altKey && ev.key === 'ArrowDown') { ev.preventDefault(); lvNachbar(1); }
+      else if (ev.altKey && ev.key === 'ArrowUp') { ev.preventDefault(); lvNachbar(-1); }
+      else if (ev.key === 'Tab') {
+        var f = Array.prototype.filter.call(w.querySelectorAll('button,input,[tabindex="0"]'), function (x) { return !x.disabled && !x.hidden && x.offsetParent !== null; });
+        if (!f.length) return;
+        var a = document.activeElement, i = f.indexOf(a);
+        if (ev.shiftKey && (i <= 0)) { ev.preventDefault(); f[f.length - 1].focus(); }
+        else if (!ev.shiftKey && (i === f.length - 1 || i < 0)) { ev.preventDefault(); f[0].focus(); }
+      }
+    });
+    return w;
+  }
+  function lvEsc(ev) {
+    if (ev.key !== 'Escape' || !lvOffen()) return;
+    if (ui.dialogOffen && ui.dialogOffen()) return;
+    ev.preventDefault(); ev.stopPropagation(); lvZu();
+  }
+  function lvZu() {
+    if (!lvOffen()) return;
+    L.ladeNr++; clearTimeout(L.timer);
+    document.removeEventListener('keydown', lvEsc, true);
+    L.w.remove(); L.w = null;
+    var vorher = L.vorher; L.vorher = null;
+    if (lebt()) {
+      P.r.feld.value = P.q;
+      Array.prototype.forEach.call(P.r.feld.parentNode.querySelectorAll('.lw-vp-pille'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-vault') === P.wahl ? 'true' : 'false'); });
+      zeichneListe();
+    }
+    try {
+      if (vorher && vorher.isConnected && vorher.focus) vorher.focus();
+      else if (lebt() && vorher && P.r.liste.children[P.gewaehlt] && P.r.liste.children[P.gewaehlt].focus) P.r.liste.children[P.gewaehlt].focus();
+    } catch (e) { /* egal */ }
+  }
+  /* Öffnet die Leseansicht, optional mit Suchtext. Ohne Dateizugriff: false (Grund bei vault.lesen als Hinweis). */
+  V.leseansicht = function (anfrage) {
+    if (V.grund()) return false;
+    ladeWahl();
+    if (typeof anfrage === 'string') P.q = anfrage;
+    if (lvOffen()) { L.feld.value = P.q; lvSuche(); L.feld.focus(); return true; }
+    L.vorher = document.activeElement;
+    var w = lvBaue();
+    document.body.appendChild(w);
+    document.addEventListener('keydown', lvEsc, true);
+    lvStatus();
+    lvSuche();
+    starte();
+    L.feld.focus();
+    return true;
+  };
+  LW.vaultLesen = V.leseansicht;
 
   LW.befehl('vault.suche', {
     titel: 'Im Vault suchen', auchGeschuetzt: true,
@@ -1158,6 +1507,14 @@
       ladeWahl();
       if (P.wahl === 'alle') { ui.toast('Wähle im Reiter «Vaults» zuerst BFS, Didaktik oder Aufgaben.', 'hinweis'); return V.oeffne(); }
       return ordnerAendern(P.wahl);
+    }
+  });
+  LW.befehl('vault.lesen', {
+    titel: 'Vault lesen (grosse Ansicht)', auchGeschuetzt: true,
+    ausfuehren: function (anfrage) {
+      var g = V.grund();
+      if (g) { ui.toast(g, 'hinweis'); return true; }
+      return V.leseansicht(typeof anfrage === 'string' ? anfrage : undefined);
     }
   });
 })();
