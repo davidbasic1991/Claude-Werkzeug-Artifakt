@@ -49,7 +49,8 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 #reiter .kontext[aria-selected=true]{background:var(--neu);color:#0d2416}
 .band-inhalt{display:none;gap:6px;align-items:stretch;min-height:66px}
 .band-inhalt.an{display:flex;flex-wrap:wrap}
-.gruppe{display:flex;flex-direction:column;border-right:1px solid var(--linie);padding:0 8px}
+.gruppe{display:flex;flex-direction:column;border-right:1px solid var(--linie);padding:0 6px}
+.gruppe .knoepfe button:not(.gk){padding:3px 5px}
 .gruppe:last-child{border-right:0}
 .gruppe .knoepfe{display:flex;gap:2px;flex:1;align-items:center}
 .gruppe .name{font-size:10.5px;color:var(--text-2);text-align:center;margin-top:2px}
@@ -90,6 +91,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 #blatt.quer h1{font-size:22px}
 #blatt h1{font-size:24px;margin:0 0 12px;color:#5b3a22}
 #blatt .bild{height:150px;border-radius:6px;background:linear-gradient(135deg,#9cc7e6,#3f7fb0);display:grid;place-items:center;color:#fff;font-weight:600;margin:14px 0;cursor:pointer;outline-offset:3px}
+#blatt table.gewaehlt{outline:2px solid #8C5832;outline-offset:3px}
 #blatt .bild.gewaehlt{outline:2px solid #8C5832}
 #rechts{display:flex;flex-direction:column;padding:8px;min-height:0;position:relative}
 #rechts .reiterzeile button{display:flex;align-items:center;justify-content:center;gap:4px}
@@ -122,6 +124,13 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 #info td{padding:2px 0;border-bottom:1px solid rgba(223,243,230,.15)}
 #info td:last-child{text-align:right;font-weight:600}
 #info.zu{display:none}
+#klapp{z-index:70}
+.mitte.eng-l{grid-template-columns:44px auto 1fr 270px}
+.mitte.eng-r{grid-template-columns:210px auto 1fr 44px}
+.mitte.eng-l.eng-r{grid-template-columns:44px auto 1fr 44px}
+.mitte.eng-l #links > :not(.kl), .mitte.eng-r #rechts > :not(.kl){display:none}
+.kl{align-self:flex-end;padding:2px 6px}
+#band.zu .band-inhalt{display:none!important}
 .toast{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);background:var(--flaeche);border:1px solid var(--linie);padding:8px 14px;border-radius:999px;z-index:60;display:none}
 </style>
 </head>
@@ -153,7 +162,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
  <!-- KOPF -->
  <header id="kopf" class="glas">
   <div class="logo" title="Lernwerkzeug">L</div>
-  <nav class="pfad" aria-label="Pfad"><button>Bibliothek</button>›<b id="pfadTitel">Wasserkreislauf</b>›<span id="pfadSeite">Seite 1</span></nav>
+  <nav class="pfad" aria-label="Pfad"><button id="kBib">Bibliothek</button>›<b id="pfadTitel" contenteditable="true" spellcheck="false" title="Titel ändern: anklicken und tippen" style="padding:2px 4px;border-radius:6px">Wasserkreislauf</b>›<span id="pfadSeite">Seite 1</span></nav>
   <div class="seg" role="group" aria-label="Modus"><button aria-pressed="true" id="mBearb">Bearbeiten</button><button aria-pressed="false" id="mVor">Vorschau Lernende</button></div>
   <button aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg class="i"><use href="#i-zurueck"/></svg></button>
   <button aria-label="Wiederholen" title="Wiederholen (Strg+Umschalt+Z)"><svg class="i"><use href="#i-vor"/></svg></button>
@@ -175,19 +184,20 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
     <div style="padding:4px 8px;font-size:11px;color:var(--text-2)">Aussehen: Stimmung</div>
     <button data-toast="Stimmung: Warmgrau">● Warmgrau</button><button data-toast="Stimmung: Abend">○ Abend</button><button data-toast="Stimmung: Kamin">○ Kamin</button><button data-toast="Stimmung: Nebel">○ Nebel</button>
     <hr style="border:0;border-top:1px solid var(--linie)">
-    <button id="artWechsel">Beispiel als Präsentation zeigen</button>
+    <div style="padding:4px 8px;font-size:11px;color:var(--text-2)">Beispiel zeigen als</div><button data-art="dokument">Dokument</button><button data-art="praesentation">Präsentation</button><button data-art="lernpfad">Lernpfad-Dossier</button>
    </div></div>
  </header>
 
  <!-- BAND -->
  <section id="band" class="glas" aria-label="Band">
-  <div id="reiter" role="tablist"></div>
+  <div style="display:flex;align-items:center"><div id="reiter" role="tablist" style="flex:1"></div><button id="bandKlappe" aria-label="Band einklappen" title="Band einklappen">⌃</button></div>
   <div id="bandInhalte"></div>
  </section>
 
  <!-- MITTE -->
  <main class="mitte">
   <aside id="links" class="glas" aria-label="Aufbau des Dokuments">
+   <button class="kl" id="linksKl" aria-label="Seitenbereich einklappen" title="Einklappen">«</button>
    <div class="reiterzeile" role="tablist" id="linksReiter">
     <button role="tab" aria-selected="true" data-l="seiten">Seiten</button><button role="tab" aria-selected="false" data-l="gliederung">Gliederung</button><button role="tab" aria-selected="false" data-l="ziele">Lernziele</button>
    </div>
@@ -225,10 +235,12 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
     <p>Aus den Wolken fällt Regen oder Schnee. Das Wasser fliesst in Bächen und Flüssen zurück ins Meer.</p>
     <h2 style="font-size:16px;color:#5b3a22">Auftrag</h2>
     <p>Zeichne den Kreislauf mit Pfeilen und beschrifte jede Station.</p>
+    <table id="tab" tabindex="0" aria-label="Tabelle (anklicken)" style="border-collapse:collapse;width:100%;cursor:pointer;font-size:12px"><tr><th style="border:1px solid #bbb;padding:4px;background:#f1e7dc">Station</th><th style="border:1px solid #bbb;padding:4px;background:#f1e7dc">Was passiert?</th></tr><tr><td style="border:1px solid #bbb;padding:4px">Verdunstung</td><td style="border:1px solid #bbb;padding:4px">Tabelle anklicken</td></tr></table>
    </article>
   </section>
 
   <aside id="rechts" class="glas" aria-label="Bereich rechts">
+   <button class="kl" id="rechtsKl" aria-label="Bereich rechts einklappen" title="Einklappen" style="align-self:flex-start">»</button>
    <div class="reiterzeile" role="tablist" id="rechtsReiter"></div>
    <div class="liste" id="rechtsInhalt"></div>
    <div style="position:relative"><button id="mehrRechts" class="rand" style="width:100%">Mehr ▾</button>
@@ -240,7 +252,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 
  <!-- STATUS -->
  <footer id="status" class="glas">
-  <span>✓ Gespeichert 09:41</span><span id="stSeite">Seite 1 von 3</span><span>182 Wörter</span><button>Deutsch (CH)</button>
+  <button data-toast="Speichert selbst. Strg+S speichert sofort.">✓ Gespeichert 09:41</button><span id="stSeite">Seite 1 von 3</span><button data-toast="182 Wörter, 1104 Zeichen, 3 Absätze">182 Wörter</button><button>Deutsch (CH)</button>
   <button id="stHinweise">Hinweise (2)</button>
   <div class="luft"></div>
   <button aria-label="Verkleinern">−</button><input type="range" min="40" max="200" value="100" id="zoom" aria-label="Zoom"><button aria-label="Vergrössern">+</button><span id="zoomWert">100 %</span>
@@ -266,60 +278,89 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
   <tr><td>Eingänge zur Suche</td><td>4 → 1</td></tr>
   <tr><td>Orte für «Neue Seite»</td><td>6 → 2</td></tr>
  </table>
- Ausprobieren: Strg+K tippen «wasser», das Bild anklicken, links «Material», rechts «Mehr», unten «Hinweise», «?» → Präsentation.
+ Ausprobieren: Strg+K «wasser» oder «raster», Bild oder Tabelle anklicken, links «Material», rechts «Mehr», «Bibliothek» oben links, «?» → Präsentation oder Lernpfad.<br><br><b>Bewusst weggelassen (dein Entscheid):</b> «Schnellzugriff anpassen» (Kopf ist fest) und der Knopf «Speichern» (es speichert selbst; Strg+S und Klick auf «Gespeichert» gehen weiter).
 </aside>
 <div class="toast" id="toast" role="status"></div>
+<div class="menu" id="klapp" role="menu" style="position:fixed"></div>
+<section id="bibliothek" class="dialog" aria-label="Bibliothek" style="background:#2b2725;place-items:stretch;inset:62px 0 0 0;padding:0 8px 8px">
+ <div class="glas" style="padding:16px;overflow:auto">
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+   <h2 style="margin:0 12px 0 0">Bibliothek</h2>
+   <button class="haupt" data-menu="Dokument|Präsentation|Lernpfad-Dossier|Aus Vorlage …">+ Neues Dokument ▾</button>
+   <button class="rand" data-toast="Word, PowerPoint, HTML-Dossier oder Projektdatei übernehmen">Datei übernehmen</button>
+   <button class="rand" data-toast="PDF-Werkstatt: fremde PDFs ansehen, zusammenfügen, ausfüllen">PDF-Werkstatt</button>
+   <div class="luft"></div>
+   <input placeholder="In der Bibliothek suchen" aria-label="In der Bibliothek suchen" style="background:var(--aussen);color:var(--text);border:1px solid var(--linie);border-radius:999px;padding:6px 12px">
+   <button class="rand" data-toast="Papierkorb ist leer">Papierkorb</button>
+   <button class="rand" id="bibZu">Zurück zu «Wasserkreislauf»</button>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:16px" id="bibKarten"></div>
+ </div>
+</section>
 
 <script>
 (function(){
 var $=function(s,r){return (r||document).querySelector(s);}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
-var praes=false, bildGewaehlt=false;
+var art='dokument', praes=false, bildGewaehlt=false, tabGewaehlt=false;
 function toast(t){var e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.z);toast.z=setTimeout(function(){e.style.display='none';},1800);}
 function ik(n){return '<svg class="i"><use href="#i-'+n+'"/></svg>';}
 function gk(wort,sym){return '<button class="gk" data-toast="'+wort+'">'+ik(sym||'seite')+'<span>'+wort+'</span></button>';}
 function kl(wort){return '<button data-toast="'+wort+'">'+wort+'</button>';}
 function gr(name,inhalt){return '<div class="gruppe"><div class="knoepfe">'+inhalt+'</div><div class="name">'+name+'</div></div>';}
 
+function dm(wort,sym,items){return '<button class="gk" data-menu="'+items+'" aria-haspopup="menu">'+ik(sym||'seite')+'<span>'+wort+' ▾</span></button>';}
+function km(wort,items){return '<button data-menu="'+items+'" aria-haspopup="menu">'+wort+' ▾</button>';}
+function sp(){return '<div style="display:flex;flex-direction:column;gap:2px">'+Array.prototype.slice.call(arguments).join('')+'</div>';}
 var BAND={
  start:{wort:'Start',html:
-  gr('Zwischenablage',gk('Einfügen','seite')+'<div style="display:flex;flex-direction:column">'+kl('Ausschneiden')+kl('Kopieren')+'</div>')+
-  gr('Schrift','<select aria-label="Schriftart" style="background:var(--aussen);color:var(--text);border:1px solid var(--linie);border-radius:8px;padding:4px"><option>Inter</option></select><select aria-label="Grösse" style="background:var(--aussen);color:var(--text);border:1px solid var(--linie);border-radius:8px;padding:4px"><option>12</option></select>'+kl('<b>F</b>')+kl('<i>K</i>')+kl('<u>U</u>')+kl('Farbe ▾'))+
-  gr('Absatz',kl('• Liste')+kl('1. Liste')+kl('Links')+kl('Mitte')+kl('Rechts')+kl('Abstand ▾'))+
-  gr('Formatvorlagen','<button class="gk" data-toast="Titel">Titel</button><button class="gk" data-toast="Überschrift 1">Überschrift 1</button><button class="gk" data-toast="Standard">Standard</button>'+gk('Vorlagen verwalten','liste'))},
+  gr('Zwischenablage',gk('Einfügen','seite')+sp(kl('Ausschneiden'),kl('Kopieren')))+
+  gr('Schrift',sp('<div style="display:flex;gap:2px"><select aria-label="Schriftart" style="background:var(--aussen);color:var(--text);border:1px solid var(--linie);border-radius:8px;padding:3px"><option>Inter</option></select><select aria-label="Grösse" style="background:var(--aussen);color:var(--text);border:1px solid var(--linie);border-radius:8px;padding:3px"><option>12</option></select>'+kl('A+')+kl('A−')+'</div>',
+     '<div style="display:flex;gap:1px">'+kl('<b>F</b>')+kl('<i>K</i>')+kl('<u>U</u>')+kl('<s>S</s>')+kl('x₂')+kl('x²')+km('Textmarker','Gelb|Grün|Blau|Kein Textmarker')+km('Farbe','Schwarz|Braun|Rot|Blau|Weitere Farben …')+km('Aa','Satzanfang gross|kleinbuchstaben|GROSSBUCHSTABEN')+kl('Format löschen')+'</div>'))+
+  gr('Absatz',sp('<div style="display:flex;gap:1px">'+kl('• Liste')+kl('1. Liste')+kl('Einzug ←')+kl('Einzug →')+'</div>','<div style="display:flex;gap:1px">'+kl('Links')+kl('Mitte')+kl('Rechts')+kl('Blocksatz')+km('Abstand','Zeilenabstand 1,0|Zeilenabstand 1,15|Zeilenabstand 1,5|Abstand davor und danach …')+'</div>'))+
+  gr('Formatvorlagen','<button class="gk" data-toast="Titel">Titel</button><button class="gk" data-toast="Überschrift 1">Überschrift 1</button>'+dm('Weitere','liste','Standard|Überschrift 2|Überschrift 3|Hinweis|Zitat|Zeichenvorlage …')+gk('Vorlagen verwalten','liste'))},
  einfuegen:{wort:'Einfügen',html:
   gr('Seite',gk('Neue Seite','plus'))+
-  gr('Bilder',gk('Bild und Material','material')+gk('Eigenes Bild','material'))+
-  gr('Inhalt',gk('Tabelle','tabelle')+gk('Kasten','seite')+gk('Formel','text')+gk('Sonderzeichen','text')+gk('Textbaustein','liste'))+
-  gr('Verweise',gk('Link','vor')+gk('Querverweis','vor')+gk('Fussnote','text')+gk('Verzeichnis','liste'))+
-  gr('Ausfüllen',gk('Ausfüllfeld','seite')+gk('Kommentar','text'))},
+  gr('Bilder und Medien',gk('Bild und Material','material')+gk('Eigenes Bild','material')+dm('Medien','start','Video|Audio|Audio aufnehmen'))+
+  gr('Inhalt',gk('Tabelle','tabelle')+gk('Textfeld','text')+gk('Kasten','seite')+gk('Formel','text')+gk('Sonderzeichen','text'))+
+  gr('Vorrat',dm('Vorrat','liste','Bausteine aus dem Vorrat|Textbaustein einfügen|Textbausteine verwalten …'))+
+  gr('Verweise',dm('Link','vor','Link einfügen|Sprungknopf (zu einer Folie)')+gk('Querverweis','vor')+gk('Fussnote','text')+dm('Verzeichnis','liste','Inhaltsverzeichnis|Stichwortverzeichnis|Eintrag markieren|Alle Verweise und Links|Fussnoten anzeigen'))+
+  gr('Ausfüllen',gk('Ausfüllfeld','seite')+gk('Kommentar','text')+gk('Seriendruck','liste'))},
  seite:{wort:'Seite',html:
-  gr('Seite einrichten',gk('Ränder ▾','seite')+gk('Format ▾','seite')+gk('Hoch / Quer','seite')+gk('Spalten ▾','liste'))+
+  gr('Seite einrichten',dm('Ränder','seite','Normal (20 mm)|Schmal (12 mm)|Breit (30 mm)|Eigene Ränder …')+dm('Format','seite','A4|A3|A2|A5')+gk('Hoch / Quer','seite')+dm('Spalten','liste','1|2|3'))+
   gr('Rand der Seite',gk('Kopf- und Fusszeile','seite')+gk('Seitenzahlen','text'))+
-  gr('Aussehen',gk('Design ▾','pinsel')+gk('Farben ▾','pinsel')+gk('Hintergrund','material'))+
-  gr('Fluss',gk('Textfluss','liste')+gk('Umbruch ▾','seite')+gk('Silbentrennung','text'))},
+  gr('Aussehen',dm('Design','pinsel','FaBe|Ohne Vorlage|Weitere Designs …')+dm('Farben','pinsel','Warm|Kühl|Eigene …')+gk('Hintergrund','material')+gk('Wasserzeichen','text'))+
+  gr('Fluss',gk('Textfluss','liste')+dm('Umbruch','seite','Seitenumbruch|Abschnitt davor|Nicht vom nächsten Absatz trennen|Seiten verbinden')+gk('Silbentrennung','text'))},
  pruefen:{wort:'Prüfen',html:
-  gr('Sprache',gk('Rechtschreibung','pruefen')+gk('Schreibweise prüfen','pruefen')+gk('Sprache ▾','text'))+
-  gr('Für alle lesbar',gk('Barrierefreiheit','auge')+gk('Vorlesen','auge'))+
-  gr('Zusammenarbeit',gk('Kommentare','text')+gk('Vergleichen','liste'))+
-  gr('Fassung',gk('Lehrperson / Lernende','auge')+gk('Wörter zählen','liste'))},
+  gr('Sprache',gk('Rechtschreibung','pruefen')+gk('Schreibweise prüfen','pruefen')+dm('Sprache','text','Prüfsprache|Übersetzen|Autokorrektur|Wellenlinien ein/aus'))+
+  gr('Für alle lesbar',gk('Barrierefreiheit','auge')+gk('Lesbarkeit','auge')+gk('Vorlesen','auge')+gk('Prüfregeln','pruefen'))+
+  gr('Kommentare',gk('Kommentare','text')+sp(kl('Zurück'),kl('Weiter'))+gk('Vergleichen','liste'))+
+  gr('Fassung und Schutz',gk('Lehrperson / Lernende','auge')+gk('Wörter zählen','liste')+gk('Zeitbilanz','auge')+gk('Schutz','seite'))},
  ansicht:{wort:'Ansicht',html:
   gr('Zoom',gk('100 %','lupe')+gk('Seite einpassen','lupe')+gk('Breite einpassen','lupe'))+
-  gr('Anzeigen',gk('Doppelseiten','seite')+gk('Lineal','liste')+gk('Hilfslinien','liste')+gk('Absatzmarken','text'))+
+  gr('Ansichten',gk('Bearbeiten','seite')+gk('Seiten sortieren','liste')+gk('Musteransicht','seite'))+
+  gr('Anzeigen',gk('Doppelseiten','seite')+gk('Lineal','liste')+dm('Raster und Linien','liste','Hilfslinien|Hilfslinien sperren|Raster anzeigen|Am Raster ausrichten|Grundlinienraster|Intelligente Führungslinien')+gk('Absatzmarken','text'))+
   gr('Fenster',gk('Navigation','liste')+gk('Vollbild','auge'))},
  vorfuehren:{wort:'Vorführen',html:
-  gr('Starten',gk('Von Anfang','start')+gk('Ab dieser Folie','start'))+
-  gr('Übergang',gk('Ohne','seite')+gk('Überblenden','seite')+gk('Schieben','seite')+gk('Dauer ▾','text'))+
-  gr('Animation',gk('Erscheinen','funken')+gk('Reihenfolge','liste'))+
+  gr('Starten',gk('Von Anfang','start')+gk('Ab dieser Folie','start')+gk('Referentenansicht','auge')+dm('Einrichten','liste','Bildschirmpräsentation einrichten|Automatisch weiter|Aufzeichnen|Video aufnehmen'))+
+  gr('Übergang',gk('Ohne','seite')+gk('Überblenden','seite')+dm('Weitere','seite','Schieben|Wischen|Aufdecken|Teilen|Zoomen|Schwarzblende|Effektoptionen …')+sp(km('Dauer','0,5 s|1 s|2 s'),kl('Auf alle anwenden'),kl('Vorschau')))+
+  gr('Animation',gk('Erscheinen','funken')+dm('Weitere','funken','Einblenden|Einfliegen|Pulsieren|Vergrössern|Ausblenden|Hinausfliegen|Alle Effekte …')+sp(km('Start','Beim Klicken|Mit vorheriger|Nach vorheriger'),kl('Entfernen'))+gk('Reihenfolge','liste'))+
   gr('Unterricht',gk('Notizen','text')+gk('Lektionsuhr','auge')+gk('Handzettel','seite'))},
  bild:{wort:'Bild',kontext:true,html:
-  gr('Anordnen',gk('Nach vorn','form')+gk('Nach hinten','form')+gk('Ausrichten ▾','liste')+gk('Gruppieren','form'))+
-  gr('Bild',gk('Zuschneiden','form')+gk('Drehen','zurueck')+gk('Ersetzen','material')+gk('Rahmen ▾','form'))+
-  gr('Text',gk('Umfluss ▾','liste')+gk('Verankern','seite')+gk('Beschriftung','text')+gk('Alternativtext','auge'))}
+  gr('Anordnen',gk('Nach vorn','form')+gk('Nach hinten','form')+dm('Ausrichten','liste','Links|Mitte|Rechts|Oben|Unten|Verteilen')+dm('Gruppe','form','Gruppieren|Gruppierung aufheben'))+
+  gr('Bild',gk('Zuschneiden','form')+gk('Drehen','zurueck')+gk('Ersetzen','material')+dm('Rahmen','form','Ohne|Dünn|Schatten|Rahmenstil …'))+
+  gr('Text',dm('Umfluss','liste','Oben und unten|Um das Bild|Hinter dem Text|Vor dem Text')+gk('Verankern','seite')+gk('Beschriftung','text')+gk('Alternativtext','auge'))},
+ tabelle:{wort:'Tabelle',kontext:true,html:
+  gr('Zeilen und Spalten',gk('Zeile oben','plus')+gk('Zeile unten','plus')+gk('Spalte links','plus')+gk('Spalte rechts','plus')+gk('Löschen','form'))+
+  gr('Zellen',gk('Verbinden','tabelle')+gk('Teilen','tabelle')+dm('Zellenformat','tabelle','Hintergrund|Rahmen|Ausrichtung in der Zelle'))+
+  gr('Aussehen',dm('Tabellenformat','tabelle','Einfach|Gestreift|Mit Kopfzeile|Eigenes …'))},
+ lernpfad:{wort:'Lernpfad',kontext:true,html:
+  gr('Baustein',gk('Baustein einfügen','plus')+gk('Duplizieren','seite')+sp(kl('Nach oben'),kl('Nach unten'))+gk('Löschen','form'))+
+  gr('Lernpfad',gk('Teile und Zonen','liste'))}
 };
 var REIHE=['start','einfuegen','seite','pruefen','ansicht'];
 var aktReiter='start';
 function zeichneBand(){
- var r=REIHE.slice(); if(praes) r.push('vorfuehren'); if(bildGewaehlt) r.push('bild');
+ var r=REIHE.slice(); if(praes) r.push('vorfuehren'); if(art==='lernpfad') r.push('lernpfad'); if(bildGewaehlt) r.push('bild'); if(tabGewaehlt) r.push('tabelle');
  if(r.indexOf(aktReiter)<0) aktReiter='start';
  $('#reiter').innerHTML=r.map(function(id){var d=BAND[id];return '<button role="tab" class="'+(d.kontext?'kontext':'')+'" aria-selected="'+(id===aktReiter)+'" data-reiter="'+id+'">'+d.wort+'</button>';}).join('');
  $('#bandInhalte').innerHTML=r.map(function(id){return '<div class="band-inhalt '+(id===aktReiter?'an':'')+'" role="tabpanel">'+BAND[id].html+'</div>';}).join('');
@@ -328,7 +369,7 @@ $('#reiter').addEventListener('click',function(e){var b=e.target.closest('[data-
 
 /* Links */
 var LINKS={
- seiten:function(){var w=praes?'Folie':'Seite';return [1,2,3].map(function(n){return '<button class="seitenkarte" aria-current="'+(n===1)+'"><span>'+n+'</span><span class="mini"'+(praes?' style="width:56px;height:34px"':'')+'></span><span>'+(['Der Wasserkreislauf','Verdunstung','Auftrag'][n-1])+'<br><small style="color:var(--text-2)">'+w+'</small></span></button>';}).join('');},
+ seiten:function(){var w=praes?'Folie':'Seite';return [1,2,3].map(function(n){return '<div style="position:relative"><button class="seitenkarte" aria-current="'+(n===1)+'"><span>'+n+'</span><span class="mini"'+(praes?' style="width:56px;height:34px"':'')+'></span><span>'+(['Der Wasserkreislauf','Verdunstung','Auftrag'][n-1])+'<br><small style="color:var(--text-2)">'+w+'</small></span></button><button data-menu="Duplizieren|Nach oben|Nach unten|Vorlage ändern …|Löschen" aria-label="Aktionen für '+w+' '+n+'" style="position:absolute;right:4px;top:8px">⋯</button></div>';}).join('');},
  gliederung:function(){return ['Der Wasserkreislauf','· Verdunstung','· Niederschlag','Auftrag'].map(function(t){return '<button style="display:block;width:100%;text-align:left">'+t+'</button>';}).join('');},
  ziele:function(){return '<div class="karte"><h3>Lernziele</h3>Ich kann die vier Stationen des Wasserkreislaufs benennen.</div><button class="rand" style="width:100%">+ Lernziel</button>';}
 };
@@ -354,7 +395,8 @@ var FEST=['eigenschaften','hinweise','claude'], extra=[], aktRechts='eigenschaft
 var RNAME={eigenschaften:'Eigenschaften',hinweise:'Hinweise',claude:'Claude',formatvorlagen:'Formatvorlagen',verlauf:'Verlauf',auswahl:'Auswahl',vaults:'Vaults'};
 var RINHALT={
  eigenschaften:function(){ if(bildGewaehlt) return '<div class="karte"><h3>Bild</h3><div class="feld"><label>Breite (mm)</label><input value="120"></div><div class="feld"><label>Umfluss</label><select><option>Oben und unten</option></select></div><div class="feld"><label>Alternativtext</label><input value="Wolken über dem Meer"></div></div>';
-   return '<div class="karte"><h3>Absatz</h3><div class="feld"><label>Formatvorlage</label><select><option>Standard</option></select></div></div><div class="karte"><h3>'+(praes?'Folie':'Seite')+'</h3><div class="feld"><label>Format</label><select><option>'+(praes?'16:9':'A4 hoch')+'</option></select></div><div class="feld"><label>Ränder</label><select><option>Normal (20 mm)</option></select></div></div>'; },
+   if(tabGewaehlt) return '<div class="karte"><h3>Tabelle</h3><div class="feld"><label>Tabellenformat</label><select><option>Mit Kopfzeile</option></select></div><div class="feld"><label>Breite</label><select><option>Ganze Breite</option></select></div></div>';
+   return '<div class="karte"><h3>Dokument</h3><div class="feld"><label>Titel</label><input value="Wasserkreislauf"></div></div><div class="karte"><h3>Absatz</h3><div class="feld"><label>Formatvorlage</label><select><option>Standard</option></select></div></div><div class="karte"><h3>'+(praes?'Folie':'Seite')+'</h3>'+(praes?'<div class="feld"><label>Layout</label><select><option>Titel und Inhalt</option><option>Titelfolie</option><option>Zwei Inhalte</option></select></div><button class="rand" data-toast="Folie zurückgesetzt">Folie zurücksetzen</button>':'')+'<div class="feld"><label>Format</label><select><option>'+(praes?'16:9':'A4 hoch')+'</option></select></div><div class="feld"><label>Ränder</label><select><option>Normal (20 mm)</option></select></div></div>'; },
  hinweise:function(){return '<div class="karte hinweis"><span class="punkt"></span><div><b>Bild ohne Alternativtext?</b><br>Nein, vorhanden. Alles gut.</div></div><div class="karte hinweis"><span class="punkt"></span><div><b>Seite 3: Auftrag ohne Verb am Anfang</b><br><button class="rand" data-toast="Springt zu Seite 3">Zeigen</button></div></div><div class="karte hinweis"><span class="punkt"></span><div><b>Zwei Leerzeichen hintereinander</b><br><button class="rand" data-toast="Korrigiert">Korrigieren</button></div></div>';},
  claude:function(){return '<div class="karte"><h3>Claude-Hilfen</h3><button class="rand" style="width:100%;margin:3px 0" data-toast="Claude: Text einfacher">Text einfacher machen</button><button class="rand" style="width:100%;margin:3px 0" data-toast="Claude: Aufgaben">Aufgaben dazu vorschlagen</button><button class="rand" style="width:100%;margin:3px 0" data-toast="Claude: Synonyme">Andere Wörter (Synonyme)</button></div>';},
  formatvorlagen:function(){return ['Titel','Überschrift 1','Überschrift 2','Standard','Hinweis','Zitat'].map(function(t){return '<button style="display:block;width:100%;text-align:left">'+t+'</button>';}).join('');},
@@ -375,15 +417,23 @@ $('#kClaude').addEventListener('click',function(){zeigeRechts('claude');});
 $('#stHinweise').addEventListener('click',function(){zeigeRechts('hinweise');});
 
 /* Bild wählen: Kontextreiter */
-function waehleBild(an){bildGewaehlt=an;$('#bild').classList.toggle('gewaehlt',an);aktReiter=an?'bild':aktReiter;zeichneBand();zeichneRechts();}
+function waehle(was){bildGewaehlt=was==='bild';tabGewaehlt=was==='tabelle';$('#bild').classList.toggle('gewaehlt',bildGewaehlt);$('#tab').classList.toggle('gewaehlt',tabGewaehlt);if(was)aktReiter=was;zeichneBand();zeichneRechts();}
+function waehleBild(an){waehle(an?'bild':null);}
+$('#tab').addEventListener('click',function(e){e.stopPropagation();waehle('tabelle');});
 $('#bild').addEventListener('click',function(e){e.stopPropagation();waehleBild(true);});
 $('#bild').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();waehleBild(true);}});
-$('#blattbereich').addEventListener('click',function(){if(bildGewaehlt)waehleBild(false);});
+$('#blattbereich').addEventListener('click',function(){if(bildGewaehlt||tabGewaehlt)waehle(null);});
 
 /* Suche: ein Feld für Dokument und Befehle */
 var BEFEHLE=[];
-Object.keys(BAND).forEach(function(id){var t=document.createElement('div');t.innerHTML=BAND[id].html;$$('[data-toast]',t).forEach(function(b){BEFEHLE.push([b.getAttribute('data-toast').replace(/<[^>]+>/g,''),BAND[id].wort]);});});
-BEFEHLE.push(['Material','Werkzeugleiste'],['Exportieren','Kopf'],['Neue Seite','Seitenleiste'],['Formatvorlagen','Rechts › Mehr'],['Verlauf','Rechts › Mehr'],['Stimmung','? › Aussehen'],['Stilsuche (heisst neu «Schreibweise prüfen»)','Prüfen']);
+function indexiere(wurzel,ort){$$('[data-toast],[data-menu]',wurzel).forEach(function(b){var name=(b.querySelector('span')||b).textContent.replace(' ▾','').trim()||b.getAttribute('aria-label')||'';
+ if(b.hasAttribute('data-toast')&&!b.closest('#treffer')) BEFEHLE.push([b.getAttribute('data-toast').replace(/<[^>]+>/g,''),ort]);
+ if(b.hasAttribute('data-menu')&&name&&name!=='⋯') BEFEHLE.push([name,ort]);
+ if(b.hasAttribute('data-menu')) b.getAttribute('data-menu').split('|').forEach(function(t){BEFEHLE.push([t,ort+' › '+name]);});});}
+Object.keys(BAND).forEach(function(id){var t=document.createElement('div');t.innerHTML=BAND[id].html;indexiere(t,BAND[id].wort+(BAND[id].kontext?' (bei Auswahl)':''));});
+indexiere($('#hilfeMenu'),'?'); indexiere($('#bibliothek'),'Bibliothek'); indexiere($('#exportDialog'),'Exportieren');
+$$('#exportDialog .exkarten button').forEach(function(b){BEFEHLE.push([b.textContent,'Exportieren']);});
+BEFEHLE.push(['Material','Werkzeugleiste'],['Neue Seite','Seitenleiste'],['Aus Vorlage','Seitenleiste › Neue Seite'],['Formatvorlagen','Rechts › Mehr'],['Verlauf','Rechts › Mehr'],['Auswahl und Ebenen','Rechts › Mehr'],['Vaults','Rechts › Mehr'],['Stimmung','? › Aussehen'],['Stilsuche (heisst neu «Schreibweise prüfen»)','Prüfen'],['Seite löschen','Seitenleiste › ⋯'],['Seite duplizieren','Seitenleiste › ⋯'],['Titel ändern','Kopf › Titel anklicken'],['Speichern','Statusleiste › Gespeichert (Strg+S)'],['Neues Dokument','Bibliothek'],['Datei übernehmen','Bibliothek'],['PDF-Werkstatt','Bibliothek'],['Folien-Layout','Rechts › Eigenschaften'],['Folie zurücksetzen','Rechts › Eigenschaften']);
 function norm(t){return t.toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u');}
 function absaetze(){return $$('#blatt h1,#blatt h2,#blatt p').map(function(p,i){return p.textContent;});}
 function sucheZeigen(){
@@ -408,7 +458,7 @@ document.addEventListener('keydown',function(e){
 $('#kExport').addEventListener('click',function(){$('#exportDialog').classList.add('an');});
 $('#exportZu').addEventListener('click',function(){$('#exportDialog').classList.remove('an');});
 $('#kHilfe').addEventListener('click',function(e){e.stopPropagation();$('#hilfeMenu').classList.toggle('an');});
-$('#artWechsel').addEventListener('click',function(){praes=!praes;$('#artWechsel').textContent=praes?'Beispiel als Dokument zeigen':'Beispiel als Präsentation zeigen';$('#neuWort').textContent=praes?'Neue Folie':'Neue Seite';$('#pfadSeite').textContent=praes?'Folie 1':'Seite 1';$('#stSeite').textContent=praes?'Folie 1 von 3':'Seite 1 von 3';$('#blatt').classList.toggle('quer',praes);if(bildGewaehlt)waehleBild(false);if(praes)aktReiter='vorfuehren';zeichneBand();zeichneLinks();zeichneRechts();$('#hilfeMenu').classList.remove('an');toast(praes?'Präsentation: Reiter «Vorführen» dazu':'Dokument');});
+$('#hilfeMenu').addEventListener('click',function(e){var b=e.target.closest('[data-art]');if(!b)return;art=b.getAttribute('data-art');praes=art==='praesentation';$('#neuWort').textContent=praes?'Neue Folie':'Neue Seite';$('#pfadSeite').textContent=praes?'Folie 1':'Seite 1';$('#stSeite').textContent=praes?'Folie 1 von 3':'Seite 1 von 3';$('#blatt').classList.toggle('quer',praes);waehle(null);aktReiter=praes?'vorfuehren':(art==='lernpfad'?'lernpfad':'start');zeichneBand();zeichneLinks();zeichneRechts();$('#hilfeMenu').classList.remove('an');toast({dokument:'Dokument',praesentation:'Präsentation: Reiter «Vorführen» dazu',lernpfad:'Lernpfad: Reiter «Lernpfad» dazu'}[art]);});
 $$('.seg button').forEach(function(b){b.addEventListener('click',function(){$$('.seg button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});var vor=b.id==='mVor';$('#band').style.display=vor?'none':'';$('#werkzeuge').style.visibility=vor?'hidden':'';$('#rechts').style.visibility=vor?'hidden':'';});});
 $('#zoom').addEventListener('input',function(){$('#zoomWert').textContent=this.value+' %';$('#blatt').style.zoom=this.value/100;});
 $('#infoZu').addEventListener('click',function(){$('#info').classList.add('zu');});
@@ -421,6 +471,21 @@ document.addEventListener('click',function(e){
  if(!e.target.closest('#kHilfe')&&!e.target.closest('#hilfeMenu')) $('#hilfeMenu').classList.remove('an');
 });
 
+/* Klappmenüs */
+document.addEventListener('click',function(e){
+ var k=e.target.closest('[data-menu]'), m=$('#klapp');
+ if(k){e.stopPropagation();var r=k.getBoundingClientRect();m.innerHTML=k.getAttribute('data-menu').split('|').map(function(t){return '<button role="menuitem" data-toast="'+t+'">'+t+'</button>';}).join('');m.style.left=Math.min(r.left,innerWidth-230)+'px';m.style.top=(r.bottom+4)+'px';m.classList.add('an');return;}
+ if(e.target.closest('#klapp')){var t=e.target.closest('[data-toast]');if(t)toast(t.getAttribute('data-toast'));e.stopPropagation();}
+ m.classList.remove('an');
+},true);
+/* Bibliothek */
+$('#bibKarten').innerHTML=[['Wasserkreislauf','Dokument · 3 Seiten'],['Wetter','Präsentation · 12 Folien'],['LS 4.2 Kreisläufe','Lernpfad-Dossier · 18 Seiten'],['Elternbrief','Dokument · 1 Seite']].map(function(d){return '<div class="karte" style="position:relative"><div style="height:110px;background:#fff;border-radius:6px;margin-bottom:8px"></div><b>'+d[0]+'</b><br><small style="color:var(--text-2)">'+d[1]+'</small><button data-menu="Öffnen|Duplizieren|Umbenennen|Exportieren …|In den Papierkorb" aria-label="Mehr zu '+d[0]+'" style="position:absolute;right:8px;bottom:8px">⋯</button></div>';}).join('');
+$('#kBib').addEventListener('click',function(){$('#bibliothek').classList.add('an');});
+$('#bibZu').addEventListener('click',function(){$('#bibliothek').classList.remove('an');});
+/* Einklappen */
+$('#bandKlappe').addEventListener('click',function(){var z=$('#band').classList.toggle('zu');this.textContent=z?'⌄':'⌃';this.setAttribute('aria-label',z?'Band ausklappen':'Band einklappen');});
+$('#linksKl').addEventListener('click',function(){var z=$('.mitte').classList.toggle('eng-l');this.textContent=z?'»':'«';});
+$('#rechtsKl').addEventListener('click',function(){var z=$('.mitte').classList.toggle('eng-r');this.textContent=z?'«':'»';});
 zeichneBand(); zeichneLinks(); zeichneRechts(); zeichneSchublade();
 })();
 </script>
