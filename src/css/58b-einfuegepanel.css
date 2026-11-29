@@ -1,5 +1,5 @@
 /* 58b-einfuegepanel: Seitenspalte «Einfügen» neben der Werkzeugleiste. Hülle in Programmfarben (Glas), Vorschauen auf Papierweiss. */
-.lw-einfuegepanel{position:fixed;z-index:60;width:340px;max-width:calc(100vw - 90px);display:flex;flex-direction:column;gap:8px;padding:10px 10px 8px;border-radius:14px;box-sizing:border-box;overflow:hidden}
+.lw-einfuegepanel{position:fixed;z-index:45;pointer-events:auto;width:340px;max-width:calc(100vw - 90px);display:flex;flex-direction:column;gap:8px;padding:10px 10px 8px;border-radius:14px;box-sizing:border-box;overflow:hidden}
 .lw-ep-kopf,.lw-ep-suche,.lw-ep-marken,.lw-ep-tipp{flex:0 0 auto}
 .lw-ep-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lw-ep-kopf h2{margin:0;font-size:15px}
@@ -8,7 +8,7 @@
 .lw-ep-marken{display:flex;flex-wrap:wrap;gap:4px;max-height:58px;overflow-y:auto;padding-bottom:2px;scrollbar-width:thin}
 .lw-ep-marke{flex:0 0 auto;font:inherit;font-size:11px;border-radius:999px;padding:3px 9px;border:1px solid rgba(250,247,242,.35);background:none;color:inherit;cursor:pointer;white-space:nowrap}
 .lw-ep-marke:hover,.lw-ep-marke:focus-visible{border-color:currentColor;outline:none}
-.lw-ep-rolle{flex:1 1 auto;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+.lw-ep-rolle{position:relative;flex:1 1 auto;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding-right:2px}
 .lw-ep-kat{display:flex;flex-direction:column;gap:6px}
 .lw-ep-h{margin:4px 0 0;font-size:13px;padding:3px 0}
 .lw-ep-g{margin:4px 0 0;font-size:11px;font-weight:600;opacity:.75}

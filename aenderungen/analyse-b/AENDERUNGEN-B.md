@@ -316,3 +316,14 @@ STRITTIG: nein
 - Neu: Questrial, Didact Gothic, Mulish, Nunito, Quicksand, Comfortaa, Lexend, Lato, Open Sans, Source Sans 3, Work Sans, Lora, Merriweather, Crimson Pro, Caveat, Patrick Hand, Schoolbell, Fraunces, Playfair Display, Abril Fatface. Statische TTF von fonts.googleapis.com, 57 Schnitte, ca. 8,3 MB. OFL.txt je Ordner; Schoolbell steht unter Apache 2.0 (LICENSE.txt).
 - Gemessen: keine Datei variabel (kein fvar); äöüÄÖÜß«»–€ in allen Dateien (cmap). Im Browser (Port 8874): LW.SCHRIFTEN 29 Einträge, jeder Schnitt mit document.fonts.load geladen = ok, Schriftfeld zeigt 29 Optionen, keine Konsolenfehler. alle-tests: 62/63 grün, rot nur «rundgang-liste» (Liste erneuert Opus A beim Zusammenführen).
 - Century Gothic bleibt Standardschrift (Davids Lizenz).
+
+## Dossier-Bausteine und Einfüge-Panel (29.11.2026, Hälfte B, alles mit Davids OK)
+- V0 LW.varianten (17g, 34g): Schalter Stil A/B/C/frei, Form, Füllung, Farbe, Icon, Grösse; Galerie; Eigenschaften-Abschnitt; Teiltyp «objekte» für Opus A.
+- B1 Kästen (17h): 20 Bauteile, 133 Varianten (inkl. 6 Ersatzarten für den alten festen Kasten: Quelle, Kopfzeile-Kasten, Liste, Agenda, Kette, Reflexion).
+- B2 Lernpfad (17i): 12 Bauteile, 89 Varianten. B3/B4 Felder und Tabellen (17j): 20 Bauteile, 147 Varianten.
+- B3 neue Feldarten (09-feld, 36-felder, css/60b-felder): Auswahlliste, Zahl, Datum, Schreiblinie, Lücke; Export PDF/Word/PPTX (40/42/45 Feld-Zweige); 00-kern Rückgängig beim Ausfüllen ohne Schutz; 97-schutz ohne doppeltes Eingabefeld.
+- B4 Zellen verbinden/teilen ohne Sperre (30-tabellen). B5 Bildstil (60-bilder, 60b-bildstil): Masken, Linie, Schatten, Titelbild-Karte, feine Unterschrift.
+- P1 Einfüge-Panel (58b): Häufig genutzt, 12 Kategorien, Suche, Sprungmarken, Klick/Ziehen; Werkzeugleiste «Einfügen»/«Bilder»; Vault im Panel.
+- Übersicht «Links, Sprünge und Verweise» (55, 61): ein Dialog für beide Befehle. Export-Seite: Karte PDF-Werkstatt (17-panel).
+- Schriften: 20 Google-Schriften + Century Gothic (S1).
+- Endprüfung auf ma-bedienung-a 7008122 (Version 27): 549/549 Varianten einfügbar, 15/15 Stichproben (tippen, umstellen, Rückgängig, PDF), Panel 965 Kacheln, 0 Konsolenfehler; alle-tests GRÜN.
