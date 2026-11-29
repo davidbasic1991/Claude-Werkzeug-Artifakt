@@ -58,6 +58,22 @@
     var s = doc && doc.stil;
     return s && typeof s === 'object' && s[teil] && typeof s[teil] === 'object' ? s[teil] : null;
   }
+  /* Tabstopps (Modell: pos mm, art, fuell) -> docx tabStops (Twips). Leitlinie «linie» (Strich) ist in Word ein Bar-Tab ohne Füllung. */
+  var TAB_TYP = { links: 'LEFT', mitte: 'CENTER', rechts: 'RIGHT', dezimal: 'DECIMAL', linie: 'BAR' }, TAB_LEADER = { punkte: 'DOT', striche: 'HYPHEN', linie: 'UNDERSCORE' };
+  function tabStopsAus(D, liste, loeschen) {
+    var aus = [];
+    (liste || []).forEach(function (t) {
+      var o = { type: D.TabStopType[TAB_TYP[t.art] || 'LEFT'], position: twipMm(t.pos) };
+      if (t.art !== 'linie' && TAB_LEADER[t.fuell]) o.leader = D.LeaderType[TAB_LEADER[t.fuell]];
+      aus.push(o);
+    });
+    // Word legt Tabstopps der Vorlage und des Absatzes übereinander: Stellen der Vorlage, die der Absatz nicht hat, ausdrücklich löschen
+    (loeschen || []).forEach(function (t) {
+      if ((liste || []).some(function (x) { return Math.abs(x.pos - t.pos) < 0.005; })) return;
+      aus.push({ type: D.TabStopType.CLEAR, position: twipMm(t.pos) });
+    });
+    return aus.sort(function (a, b) { return a.position - b.position; });
+  }
   function zahl(w) { var n = +w; return typeof w !== 'boolean' && w !== null && w !== '' && isFinite(n) ? n : null; }
   function grenzen(n, a, b) { return Math.max(a, Math.min(b, n)); }
   /* Runde 7 (EX-NF03): Rahmen mit Objektformat (rahmen.objektformat) bekommen die Werte des Formats, wie im Editor (LW.rahmenMitFormat, 06c-kaskade.js).
@@ -118,6 +134,7 @@
           if (/^(https?:|mailto:)/i.test(href)) { n.link = href; n.anker = null; }
           else if (href.charAt(0) === '#' && ctx && ctx.hatZiel(href.slice(1))) { n.anker = marke(href.slice(1)); n.link = null; n.sprung = true; }
         } else if (tag === 'span') {
+          if (k.hasAttribute('data-tab')) { aus.push({ tab: true, text: '\t', st: st }); return; }   // Tabulator -> Word-Tab im Lauf
           if (k.hasAttribute('data-lw-fn')) { aus.push({ fn: k.getAttribute('data-lw-fn'), st: st }); return; }
           var ref = k.getAttribute('data-lw-ref');
           if (ref && ctx && ctx.hatZiel(ref) && !n.link) n.anker = marke(ref);
@@ -193,6 +210,7 @@
         }
       }
       var o = Object.assign({}, basis || {}, { text: s.text });
+      if (s.tab) { delete o.text; o.children = [new D.Tab()]; }
       if (st.fett) o.bold = true;
       if (st.kursiv) o.italics = true;
       if (st.zv && ctx && ctx.zids && ctx.zids[st.zv]) zeichenLauf(o, st, ctx, basis, vorl);
@@ -463,6 +481,7 @@
     if (er) ind.right = twipMm(er);
     if (ee > 0) ind.firstLine = twipMm(ee); else if (ee < 0) ind.hanging = twipMm(-ee);
     if (Object.keys(ind).length) p.indent = ind;
+    if (D && Array.isArray(v.tabs) && LW.normTabs) { var tl = LW.normTabs(v.tabs); if (tl && tl.length) p.tabStops = tabStopsAus(D, tl); }   // Tabstopps der Vorlage
     // Zeichen: Grossbuchstaben, Kapitälchen, Laufweite (pt -> Zwanzigstelpunkt), Unterstreichung
     if (v.versal === 'gross') r.allCaps = true; else if (v.versal === 'kapitaelchen') r.smallCaps = true;
     var lw = zahl(v.laufweite); if (lw) r.characterSpacing = Math.round(lw * 20);
@@ -553,6 +572,11 @@
     var aus = {}, TEILE = { spacing: 1, indent: 1, border: 1 };
     Object.keys(kind).forEach(function (k) {
       if (gleichWert(kind[k], eltern[k])) return;
+      if (k === 'tabStops' && Array.isArray(eltern[k])) {   // Word legt die Tabstopps des Elternstils darunter: Stellen, die dem Kind fehlen, löschen
+        var hier = kind[k].map(function (t) { return t.position; }), t2 = kind[k].slice();
+        eltern[k].forEach(function (t) { if (t.type !== D.TabStopType.CLEAR && hier.indexOf(t.position) < 0) t2.push({ type: D.TabStopType.CLEAR, position: t.position }); });
+        aus[k] = t2.sort(function (x, y) { return x.position - y.position; }); return;
+      }
       if (TEILE[k] && einfach(kind[k]) && einfach(eltern[k])) {
         var t = {};
         Object.keys(kind[k]).forEach(function (s) { if (!gleichWert(kind[k][s], eltern[k][s])) t[s] = kind[k][s]; });
@@ -567,6 +591,7 @@
       if (k === 'keepNext' || k === 'keepLines' || k === 'allCaps' || k === 'smallCaps') aus[k] = false;
       else if (k === 'characterSpacing') aus[k] = 0;
       else if (k === 'underline') aus[k] = { type: D.UnderlineType.NONE };
+      else if (k === 'tabStops') aus[k] = eltern[k].filter(function (t) { return t.type !== D.TabStopType.CLEAR; }).map(function (t) { return { type: D.TabStopType.CLEAR, position: t.position }; });
       else if (k === 'alignment') aus[k] = D.AlignmentType.LEFT;
       else if (k === 'shading') aus[k] = { type: D.ShadingType.CLEAR, color: 'auto', fill: 'auto' };
       else if (k === 'indent') aus[k] = { left: 0, right: 0, firstLine: 0 };
@@ -801,6 +826,11 @@
     if (block.rahmenlinie === 'o' || block.rahmenlinie === 'u' || block.rahmenlinie === 'ou') {   // D6: <w:pBdr> top/bottom einfach 0.75pt (sz 6 = 6/8 pt), Abstand 1pt; die Bibliothek ordnet pBdr schemagerecht ein
       var lin = { style: D.BorderStyle.SINGLE, size: 6, space: 1, color: 'auto' };
       o.border = {}; if (block.rahmenlinie !== 'u') o.border.top = lin; if (block.rahmenlinie !== 'o') o.border.bottom = lin;
+    }
+    if (Array.isArray(block.tabs)) {   // eigene Tabstopps (leer = keine): Stellen der Formatvorlage, die fehlen, werden gelöscht
+      var vw = ctx.doc && block.vorlage && LW.vorlageWerte ? LW.vorlageWerte(ctx.doc, block.vorlage) : null;
+      var ts = tabStopsAus(D, LW.normTabs(block.tabs) || [], vw && Array.isArray(vw.tabs) ? LW.normTabs(vw.tabs) : null);
+      if (ts.length) o.tabStops = ts;
     }
     if (liste) { o.numbering = { reference: liste.ref, level: liste.level }; if (liste.instance !== undefined) o.numbering.instance = liste.instance; }   // instance: nur Listen mit Definition (EX-NF01)
     if (extra) Object.assign(o, extra);
@@ -2484,6 +2514,7 @@
         function widowDefault(spacing) { var w = witwenWaisen(); return w === undefined ? { spacing: spacing } : { spacing: spacing, widowControl: w }; }
         var d = new D.Document({
           evenAndOddHeaderAndFooters: ctx.evenOdd ? true : undefined,
+          defaultTabStop: doc.standardTab != null && LW.standardTab ? twipMm(LW.standardTab(doc)) : undefined,   // Standardtabstopp (nur wenn das Dokument einen gesetzt hat)
           background: hg && hg !== '#FFFFFF' ? { color: hexOhne(hg, 'FFFFFF') } : undefined,
           creator: 'Basic Skills Studio', lastModifiedBy: 'Basic Skills Studio', title: String(doc.titel || ''), description: '',
           styles: {

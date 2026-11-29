@@ -53,6 +53,37 @@
   function schalter(e) { if (!e) return null; var v = wv(e); return !(v === '0' || v === 'false' || v === 'off'); }   // null = nicht gesetzt
   function twipMm(t) { return Math.round(t / 56.693 * 10) / 10; }
   function istW(e, name) { return !!e && e.localName === name && e.namespaceURI === NS_W; }
+  /* Tabstopps (w:tabs): w:val left|center|right|decimal|bar (clear = löschen), w:leader, w:pos in Twips -> { set: [{pos,art,fuell}], clear: [pos mm] } oder null */
+  var TAB_ART_IN = { left: 'links', start: 'links', center: 'mitte', right: 'rechts', end: 'rechts', decimal: 'dezimal', bar: 'linie' };
+  var TAB_FUELL_IN = { dot: 'punkte', middleDot: 'punkte', hyphen: 'striche', underscore: 'linie', heavy: 'linie' };
+  function tabMm(t) { return Math.round(t / 56.6929 * 100) / 100; }
+  function tabsLesen(tabs) {
+    if (!tabs) return null;
+    var aus = { set: [], clear: [] };
+    kinderVon(tabs, 'tab').forEach(function (t) {
+      var v = wv(t), pos = zahlAtt(t, 'pos');
+      if (pos === null) return;
+      if (v === 'clear') { aus.clear.push(tabMm(pos)); return; }
+      var art = TAB_ART_IN[v]; if (!art) return;   // «num» (Listentabstopp) und Unbekanntes: nichts
+      aus.set.push({ pos: tabMm(pos), art: art, fuell: TAB_FUELL_IN[att(t, 'leader')] || 'keine' });
+    });
+    return aus;
+  }
+  /* Tabstopps übereinanderlegen (Word: Vorlage, dann direkt): gelöschte Stellen weg, gleiche Stelle ersetzt */
+  function tabsMischen(liste, tl) {
+    if (!tl) return liste;
+    var aus = liste.filter(function (x) { return !tl.clear.some(function (c) { return Math.abs(c - x.pos) <= 0.05; }); });
+    tl.set.forEach(function (n) { aus = aus.filter(function (x) { return Math.abs(x.pos - n.pos) > 0.05; }); aus.push(n); });
+    return aus;
+  }
+  /* Wirksame Tabstopps eines Stils mit seiner «basiert auf»-Kette (Wurzel zuerst); direkt = w:tabs des Absatzes oder null */
+  function tabsKette(sid, stile, direkt) {
+    var kette = [], tiefe = 0;
+    while (sid && tiefe++ < 30 && stile.nachId[sid]) { kette.unshift(stile.nachId[sid]); sid = stile.nachId[sid].basedOn; }
+    var liste = [];
+    kette.forEach(function (st) { liste = tabsMischen(liste, st.p.tabs); });
+    return LW.normTabs(tabsMischen(liste, direkt)) || [];
+  }
 
   var TOOL_ABSATZ = { hinweis: 'hinweis', zitat: 'zitat', folientitel: 'folientitel', folientext: 'folientext' };
   var TOOL_ZEICHEN = { betont: 'z-betont', hervorgehoben: 'z-hervorgehoben' };
@@ -82,6 +113,7 @@
         p.kn = schalter(kind1(ppr, 'keepNext')); p.kl = schalter(kind1(ppr, 'keepLines')); p.pb = schalter(kind1(ppr, 'pageBreakBefore'));
         var ol = zahlAtt(kind1(ppr, 'outlineLvl'), 'val'); if (ol !== null && ol >= 0 && ol <= 2) p.ebene = ol + 1;
         var snp = kind1(ppr, 'numPr'); if (snp) st.num = { numId: wv(kind1(snp, 'numId')), ilvl: zahlAtt(kind1(snp, 'ilvl'), 'val') };   // M2-E: Liste über den Absatzstil
+        p.tabs = tabsLesen(kind1(ppr, 'tabs'));
         var sp = kind1(ppr, 'spacing');
         if (sp) {
           var vb = zahlAtt(sp, 'before'), na = zahlAtt(sp, 'after'), li = zahlAtt(sp, 'line'), regel = att(sp, 'lineRule');
@@ -164,6 +196,10 @@
       if (parent && parent.eigen) bau(parent, tiefe + 1);
       var v = vorlageAusStil(st), basis = parent && parent.ziel && d.vorlagen[parent.ziel] ? parent.ziel : (st.typ === 'paragraph' ? 'standard' : null);
       if (basis) v.basis = basis;
+      if (st.typ === 'paragraph' && st.p.tabs) {   // Tabstopps der Vorlage (Word legt Vorlage und «basiert auf» übereinander, das Werkzeug ersetzt: darum die ganze Kette)
+        var tw = tabsKette(st.id, stile, null), tp = parent ? tabsKette(parent.id, stile, null) : [];
+        if (tw.length || tp.length) v.tabs = tw;
+      }
       if (st.typ === 'paragraph') {
         var ub = umbruchAusStil(st);
         if (ub) { var e = LW.vorlageWerte ? LW.vorlageWerte(d, basis) : null; v.umbruch = Object.assign({}, e && e.umbruch || {}, ub); }
@@ -368,7 +404,7 @@
           Array.prototype.forEach.call(k.childNodes, function (c) {
             if (c.nodeType !== 1) return;
             if (c.localName === 't') t += LW.esc(c.textContent || '');
-            else if (c.localName === 'tab') t += ' ';
+            else if (c.localName === 'tab') t += LW.TAB_HTML;
             else if (c.localName === 'br' && att(c, 'type') !== 'page') t += '<br>';
             else if (c.localName === 'noBreakHyphen') t += '-';
           });
@@ -540,6 +576,7 @@
     rahmen.forEach(function (r) { if (r.ok) (fehlt[r.absatz._lwi] = fehlt[r.absatz._lwi] || []).push(r.k); });
     bilder.forEach(function (r) { (fehltB[r.absatz._lwi] = fehltB[r.absatz._lwi] || []).push(r.k); });
     bildWeg.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });   // erst nach dem Durchlauf (die Liste der Anker ist im Browser «live»)
+    var tabsPlan = [];
     jeAbsatz.forEach(function (a, i) {
       var tok = [], sid = a.ppr ? wv(kind1(a.ppr, 'pStyle')) : null, st = sid ? stile.nachId[sid] : null;
       if (st && st.ziel && !st.eingebaut) tok.push('v' + st.idx);
@@ -550,6 +587,10 @@
         if (kl !== null) tok.push(kl ? 'kl1' : 'kl0');
         var rl = rahmenlinieLesen(a.ppr);   // D6: einfache Linie oben/unten
         if (rl) tok.push('rl' + rl);
+        var dt = tabsLesen(kind1(a.ppr, 'tabs'));
+        if (dt) {   // direkte Tabstopps: wirksame Liste (Vorlage + direkt) merken; der Abschluss setzt block.tabs nur, wenn sie von der Vorlage abweicht
+          tabsPlan.push(tabsKette(sid, stile, dt)); tok.push('tb' + (tabsPlan.length - 1));
+        }
       }
       if (a.sekt >= 0 && a.sekt + 1 < sects.length && plan[a.sekt + 1].art !== 'fort') tok.push('sec' + (a.sekt + 1));
       (fehlt[i] || []).forEach(function (k) { tok.push('fr' + k); });
@@ -564,7 +605,7 @@
       a.p.insertBefore(run, a.ppr ? a.ppr.nextSibling : a.p.firstChild);
       markiert++;
     });
-    return { xml: markiert ? new XMLSerializer().serializeToString(dom) : null, abschnitte: sects, plan: plan, rahmen: rahmen, bilder: bilder, listen: listen };
+    return { xml: markiert ? new XMLSerializer().serializeToString(dom) : null, abschnitte: sects, plan: plan, rahmen: rahmen, bilder: bilder, listen: listen, tabs: tabsPlan };
   }
 
   /* D6: <w:pBdr> mit einfacher Linie oben und/oder unten -> 'o' | 'u' | 'ou' | ''. Andere Arten (doppelt, gepunktet ...) und Seitenlinien bleiben aussen vor. */
@@ -622,6 +663,11 @@
       var kom = zip.file('word/comments.xml');
       if (kom) lesen.push(kom.async('string').then(function (x) { info.kommentare = zaehle(x, /<w:comment\s/g); }));
       var stf = zip.file('word/styles.xml');
+      var setf = zip.file('word/settings.xml');
+      if (setf) lesen.push(setf.async('string').then(function (x) {   // Standardtabstopp (nur wenn er von Words 1,25 cm abweicht)
+        var m = /<w:defaultTabStop\b[^>]*\bw:val="(\d+)"/.exec(x), mm = m ? tabMm(+m[1]) : 0;
+        if (mm >= 1 && mm <= 100 && Math.abs(mm - LW.STANDARD_TAB) > 0.05 && Math.abs(mm - 12.7) > 0.05) info.standardTab = mm;   // 12,5 mm = Vorgabe des Werkzeugs, 12,7 mm (720 Twips) = Vorgabe von Word
+      }));
       var nuf = zip.file('word/numbering.xml');
       var planen = W.alt ? Promise.resolve() : Promise.all([stf ? stf.async('string') : '', doku.async('string'), nuf ? nuf.async('string') : '', relLesen]).then(function (a) {
         info.stile = stileZuordnen(stileLesen(a[0]));
@@ -814,7 +860,7 @@
     function trenne(t) { zu(); if (buf) out.push({ typ: 'html', html: buf }); buf = ''; if (t) out.push(t); auf(); }
     function gehe(n) {
       Array.prototype.forEach.call(n.childNodes, function (k) {
-        if (k.nodeType === 3) { var tv = k.nodeValue.replace(MARK_RE, ''); if (tv) { buf += LW.esc(tv); if (/\S/.test(tv)) hatInhalt = true; } return; }
+        if (k.nodeType === 3) { var tv = k.nodeValue.replace(MARK_RE, ''); if (tv) { buf += LW.esc(tv).replace(/\t/g, LW.TAB_HTML); if (/\S/.test(tv)) hatInhalt = true; } return; }
         if (k.nodeType !== 1) return;
         var t = k.tagName.toLowerCase();
         if (t === 'img') { hatInhalt = true; trenne({ typ: 'bild', src: k.getAttribute('src') || '', alt: k.getAttribute('alt') || '' }); return; }
@@ -872,7 +918,7 @@
   /* ---------- X-01c: Marker am Absatzanfang (siehe dokumentPlan) ---------- */
   function wahl(ctx, std) { return ctx.vor || std; }
   function markerNehmen(k, ctx) {
-    var tok = { vorlage: null, pb: false, kn: undefined, kl: undefined, rl: '', sec: 0, fr: [], fb: [], nl: null };
+    var tok = { vorlage: null, pb: false, kn: undefined, kl: undefined, rl: '', sec: 0, fr: [], fb: [], nl: null, tb: null };
     var w = document.createTreeWalker(k, NodeFilter.SHOW_TEXT, { acceptNode: function (t) {   // nur der eigene Text, nicht der verschachtelter Listen
       for (var q = t.parentNode; q && q !== k; q = q.parentNode) if (q.nodeType === 1 && /^(UL|OL)$/.test(q.tagName)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
@@ -892,6 +938,7 @@
         else if ((z = /^fr(\d+)$/.exec(c))) tok.fr.push(+z[1]);
         else if ((z = /^fb(\d+)$/.exec(c))) tok.fb.push('b' + z[1]);   // freies Bild: eigener Schlüssel «b<k>» in ankerBlock
         else if ((z = /^nl(\d+)$/.exec(c))) tok.nl = +z[1];
+        else if ((z = /^tb(\d+)$/.exec(c))) tok.tb = +z[1];
         /* 'le' (leerer Absatz): nur der Marker, nichts zu merken (blockBauen erkennt den leeren Absatz am fehlenden Inhalt) */
       });
       break;
@@ -903,11 +950,12 @@
     tok.fr.forEach(function (r) { ctx.pend.rahmen.push(r); });
     tok.fb.forEach(function (r) { ctx.pend.rahmen.push(r); });
     ctx.pend.kn = tok.kn; ctx.pend.kl = tok.kl; ctx.pend.rl = tok.rl;
+    ctx.pend.tabs = tok.tb !== null && ctx.plan && ctx.plan.tabs ? ctx.plan.tabs[tok.tb] || null : null;
     ctx.vor = tok.vorlage;
   }
   function markerNachher(tok, items, vorher, ctx) {
     var p = ctx.pend;
-    ctx.vor = null; p.kn = p.kl = undefined; p.rl = '';
+    ctx.vor = null; p.kn = p.kl = undefined; p.rl = ''; p.tabs = null;
     // Ein leerer Absatz, an dem ein Textfeld hängt, bleibt als leerer Absatz stehen (das Textfeld braucht seine Seite)
     if (tok.fr.length && !items.slice(vorher).some(function (x) { return x.typ === 'absatz'; })) {
       var leerA = LW.neuerBlock(tok.vorlage || 'standard', ''); pendingAnwenden(leerA, ctx); items.push(leerA);
@@ -928,6 +976,7 @@
     if (p.seiteVorher) { b.umbruch = Object.assign({}, b.umbruch, { seiteVorher: true }); p.seiteVorher = false; ctx.umbrueche++; }
     if (p.kn !== undefined || p.kl !== undefined) { ctx.direkt[b.id] = { kn: p.kn, kl: p.kl }; p.kn = p.kl = undefined; }
     if (p.rl) { b.rahmenlinie = p.rl; p.rl = ''; }   // D6
+    if (p.tabs) { ctx.tabsDirekt[b.id] = p.tabs; p.tabs = null; }   // Tabstopps: der Abschluss entscheidet, ob sie von der Vorlage abweichen
     if (p.abschnitt) { b.abschnitt = p.abschnitt; p.abschnitt = null; }
     while (p.rahmen.length) ctx.ankerBlock[p.rahmen.shift()] = b.id;
   }
@@ -1426,6 +1475,13 @@
       if (dr.kl !== undefined && dr.kl !== w.keepLines) u.keepLines = dr.kl;
       if (Object.keys(u).length) { b.umbruch = Object.assign({}, b.umbruch, u); ctx.direktAbweichend++; }
     });
+    // Tabstopps am Absatz: nur wenn die wirksame Liste von der Vorlage abweicht (sonst erbt der Absatz sie)
+    fertig.forEach(function (b) {
+      var tl = ctx.tabsDirekt[b.id];
+      if (!tl || b.typ !== 'absatz') return;
+      if (JSON.stringify(tl) !== JSON.stringify(LW.absatzTabs(d, b))) b.tabs = tl;
+    });
+    if (zip.standardTab) d.standardTab = zip.standardTab;
     // Seitenformat und Ränder des ersten Abschnitts
     var s0 = plan && plan.abschnitte[0], hinweisSeite = [], erster = '', adoptR = false;
     if (s0) {
@@ -1509,7 +1565,7 @@
       var tot = new DOMParser().parseFromString('<!DOCTYPE html><html><body>' + res.value + '</body></html>', 'text/html');
       var ctx = { noteNr: {}, noteFid: {}, notenListen: [], fussnoten: {}, tabellen: 0, bilderInTabellen: 0, bilder: 0, bilderOhneAlt: 0, medien: {}, bildFehler: {},
         noten: 0, endnoten: 0, notenOhneZiffer: 0, verzeichnisse: 0, beschriftungen: 0, ankerZiel: {}, offeneAnker: null, ankerGut: 0, ankerWeg: 0,
-        neu: !W.alt && !!zip.stile, stile: zip.stile, plan: zip.plan, benutztZ: {}, pend: { seiteVorher: false, kn: undefined, kl: undefined, rl: '', abschnitt: null, rahmen: [] }, direkt: {}, ankerBlock: {},
+        neu: !W.alt && !!zip.stile, stile: zip.stile, plan: zip.plan, benutztZ: {}, pend: { seiteVorher: false, kn: undefined, kl: undefined, rl: '', tabs: null, abschnitt: null, rahmen: [] }, direkt: {}, tabsDirekt: {}, ankerBlock: {},
         umbrueche: 0, abschnitte: 0, abschnittUmbrueche: 0, direktAbweichend: 0, vor: null, nrIds: {}, nrDefs: {}, nrNeu: 0 };
       var items = [];
       Array.prototype.forEach.call(tot.body.children, function (k) { blockBauen(k, items, ctx); });
@@ -1565,7 +1621,7 @@
     });
   };
 
-  W._t = { dokumentPlan: dokumentPlan, absatzLeer: absatzLeer, nummerierungLesen: nummerierungLesen, listenPlanen: listenPlanen, formatAus: formatAus, ebeneAus: ebeneAus, istStandardListe: istStandardListe, slug: slug, stileZuordnen: stileZuordnen, vorlagenBauen: vorlagenBauen, seitenSchaetzung: seitenSchaetzung, relsLesen: relsLesen, bildPfad: bildPfad, bildMedienAnlegen: bildMedienAnlegen, bilderSetzen: bilderSetzen };   // für material-bau/werkzeug/test-word-import.js
+  W._t = { dokumentPlan: dokumentPlan, stileLesen: stileLesen, absatzHtml: absatzHtml, tabsLesen: tabsLesen, tabsKette: tabsKette, absatzLeer: absatzLeer, nummerierungLesen: nummerierungLesen, listenPlanen: listenPlanen, formatAus: formatAus, ebeneAus: ebeneAus, istStandardListe: istStandardListe, slug: slug, stileZuordnen: stileZuordnen, vorlagenBauen: vorlagenBauen, seitenSchaetzung: seitenSchaetzung, relsLesen: relsLesen, bildPfad: bildPfad, bildMedienAnlegen: bildMedienAnlegen, bilderSetzen: bilderSetzen };   // für material-bau/werkzeug/test-word-import.js
 
   /* ---------- 7. Oberfläche ---------- */
   function zeigeBericht(r, name) {
