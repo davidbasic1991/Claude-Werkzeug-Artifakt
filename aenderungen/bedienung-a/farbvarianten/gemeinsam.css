@@ -1,0 +1,3 @@
+/* Für alle Varianten: Die Formatvorlagen-Kacheln zeigen eine Vorschau auf Papier und bleiben hell. */
+body .lw-katalog-kachel{background:#FBF8F3 !important;background-color:#FBF8F3 !important;color:#1E140B !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+body .lw-katalog-kachel *{color:inherit}

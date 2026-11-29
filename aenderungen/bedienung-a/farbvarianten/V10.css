@@ -1,0 +1,84 @@
+/* ==== V10 «Tinte» ====
+   Idee: Sehr dunkles Blau-Schwarz mit kühler, heller Schrift; das Braun bildet als warmer Kontrapunkt die einzige Akzentfarbe für Gewähltes und Hauptknopf, mit hellem Rand. Das Glas bleibt dezent: leichte Unschärfe und feine, kühle Kanten.
+   Hauptfarben: Tinte #0F1218 / #161A22, Bühne #0B0E13 → #141922, Schrift #E6E9EF, Akzent-Braun #8C5832 mit Rand #E6E9EF, Fokus #9CC4FF
+   Kontraste (WCAG, nachgerechnet):
+   Schrift auf Seitenleisten/Kopf/Statuszeile: 15.4:1
+   Schrift auf innerer Platte/Band: 14.3:1
+   Schrift auf Bühne (hellster Punkt): 14.5:1
+   Schrift auf Gewähltem: 5.9:1
+   Schrift auf Hauptknopf: 5.9:1
+   Fokusring gegen Innenfläche (UI, mind. 3:1): 9.8:1
+   Fokusring gegen Bühne: 10.8:1
+   Gewählt-Rand/Linie gegen Innenfläche (UI, mind. 3:1): 14.3:1
+   Gedämpfte Schrift (gesperrt) auf Innenfläche: 6.8:1
+   Nur CSS, am Ende des <head> einzufügen; überschreibt die Stimmung Warmgrau (96a, 96b, 05-glas). */
+
+body[data-stimmung="Warmgrau"],body[data-stimmung="Warmgrau"] #lw-band-o-inhalt{
+  --aussen:15,18,24; --innen:22,26,34;
+  --deck-aussen:.86; --deck-innen:.86; --deck-tisch:1; --deck-vorn-aussen:.97; --deck-vorn-innen:.97; --deck-fenster:.98;
+  --sand:140,88,50; --sand-farbe:#B98A5E; --auf-sand:#FFFFFF; --sand-leiste:#8C5832; --sand-aktiv:#8C5832;
+  --kachel:rgba(160,185,230,.06); --tief:rgba(0,0,0,.45);
+  --trennstrich:linear-gradient(transparent,rgba(160,185,230,.22),transparent); --trennstrich-quer:linear-gradient(90deg,transparent,rgba(160,185,230,.22),transparent);
+  --rahmen:#080A0E; --rahmen-2:rgba(160,185,230,.22); --rahmen-text:#E6E9EF; --rahmen-text-2:#E6E9EF;
+  --grund:#161A22; --linie:rgba(230,233,239,.58);
+  --text:#E6E9EF; --text-2:#E6E9EF; --text-3:#E6E9EF; --t-aus:#9AA2B0;
+  --fokus:#9CC4FF; --fokus-rahmen:#9CC4FF; --ok:#E6E9EF;
+  --feld:rgba(0,0,0,.38); --feld-rand:rgba(160,185,230,.30); --feld-linie:rgba(230,233,239,.58);
+  --wg-braun:#8C5832;
+  --akzent:#8C5832; --akzent-hover:#8C5832; --auf-akzent:#FFFFFF; --bordeaux:#8C5832; --auf-bordeaux:#FFFFFF;
+  --sperre-f:rgba(140,88,50,.55); --hinweis-f:rgba(140,88,50,.55);
+  --wg-k:rgba(160,185,230,.14); --wg-k-hover:rgba(160,185,230,.14); --wg-k-text:#E6E9EF; --wg-k-rand:rgba(230,233,239,.58);
+  --wg-h:#8C5832; --wg-h-hover:#9B6339; --wg-h-text:#FFFFFF;
+  --wg-a:#8C5832; --wg-a-hover:#9B6339; --wg-a-text:#FFFFFF; --wg-a-ring:inset 0 0 0 1.5px #E6E9EF;
+  --aus:.62;
+}
+body[data-stimmung="Warmgrau"]{
+  --raum-grund:#090B10; --m1:#1B2230; --m2:#171D29; --m3:#1E2636; --m4:#131824;
+  --tiefe-1:0 8px 18px -12px rgba(0,0,0,.8); --tiefe-2:0 2px 4px rgba(0,0,0,.3),0 14px 28px -18px rgba(0,0,0,.85); --tiefe-3:0 6px 12px rgba(0,0,0,.4),0 30px 56px -20px rgba(0,0,0,.95);
+  --dicke:inset 0 1px 0 rgba(180,205,255,.14);
+}
+html:has(body[data-stimmung="Warmgrau"]){background:#090B10}
+body[data-stimmung="Warmgrau"] #lw-raum i{opacity:.9}
+
+/* Glas: dezent: 14 px Unschärfe, leicht abgedunkelt, feine kühle Kanten. */
+body[data-stimmung="Warmgrau"] :is(.lw-glas,.lw-sb.lw-frei){-webkit-backdrop-filter:blur(14px) saturate(120%) brightness(.9);backdrop-filter:blur(14px) saturate(120%) brightness(.9);border-color:rgba(160,185,230,.14);box-shadow:var(--tiefe-2)}
+body[data-stimmung="Warmgrau"] .lw-glas--sand{background-color:var(--sand-leiste);border:1px solid #E6E9EF}
+body[data-stimmung="Warmgrau"] .lw-glas::after{padding:1px;background:radial-gradient(160px circle at var(--lx,-400px) var(--ly,-400px),rgba(200,220,255,.45),transparent 70%),linear-gradient(148deg,rgba(180,205,255,.40),rgba(180,205,255,.07) 30%,rgba(180,205,255,.04) 70%,rgba(180,205,255,.16))}
+body[data-stimmung="Warmgrau"] .lw-glas--aussen{background-image:none}
+
+/* Bühne hinter der weissen Seite */
+body[data-stimmung="Warmgrau"] .lw-ed-mitte.lw-glas--tisch{background-image:linear-gradient(160deg,#0B0E13 0%,#141922 100%);background-color:#0B0E13}
+body[data-stimmung="Warmgrau"] #lw-arbeitsflaeche{background:transparent}
+body[data-stimmung="Warmgrau"] .lw-seite{box-shadow:0 10px 30px -8px rgba(0,0,0,.65),0 0 0 1px rgba(160,185,230,.10)}
+
+/* Band: Inhalt als Platte in der Rahmenfarbe (überschreibt den braunen Balken aus 96b) */
+body[data-stimmung="Warmgrau"] #lw-band-o-inhalt{background-color:#161A22;border-radius:18px;padding:4px 8px;margin:0 2px 2px;box-shadow:inset 0 0 0 1px rgba(160,185,230,.12);}
+body[data-stimmung="Warmgrau"] #lw-band-o-reiter>.lw-bo-tab[aria-selected="true"]::after{background:#8C5832}
+body[data-stimmung="Warmgrau"] #lw-band-o-reiter>.lw-bo-tab[aria-selected="true"]{}
+body[data-stimmung="Warmgrau"] #lw-band-o-inhalt :is(.lw-bo-knopf,.lw-knopf,.lw-segment button)[aria-pressed="true"]:focus-visible{outline:none;box-shadow:0 0 0 2px #161A22,0 0 0 4px #9CC4FF}
+
+/* Knöpfe: Überfahren, Gewählt, Hauptknopf, Fokus */
+body[data-stimmung="Warmgrau"] :is(.lw-knopf:not(.lw-knopf--haupt,.lw-knopf--sperre),.lw-bo-knopf--g,.lw-bo-knopf--k,.lw-segment button,.lw-symbolknopf,.lw-wl-knopf,.lw-st-btn,.lw-bo-knopf--s,.lw-knopf--leise):hover:not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-disabled="true"],:disabled){box-shadow:inset 0 0 0 1px rgba(230,233,239,.60)}
+body[data-stimmung="Warmgrau"] #lw-band-o-inhalt :is(.lw-bo-knopf,.lw-knopf,.lw-segment button,.lw-symbolknopf):hover:not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-disabled="true"],:disabled){box-shadow:inset 0 0 0 1px rgba(230,233,239,.60)}
+body[data-stimmung="Warmgrau"] :is(.lw-knopf--haupt,#lw-kopf #lw-kopf-aktion .lw-knopf--haupt):not([aria-disabled="true"],:disabled){background-color:#8C5832;color:#FFFFFF;border-color:rgba(230,233,239,.80);font-weight:650}
+body[data-stimmung="Warmgrau"] :is(.lw-knopf--haupt,#lw-kopf #lw-kopf-aktion .lw-knopf--haupt):hover:not([aria-disabled="true"],:disabled){background-color:#9B6339;color:#FFFFFF;border-color:rgba(230,233,239,.80);box-shadow:none}
+body[data-stimmung="Warmgrau"] :is(:focus-visible,.lw-knopf:focus-visible,.lw-bo-knopf--g:focus-visible,.lw-bo-knopf--k:focus-visible){outline:2px solid #9CC4FF;outline-offset:2px}
+body[data-stimmung="Warmgrau"] :is(.lw-knopf,.lw-bo-knopf--g,.lw-bo-knopf--k):focus-visible:not([aria-pressed="true"],.lw-knopf--haupt){border-color:#9CC4FF}
+body[data-stimmung="Warmgrau"] .lw-sprung{background-color:#8C5832;color:#FFFFFF;border-color:#E6E9EF}
+body[data-stimmung="Warmgrau"] .lw-fv-eintrag.ist-aktiv{border-color:#E6E9EF;box-shadow:inset 3px 0 0 #E6E9EF,var(--schatten-karte)}
+body[data-stimmung="Warmgrau"] .lw-toast:not(.lw-glas){border-color:#E6E9EF}
+body[data-stimmung="Warmgrau"] .lw-hell:not(.lw-seite){--akzent:#8C5832;--akzent-hover:#8C5832}
+
+/* Formatvorlagen-Kacheln und Felder */
+body[data-stimmung="Warmgrau"] .lw-katalog-kachel{background-color:rgba(0,0,0,.38);border-color:rgba(160,185,230,.30)}
+body[data-stimmung="Warmgrau"] .lw-katalog-kachel:hover{border-color:#E6E9EF}
+body[data-stimmung="Warmgrau"] .lw-katalog-kachel[aria-selected="true"]{border-color:#E6E9EF;box-shadow:0 0 0 2px #8C5832}
+body[data-stimmung="Warmgrau"] .lw-katalog-kachel:focus-visible{outline:2px solid #9CC4FF;outline-offset:2px}
+
+/* Statuszeile, Namensschild, Griffe */
+body[data-stimmung="Warmgrau"] #lw-status{color:#E6E9EF;background-color:rgba(15,18,24,.98)}
+body[data-stimmung="Warmgrau"] [data-tipp]::after{background:#161A22;color:#E6E9EF;border:1px solid rgba(230,233,239,.58)}
+body[data-stimmung="Warmgrau"] .lw-sb>.lw-griff::after{background:rgba(160,185,230,.5)}
+body[data-stimmung="Warmgrau"] .lw-zone--seiten button{background:#0F1218;border-color:rgba(160,185,230,.14);border-left-color:#E6E9EF}
+body[data-stimmung="Warmgrau"] .lw-lasche::before{background:#E6E9EF}
+body[data-stimmung="Warmgrau"] #lw-arbeitsflaeche{scrollbar-color:rgba(160,185,230,.5) transparent}
