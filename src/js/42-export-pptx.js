@@ -569,6 +569,21 @@
       kasten(x, y + hv, rahmenB, kh);
       return hv + kh + FELD_NACH;
     }
+    if (b.art === 'liste' || b.art === 'zahl' || b.art === 'datum' || b.art === 'linie' || b.art === 'luecke') {
+      // Neue Arten: Beschriftung, dann Wert (oder leer) mit Unterlinie; «liste» zeigt die Auswahl bzw. «Bitte wählen», «luecke» hat feste Breite, «nach» folgt
+      var wv = typeof b.wert === 'string' ? b.wert : '';
+      if (b.art === 'datum' && /^\d{4}-\d{2}-\d{2}$/.test(wv)) wv = wv.slice(8) + '.' + wv.slice(5, 7) + '.' + wv.slice(0, 4);
+      var fw = b.art === 'luecke' ? Math.max(8, Math.min(120, +b.breite || 30)) / 25.4 : b.art === 'zahl' ? 30 / 25.4 : b.art === 'datum' ? 40 / 25.4 : b.art === 'liste' ? 60 / 25.4 : null;
+      var tw2 = text ? Math.min(rahmenB * 0.6, text.length * gr * 0.58 / 72 + 0.15) : 0, ab2 = text ? 2 / 25.4 : 0;
+      if (fw == null) fw = Math.max(20 / 25.4, rahmenB - tw2 - ab2); else fw = Math.min(fw, Math.max(8 / 25.4, rahmenB - tw2 - ab2));
+      if (text) folie.addText(lauf(), { x: x, y: y + kastenH - zeileIn, w: tw2, h: zeileIn, margin: 0, valign: 'bottom', fit: 'none', autoFit: false });
+      var fx = x + tw2 + ab2, anzeige = wv || (b.art === 'liste' ? 'Bitte wählen' : '');
+      if (anzeige) folie.addText([{ text: anzeige, options: { lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: gr, color: wv ? farbe : '808080' } }], { x: fx, y: y + kastenH - zeileIn, w: fw, h: zeileIn, margin: 0, valign: 'bottom', fit: 'none', autoFit: false });
+      folie.addShape(pptx.ShapeType.line, { x: fx, y: y + kastenH, w: fw, h: 0, line: { color: FELD_RAND, width: 0.85 } });
+      var nx = fx + fw + 2 / 25.4;
+      if (b.nach && (b.art === 'luecke' || b.art === 'zahl') && nx < x + rahmenB) folie.addText([{ text: String(b.nach), options: { lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: gr, color: farbe } }], { x: nx, y: y + kastenH - zeileIn, w: Math.max(0.3, x + rahmenB - nx), h: zeileIn, margin: 0, valign: 'bottom', fit: 'none', autoFit: false });
+      return kastenH + FELD_NACH;
+    }
     // Textfeld: Beschriftung links, Kasten füllt den Rest der Zeile (mindestens 20 mm)
     var tw = text ? Math.min(rahmenB * 0.6, text.length * gr * 0.58 / 72 + 0.15) : 0, abst = text ? 2 / 25.4 : 0;
     if (text) folie.addText(lauf(), { x: x, y: y + kastenH - zeileIn, w: tw, h: zeileIn, margin: 0, valign: 'bottom', fit: 'none', autoFit: false });

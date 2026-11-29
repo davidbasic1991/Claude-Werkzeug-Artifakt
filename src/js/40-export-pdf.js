@@ -1414,11 +1414,14 @@
         var b = karte[f.blockId];
         if (!b || b.typ !== 'feld') return;
         gesetzt[f.blockId] = 1;
-        var art = b.art === 'mehrzeilig' || b.art === 'ankreuz' || b.art === 'auswahl' ? b.art : 'text', feld;
+        var art = b.art === 'mehrzeilig' || b.art === 'ankreuz' || b.art === 'auswahl' || b.art === 'liste' || b.art === 'zahl' || b.art === 'datum' || b.art === 'linie' || b.art === 'luecke' ? b.art : 'text', feld;
         var rw = f.rand ? Math.min(1.5, Math.max(0.5, f.rand.w * F)) : 0.75;
         var lage = { x: f.x * F, y: H - (f.y + f.h) * F, width: f.w * F, height: f.h * F, borderWidth: rw,
           borderColor: f.rand ? L.rgb(f.rand.c.r, f.rand.c.g, f.rand.c.b) : L.rgb(0.72, 0.72, 0.72),
           backgroundColor: f.fuell ? L.rgb(f.fuell.r, f.fuell.g, f.fuell.b) : undefined, textColor: L.rgb(DUNKEL[0], DUNKEL[1], DUNKEL[2]) };
+        if (art === 'linie' || art === 'luecke') {   // nur Unterlinie (die zeichnet die Seite); das Feld selbst hat weder Rand noch Fläche
+          lage.borderWidth = 0; delete lage.borderColor; delete lage.backgroundColor;
+        }
         if (art === 'auswahl') {
           var gn = String(b.gruppe || b.name || 'auswahl'), g = gruppen[gn];
           if (!g) { g = gruppen[gn] = { feld: form.createRadioGroup(eindeutig(gn)), optionen: {}, pflicht: false, vorgabe: null, gewaehlt: null }; tu(g.feld, gn); }
@@ -1437,6 +1440,19 @@
           feld = form.createCheckBox(name);
           feld.addToPage(page, lage);
           if (b.vorgabe === true || (opt.mitWerten && b.wert === true)) feld.check();
+        } else if (art === 'liste') {
+          // Auswahlliste: Kombinationsfeld mit den Optionen; Vorbelegung = Vorgabe des Autors, mit opt.mitWerten der im Werkzeug gewählte Wert
+          feld = form.createDropdown(name);
+          var ops = (Array.isArray(b.optionen) ? b.optionen : []).map(String).filter(function (t) {
+            if (t === '') return false;
+            try { ff.encodeText(t); return true; } catch (e) { ohneZeichen++; return false; }
+          });
+          lage.font = ff;
+          feld.addOptions(ops);
+          feld.addToPage(page, lage);
+          feld.setFontSize(FELD_PT);
+          var vl = typeof b.vorgabe === 'string' && b.vorgabe !== '' ? b.vorgabe : (opt.mitWerten && typeof b.wert === 'string' ? b.wert : '');
+          if (vl && ops.indexOf(vl) >= 0) feld.select(vl);
         } else {
           feld = form.createTextField(name);
           if (art === 'mehrzeilig') feld.enableMultiline();
@@ -1444,6 +1460,7 @@
           feld.addToPage(page, lage);
           feld.setFontSize(FELD_PT);
           var vor = typeof b.vorgabe === 'string' && b.vorgabe !== '' ? b.vorgabe : (opt.mitWerten && typeof b.wert === 'string' ? b.wert : '');
+          if (art === 'datum' && /^\d{4}-\d{2}-\d{2}$/.test(vor)) vor = vor.slice(8) + '.' + vor.slice(5, 7) + '.' + vor.slice(0, 4);   // JJJJ-MM-TT -> TT.MM.JJJJ
           if (vor) { try { ff.encodeText(vor); feld.setText(vor); } catch (e) { ohneZeichen++; } }
         }
         if (b.pflicht) feld.enableRequired();
@@ -1470,7 +1487,7 @@
     var da = '/' + fontKey + ' ' + FELD_PT + ' Tf ' + DUNKEL.map(function (v) { return v.toFixed(3); }).join(' ') + ' rg';
     acro.set(L.PDFName.of('DA'), L.PDFString.of(da));
     form.getFields().forEach(function (feld) {
-      if (feld instanceof L.PDFTextField) feld.acroField.dict.set(L.PDFName.of('DA'), L.PDFString.of(da));
+      if (feld instanceof L.PDFTextField || feld instanceof L.PDFDropdown) feld.acroField.dict.set(L.PDFName.of('DA'), L.PDFString.of(da));
     });
     form.updateFieldAppearances(ff);
     return anzahl;
