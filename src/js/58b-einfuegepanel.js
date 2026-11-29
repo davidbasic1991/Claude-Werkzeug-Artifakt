@@ -244,6 +244,8 @@
     P.registriere('bilder', { id: 'material:' + m[0], name: m[1] + ' (Material)', kurz: m[1], gruppe: 'Material', symbol: m[2], suchwoerter: 'Material Bibliothek',
       einfuegen: function () { return LW.material && LW.material.zeige ? LW.material.zeige(m[0]) : false; } });
   });
+  // Bibliothek (Davids OK 29.11.2026: «Im Vault suchen» gehört ins Panel unter «Bilder und Material»)
+  P.registriere('bilder', { id: 'vault:suche', name: 'Im Vault suchen', gruppe: 'Bibliothek', symbol: 'suche', einfuegen: befehl('vault.suche'), aktiv: hat('vault.suche'), suchwoerter: 'Vault Bibliothek Notizen' });
   // Eigene Bausteine (57-bausteine.js)
   P.registriere('eigene', { id: 'eigene:sichern', name: 'Auswahl als Baustein sichern', gruppe: 'Meine Sammlung', symbol: 'plus', einfuegen: befehl('baustein.speichern'), aktiv: hat('baustein.speichern') });
   P.registriere('eigene', { id: 'eigene:verwalten', name: 'Meine Bausteine verwalten', gruppe: 'Meine Sammlung', symbol: 'bibliothek', einfuegen: befehl('bausteine.zeigen'), aktiv: hat('bausteine.zeigen') });

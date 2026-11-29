@@ -259,29 +259,36 @@
     });
     return out;
   };
-  function zeigeDialog() {
-    var doc = LW.zustand.doc;
-    if (!doc) { ui.toast('Öffne zuerst ein Dokument.', 'hinweis'); return false; }
-    if (E.syncAusDom) E.syncAusDom();
-    LW.dossier.index(doc, true);
-    var wort = ortWort(doc), merk = E.merkeAuswahl ? E.merkeAuswahl() : null, imText = !!(E.auswahl().rahmenId), kannBearbeiten = O.grund() === true, dlg;
+  /* Gemeinsame Übersicht «Links, Sprünge und Verweise»: Der Dialog gehört zu verweise.zeigen (55-verweise.js);
+     dieser Teil liefert die Knöpfe für Objekte und die Liste mit Reitern (Alle, Links, Sprünge, Querverweise).
+     ctx = { merk, schliessen(), start: 'alle'|'links'|'spruenge'|'querverweise' } -> { oben: Element, liste: Element } */
+  var REITER = [['alle', 'Alle'], ['links', 'Links'], ['spruenge', 'Sprünge'], ['querverweise', 'Querverweise']];
+  function gruppe(a, info) {
+    if (a.art === 'verweis') return 'querverweise';
+    if (a.art === 'objekt' && info.art !== 'web' && info.art !== 'mail') return 'spruenge';
+    return 'links';
+  }
+  S.uebersicht = function (doc, ctx) {
+    var wort = ortWort(doc), kannBearbeiten = O.grund() === true;
     function knopf(id, text, aktion, grund) {
       var b = el('button', { type: 'button', class: 'lw-knopf', data: { aktion: id }, text: text });
       if (grund) { b.setAttribute('aria-disabled', 'true'); b.title = grund; }
-      b.addEventListener('click', function () { if (grund) { ui.toast(grund, 'hinweis'); return; } dlg.schliessen(); aktion(); });
+      b.addEventListener('click', function () { if (grund) { ui.toast(grund, 'hinweis'); return; } ctx.schliessen(); aktion(); });
       return b;
     }
     var sperre = kannBearbeiten ? null : O.grund();
     var hatWahl = O.gewaehlt().length > 0;
     var oben = el('div', { class: 'lw-sp-knoepfe' }, [
       knopf('objekt-link', 'Link für das gewählte Objekt …', function () { LW.fuehreAus('objekt.link'); }, sperre || (hatWahl ? null : 'Wähle zuerst ein Objekt: Klicke es an, dann öffne dieses Menü wieder.')),
-      knopf('sprungknopf', 'Sprungknopf einfügen …', function () { LW.fuehreAus('sprungknopf.einfuegen'); }, sperre),
-      knopf('text-link', 'Link im Text …', function () { if (merk && E.setzeAuswahl) E.setzeAuswahl(merk); LW.fuehreAus('link.einfuegen'); },
-        sperre || (!LW.befehle['link.einfuegen'] ? 'Links im Text gibt es in dieser Zusammenstellung nicht.' : imText ? null : 'Markiere zuerst im Text das Wort, das zum Link werden soll, dann öffne dieses Menü wieder.'))
+      knopf('sprungknopf', 'Sprungknopf einfügen …', function () { LW.fuehreAus('sprungknopf.einfuegen'); }, sperre)
     ]);
-    var alle = S.alle(doc), fehlend = 0;
+    var alle = S.alle(doc);
+    if (LW.verweise && LW.verweise.querverweise) alle = alle.concat(LW.verweise.querverweise(doc));
+    var fehlend = 0, zahl = { alle: 0, links: 0, spruenge: 0, querverweise: 0 };
     var zeilen = alle.map(function (a) {
-      var info = S.beschreibe(a.link, doc), nicht = a.art === 'text' && a.link.charAt(0) !== '#' && !istWeb(a.link) && !/^mailto:/i.test(a.link) ? true : false;
+      var info = a.art === 'verweis' ? { text: a.ziel, fehlt: !!a.fehlt, art: 'verweis' } : S.beschreibe(a.link, doc);
+      var nicht = a.art === 'text' && a.link.charAt(0) !== '#' && !istWeb(a.link) && !/^mailto:/i.test(a.link) ? true : false;
+      var g = gruppe(a, info); zahl.alle += 1; zahl[g] += 1;
       if (info.fehlt) fehlend += 1;
       var zustand = info.fehlt ? el('span', { class: 'lw-chip lw-chip--n', text: 'Ziel fehlt' }) : (info.art === 'web' || info.art === 'mail') ? el('span', { class: 'lw-chip lw-chip--u', text: 'nicht geprüft' }) : el('span', { class: 'lw-chip lw-chip--j', text: 'in Ordnung' });
       var tasten = [];
@@ -291,28 +298,54 @@
       }));
       if (info.fehlt && a.art === 'objekt') tasten.push(knopf('neu-waehlen', 'Ziel neu wählen', function () { LW.zeigeAnsicht('editor'); E.zeige(a.seiteId); O.waehle([a.rahmenId]); LW.fuehreAus('objekt.link', { rahmenId: a.rahmenId }); }, sperre));
       tasten.forEach(function (t) { t.classList.add('lw-knopf--klein'); });
-      return el('tr', { data: { link: a.link, fehlt: info.fehlt ? 'true' : 'false' } }, [
+      return el('tr', { data: { link: a.link || '', fehlt: info.fehlt ? 'true' : 'false', gruppe: g } }, [
         el('td', { text: wort + ' ' + a.nr }), el('td', { text: a.was }), el('td', { text: nicht ? 'Unbekanntes Ziel: ' + kurz(a.link, 40) : info.text }), el('td', {}, zustand), el('td', { class: 'lw-sp-aktion' }, tasten)]);
     });
-    var tabelle = alle.length
-      ? el('div', { class: 'lw-tabelle-rahmen lw-sp-liste' }, el('table', { class: 'lw-tabelle-ui' }, [
-          el('thead', {}, el('tr', {}, ['Wo', 'Was', 'Ziel', 'Zustand', ''].map(function (t) { return el('th', { text: t }); }))), el('tbody', {}, zeilen)]))
-      : el('p', { class: 'lw-text-leise', data: { feld: 'leer' }, text: 'Hier gibt es noch keine Links oder Sprünge. Wähle ein Objekt und öffne «Link für das gewählte Objekt», oder füge einen Sprungknopf ein.' });
-    var inhalt = el('div', { class: 'lw-feldgruppe lw-sp' }, [
-      oben,
-      el('h3', { text: 'Alle Links und Sprünge dieser ' + (doc.art === 'praesentation' ? 'Präsentation' : 'Datei') }),
-      alle.length ? el('p', { class: 'lw-text-leise', data: { feld: 'zusammenfassung' }, text: alle.length + (alle.length === 1 ? ' Eintrag' : ' Einträge') + (fehlend ? ', davon ' + fehlend + ' mit fehlendem Ziel.' : ', alle Ziele im Dokument sind da. Webadressen und E-Mail-Adressen prüft das Werkzeug nicht.') }) : null,
-      tabelle
+    var tbody = el('tbody', {}, zeilen);
+    var leer = el('p', { class: 'lw-text-leise', data: { feld: 'leer' }, text: '' });
+    var zusammen = el('p', { class: 'lw-text-leise', data: { feld: 'zusammenfassung' } });
+    var rahmen = el('div', { class: 'lw-tabelle-rahmen lw-sp-liste' }, el('table', { class: 'lw-tabelle-ui' }, [
+      el('thead', {}, el('tr', {}, ['Wo', 'Was', 'Ziel', 'Zustand', ''].map(function (t) { return el('th', { text: t }); }))), tbody]));
+    var reiterEl = el('div', { class: 'lw-sp-reiter', role: 'tablist', 'aria-label': 'Anzeige filtern' });
+    var knoepfeR = {};
+    function zeige(r) {
+      var n = 0, f = 0;
+      Array.prototype.forEach.call(tbody.children, function (tr) {
+        var ok = r === 'alle' || tr.getAttribute('data-gruppe') === r;
+        tr.hidden = !ok; if (ok) { n += 1; if (tr.getAttribute('data-fehlt') === 'true') f += 1; }
+      });
+      REITER.forEach(function (x) { var b = knoepfeR[x[0]], on = x[0] === r; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.classList.toggle('lw-sp-reiter--an', on); b.tabIndex = on ? 0 : -1; });
+      rahmen.hidden = n === 0;
+      leer.hidden = n !== 0;
+      leer.textContent = r === 'alle' ? 'Hier gibt es noch keine Links, Sprünge oder Querverweise. Wähle ein Objekt und öffne «Link für das gewählte Objekt», füge einen Sprungknopf ein, oder markiere im Text ein Wort für einen Link.'
+        : r === 'querverweise' ? 'Im Text gibt es noch keinen Querverweis. Setze die Schreibmarke an die Stelle und wähle «Querverweis einfügen».'
+        : r === 'spruenge' ? 'Es gibt noch keine Sprünge. Füge einen Sprungknopf ein oder gib einem Objekt ein Sprungziel.'
+        : 'Es gibt noch keine Links. Markiere im Text ein Wort und wähle «Link einfügen», oder gib einem Objekt einen Link.';
+      zusammen.hidden = n === 0;
+      zusammen.textContent = n + (n === 1 ? ' Eintrag' : ' Einträge') + (f ? ', davon ' + f + ' mit fehlendem Ziel.' : ', alle Ziele im Dokument sind da. Webadressen und E-Mail-Adressen prüft das Werkzeug nicht.');
+    }
+    REITER.forEach(function (x) {
+      var b = el('button', { type: 'button', class: 'lw-sp-reiter-knopf', role: 'tab', data: { reiter: x[0] }, text: x[1] + ' (' + zahl[x[0]] + ')' });
+      b.addEventListener('click', function () { zeige(x[0]); });
+      knoepfeR[x[0]] = b; reiterEl.appendChild(b);
+    });
+    zeige(REITER.some(function (x) { return x[0] === ctx.start; }) ? ctx.start : 'alle');
+    S.letzteZahlen = { eintraege: alle.length, fehlend: fehlend };
+    var liste = el('div', { class: 'lw-sp' }, [
+      el('h3', { text: 'Alles in dieser ' + (doc.art === 'praesentation' ? 'Präsentation' : 'Datei') }),
+      reiterEl, zusammen, rahmen, leer
     ]);
-    dlg = ui.dialog({ titel: 'Links und Sprünge', inhalt: inhalt, breite: 760, klasse: 'lw-dialog--sprung', knoepfe: [{ text: 'Schliessen', art: 'ghost' }] });
-    return true;
-  }
+    return { oben: oben, liste: liste };
+  };
 
   /* ---------- Befehle, Menüs ---------- */
   var AKTIV = function () { return O.grund(); };
   LW.befehl('objekt.link', { titel: 'Link oder Sprung an einem Objekt', aktiv: AKTIV, ausfuehren: function (arg) { return linkDialog(arg); } });
   LW.befehl('sprungknopf.einfuegen', { titel: 'Sprungknopf einfügen', aktiv: AKTIV, ausfuehren: function (arg) { return sprungknopfDialog(arg); } });
-  LW.befehl('spruenge.zeigen', { titel: 'Links und Sprünge', funktion: 'P15', ausfuehren: function () { return zeigeDialog(); } });
+  LW.befehl('spruenge.zeigen', { titel: 'Links, Sprünge und Verweise …', funktion: 'P15', ausfuehren: function () {
+    if (!LW.befehle['verweise.zeigen']) { LW.ui.toast('Die Übersicht gibt es in dieser Zusammenstellung nicht.', 'hinweis'); return false; }
+    return LW.fuehreAus('verweise.zeigen', { abschnitt: 'spruenge' });
+  } });
   O.kontext(function (liste) {
     if (!liste.length) return [];
     return [{ text: 'Link oder Sprung …', aktion: function () { LW.fuehreAus('objekt.link'); } }];
