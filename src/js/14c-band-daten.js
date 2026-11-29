@@ -382,8 +382,6 @@
     g.push(G('bausteine', [
       panelKnopf('text', 'Bausteine', 'bausteine', 'Bausteine im Einfüge-Panel (Pfeil: Auswahl sichern, eigene Bausteine, Dossier-Bausteine)', 'BA',
         { geteilt: true, menu: menuBausteine, deckt: ['baustein.speichern', 'bausteine.zeigen', 'varianten.zeigen'] }),
-      /* KASTEN-ENTFERNEN: alter «Kasten» (59-kasten.js) bleibt, bis die 6 fehlenden Kastenarten als Bausteine da sind; dann diese Zeile (und in 14f nichts mehr) streichen */
-      { stapel: [T({ b: 'kasten.einfuegen', gr: 'k', kurz: 'Kasten', sym: 'kasten', taste: 'KA' })] }
     ], { name: 'Bausteine', sym: 'bausteine', prio: 4 }));
     g.push(G(pr ? 'text-pr' : 'text', [
       T({ b: 'textrahmen.neu', gr: 'g', kurz: 'Textfeld', sym: 'k-rahmen', taste: 'TX' }),
@@ -837,6 +835,7 @@
      und vergleicht gegen das gesamte alte LW.BAND.
      Rueckgabe: Array der fehlenden IDs (Soll: [] = 0 fehlende). */
   var AUSNAHMEN = {
+    'kasten.einfuegen': 'Alter Kasten: ersetzt durch Kästen-Bausteine im Einfüge-Panel (Entscheid David); Befehl bleibt für alte Dokumente und ⌘K',
     /* M21 / E11: Material und Einfuege-Grafiken bleiben in der Werkzeugleiste links */
     'material.zeigen': 'Werkzeugleiste links (M21 / E11)',
     'P12': 'Werkzeugleiste links (M21 / E11)',
