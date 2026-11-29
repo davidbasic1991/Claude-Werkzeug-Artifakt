@@ -28,7 +28,7 @@ function ok(b, t) { console.log((b ? 'OK   ' : 'FAIL ') + t); if (!b) fehler++; 
   await page.waitForSelector('.lw-dialog--einstellungen');
   await page.waitForTimeout(900);   // Einblend-Bewegung abwarten
   const titel = await page.$$eval('.lw-einst-gruppe', b => b.map(x => x.textContent));
-  ok(JSON.stringify(titel) === JSON.stringify(gruppenSoll), 'alle Gruppen da: ' + titel.join(' | '));
+  ok(JSON.stringify(titel.slice(0, gruppenSoll.length)) === JSON.stringify(gruppenSoll), 'eigene Gruppen da, in dieser Reihenfolge vorne (weitere von Opus A erlaubt): ' + titel.join(' | '));
   ok(await page.evaluate(() => document.querySelector('.lw-dialog--einstellungen').getBoundingClientRect().width >= 860), 'Breite ca. 880');
   ok(await page.$eval('.lw-einst-gruppe[aria-pressed="true"]', b => b.getAttribute('aria-current') === 'true' && b.textContent === 'Farbe der Oberfläche'), 'erste Gruppe gewählt (aria-pressed und aria-current)');
   ok(await page.evaluate(() => document.activeElement.classList.contains('lw-einst-gruppe')), 'Fokus auf der Gruppenliste');
