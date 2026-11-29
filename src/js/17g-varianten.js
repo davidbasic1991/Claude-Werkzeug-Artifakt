@@ -77,7 +77,7 @@
   var arten = [], artNach = {};
   V.registriere = function (def) {
     if (!def || !def.id || typeof def.bau !== 'function') throw new Error('LW.varianten.registriere: id und bau nötig');
-    if (artNach[def.id]) arten = arten.filter(function (a) { return a.id !== def.id; });
+    if (artNach[def.id]) { console.warn('LW.varianten: Bauteil-Id doppelt, das spätere ersetzt das frühere: ' + def.id); arten = arten.filter(function (a) { return a.id !== def.id; }); }
     artNach[def.id] = def; arten.push(def);
     LW.melde && LW.melde('varianten-neu', def);
     return def;

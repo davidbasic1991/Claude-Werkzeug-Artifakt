@@ -523,7 +523,7 @@
 
   /* 19 Steckbrief-Tabelle */
   var SB = [['Name', 'Wie heissen Sie?'], ['Beruf', 'Was machen Sie?'], ['Ziel', 'Was wollen Sie erreichen?'], ['Stand', 'Wo stehen Sie heute?']];
-  reg('steckbrief', 'Steckbrief-Tabelle', GT, 'Feld und Eintrag', { akzent: 'auftrag' }, TAB,
+  reg('tab-steckbrief', 'Steckbrief-Tabelle', GT, 'Feld und Eintrag', { akzent: 'auftrag' }, TAB,
     [nv('A Original (Feld / Ihr Eintrag)', { v: 'a', stil: 'A' }), nv('B Original (Steckbrief)', { v: 'b', stil: 'B' }), nv('C Original (zwei Spalten)', { v: 'c', stil: 'C' }),
       nv('Karte mit Kopfband, Versalien', { v: 'band', stil: 'A' }), nv('Raster 2 × 2, Beschriftung oben', { v: 'raster', stil: 'B' }), nv('Vorspalte mit Balken links', { v: 'balken', stil: 'A', akzent: 'wissen' }),
       nv('Neu: ohne Füllung, nur Linien', { v: 'linien', stil: 'C' })],
