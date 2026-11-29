@@ -165,9 +165,25 @@
     if (LW.befehle['verzeichnis.einfuegen']) {
       e.push('trenner',
         { text: 'Inhaltsverzeichnis einfügen', aktion: function () { LW.fuehreAus('verzeichnis.einfuegen', 'inhalt'); } },
-        { text: 'Abbildungsverzeichnis einfügen', aktion: function () { LW.fuehreAus('verzeichnis.einfuegen', 'abbildungen'); } }
+        { text: 'Abbildungsverzeichnis einfügen', aktion: function () { LW.fuehreAus('verzeichnis.einfuegen', 'abbildungen'); } },
+        { text: 'Tabellenverzeichnis einfügen', aktion: function () { LW.fuehreAus('verzeichnis.einfuegen', 'tabellen'); } }
       );
     }
+    if (LW.befehle['verzeichnis.kuerzel']) e.push('trenner', { text: 'Kürzel an Überschrift …', aktion: function () { LW.fuehreAus('verzeichnis.kuerzel'); } });
+    return e;
+  }
+  /* Welle 2 A: Schaubild, Nachschlagen, Kopf-/Fusszeile mit Rand-Reiter, Schnellformat, Zeichenvorlagen verwalten */
+  function menuSchaubild() {
+    var e = [];
+    if (LW.befehle['schaubild.einfuegen']) e.push({ text: 'Schaubild einfügen …', aktion: function () { LW.fuehreAus('schaubild.einfuegen'); } });
+    if (LW.befehle['schaubild.dossier']) e.push({ text: 'Dossier-Schaubilder …', aktion: function () { LW.fuehreAus('schaubild.dossier'); } });
+    return e;
+  }
+  function menuNachschlagen() { return LW.nachschlagen && LW.nachschlagen.menue ? LW.nachschlagen.menue() : [{ text: 'Nachschlagen einfügen …', aktion: function () { LW.fuehreAus('nachschlagen.galerie'); } }]; }
+  function menuKopfFuss() {
+    var e = [{ text: 'Kopf- und Fusszeile …', aktion: function () { LW.fuehreAus('kopffuss.zeigen'); } }];
+    if (LW.befehle['randreiter.zeigen']) e.push('trenner', { text: 'Rand-Reiter …', aktion: function () { LW.fuehreAus('randreiter.zeigen'); } });
+    if (LW.befehle['randreiter.umschalten']) e.push({ text: 'Rand-Reiter ein/aus', aktion: function () { LW.fuehreAus('randreiter.umschalten'); } });
     return e;
   }
 
@@ -193,6 +209,7 @@
     var g = LW.befehlAktiv('zeichenvorlage.setzen');
     if (g !== true) e.forEach(function (x) { x.gesperrt = g || true; });
     e.push('trenner', { text: 'Zeichenvorlage entfernen', gesperrt: g === true ? false : (g || true), aktion: function () { LW.fuehreAus('zeichenvorlage.setzen', 'keine'); } });
+    if (LW.befehle['zeichenvorlagen.verwalten']) e.push({ text: 'Zeichenvorlagen verwalten …', aktion: function () { LW.fuehreAus('zeichenvorlagen.verwalten'); } });
     return e;
   }
 
@@ -205,7 +222,11 @@
     function e(id, text) { return LW.befehle[id] ? { text: text || LW.befehle[id].titel, aktion: function () { LW.fuehreAus(id, { art: art }); } } : null; }
     return [e('objektformat.neu'), e('objektformat.anwenden'), e('objektformat.bearbeiten'), 'trenner', e('objektformat.loesen'), e('objektformat.abweichungenLoeschen')].filter(Boolean);
   }
-  function menuObjektformat() { return menuFormat('objekt'); }
+  function menuObjektformat() {
+    var e = menuFormat('objekt');
+    if (LW.befehle['objektformat.schnell']) e.unshift({ text: 'Schnellformat …', aktion: function () { LW.fuehreAus('objektformat.schnell'); } }, 'trenner');
+    return e;
+  }
   function menuTabellenformat() { return menuFormat('tabelle'); }
   function menuZellenformat() { return menuFormat('zelle'); }
 
@@ -348,7 +369,8 @@
         G('formatvorlagen', [
           { katalog: 'formatvorlagen', taste: 'L' },
           T({ f: 'W17', gr: 'g', kurz: 'Formatvorlagen', tipp: 'Formatvorlagen verwalten', taste: 'FV' }),
-          T({ b: 'zeichenvorlage.setzen', gr: 'g', kurz: 'Zeichen', name: 'Zeichenvorlage', tipp: 'Zeichenvorlage auf den markierten Text anwenden', sym: 'beschriftung', pfeil: true, menu: menuZeichenvorlagen, taste: 'ZV' })
+          T({ b: 'zeichenvorlage.setzen', gr: 'g', kurz: 'Zeichen', name: 'Zeichenvorlage', tipp: 'Zeichenvorlage auf den markierten Text anwenden', sym: 'beschriftung', pfeil: true, menu: menuZeichenvorlagen, taste: 'ZV' }),
+          { stapel: [T({ b: 'zeichenvorlagen.verwalten', gr: 'k', kurz: 'Zeichenvorlagen verwalten', sym: 'vorlagen', tipp: 'Zeichenvorlagen anlegen, ändern und löschen', taste: 'ZW' })] }
         ], { name: 'Formatvorlagen', sym: 'vorlagen', prio: 6 }),
 
         G('bearbeiten', [
@@ -365,8 +387,17 @@
         ], { name: 'Seiten', sym: 'seite-plus', prio: 3 }),
 
         G('tabelle', [
-          T({ f: 'W20', gr: 'g', kurz: 'Tabelle', taste: 'T' })
+          T({ f: 'W20', gr: 'g', kurz: 'Tabelle', taste: 'T' }),
+          { stapel: [T({ b: 'tabelle.beschriftung', gr: 'k', kurz: 'Tabellenbeschriftung', sym: 'beschriftung', tipp: 'Beschriftung «Tabelle n» über der Tabelle einfügen', taste: 'TBE' })] }
         ], { name: 'Tabelle', sym: 'tabelle', prio: 2 }),
+
+        G('schaubild', [
+          T({ b: 'schaubild.dossier', gr: 'g', kurz: 'Schaubild', sym: 'organigramm', tipp: 'Schaubild einfügen (Pfeil: eigene oder aus dem Dossier)', geteilt: true, menu: menuSchaubild, taste: 'SC' })
+        ], { name: 'Schaubild', sym: 'organigramm', prio: 5 }),
+
+        G('nachschlagen', [
+          T({ b: 'nachschlagen.galerie', gr: 'g', kurz: 'Nachschlagen', sym: 'buch-offen', tipp: 'Glossar, Literatur, Sprungkarten einfügen', geteilt: true, menu: menuNachschlagen, taste: 'NS' })
+        ], { name: 'Nachschlagen', sym: 'buch-offen', prio: 6 }),
 
         /* E11: Bilder, Formen, Piktogramme, SmartArt und Diagramm bleiben links in der Werkzeugleiste (M21). */
 
@@ -390,11 +421,12 @@
         ], { name: 'Kommentare', sym: 'sprechblase', prio: 8 }),
 
         G('kopffuss', [
-          T({ f: 'W22', gr: 'g', kurz: 'Kopf- und Fusszeile', taste: 'H' })
+          T({ f: 'W22', gr: 'g', kurz: 'Kopf- und Fusszeile', geteilt: true, menu: menuKopfFuss, taste: 'H' })
         ], { name: 'Kopf- und Fusszeile', sym: 'kopffuss', prio: 5 }),
 
         G('text', [
           T({ b: 'textrahmen.neu', gr: 'g', kurz: 'Textfeld', sym: 'k-rahmen', taste: 'X' }),
+          T({ b: 'varianten.zeigen', gr: 'g', kurz: 'Dossier-Bausteine', sym: 'bibliothek', tipp: 'Bausteine aus deinen Dossiers (Galerie)', taste: 'DB' }),
           T({ f: 'W30', gr: 'g', kurz: 'Bausteine', taste: 'B' }),
           {
             stapel: [
