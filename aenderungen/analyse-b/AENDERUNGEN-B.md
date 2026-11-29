@@ -242,7 +242,60 @@ Dateien: src/js/58-werkzeugleiste.js, src/css/58-werkzeugleiste.css, werkzeuge/t
 Commits: 1fec9e5
 STRITTIG: nein
 
-### D10 · VORSCHLAG · Schwarz statt Warmgrau
-Was du merkst: Die Flächen sind schwarz getöntes Glas, das Band ein durchgehender brauner Balken, gewählte Knöpfe im Band hell.
-Vorher / nachher: bedienung/d/D10-vorher.png · D10-S1-band-8C5832.png · D10-S2-band-623E02.png; Kontrast: bedienung/d/schwarz.md
-Stand: nicht gebaut, wartet auf Wahl David (Band S1 #8C5832 oder S2 #623E02).
+### D10 · NEU · Schwarz mit einem Braun
+Was du merkst: Die Oberfläche ist schwarz (schwarz getöntes Glas). Es gibt nur noch ein Braun, #321E06: das Band als durchgehender Balken, «Bearbeiten», «Exportieren», gewählte Reiter und Knöpfe, Meldungen und das Logo. Schrift, Symbole und Linien sind fast weiss. Braune Knöpfe tragen einen hellen Rand, damit sie auf Schwarz erkennbar sind; gewählte Knöpfe im Band sind hell mit brauner Schrift. Der Fokusring ist weiss.
+Wo ansehen: überall; Band, Kopf, ⌘K, Verlauf.
+Vorher / nachher: bilder/D10-vorher.png · bilder/D10-nachher.png (dazu -verlauf, -befehle); Vergleich der Brauntöne: bedienung/d/D10-vergleich-band.png, D10-vergleich-dunkel.png
+Herkunft: Wunsch David 29.11. (Bild Word dunkel, Variante S7, «alles im gleichen Braun»)
+Hängt ab von: D7 von Opus A (Reiter im Kopf); Favicon und App-Symbol stellt Opus A auf #321E06 (f7c8708)
+Risiko: mittel (ganzes Aussehen). Das Lernpfad-Design in den Dokumenten (Gold, Mittelbraun) bleibt.
+Stand: gebaut, im Browser geprüft (Kontrast 95 Zeilen: Schrift auf Braun 14,8:1; nur die zwei bekannten Messfehler «SL: Hinweis» und «Fokus Neue Seite»), Streichprobe grün.
+Dateien: src/css/96a-warmgrau-flaechen.css, src/css/96b-warmgrau-knoepfe.css, src/rest/20-geruest.html (Symbol #s-logo)
+Commits: d421663
+STRITTIG: nein
+
+### D11a · NEU · Fotos im Material-Fenster scharf
+Was du merkst: Fotos und Illustrationen im Material-Fenster sind auf Retina scharf. Das Fenster «Fotos» lädt dafür etwa 1 MB mehr (gemessen +57 %).
+Vorher / nachher: bilder/D11a-vorher.png · bilder/D11a-nachher.png
+Herkunft: Wunsch David 29.11. (Schärfe Retina)
+Stand: gebaut (Sonnet-Subagent), von Opus B durchgesehen, werkzeuge/test-d11a.js grün, Streichprobe grün.
+Dateien: src/js/98b-material.js, werkzeuge/test-d11a.js
+Commits: 9404efb
+STRITTIG: nein
+
+### D11b · NEU · Diagramm-Vorschau scharf
+Was du merkst: Die Vorschau im Diagramm-Fenster ist auf Retina scharf. Das Diagramm im Dokument war schon scharf (1600 px) und bleibt gleich gross.
+Vorher / nachher: bilder/D11b-vorher.png · bilder/D11b-nachher.png
+Herkunft: Wunsch David 29.11.
+Stand: gebaut (Sonnet-Subagent), von Opus B durchgesehen, werkzeuge/test-d11b.js grün, Streichprobe grün.
+Dateien: src/js/84-diagramme.js, werkzeuge/test-d11b.js
+Commits: 687ae96
+STRITTIG: nein
+
+### D11c · NEU · Abdunkeln ohne Filter
+Was du merkst: Wenn ein Fenster vorne ist, wird der Hintergrund über eine dunkle Ebene abgedunkelt statt über einen Filter auf der ganzen Oberfläche (weniger Arbeit für den Grafikchip). Das Glas sieht dabei minim anders aus. Das Ein- und Ausklappen des Bands ist unverändert (würde sonst das Verhalten ändern).
+Vorher / nachher: bilder/D11c-vorher-vorn.png · bilder/D11c-nachher-vorn.png
+Herkunft: Wunsch David 29.11. (120 Hz); Gewinn im Test nicht messbar (headless 60 Hz), vermutet auf dem MacBook
+Stand: gebaut (Sonnet-Subagent), von Opus B durchgesehen, werkzeuge/test-d11c.js grün.
+Dateien: src/css/05-glas.css, werkzeuge/test-d11c.js
+Commits: cedd712
+STRITTIG: nein
+
+### D11d · NEU · P3-Farben
+Was du merkst: Auf Bildschirmen mit grossem Farbraum (MacBook XDR) sind das Braun und das Gold im Logo etwas satter; andere Bildschirme sehen gleich aus wie vorher.
+Wo ansehen: Vergleichsseite https://claude.ai/artifact/JGWphjJ6XL48hKaEKYwtpo auf dem MacBook
+Herkunft: Wunsch David 29.11.
+Stand: gebaut, im Browser geprüft (ohne P3 unverändert, mit nachgespieltem P3-Bildschirm der P3-Wert).
+Dateien: src/css/96a-warmgrau-flaechen.css, src/css/96b-warmgrau-knoepfe.css
+Commits: 1a509fe
+STRITTIG: nein
+
+### D12 · NEU · Rechte Leiste in einer Zeile
+Was du merkst: Rechts stehen Eigenschaften, Claude und Hinweise in dieser Reihenfolge; Reiter und die Knöpfe Fixieren und Zuklappen sind in einer Zeile, der Inhalt hat mehr Platz. Vaults steht links (Opus A).
+Vorher / nachher: bilder/D12-vorher.png · bilder/D12-nachher.png
+Herkunft: Wunsch David 29.11. (über Opus A, von David bestätigt)
+Hängt ab von: linke Leiste von Opus A (Vaults links, LW.seitenReiter)
+Stand: gebaut, im Browser geprüft (werkzeuge/test-d12.js 6/6, test-d1-d3 19/19).
+Dateien: src/js/17b-bereiche.js, src/js/17-panel.js, src/css/34-panel.css, src/rest/20-geruest.html (Kopf rechts), werkzeuge/test-d12.js
+Commits: 39c8712
+STRITTIG: nein
