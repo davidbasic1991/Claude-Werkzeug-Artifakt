@@ -221,7 +221,6 @@
   // Text und Kästen
   P.registriere('text', { id: 'text:rahmen', name: 'Textfeld', gruppe: 'Grundlagen', symbol: 'text', einfuegen: befehl('textrahmen.neu'), aktiv: hat('textrahmen.neu'), suchwoerter: 'Textrahmen' });
   P.registriere('text', { id: 'text:autotext', name: 'Textbaustein (AutoText, F3)', gruppe: 'Grundlagen', symbol: 'kopie', einfuegen: befehl('autotext.einfuegen'), aktiv: hat('autotext.einfuegen'), suchwoerter: 'AutoText Kürzel' });
-  P.registriere('text', { id: 'text:kasten-alt', name: 'Einfacher Kasten (alt)', gruppe: 'Grundlagen', symbol: 'marke', einfuegen: befehl('kasten.einfuegen'), aktiv: hat('kasten.einfuegen'), suchwoerter: 'Kasten fest' });
   // Felder (echte Ausfüllfelder)
   [['linie', 'Schreiblinie', '<span style="font-size:9pt">Name</span>' + LINIE], ['kasten', 'Textfeld mehrzeilig', '<div style="border:1px solid #5B3726;border-radius:4px;height:34px;background:#FBF5E9"></div>'],
     ['check', 'Ankreuzfeld', '<span style="font-size:11pt">☐</span> <span style="font-size:9pt">Ja</span>'], ['radio', 'Auswahlkreis', '<span style="font-size:10pt">○ A &nbsp; ● B &nbsp; ○ C</span>'],
