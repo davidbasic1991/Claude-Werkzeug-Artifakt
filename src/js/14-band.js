@@ -240,6 +240,7 @@
         if (!d || d.art === 'dokument') m.push(e('Als Broschüre speichern', 'export.broschuere'));
         if (LW.befehle['export.pdf-doppelseiten'] && d && d.bogen) m.push(e('Als Doppelseiten speichern (PDF)', 'export.pdf-doppelseiten'));
         if (LW.befehle['export.pdf-formular']) m.push(e('Ausfüllbares PDF für Lernende speichern', 'export.pdf-formular'));
+        if (LW.befehle['pdfwerkstatt.zeigen']) m.push(e('PDF-Werkstatt …', 'pdfwerkstatt.zeigen'));   // aus «Ansicht» hierher (Entscheid David)
         m.push('trenner');
         m.push(LW.befehle['app.drucken'] && LW.befehlAktiv('app.drucken') === true ? e('Drucken', 'app.drucken')
           : { text: 'Drucken', aktion: function () {}, gesperrt: 'Direktes Drucken geht im Browser nicht. Speichere das PDF und drucke es von dort.' });

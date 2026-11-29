@@ -707,9 +707,8 @@
       id: 'ansicht', name: 'Ansicht', taste: 'W', gruppen: [
         G('ansichten', [
           T({ f: 'P6', gr: 'g', kurz: 'Seiten sortieren', taste: 'SO' }),
-          T({ b: 'muster.ansicht', gr: 'g', kurz: 'Musteransicht', sym: 'master', taste: 'MA' }),
-          /* Doppelseiten nur noch in Layout; «Doppelseiten-PDF» steht im Kopfleisten-Menü «Als PDF speichern» (Vorschlag Band) */
-          T({ b: 'pdfwerkstatt.zeigen', gr: 'g', kurz: 'PDF-Werkstatt', taste: 'PW' })
+          T({ b: 'muster.ansicht', gr: 'g', kurz: 'Musteransicht', sym: 'master', taste: 'MA' })
+          /* Doppelseiten nur noch in Layout; «Doppelseiten-PDF» und «PDF-Werkstatt» stehen im Kopfleisten-Menü «Als PDF speichern» */
         ], { name: 'Ansichten', sym: 'sortieren', prio: 3 }),
 
         G('anzeigen', [
@@ -815,8 +814,7 @@
       id: 'ansicht', name: 'Ansicht', taste: 'W', gruppen: [
         G('ansichten-pr', [
           T({ f: 'P6', gr: 'g', kurz: 'Foliensortierung', taste: 'SO' }),
-          T({ f: 'P2', gr: 'g', kurz: 'Folienmaster', taste: 'FM' }),
-          T({ b: 'pdfwerkstatt.zeigen', gr: 'g', kurz: 'PDF-Werkstatt', taste: 'PW' })
+          T({ f: 'P2', gr: 'g', kurz: 'Folienmaster', taste: 'FM' })
         ], { name: 'Ansichten', sym: 'master', prio: 2 }),
         DOKUMENT[6].gruppen[1],
         DOKUMENT[6].gruppen[2],
