@@ -92,7 +92,7 @@
     if (!rahmen && seite && doc.art === 'dokument') (seite.rahmen || []).forEach(function (rh) { if (!rahmen && rh.rolle === 'haupt') rahmen = rh; });
     if (rahmen) { m.rahmenLinksMm = rahmen.x; m.rahmenRechtsMm = doc.format.b - (rahmen.x + rahmen.b); }
     if (a && a.inTabelle && a.inTabelle.zelle) {
-      var tEl = a.inTabelle.zelle.closest('table'), f = LW.block(a.inTabelle.blockId);
+      var tEl = a.inTabelle.zelle.closest('table'), gp = LW.tabellen && LW.tabellen.position ? LW.tabellen.position() : null, f = LW.block(gp ? gp.blockId : a.inTabelle.blockId);
       if (tEl && f && f.block.spalten && f.block.spalten.length) {
         var tr = tEl.getBoundingClientRect(), sum = f.block.spalten.reduce(function (x, y) { return x + (+y || 0); }, 0) || 1, tb = tr.width / px;
         m.tabelleLinksMm = (tr.left - r.left) / px;

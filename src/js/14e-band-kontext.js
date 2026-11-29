@@ -18,6 +18,11 @@
 
   /* K-07b: Symbol «Textumbruch» (Quadrat im Text); gleiche Machart wie KSYMBOLE in 14-band.js */
   if (LW.glas && LW.glas.symbol) LW.glas.symbol('k-textumbruch', '<rect x="8" y="8" width="8" height="8" rx="1"/><path d="M3 4.5h18"/><path d="M3 8.5h3"/><path d="M18 8.5h3"/><path d="M3 12h3"/><path d="M18 12h3"/><path d="M3 15.5h3"/><path d="M18 15.5h3"/><path d="M3 19.5h18"/>', 24);
+  /* Symbole «Zellen verbinden» (zwei Zellen werden eine) und «Zelle teilen» (eine Zelle wird zwei) */
+  if (LW.glas && LW.glas.symbol) {
+    LW.glas.symbol('k-zellen-verbinden', '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v3"/><path d="M12 16v3"/><path d="M7 12h10"/><path d="M9.5 9.5L7 12l2.5 2.5"/><path d="M14.5 9.5L17 12l-2.5 2.5"/>', 24);
+    LW.glas.symbol('k-zelle-teilen', '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M12 5v14"/><path d="M5.5 12h4"/><path d="M7.5 10l-2 2 2 2"/><path d="M14.5 12h4"/><path d="M16.5 10l2 2-2 2"/>', 24);
+  }
   function menuUmbruch(anker) { if (LW.umfluss && H.wahlMenu) H.wahlMenu(anker, LW.umfluss.eintraege(true)); }
 
   function istLernpfad() {
@@ -260,6 +265,15 @@
             ]
           }
         ], { name: 'Zeilen und Spalten', sym: 'k-zeile-unten', prio: 2, fest: true }),
+
+        G('k-tab-zellen', [
+          {
+            stapel: [
+              T({ b: 'tabelle.zellen-verbinden', gr: 'k', kurz: 'Zellen verbinden', sym: 'k-zellen-verbinden', tipp: 'Markierte Zellen zu einer Zelle verbinden', taste: 'ZV' }),
+              T({ b: 'tabelle.zelle-teilen', gr: 'k', kurz: 'Zelle teilen', sym: 'k-zelle-teilen', tipp: 'Verbundene Zelle wieder in einzelne Zellen teilen', taste: 'ZT' })
+            ]
+          }
+        ], { name: 'Zellen', sym: 'k-zellen-verbinden', prio: 2 }),
 
         G('k-tab-loeschen', [
           {
