@@ -94,7 +94,7 @@
   function schluessel(s) { return ['stil', 'form', 'fuellung', 'akzent', 'icon', 'groesse'].map(function (k) { return String(s[k] || '-'); }).join('.'); }
   function bauen(def, s) {
     var teile = def.bau(s, V) || [];
-    return teile.filter(function (t) { return t && (t.absatz || t.tabelle); });
+    return teile.filter(function (t) { return t && (t.absatz || t.tabelle || typeof t.objekte === 'function'); });
   }
 
   /* ---------- Formatvorlagen im Dokument anlegen ---------- */
@@ -135,6 +135,19 @@
     tb.bs = mark; return tb;
   }
 
+  /* ---------- Teiltyp «objekte» (für Opus A: Titelseiten, Schaubilder, Formen-Gruppen) ----------
+     teil = { rolle, objekte: function (s, V, ort, doc) -> [rahmen] }   SYNCHRON, ändert doc direkt (z. B. ort.seite.rahmen.push(...)) und gibt
+     die neu angelegten Rahmen/Objekte zurück. ort = { seite, rahmen (Textrahmen der Schreibmarke), pos, ersetzen: [alte Objekte derselben Rolle] }.
+     17g markiert die Rückgabe mit r.bs und klammert alles in EINEN Rückgängig-Schritt. Beim Schalterwechsel ruft V.anwenden die Funktion erneut
+     mit ort.ersetzen (Kopien der alten Objekte, z. B. um deren Text zu übernehmen) und entfernt danach die alten Objekte. */
+  function objekteAnlegen(doc, def, t, s, g, ort) {
+    var mark = { g: g, art: def.id, rolle: t.rolle, s: JSON.parse(JSON.stringify(s)) };
+    var neu = t.objekte(s, V, ort, doc) || [];
+    if (neu && typeof neu.then === 'function') throw new Error('Teil «objekte» muss synchron sein (' + def.id + ')');
+    neu.forEach(function (r) { if (r) r.bs = JSON.parse(JSON.stringify(mark)); });
+    return neu;
+  }
+
   /* ---------- Einfügen ---------- */
   function ort() {
     var E = LW.editor; if (E.syncAusDom) E.syncAusDom();
@@ -156,11 +169,15 @@
       if (!rahmen) throw new Error('Auf dieser Seite gibt es keinen Textrahmen.');
       var alt = LW.rahmenBloecke(rahmen, doc), pos = alt.length, letzter = o.blockIds.length ? o.blockIds[o.blockIds.length - 1] : null;
       alt.forEach(function (b, i) { if (b.id === letzter) pos = i + 1; });
-      var neu = bauen(def, s).map(function (t) { return blockAusTeil(doc, def, t, s, gid, t.name); });
-      var nb = alt.slice();
-      Array.prototype.splice.apply(nb, [pos, 0].concat(neu));
-      if (!nb[pos + neu.length] && rahmen.rolle !== 'frei') nb.push(LW.neuerBlock(LW.rahmenVorlage(rahmen)));
-      rahmen.bloecke = nb;
+      var alleTeile = bauen(def, s);
+      var neu = alleTeile.filter(function (t) { return !t.objekte; }).map(function (t) { return blockAusTeil(doc, def, t, s, gid, t.name); });
+      alleTeile.forEach(function (t) { if (t.objekte) objekteAnlegen(doc, def, t, s, gid, { seite: seite, rahmen: rahmen, pos: pos }); });
+      if (neu.length) {
+        var nb = alt.slice();
+        Array.prototype.splice.apply(nb, [pos, 0].concat(neu));
+        if (!nb[pos + neu.length] && rahmen.rolle !== 'frei') nb.push(LW.neuerBlock(LW.rahmenVorlage(rahmen)));
+        rahmen.bloecke = nb;
+      }
     });
   };
 
@@ -168,6 +185,8 @@
   function gruppenBloecke(g) {
     var out = [];
     LW.alleBloecke(function (b) { if (b.bs && b.bs.g === g) out.push(b); });
+    var d = LW.zustand && LW.zustand.doc;
+    ((d && d.seiten) || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { if (r.bs && r.bs.g === g) out.push(r); }); });
     return out;
   }
   V.anwenden = function (g, aenderung) {
@@ -177,6 +196,15 @@
     var teile = bauen(def, s), nachRolle = {};
     teile.forEach(function (t) { (nachRolle[t.rolle] = nachRolle[t.rolle] || []).push(t); });
     return !!LW.aendern('«' + def.name + '» umgestalten', function (doc) {
+      teile.forEach(function (t) {
+        if (!t.objekte) return;
+        (doc.seiten || []).forEach(function (seite) {
+          var alte = (seite.rahmen || []).filter(function (r) { return r.bs && r.bs.g === g && r.bs.rolle === t.rolle; });
+          if (!alte.length) return;
+          objekteAnlegen(doc, def, t, s, g, { seite: seite, rahmen: null, pos: 0, ersetzen: JSON.parse(JSON.stringify(alte)) });
+          seite.rahmen = seite.rahmen.filter(function (r) { return alte.indexOf(r) < 0; });
+        });
+      });
       var zaehler = {};
       LW.alleBloecke(function (b) {
         if (!b.bs || b.bs.g !== g) return;
@@ -205,6 +233,9 @@
   };
   V.gruppeVonAuswahl = function () {
     var E = LW.editor, a = E && E.auswahl ? E.auswahl() : null, ids = (a && a.blockIds) || [], fund = null;
+    var gew = LW.objekte && LW.objekte.gewaehlteRahmen ? LW.objekte.gewaehlteRahmen() : [];
+    gew.forEach(function (r) { if (!fund && r && r.bs) fund = r.bs; });
+    if (fund) return { g: fund.g, art: fund.art, s: voll(artNach[fund.art], fund.s) };
     if (!ids.length) return null;
     LW.alleBloecke(function (b) { if (!fund && b.bs && ids.indexOf(b.id) >= 0) fund = b.bs; });
     if (!fund) {   // Schreibmarke in einer Tabellenzelle
