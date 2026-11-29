@@ -53,9 +53,10 @@
     return e;
   }
   function setzeFassung(e, block) { if (block.fassung === 'lehr' || block.fassung === 'lern') e.setAttribute('data-fassung', block.fassung); }
+  function masse(e, block) { return block.masse && LW.blockMasse ? LW.blockMasse.wende(e, block) : e; }   // 29.11.2026: Tabelle, Kasten, Baustein skaliert (13k-block-masse.js)
   function zeichneBlock(block, eintraege, i, kontext) {
-    if (block.typ === 'tabelle') return zeichneTabelle(block);
-    if (block.typ !== 'absatz' && block.typ) return zeichneFest(block, kontext);
+    if (block.typ === 'tabelle') return masse(zeichneTabelle(block), block);
+    if (block.typ !== 'absatz' && block.typ) return masse(zeichneFest(block, kontext), block);
     var p = el('p', { class: 'lw-b', data: { block: block.id, vorlage: block.vorlage || 'standard' } });
     p.innerHTML = LW.saeubern(block.html) || '<br>';
     setzeListenAttr(p, block, eintraege, i, kontext);

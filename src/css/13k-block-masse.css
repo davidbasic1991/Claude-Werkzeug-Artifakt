@@ -1,0 +1,8 @@
+/* == 13k-block-masse.css: Griffe für Tabelle, Kasten und Lernpfad-Baustein im Text (13k-block-masse.js, 29.11.2026) == */
+.lw-seite>.lw-blockgriffe{position:absolute;box-sizing:border-box;z-index:5;pointer-events:none;outline:1.5px dashed var(--auswahl-strich,#B5651D);outline-offset:0}
+.lw-blockgriff{position:absolute;pointer-events:auto;width:9px;height:9px;margin:-5px 0 0 -5px;background:#fff;border:1.5px solid var(--auswahl-strich,#B5651D);border-radius:2px;box-sizing:border-box;touch-action:none}
+.lw-blockgriff[data-griff="nw"]{left:0;top:0;cursor:nwse-resize}.lw-blockgriff[data-griff="n"]{left:50%;top:0;cursor:ns-resize}.lw-blockgriff[data-griff="ne"]{left:100%;top:0;cursor:nesw-resize}
+.lw-blockgriff[data-griff="e"]{left:100%;top:50%;cursor:ew-resize}.lw-blockgriff[data-griff="se"]{left:100%;top:100%;cursor:nwse-resize}.lw-blockgriff[data-griff="s"]{left:50%;top:100%;cursor:ns-resize}
+.lw-blockgriff[data-griff="sw"]{left:0;top:100%;cursor:nesw-resize}.lw-blockgriff[data-griff="w"]{left:0;top:50%;cursor:ew-resize}
+body.lw-blockgriff-zieht,body.lw-blockgriff-zieht *{user-select:none}
+@media print{.lw-blockgriffe{display:none!important}}

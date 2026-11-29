@@ -65,6 +65,8 @@
     if (LW.varianten && LW.varianten.panelTeil) { try { var vteil = LW.varianten.panelTeil(); if (vteil) ziel.appendChild(vteil); } catch (ev) { console.error(ev); } }
     var a = E.auswahl(), f = a.rahmenId && a.blockIds[0] ? LW.block(a.blockIds[0]) : null;
     if (f && f.block.typ === 'bild' && LW.bildstil && LW.bildstil.panelTeil) { try { var bstb = LW.bildstil.panelTeil(f.block); if (bstb) ziel.appendChild(kachel('Bild', [bstb])); } catch (eb) { console.error(eb); } }
+    /* 29.11.2026: exakte Masse von Tabelle, Kasten, Lernpfad-Baustein im Text (13k-block-masse.js) */
+    if (f && LW.blockMasse && LW.blockMasse.passt(f.block) && LW.massSchild) { try { var mq = LW.blockMasse.quelle(f.block), mtk = mq && LW.massSchild.panelTeil(mq); if (mtk) ziel.appendChild(kachel('Grösse', [mtk])); } catch (emk) { console.error(emk); } }
     /* 29.11.2026: exakte Masse eines Bilds im Text (13j-mass-schild.js) */
     if (f && f.block.typ === 'bild' && LW.massSchild && LW.massSchild.panelTeil) { try { var mtb = LW.massSchild.panelTeil(LW.massSchild.blockQuelle(f.block)); if (mtb) ziel.appendChild(kachel('Grösse', [mtb])); } catch (em) { console.error(em); } }
     if (f && f.block.typ === 'absatz') {
