@@ -1,0 +1,25 @@
+/* == 34f-einstellungen.css: Fenster «Einstellungen» (17f-einstellungen.js). Nur Tokens aus 00-werte.css und 96a/96b. == */
+.lw-dialog--einstellungen{width:880px}
+.lw-einst{display:grid;grid-template-columns:220px minmax(0,1fr);gap:var(--a4,16px);min-height:min(440px,60vh);max-height:calc(100vh - 220px)}
+.lw-einst-nav{display:flex;flex-direction:column;gap:6px;padding-right:var(--a4,16px);border-right:1px solid var(--linie);overflow:auto}
+.lw-einst-gruppe{display:block;width:100%;min-height:34px;padding:6px 14px;border:1px solid var(--linie);border-radius:var(--r-pille,999px);background:transparent;color:var(--text);font:inherit;font-size:var(--fs,14px);text-align:left;cursor:pointer;transition:background-color var(--dauer,160ms) var(--gleit)}
+.lw-einst-gruppe:hover{background:var(--flaeche-erhoeht)}
+.lw-einst-gruppe[aria-pressed="true"]{background:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring);font-weight:700}
+.lw-einst-gruppe:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-einst-inhalt{min-width:0;overflow:auto;padding:2px 4px 2px 2px}
+.lw-einst-gruppentitel{margin:0 0 10px;font-size:var(--fs-titel);line-height:var(--lh-titel);font-weight:var(--fett-titel)}
+.lw-einst-kasten{display:flex;flex-direction:column;gap:14px}
+.lw-einst-h{margin:6px 0 0;font-size:var(--fs);font-weight:700}
+.lw-einst-text,.lw-einst-hinweis{margin:0}
+.lw-einst-zeile{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.lw-einst-schalter{display:flex;width:100%;justify-content:flex-start}
+.lw-einst-titel{font-weight:600}
+.lw-einst-zustand{margin-left:6px;font-size:var(--fs-mini,12px);opacity:.75}
+.lw-einst-liste{display:flex;flex-direction:column;gap:4px}
+.lw-einst-haken-zeile{display:flex;align-items:center;gap:10px;min-height:30px;cursor:pointer}
+.lw-einst-haken{width:16px;height:16px;margin:0;accent-color:var(--t-an,currentColor)}
+.lw-einst-haken:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-einst-feld{display:flex;flex-direction:column;gap:4px;max-width:340px}
+.lw-einst-zahl{width:120px}
+.lw-einst .lw-knopf[aria-disabled="true"]{opacity:var(--aus,.5)}
+@media (max-width:760px){.lw-einst{grid-template-columns:1fr}.lw-einst-nav{flex-direction:row;flex-wrap:wrap;border-right:0;padding-right:0}.lw-einst-gruppe{width:auto}}

@@ -159,14 +159,11 @@
       }, [ui.sym('einpassen')]);
       einpassenBtn.addEventListener('click', function () { if (E && E.zoomEinpassen) E.zoomEinpassen(); });
 
-      stimmungBtn = el('button', {
-        type: 'button', class: 'lw-st-btn lw-w', 'aria-label': 'Farbe der Oberfläche', 'aria-haspopup': 'menu',
-        'data-tipp': 'Farbe der Oberfläche', 'data-tipp-lage': 'oben'
-      }, [ui.sym('stimmung')]);
-      stimmungBtn.addEventListener('click', function () { if (LW.farben) LW.farben.menu(stimmungBtn); else if (LW.glas) LW.glas.naechsteStimmung(); });
+      /* E1 (Entscheid David 29.11.): kein Farbknopf mehr in der Statusleiste; die Farbe der Oberfläche steht in den Einstellungen
+         (17f-einstellungen.js, Gruppe «Farbe der Oberfläche»). stimmungBtn bleibt null, aktualisiereStimmung tut dann nichts. */
 
       var zoomGruppe = el('div', { id: 'lw-status-zoom', class: 'lw-st-zoom', role: 'group', 'aria-label': 'Zoom' }, [
-        minusBtn, regler, plusBtn, wertBtn, hundertBtn, einpassenBtn, stimmungBtn
+        minusBtn, regler, plusBtn, wertBtn, hundertBtn, einpassenBtn
       ]);
 
       boxRechts = el('div', { class: 'lw-st-rechts-neu' }, [
