@@ -318,14 +318,18 @@
         box.appendChild(p); vorher = v;
       } else {
         var T = t.tabelle, tab = document.createElement('table');
-        tab.setAttribute('style', 'width:100%;border-collapse:collapse;font-family:"Century Gothic",sans-serif;font-size:8.5pt;margin:0 0 6pt;' + ((T.abw && T.abw.ecken) ? 'border-radius:' + T.abw.ecken + 'pt;overflow:hidden;' : ''));
+        var sp = T.spalten || [], summe = sp.reduce(function (x, y) { return x + (+y || 1); }, 0) || 1;
+        if (sp.length) { var cg = document.createElement('colgroup'); sp.forEach(function (w) { var c = document.createElement('col'); c.style.width = (100 * (+w || 1) / summe) + '%'; cg.appendChild(c); }); tab.appendChild(cg); }
+        if (sp.length > 3) box.classList.add('lw-var-breit');
+        tab.setAttribute('style', 'width:100%;table-layout:fixed;border-collapse:collapse;font-family:"Century Gothic",sans-serif;font-size:' + (sp.length > 4 ? 6.5 : 7.5) + 'pt;margin:0 0 6pt;' + ((T.abw && T.abw.ecken) ? 'border-radius:' + T.abw.ecken + 'pt;overflow:hidden;' : ''));
         (T.zeilen || []).forEach(function (z, r) {
           var tr = document.createElement('tr');
           z.forEach(function (c) {
             if (c.weg) return;
             var td = document.createElement(r < (T.kopfzeilen || 0) ? 'th' : 'td'), a = c.abw || {}, ta = T.abw || {};
             var lin = a.linie || ta.linie;
-            td.setAttribute('style', 'padding:4pt 6pt;vertical-align:' + (a.senkrecht || 'top') + ';text-align:' + (a.ausrichtung || 'left') + ';' +
+            var iv = a.innenV != null ? a.innenV : (ta.innenV != null ? ta.innenV : 3), ih = a.innenH != null ? a.innenH : (ta.innenH != null ? ta.innenH : 5);
+            td.setAttribute('style', 'padding:' + iv + 'pt ' + ih + 'pt;overflow-wrap:anywhere;vertical-align:' + (a.senkrecht || 'top') + ';text-align:' + (a.ausrichtung || 'left') + ';' +
               ((a.fuellung || (r < (T.kopfzeilen || 0) ? ta.kopfFuellung : null)) ? 'background:' + (a.fuellung || ta.kopfFuellung) + ';' : '') +
               'color:' + (a.farbe || (r < (T.kopfzeilen || 0) ? ta.kopfText : null) || '#2A1A10') + ';' + (a.fett ? 'font-weight:700;' : 'font-weight:400;') +
               (lin === 'keine' || ta.linienbreite === 0 ? 'border:none;' : 'border:' + (ta.linienbreite || 0.75) + 'pt solid ' + (lin || '#E2D3C3') + ';'));
@@ -359,7 +363,8 @@
         flaeche.appendChild(el('h3', { class: 'lw-var-h', text: a.name + (a.beschreibung ? ' · ' + a.beschreibung : '') }));
         var raster = el('div', { class: 'lw-var-raster' });
         (a.varianten && a.varianten.length ? a.varianten : [{ name: 'Standard', s: {} }]).forEach(function (vr) {
-          var karte = el('button', { type: 'button', class: 'lw-var-karte', title: a.name + ': ' + vr.name + ' einfügen' }, [V.vorschau(a.id, vr.s), el('span', { class: 'lw-var-name', text: vr.name })]);
+          var vs = V.vorschau(a.id, vr.s);
+          var karte = el('button', { type: 'button', class: 'lw-var-karte' + (vs.classList.contains('lw-var-breit') ? ' lw-var-karte-breit' : ''), title: a.name + ': ' + vr.name + ' einfügen' }, [vs, el('span', { class: 'lw-var-name', text: vr.name })]);
           karte.addEventListener('click', function () { if (dlg) dlg.schliessen(); V.einfuegen(a.id, vr.s); });
           raster.appendChild(karte);
         });

@@ -1,11 +1,12 @@
 /* == 36-felder.js: Ausfüllfelder (W29): einfügen, bearbeiten, Übersicht, Hinweise. Besitzer: Paket «Ausfüllfelder und Seriendruck» ==
    Der Blocktyp «feld» (Darstellung) liegt im Kern (09-feld.js). Das PDF-Formular baut das Paket PDF (Befehl export.pdf-formular).
-   Nicht drin (bewusst): Lücken mitten im Satz, Felder in Tabellenzellen, Auswahllisten. */
+   Neue Arten: linie, luecke, zahl, datum, liste (Auswahlliste mit bearbeitbaren Optionen). Nicht drin (bewusst): Felder in Tabellenzellen. */
 (function () {
   'use strict';
   var LW = window.LW, E = LW.editor, el = LW.ui.el, ui = LW.ui;
-  var ARTEN = ['text', 'mehrzeilig', 'ankreuz', 'auswahl'];
-  var KURZ = { text: 'Textfeld', mehrzeilig: 'Textfeld mit mehreren Zeilen', ankreuz: 'Ankreuzfeld', auswahl: 'Auswahlfeld (Radio)' };
+  var ARTEN = ['text', 'mehrzeilig', 'ankreuz', 'auswahl', 'linie', 'luecke', 'zahl', 'datum', 'liste'];
+  var KURZ = { text: 'Textfeld', mehrzeilig: 'Textfeld mit mehreren Zeilen', ankreuz: 'Ankreuzfeld', auswahl: 'Auswahlfeld (Radio)',
+    linie: 'Schreiblinie', luecke: 'Lückentext (Lücke im Satz)', zahl: 'Zahlenfeld', datum: 'Datumsfeld', liste: 'Auswahlliste (Dropdown)' };
 
   /* ---------- Hilfen ---------- */
   function bearbeitenOk() {
@@ -93,7 +94,35 @@
       el('label', { class: 'lw-ff-zeile' }, [el('span', { text: 'Wert dieser Option (in der Gruppe einmalig)' }), fWert]),
       el('label', { class: 'lw-schalter-zeile' }, [fGewaehlt, 'Vorausgewählt'])
     ]);
+    // Neue Arten: Optionen der Auswahlliste, Text nach dem Feld / Einheit, Breite der Lücke, Grenzen des Zahlenfelds
+    var optionen = (Array.isArray(b.optionen) ? b.optionen : ['Option 1', 'Option 2', 'Option 3']).map(String);
+    var optListe = el('div', { class: 'lw-ff-optionen', 'data-feld': 'optionen' });
+    function zeichneOptionen() {
+      while (optListe.firstChild) optListe.removeChild(optListe.firstChild);
+      optionen.forEach(function (t, i) {
+        var inp = el('input', { class: 'lw-eingabe', type: 'text', maxlength: '120', value: t, 'aria-label': 'Option ' + (i + 1), 'data-option': String(i) });
+        inp.addEventListener('input', function () { optionen[i] = inp.value; });
+        var weg = ui.knopf('Entfernen', 'klein', function () { optionen.splice(i, 1); zeichneOptionen(); });
+        weg.setAttribute('data-option-weg', String(i));
+        optListe.appendChild(el('div', { class: 'lw-ff-option' }, [inp, weg]));
+      });
+    }
+    zeichneOptionen();
+    var optNeu = ui.knopf('Option hinzufügen', 'ghost', function () { optionen.push('Option ' + (optionen.length + 1)); zeichneOptionen(); var l = optListe.querySelectorAll('input'); if (l.length) l[l.length - 1].focus(); });
+    optNeu.setAttribute('data-option-neu', '1');
+    var listeBox = el('div', { class: 'lw-feldgruppe' }, [el('span', { text: 'Optionen der Auswahlliste (Reihenfolge wie hier)' }), optListe, optNeu]);
+    var fNach = el('input', { class: 'lw-eingabe', type: 'text', maxlength: '120', value: b.nach || '', 'aria-label': 'Text nach dem Feld', 'data-feld': 'nach' });
+    var nachText = el('span', { text: 'Text nach der Lücke' });
+    var nachBox = el('label', { class: 'lw-ff-zeile' }, [nachText, fNach]);
+    var fBreite = el('input', { class: 'lw-eingabe lw-eingabe--zahl', type: 'number', min: '8', max: '120', step: '1', value: String(+b.breite || 30), 'aria-label': 'Breite der Lücke in mm', 'data-feld': 'breite' });
+    var breiteBox = el('label', { class: 'lw-ff-zeile' }, [el('span', { text: 'Breite der Lücke (mm)' }), fBreite]);
+    var fMin = el('input', { class: 'lw-eingabe lw-eingabe--zahl', type: 'number', step: 'any', value: b.min != null ? String(b.min) : '', 'aria-label': 'Kleinster Wert', 'data-feld': 'min' });
+    var fMax = el('input', { class: 'lw-eingabe lw-eingabe--zahl', type: 'number', step: 'any', value: b.max != null ? String(b.max) : '', 'aria-label': 'Grösster Wert', 'data-feld': 'max' });
+    var grenzenBox = el('div', { class: 'lw-feldgruppe' }, [el('label', { class: 'lw-ff-zeile' }, [el('span', { text: 'Kleinster Wert (leer = keine Grenze)' }), fMin]), el('label', { class: 'lw-ff-zeile' }, [el('span', { text: 'Grösster Wert (leer = keine Grenze)' }), fMax])]);
     function zeigeZeilen() {
+      var av = fArt.value;
+      listeBox.hidden = av !== 'liste'; nachBox.hidden = av !== 'luecke' && av !== 'zahl'; breiteBox.hidden = av !== 'luecke'; grenzenBox.hidden = av !== 'zahl';
+      nachText.textContent = av === 'zahl' ? 'Einheit nach dem Feld (zum Beispiel cm)' : 'Text nach der Lücke';
       zeilenBox.hidden = fArt.value !== 'mehrzeilig'; auswahlBox.hidden = fArt.value !== 'auswahl';
       if (fArt.value === 'auswahl') {
         if (!fGruppe.value) fGruppe.value = 'auswahl';
@@ -106,7 +135,7 @@
     fName.addEventListener('input', function () { folgtName = false; });
     function meldeFehler(t, feld) {
       fehler.textContent = t; fehler.hidden = false;
-      [fName, fZeilen, fGruppe, fWert].forEach(function (x) { x.removeAttribute('aria-invalid'); });
+      [fName, fZeilen, fGruppe, fWert, fBreite, fMin, fMax].forEach(function (x) { x.removeAttribute('aria-invalid'); });
       if (feld) feld.setAttribute('aria-invalid', 'true');
       if (feld) feld.focus();
       return false;
@@ -114,7 +143,7 @@
     var inhalt = el('div', { class: 'lw-feldgruppe lw-ff' }, [
       el('label', { class: 'lw-ff-zeile' }, [el('span', { text: 'Beschriftung' }), fBeschr]),
       el('label', { class: 'lw-ff-zeile' }, [el('span', { text: 'Art' }), fArt]),
-      zeilenBox, auswahlBox,
+      zeilenBox, auswahlBox, listeBox, nachBox, breiteBox, grenzenBox,
       el('label', { class: 'lw-schalter-zeile' }, [fPflicht, 'Pflichtfeld (muss ausgefüllt werden)']),
       el('label', { class: 'lw-ff-zeile' }, [el('span', { text: 'Feldname' }), fName]),
       el('p', { class: 'lw-text-leise', text: 'Der Feldname ist die interne Bezeichnung im ausfüllbaren PDF. Er ist pro Dokument einmalig und besteht nur aus kleinen Buchstaben a bis z, Ziffern und Unterstrich.' }),
@@ -137,6 +166,11 @@
           if (doppelt) return meldeFehler('Diesen Feldnamen gibt es schon. Wähle einen anderen, zum Beispiel «' + LW.feldName(LW.zustand.doc, name, blockId) + '».', fName);
           var z = parseInt(fZeilen.value, 10);
           if (fArt.value === 'mehrzeilig' && !(z >= 2 && z <= 12)) return meldeFehler('Die Anzahl Zeilen muss zwischen 2 und 12 liegen.', fZeilen);
+          var br = parseFloat(fBreite.value), mn = fMin.value === '' ? null : parseFloat(fMin.value), mx = fMax.value === '' ? null : parseFloat(fMax.value);
+          if (fArt.value === 'luecke' && !(br >= 8 && br <= 120)) return meldeFehler('Die Breite der Lücke muss zwischen 8 und 120 mm liegen.', fBreite);
+          if (fArt.value === 'zahl' && mn != null && mx != null && mn > mx) return meldeFehler('Der kleinste Wert darf nicht grösser sein als der grösste.', fMin);
+          var opts = optionen.map(function (t) { return String(t).replace(/[\r\n]+/g, ' ').trim(); }).filter(function (t) { return t; });
+          if (fArt.value === 'liste' && !opts.length) return meldeFehler('Eine Auswahlliste braucht mindestens eine Option.', optNeu);
           var beschr = String(fBeschr.value || '').replace(/[\r\n]+/g, ' ').trim(), gruppe = '', wert = '';
           if (fArt.value === 'auswahl') {
             gruppe = String(fGruppe.value || '').trim(); wert = String(fWert.value || '').trim();
@@ -150,6 +184,11 @@
             var warAuswahl = g.block.art === 'auswahl';
             g.block.beschriftung = beschr; g.block.art = fArt.value; g.block.name = name; g.block.pflicht = !!fPflicht.checked;
             g.block.zeilen = fArt.value === 'mehrzeilig' ? z : 1;
+            var av = fArt.value;
+            if (av === 'liste') { g.block.optionen = opts; if (typeof g.block.wert === 'string' && g.block.wert && opts.indexOf(g.block.wert) < 0) delete g.block.wert; } else delete g.block.optionen;
+            if (av === 'luecke' || av === 'zahl') { if (String(fNach.value).trim()) g.block.nach = String(fNach.value).replace(/[\r\n]+/g, ' '); else delete g.block.nach; } else delete g.block.nach;
+            if (av === 'luecke') g.block.breite = br; else delete g.block.breite;
+            if (av === 'zahl') { if (mn != null) g.block.min = mn; else delete g.block.min; if (mx != null) g.block.max = mx; else delete g.block.max; } else { delete g.block.min; delete g.block.max; }
             if (fArt.value === 'auswahl') { g.block.gruppe = gruppe; g.block.wert = wert; g.block.gewaehlt = !!fGewaehlt.checked; }
             else if (warAuswahl) { delete g.block.gruppe; delete g.block.wert; delete g.block.gewaehlt; }   // «wert» hiess hier Optionswert, nicht Ausgefülltes
           });
@@ -232,8 +271,13 @@
   var aktivDoc = function () { return LW.zustand.doc ? true : 'Öffne zuerst ein Dokument.'; };
   LW.befehl('felder.zeigen', { titel: 'Ausfüllfelder', funktion: 'W29', aktiv: aktivDoc, ausfuehren: zeigen });
   LW.befehl('felder.einfuegen', { titel: 'Ausfüllfeld einfügen', aktiv: aktivDoc, ausfuehren: function (art) { return einfuegen(art); } });
-  ARTEN.forEach(function (a) {
-    LW.befehl('felder.einfuegen.' + a, { titel: KURZ[a] + ' einfügen', aktiv: aktivDoc, ausfuehren: function () { return einfuegen(a); } });
+  /* Befehlsnamen (das Feldmenü in 14c-band-daten.js filtert auf felder.einfuegen.<schluessel>): «auswahl» ist hier die Auswahlliste (art 'liste'),
+     das Radio heisst felder.einfuegen.radio (art 'auswahl' im Datenformat). */
+  var BEFEHLE = { text: 'text', mehrzeilig: 'mehrzeilig', ankreuz: 'ankreuz', kasten: 'mehrzeilig', check: 'ankreuz', radio: 'auswahl',
+    auswahl: 'liste', liste: 'liste', zahl: 'zahl', datum: 'datum', linie: 'linie', luecke: 'luecke' };
+  Object.keys(BEFEHLE).forEach(function (k) {
+    var a = BEFEHLE[k];
+    LW.befehl('felder.einfuegen.' + k, { titel: KURZ[a] + ' einfügen', aktiv: aktivDoc, ausfuehren: function () { return einfuegen(a); } });
   });
 
   /* ---------- Hinweise ---------- */
@@ -261,7 +305,19 @@
   LW.an('doc-geladen', plane);
   LW.an('doc-geaendert', plane);
 
-  LW.felder = { alle: alleFelder, einfuegen: einfuegen, bearbeiten: dialogFeld, hinweise: hinweise };
+  /* Ausfüllen der neuen Arten (Modus «Lernende» oder Schutz «nur Felder»): Wert als Text in block.wert, ein Rückgängig-Schritt */
+  function setzeWert(blockId, wert) {
+    wert = String(wert == null ? '' : wert).replace(/[\r\n]+/g, ' ');
+    var f = finde(LW.zustand.doc, blockId); if (!f) return false;
+    if ((typeof f.block.wert === 'string' ? f.block.wert : '') === wert) return false;
+    if (LW.zustand.doc.schutz) return !!(LW.schutz && LW.schutz.fuelle && LW.schutz.fuelle(blockId, wert));
+    return LW.aendern('Feld ausfüllen', function (d) {
+      var g = finde(d, blockId); if (!g) throw new Error('Dieses Feld gibt es nicht mehr.');
+      if (wert === '') delete g.block.wert; else g.block.wert = wert;
+    }, { seiten: [f.seite.id], ohneRendern: true, auchGesperrt: true });
+  }
+
+  LW.felder = { setzeWert: setzeWert, alle: alleFelder, einfuegen: einfuegen, bearbeiten: dialogFeld, hinweise: hinweise };
 
   /* «Echt» nur mit dem ausfüllbaren PDF: ohne den PDF-Befehl ist die Funktion nicht ganz */
   function pdfPruefen() { if (LW.befehle['export.pdf-formular'] && LW.echt.W29 !== 'felder.zeigen') LW.funktionEcht('W29', 'felder.zeigen'); }

@@ -1,0 +1,22 @@
+/* Neue Feldarten (09-feld.js, 36-felder.js): Schreiblinie, Lückentext, Zahl, Datum, Auswahlliste. Linie #5B3726, Fläche #FBF5E9, Ecken 6px, Schrift der Seite (Century Gothic) */
+.lw-seite .lw-feld[data-art="linie"] .lw-feld-flaeche,.lw-seite .lw-feld[data-art="luecke"] .lw-feld-flaeche{border:0;border-bottom:0.35mm solid #5B3726;border-radius:0;background:transparent}
+.lw-seite .lw-feld[data-art="luecke"]{align-items:flex-end;gap:1.5mm}
+.lw-seite .lw-feld[data-art="luecke"] .lw-feld-flaeche{min-width:8mm;height:6mm}
+.lw-seite .lw-feld[data-art="zahl"] .lw-feld-flaeche,.lw-seite .lw-feld[data-art="datum"] .lw-feld-flaeche,.lw-seite .lw-feld[data-art="liste"] .lw-feld-flaeche{border:0.3mm solid #5B3726;border-radius:6px;background:#FBF5E9}
+.lw-seite .lw-feld[data-art="zahl"] .lw-feld-flaeche{flex:0 0 30mm}
+.lw-seite .lw-feld[data-art="datum"] .lw-feld-flaeche{flex:0 0 40mm}
+.lw-seite .lw-feld[data-art="liste"] .lw-feld-flaeche{flex:0 0 60mm}
+.lw-seite .lw-feld[data-art="liste"] .lw-feld-flaeche::after{content:"";position:absolute;right:2.5mm;top:50%;width:1.6mm;height:1.6mm;margin-top:-1.4mm;border-right:0.35mm solid #5B3726;border-bottom:0.35mm solid #5B3726;transform:rotate(45deg);pointer-events:none}
+.lw-seite .lw-feld[data-art="datum"] .lw-feld-flaeche[data-leer="ja"]:not(:has(.lw-feld-eingabe))::before{content:"TT.MM.JJJJ";position:absolute;left:1.5mm;top:0;line-height:6.4mm;font-size:0.8em;color:#5B3726;opacity:.45}
+.lw-seite .lw-feld .lw-feld-nach{white-space:pre-wrap}
+/* Eingabe (Modus «Lernende» / Schutz «nur Felder»); die Anzeige des Schutzmoduls weicht */
+.lw-seite .lw-feld-eingabe{display:block;width:100%;height:100%;margin:0;padding:0 1.5mm;border:0;border-radius:inherit;box-shadow:none;background:transparent;color:inherit;font:inherit;box-sizing:border-box;appearance:none;-webkit-appearance:none}
+.lw-seite .lw-feld[data-art="liste"] .lw-feld-eingabe{padding-right:6mm;cursor:pointer}
+.lw-seite .lw-feld-eingabe:focus-visible{outline:2px solid var(--fokus,#5B3726);outline-offset:1px}
+.lw-seite .lw-feld-eingabe~.lw-schutz-wert,.lw-seite .lw-feld-eingabe~.lw-schutz-eingabe{display:none !important}
+.lw-seite .lw-feld[data-art="linie"] .lw-schutz-wert,.lw-seite .lw-feld[data-art="luecke"] .lw-schutz-wert,.lw-seite .lw-feld[data-art="zahl"] .lw-schutz-wert,.lw-seite .lw-feld[data-art="datum"] .lw-schutz-wert,.lw-seite .lw-feld[data-art="liste"] .lw-schutz-wert{white-space:nowrap;text-overflow:ellipsis;line-height:6.4mm}
+.lw-seite .lw-feld[data-art="liste"] .lw-schutz-wert{padding-right:6mm}
+/* Dialog: Optionen */
+.lw-ff-option{display:flex;gap:var(--a2,8px);align-items:center;margin-bottom:var(--a1,4px)}
+.lw-ff-option .lw-eingabe{flex:1;min-width:0}
+@media print{.lw-feld-eingabe{appearance:none}}
