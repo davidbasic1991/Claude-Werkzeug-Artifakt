@@ -102,7 +102,8 @@
     linieOben: 1, linieUnten: 1, linieLinks: 1, einzugLinks: 1, einzugRechts: 1, einzugErste: 1, versal: 1, laufweite: 1, unterstrichen: 1, umbruch: 1,
     ecken: 1, linieRechts: 1, kasten: 1, symbol: 1, symbolFarbe: 1 };
   VFELDER.schrift = 1;
-  function vorlageId(def, rolle, s) { return 'bs-' + def.id + '-' + rolle + '-' + schluessel(s).replace(/[^a-z0-9]+/gi, '-'); }
+  /* nr: wievielter Teil derselben Rolle (gleiche Rolle mehrfach mit verschiedenem Aussehen, z. B. zwei Knöpfe) */
+  function vorlageId(def, rolle, s, nr) { return 'bs-' + def.id + '-' + rolle + (nr ? '-' + nr : '') + '-' + schluessel(s).replace(/[^a-z0-9]+/gi, '-'); }
   function legeVorlage(doc, id, name, v) {
     doc.vorlagen = doc.vorlagen || {};
     var schrift = 'Century Gothic';   /* Davids Standardschrift (29.11.2026); eine Vorlage kann eine andere setzen */
@@ -112,10 +113,10 @@
     if (alt && JSON.stringify(alt) === JSON.stringify(neu)) return;
     doc.vorlagen[id] = neu;
   }
-  function blockAusTeil(doc, def, t, s, g, rollenName) {
+  function blockAusTeil(doc, def, t, s, g, rollenName, nr) {
     var mark = { g: g, art: def.id, rolle: t.rolle, s: JSON.parse(JSON.stringify(s)) };
     if (t.absatz) {
-      var id = vorlageId(def, t.rolle, s);
+      var id = vorlageId(def, t.rolle, s, nr);
       legeVorlage(doc, id, def.name + ' · ' + (rollenName || t.rolle), t.absatz.vorlage || {});
       var b = LW.neuerBlock(id, LW.saeubern(t.absatz.html || ''));
       if (t.absatz.liste) b.liste = JSON.parse(JSON.stringify(t.absatz.liste));
@@ -173,7 +174,8 @@
       var alt = LW.rahmenBloecke(rahmen, doc), pos = alt.length, letzter = o.blockIds.length ? o.blockIds[o.blockIds.length - 1] : null;
       alt.forEach(function (b, i) { if (b.id === letzter) pos = i + 1; });
       var alleTeile = bauen(def, s);
-      var neu = alleTeile.filter(function (t) { return !t.objekte; }).map(function (t) { return blockAusTeil(doc, def, t, s, gid, t.name); });
+      var zaehlerE = {};
+      var neu = alleTeile.filter(function (t) { return !t.objekte; }).map(function (t) { var n = zaehlerE[t.rolle] || 0; zaehlerE[t.rolle] = n + 1; return blockAusTeil(doc, def, t, s, gid, t.name, n); });
       alleTeile.forEach(function (t) { if (t.objekte) objekteAnlegen(doc, def, t, s, gid, { seite: seite, rahmen: rahmen, pos: pos }); });
       if (neu.length) {
         var nb = alt.slice();
@@ -211,12 +213,12 @@
       var zaehler = {};
       LW.alleBloecke(function (b) {
         if (!b.bs || b.bs.g !== g) return;
-        var kand = nachRolle[b.bs.rolle] || [], i = zaehler[b.bs.rolle] || 0, t = kand[Math.min(i, kand.length - 1)];
+        var kand = nachRolle[b.bs.rolle] || [], i = zaehler[b.bs.rolle] || 0, ki = Math.min(i, kand.length - 1), t = kand[ki];
         zaehler[b.bs.rolle] = i + 1;
         b.bs.s = JSON.parse(JSON.stringify(s));
         if (!t) return;
         if (t.absatz && b.typ === 'absatz') {
-          var id = vorlageId(def, t.rolle, s);
+          var id = vorlageId(def, t.rolle, s, ki);
           legeVorlage(doc, id, def.name + ' · ' + (t.name || t.rolle), t.absatz.vorlage || {});
           b.vorlage = id;
         } else if (t.tabelle && b.typ === 'tabelle') {
