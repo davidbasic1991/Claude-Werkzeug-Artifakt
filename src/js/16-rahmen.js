@@ -796,7 +796,7 @@
   function meldeHilfeGruppe() {
     if (LW.einstellungen && typeof LW.einstellungen.gruppe === 'function' && !meldeHilfeGruppe.da) {
       meldeHilfeGruppe.da = true;
-      LW.einstellungen.gruppe('hilfe', { titel: 'Hilfe', zeichne: hilfeGruppe });
+      LW.einstellungen.gruppe('hilfe', { titel: 'Hilfe', prio: 60, zeichne: hilfeGruppe });
     }
   }
   LW.an('start', meldeHilfeGruppe);

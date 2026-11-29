@@ -320,4 +320,41 @@
   };
 
   LW.an('hilfe', function () { if (lebt() && LW.panelNeu) LW.panelNeu(); });
+
+  /* ---------- Gruppe «Claude» in den Einstellungen (Fenster von Opus B; Wunsch David 29.11.2026) ----------
+     Claude-Hilfen ein/aus (LW.hilfe, ein Schalter für Chat und feste Aufträge), Modell und Effort des Chats, Zielsprache fürs Übersetzen. */
+  var KEY_SPRACHE = 'lw-hilfe-sprache';   // derselbe Schlüssel wie in 92-hilfe.js (Übersetzen)
+  function einstGruppe(ziel) {
+    var ui = LW.ui, el = ui.el, H = LW.hilfe;
+    function zeile(text, feld) { return el('label', { class: 'lw-feld' }, [el('span', { text: text }), feld]); }
+    function waehler(liste, wert, aria, bei) {
+      var w = el('select', { class: 'lw-auswahl', 'aria-label': aria }, liste.map(function (x) { var o = el('option', { value: x.id, text: x.name }); if (x.id === wert) o.selected = true; return o; }));
+      w.addEventListener('change', function () { bei(w.value); });
+      return w;
+    }
+    var box = el('div', { class: 'lw-feldgruppe', 'data-einst': 'claude' });
+    if (H) {
+      var c = el('input', { type: 'checkbox', class: 'lw-schalter', 'data-einst': 'claude-an' });
+      c.checked = !H.istAus();
+      c.addEventListener('change', function () { if (c.checked) H.einschalten(); else H.abschalten(); if (LW.panelNeu) LW.panelNeu(); });
+      box.appendChild(el('label', { class: 'lw-schalter-zeile' }, [c, 'Claude-Hilfen erlauben (Chat, Grammatik, Synonyme, Übersetzen)']));
+    }
+    box.appendChild(zeile('Modell im Chat', waehler(C.MODELLE, Z.modell, 'Modell im Chat', function (v) { C.setzeModell(v); if (LW.panelNeu) LW.panelNeu(); })));
+    box.appendChild(zeile('Effort (wie gründlich Claude nachdenkt)', waehler(C.EFFORTS, Z.effort, 'Effort', function (v) { C.setzeEffort(v); if (LW.panelNeu) LW.panelNeu(); })));
+    var sprachen = (H && H.auftraege && H.auftraege.SPRACHEN) || [];
+    if (sprachen.length) {
+      var jetzt = 'en'; try { jetzt = localStorage.getItem(KEY_SPRACHE) || 'en'; } catch (e) { /* egal */ }
+      box.appendChild(zeile('Übersetzen in', waehler(sprachen, jetzt, 'Zielsprache fürs Übersetzen', function (v) { merke(KEY_SPRACHE, v); })));
+    }
+    box.appendChild(el('p', { class: 'lw-text-leise', text: 'Dabei geht Text an Claude (Anthropic). Du siehst ihn vorher und bestätigst das Senden. Sende keine Namen und keine Angaben von Lernenden.' }));
+    ziel.appendChild(box);
+  }
+  function meldeEinst() {
+    if (meldeEinst.da || !LW.einstellungen || typeof LW.einstellungen.gruppe !== 'function') return;
+    meldeEinst.da = true;
+    LW.einstellungen.gruppe('claude', { titel: 'Claude', prio: 50, zeichne: einstGruppe });
+  }
+  LW.an('start', meldeEinst);
+  LW.an('einstellungen-bereit', meldeEinst);
+  meldeEinst();
 })();
