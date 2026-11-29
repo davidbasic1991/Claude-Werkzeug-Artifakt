@@ -42,7 +42,11 @@ var pw = require('playwright'), teil = process.argv[2] || 'alle';
     await p.click('.lw-verlauf-klapp .lw-verlauf-liste button'); await p.waitForTimeout(400);
     pruefe('D3 Klick auf Ursprung springt zurück', await p.evaluate(function () { return LW.verlaufListe().stand === 0; }));
     pruefe('D3 Nach dem Sprung bleibt die Liste offen (man sieht den neuen Stand)', await p.evaluate(function () { return !!document.querySelector('.lw-verlauf-klapp'); }));
+    await p.waitForTimeout(400);
+    pruefe('D3 Nach dem Sprung liegt der Fokus in der Liste', await p.evaluate(function () { return !!(document.activeElement && document.activeElement.closest('.lw-verlauf-klapp')); }));
+    await p.evaluate(function () { var r = document.querySelector('[contenteditable=true]'); if (r) r.focus(); });   // auch wenn der Fokus im Dokument liegt
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    pruefe('D3 Esc schliesst die Liste auch mit Fokus im Dokument', await p.evaluate(function () { return !document.querySelector('.lw-verlauf-klapp'); }));
   }
   if (teil === 'd3' || teil === 'alle') {
     await p.evaluate(function () { if (document.querySelector('[data-verlauf-knopf]')) return; var s = document.getElementById('lw-kopf-suche'); s.parentNode.insertBefore(LW.verlaufKnopf(), s); });   // Opus A setzt ihn im Kopf selbst (16-rahmen.js); nur ohne ihn einsetzen

@@ -101,10 +101,16 @@
     if (!klapp) return;
     klapp.remove(); klapp = null;
     document.removeEventListener('mousedown', aussen, true);
+    document.removeEventListener('keydown', escUeberall, true);
     if (klappAnker) {
       klappAnker.setAttribute('aria-expanded', 'false');
       if (fokusZurueck && document.contains(klappAnker)) klappAnker.focus();
     }
+  }
+  /* Esc schliesst die Liste, auch wenn nach einem Sprung der Fokus im Dokument liegt (Befund Opus A) */
+  function escUeberall(ev) {
+    if (!klapp || ev.key !== 'Escape') return;
+    ev.preventDefault(); ev.stopPropagation(); klappZu(true);
   }
   function aussen(ev) {
     if (!klapp) return;
@@ -132,8 +138,16 @@
     klapp.style.top = Math.max(8, Math.min(r.bottom + 8, window.innerHeight - k.height - 8)) + 'px';
     if (anker) anker.setAttribute('aria-expanded', 'true');
     document.addEventListener('mousedown', aussen, true);
+    document.addEventListener('keydown', escUeberall, true);
   }
-  LW.an('verlauf', function () { if (klapp) { var a = document.activeElement; fokusNr = a && klapp.contains(a) && a.getAttribute('data-nr') ? +a.getAttribute('data-nr') : null; klappZeichne(); } });
+  /* Nach einem Sprung neu zeichnen; der Fokus bleibt auf dem gewählten Schritt (zeichne setzt ihn über fokusNr) */
+  LW.an('verlauf', function () {
+    if (!klapp) return;
+    var a = document.activeElement;
+    if (fokusNr == null && a && klapp.contains(a) && a.getAttribute('data-nr')) fokusNr = +a.getAttribute('data-nr');
+    if (fokusNr == null) fokusNr = LW.verlaufListe().stand;
+    klappZeichne();
+  });
 
   /* Fertiger Knopf für den Kopf (Opus A setzt ihn links neben die Suche) */
   LW.verlaufKnopf = function () {
