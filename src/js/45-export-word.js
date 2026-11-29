@@ -1006,6 +1006,8 @@
       var alt = block.dekorativ ? '' : String(block.alt || '');
       o.altText = { name: block.dekorativ ? '' : (m.name || 'Bild'), title: alt ? alt : '', description: alt };
       if (block.dekorativ) o.decorative = true;
+      var tok = bildFormToken(block, bMm, bMm * v);
+      if (tok) { o.altText.name = '\uE002' + tok + '\uE003' + o.altText.name; ctx.rundBilder = (ctx.rundBilder || 0) + 1; }
       var cap = beschriftung(D, ctx, block);
       var p = { style: ctx.ids.standard, children: [new D.ImageRun(o)], keepNext: !!cap };
       if (!cap) p.children = mitMarke(D, ctx, block.id, p.children);
@@ -1458,9 +1460,9 @@
       var o = { type: typ, data: p.bytes, transformation: { width: px(bMm), height: px(hMm) },
         altText: { name: (opt.marke || '') + objName(r), title: alt, description: alt } };
       var rot = drehWinkel(r); if (rot) o.transformation.rotation = rot;
-      if (r.typ === 'bild') {   // Eckenradius des Bildrahmens (rahmen.stil.radius, 13c-rahmenstil.js): a:prstGeom roundRect, nachgezogen in rundDatei()
-        var adj = bildRadiusAdj(r, bMm, hMm);
-        if (adj) { o.altText.name = '\uE002' + adj + '\uE003' + o.altText.name; ctx.rundBilder = (ctx.rundBilder || 0) + 1; }
+      if (r.typ === 'bild') {   // Bildstil (60b-bildstil.js) und Eckenradius (rahmen.stil.radius): Form im pic:spPr, nachgezogen in rundDatei()
+        var tok = bildFormToken(r, bMm, hMm);
+        if (tok) { o.altText.name = '\uE002' + tok + '\uE003' + o.altText.name; ctx.rundBilder = (ctx.rundBilder || 0) + 1; }
       }
       if ((r.typ === 'bild' || r.typ === 'form') && !p.gespiegelt && (r.spiegelH || r.spiegelV)) o.transformation.flip = { horizontal: !!r.spiegelH, vertical: !!r.spiegelV };
       if (r.dekorativ) o.decorative = true;
@@ -1717,26 +1719,40 @@
     res.xml = out.replace(/name="LWG\d+~/g, 'name="');
     return res;
   }
-  /* Eckenradius (mm; eine Zahl oder vier Werte oben links, oben rechts, unten rechts, unten links) -> adj von roundRect (Tausendstel Prozent der kürzeren Seite, höchstens 50000).
-     Word kennt für Bilder nur gleiche Ecken: bei verschiedenen Werten gilt der Mittelwert. 0 = keine runden Ecken. */
-  function bildRadiusAdj(r, bMm, hMm) {
-    var st = r && r.stil && typeof r.stil === 'object' ? r.stil : null, rad = st ? st.radius : 0;
-    var l = (Array.isArray(rad) ? rad : [rad]).map(function (x) { return Math.max(0, +x || 0); });
-    if (!l.length || !l.some(function (x) { return x > 0; })) return 0;
-    var mw = l.reduce(function (a, b) { return a + b; }, 0) / l.length, kurz = Math.min(bMm, hMm);
-    if (!(kurz > 0)) return 0;
-    return Math.max(1, Math.min(50000, Math.round(mw / kurz * 100000)));
+  /* Form eines Bildes -> Marke für rundDatei(): bildstil (60b-bildstil.js: maske 'rund' + ecken mm, 'kreis', 'bogen'; linie) und rahmen.stil.radius
+     (13c-rahmenstil.js, mm; eine Zahl oder vier Werte oben links, oben rechts, unten rechts, unten links; bei verschiedenen Werten der Mittelwert).
+     Marke: r<adj> = roundRect (adj = Radius / kürzere Seite × 100000, höchstens 50000), e = ellipse, b = Bogen oben (round2SameRect), dazu optional
+     |<Breite in EMU>,<Farbe>,<Strich> für die Rahmenlinie. Schatten und Karte des Bildstils gibt es in Word-Bildern so nicht (entfallen). */
+  function bildFormToken(r, bMm, hMm) {
+    var kurz = Math.min(bMm, hMm), bs = r && r.bildstil && typeof r.bildstil === 'object' ? r.bildstil : null, form = '';
+    if (bs && bs.maske === 'kreis') form = 'e';
+    else if (bs && bs.maske === 'bogen') form = 'b';
+    else if (bs && bs.maske === 'rund' && kurz > 0) { var ec = Math.max(0, Math.min(20, parseFloat(String(bs.ecken).replace(',', '.')))); if (isFinite(ec) && ec > 0) form = 'r' + Math.max(1, Math.min(50000, Math.round(ec / kurz * 100000))); }
+    else if (bs && bs.maske === 'rund' && bs.ecken == null && kurz > 0) form = 'r' + Math.min(50000, Math.round(4 / kurz * 100000));
+    if (!form) {
+      var st = r && r.stil && typeof r.stil === 'object' ? r.stil : null, rad = st ? st.radius : 0;
+      var l = (Array.isArray(rad) ? rad : [rad]).map(function (x) { return Math.max(0, +x || 0); });
+      if (l.some(function (x) { return x > 0; }) && kurz > 0) form = 'r' + Math.max(1, Math.min(50000, Math.round(l.reduce(function (a, b) { return a + b; }, 0) / l.length / kurz * 100000)));
+    }
+    var li = bs && bs.linie && typeof bs.linie === 'object' && +bs.linie.breite > 0 ? bs.linie : null, lt = '';
+    if (li) lt = '|' + Math.round(Math.max(0.25, Math.min(6, +li.breite)) * 12700) + ',' + (/^#[0-9a-f]{6}$/i.test(li.farbe || '') ? li.farbe.slice(1).toUpperCase() : '5B3726') + ',' + (li.stil === 'gestrichelt' ? 'dash' : li.stil === 'gepunktet' ? 'sysDot' : 'solid');
+    return form || lt ? (form || 'x') + lt : '';
   }
-  /* Nachziehen in word/document.xml: Marke im Namen des Bildes (wp:docPr; U+E002 adj U+E003) -> roundRect im pic:spPr; übrig gebliebene Symbolmarken (U+E000 nr U+E001) fallen weg */
+  /* Nachziehen in word/document.xml: Marke im Namen des Bildes (wp:docPr; U+E002 Marke U+E003) -> Form und Linie im pic:spPr; übrig gebliebene Symbolmarken (U+E000 nr U+E001) fallen weg */
   function rundXml(xml) {
     var n = 0;
     var out = xml.replace(/<w:drawing>[\s\S]*?<\/w:drawing>/g, function (blk) {
-      var m = /(\d+)/.exec(blk); if (!m) return blk;
-      var adj = +m[1], neu = blk.replace(/<a:prstGeom prst="rect">\s*<a:avLst\s*\/>\s*<\/a:prstGeom>|<a:prstGeom prst="rect"\s*\/>/, '<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ' + adj + '"/></a:avLst></a:prstGeom>');
+      var m = /([^]*)/.exec(blk); if (!m) return blk;
+      var t = m[1].split('|'), f = t[0], geo = null, ln = '';
+      if (f.charAt(0) === 'r') geo = '<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ' + (+f.slice(1) || 0) + '"/></a:avLst></a:prstGeom>';
+      else if (f === 'e') geo = '<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>';
+      else if (f === 'b') geo = '<a:prstGeom prst="round2SameRect"><a:avLst><a:gd name="adj1" fmla="val 50000"/><a:gd name="adj2" fmla="val 0"/></a:avLst></a:prstGeom>';
+      if (t[1]) { var q = t[1].split(','); ln = '<a:ln w="' + (+q[0] || 12700) + '"><a:solidFill><a:srgbClr val="' + q[1] + '"/></a:solidFill><a:prstDash val="' + q[2] + '"/></a:ln>'; }
+      var neu = blk.replace(/<a:prstGeom prst="rect">\s*<a:avLst\s*\/>\s*<\/a:prstGeom>|<a:prstGeom prst="rect"\s*\/>/, function () { return (geo || '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>') + ln; });
       if (neu !== blk) n++;
       return neu;
     });
-    out = out.replace(/\d+/g, '').replace(/\d+/g, '');
+    out = out.replace(/[^]*/g, '').replace(/\d+/g, '');
     return { xml: out, runde: n };
   }
   function rundDatei(ctx, blob) {
