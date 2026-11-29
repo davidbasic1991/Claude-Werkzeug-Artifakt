@@ -133,14 +133,14 @@
   };
 
   /* O-06: Gruppen Auswahl, Text (mit Textrahmen/Lücke), Form (6 Grundformen), Stift, Bild/Seite, Format übertragen, Lupe/Hand.
-     E11: Alle 11 Material-Knöpfe bleiben unten in der Werkzeugleiste. */
+     D4: «Bilder» öffnet eine Klappliste mit «Eigenes Bild aus Datei …» und den 11 Material-Arten (statt 12 eigener Knöpfe). */
   var EINTRAEGE = [
     { id: 'auswahl', name: 'Auswahl', taste: 'V', art: 'modus', sym: 'auswahl' },
     { id: 'text', name: 'Text', taste: 'T', art: 'gruppe', gruppe: 'text', unter: TEXT_OPTIONEN },
     { id: 'form', name: 'Form zeichnen', taste: null, art: 'gruppe', gruppe: 'form', bearbeiten: true, unter: FORM_OPTIONEN },
     { id: 'stift', name: 'Stift', taste: null, art: 'aktion', sym: 'stift', zusatz: 'Vorführung mit Stift starten' },
     null,
-    { id: 'bild', name: 'Bild einfügen', taste: null, art: 'aktion', bearbeiten: true, sym: 'bild' },
+    { id: 'bild', name: 'Bilder', taste: null, art: 'menu', sym: 'bild', zusatz: 'Eigenes Bild oder Material wie Fotos und Icons' },
     { id: 'seite', name: 'Leere Seite einfügen', taste: null, art: 'aktion', bearbeiten: true, sym: 'seite', zusatz: 'Umschalt: Seitenvorlage wählen' },
     null,
     { id: 'uebertragen', name: 'Format übertragen', taste: null, art: 'schalter', bearbeiten: true, sym: 'uebertragen' },
@@ -156,16 +156,19 @@
     ['formen', 'Formen', 'formen'], ['schaubilder', 'Schaubilder', 'organigramm'], ['diagramme', 'Diagramme', 'diagramm-balken'],
     ['muster', 'Muster', 'raster'], ['farben', 'Farben', 'palette']
   ];
-  function materialKnopf(m) {
+  /* D4: Zeile der Klappliste «Bilder» (Symbol, Name, «›»); aus ihr zeigt LW.material.schwebe die häufig genutzten rechts daneben. */
+  function materialKnopf(m, zu) {
     var b = document.createElement('button'), uhr = null;
-    b.type = 'button'; b.className = 'lw-wl-mat lw-w'; b.setAttribute('data-material', m[0]);
-    b.setAttribute('aria-label', m[1] + ' zeigen'); b.setAttribute('aria-haspopup', 'dialog'); b.tabIndex = -1;
+    b.type = 'button'; b.className = 'lw-menu-eintrag lw-wl-art'; b.setAttribute('role', 'menuitem'); b.setAttribute('data-material', m[0]);
+    b.setAttribute('aria-haspopup', 'dialog'); b.tabIndex = -1;
     b.appendChild(ui.sym(m[2]));
-    var w = document.createElement('span'); w.className = 'lw-wl-wort'; w.textContent = m[1]; b.appendChild(w);
+    var w = document.createElement('span'); w.className = 'lw-wl-name'; w.textContent = m[1]; b.appendChild(w);
+    var pf = document.createElement('span'); pf.className = 'lw-wl-pfeil'; pf.setAttribute('aria-hidden', 'true'); pf.textContent = '›'; b.appendChild(pf);
     function geht() { return !!(LW.material && LW.material.schwebe) && !(ui.dialogOffen && ui.dialogOffen()); }
     b.addEventListener('click', function () {
       clearTimeout(uhr);
       if (LW.material && LW.material.schwebeZu) LW.material.schwebeZu(false);
+      zu(false);
       if (LW.material && LW.material.zeige) LW.material.zeige(m[0]); else ui.toast('Das Material ist noch nicht geladen.', 'hinweis');
     });
     b.addEventListener('mouseenter', function () {
@@ -179,6 +182,86 @@
       e.preventDefault(); e.stopPropagation(); LW.material.schwebe(b, m[0], { tastatur: true, seite: 'rechts' });
     });
     return b;
+  }
+
+  /* D4: die Klappliste unter «Bilder». Eine Liste zur Zeit; geht zu bei Esc, Tab, Klick daneben, Wahl oder wenn die Maus alles verlassen hat. */
+  var bilderMenue = null;   // { el, knopf, uhr, wacht }
+  function bilderZu(fokus) {
+    var s = bilderMenue; if (!s) return;
+    bilderMenue = null; clearTimeout(s.uhr); clearInterval(s.wacht);
+    document.removeEventListener('mousedown', s.daneben, true);
+    window.removeEventListener('resize', s.weg); window.removeEventListener('blur', s.weg);
+    if (LW.material && LW.material.schwebeZu) LW.material.schwebeZu(false);
+    var drin = s.el.contains(document.activeElement);
+    s.el.remove(); s.knopf.setAttribute('aria-expanded', 'false');
+    if ((fokus || drin) && document.body.contains(s.knopf)) { try { s.knopf.focus({ preventScroll: true }); } catch (e) { /* egal */ } }
+  }
+  function bilderOffen(knopf, tastatur) {
+    if (bilderMenue && bilderMenue.knopf === knopf) { if (tastatur) { var e0 = bilderMenue.el.querySelector('.lw-menu-eintrag'); if (e0) e0.focus(); } return; }
+    bilderZu(false); if (ui.menuZu) ui.menuZu();
+    var g = LW.gesperrt();
+    var m = document.createElement('div'); m.className = 'lw-menu lw-glas lw-glas--vorn lw-wl-menue'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Bilder');
+    var eigen = document.createElement('button'); eigen.type = 'button'; eigen.className = 'lw-menu-eintrag lw-wl-art'; eigen.setAttribute('role', 'menuitem'); eigen.tabIndex = -1;
+    eigen.setAttribute('data-eigenes', '1'); eigen.appendChild(ui.sym('bild'));
+    var en = document.createElement('span'); en.className = 'lw-wl-name'; en.textContent = 'Eigenes Bild aus Datei …'; eigen.appendChild(en);
+    if (g) { eigen.setAttribute('aria-disabled', 'true'); eigen.title = typeof g === 'string' ? g : 'Das geht gerade nicht.'; }
+    eigen.addEventListener('click', function (e) {
+      if (g) { ui.toast(typeof g === 'string' ? g : 'Das geht gerade nicht.', 'hinweis'); return; }
+      bilderZu(false); AKTIONEN.bild(e);
+    });
+    m.appendChild(eigen);
+    var tr = document.createElement('div'); tr.className = 'lw-menu-trenner'; tr.setAttribute('role', 'separator'); m.appendChild(tr);
+    MATERIAL.forEach(function (a) { m.appendChild(materialKnopf(a, bilderZu)); });
+    (document.getElementById('lw-menues') || document.body).appendChild(m);
+    var rk = knopf.getBoundingClientRect(), lr = knopf.closest('#lw-werkzeugleiste'), rb = m.getBoundingClientRect();
+    var x = (lr ? lr.getBoundingClientRect().right : rk.right) + 6, y = Math.min(rk.top, window.innerHeight - rb.height - 8);
+    m.style.left = Math.round(Math.max(8, x)) + 'px'; m.style.top = Math.round(Math.max(8, y)) + 'px';
+    knopf.setAttribute('aria-expanded', 'true');
+    var s = bilderMenue = { el: m, knopf: knopf, uhr: null, wacht: null };
+    s.weg = function () { bilderZu(false); };
+    s.daneben = function (ev) {
+      if (m.contains(ev.target) || knopf.contains(ev.target) || (ev.target.closest && ev.target.closest('.lw-mat-schwebe'))) return;
+      bilderZu(false);
+    };
+    document.addEventListener('mousedown', s.daneben, true);
+    window.addEventListener('resize', s.weg); window.addEventListener('blur', s.weg);
+    m.addEventListener('keydown', function (ev) {
+      var alle = Array.prototype.slice.call(m.querySelectorAll('.lw-menu-eintrag')), i = alle.indexOf(document.activeElement);
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); alle[(i + 1) % alle.length].focus(); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); alle[(i - 1 + alle.length) % alle.length].focus(); }
+      else if (ev.key === 'Home') { ev.preventDefault(); alle[0].focus(); }
+      else if (ev.key === 'End') { ev.preventDefault(); alle[alle.length - 1].focus(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); bilderZu(true); }
+      else if (ev.key === 'Tab') bilderZu(true);   // Tab schliesst; der Fokus geht vom Knopf aus weiter
+    });
+    /* Maus weg von Knopf, Liste und Schwebe: nach kurzer Zeit zu (Fokus in der Liste hält sie offen) */
+    function wache() {
+      clearInterval(s.wacht);
+      s.wacht = setInterval(function () {
+        if (bilderMenue !== s) { clearInterval(s.wacht); return; }
+        var sch = document.querySelector('.lw-mat-schwebe');
+        if (m.matches(':hover') || knopf.matches(':hover') || (sch && (sch.matches(':hover') || sch.contains(document.activeElement))) || m.contains(document.activeElement)) return;
+        bilderZu(false);
+      }, 300);
+    }
+    m.addEventListener('mouseleave', wache);
+    if (tastatur) { var e1 = m.querySelector('.lw-menu-eintrag'); if (e1) e1.focus(); }
+    return m;
+  }
+  function bilderKnopf(b) {
+    var uhr = null;
+    b.addEventListener('mouseenter', function () {
+      clearTimeout(uhr);
+      uhr = setTimeout(function () { if (b.matches(':hover') && !(ui.dialogOffen && ui.dialogOffen()) && b.getAttribute('aria-disabled') !== 'true') bilderOffen(b, false); }, 200);
+    });
+    b.addEventListener('mouseleave', function () {
+      clearTimeout(uhr);
+      if (bilderMenue && bilderMenue.knopf === b) { clearInterval(bilderMenue.wacht); var s = bilderMenue; s.wacht = setInterval(function () { if (bilderMenue !== s) { clearInterval(s.wacht); return; } if (!s.el.matches(':hover') && !b.matches(':hover') && !document.querySelector('.lw-mat-schwebe:hover') && !s.el.contains(document.activeElement)) bilderZu(false); }, 300); }
+    });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); bilderOffen(b, true); }
+      else if (e.key === 'Escape' && bilderMenue && bilderMenue.knopf === b) { e.preventDefault(); e.stopPropagation(); bilderZu(true); }
+    });
   }
 
   function gruppeAktivObjekt(d) {
@@ -278,7 +361,9 @@
       b.setAttribute('aria-label', tipp); b.setAttribute('data-tipp', tipp); b.setAttribute('data-tipp-grund', tipp); b.setAttribute('data-tipp-lage', 'rechts');
       if (d.taste) b.setAttribute('aria-keyshortcuts', d.taste);
       if (d.art === 'gruppe') { b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
-      b.setAttribute('aria-pressed', 'false'); b.tabIndex = -1;
+      if (d.art === 'menu') { b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); bilderKnopf(b); }
+      else b.setAttribute('aria-pressed', 'false');
+      b.tabIndex = -1;
       b.appendChild(symbol(d.sym || (d.gruppe === 'form' ? 'formen' : d.id)));
       if (d.art === 'gruppe') {
         var ecke = document.createElement('i'); ecke.className = 'lw-wl-ecke'; ecke.setAttribute('aria-hidden', 'true');
@@ -292,14 +377,11 @@
         else if (d.art === 'gruppe') {
           var akt = gruppeAktivObjekt(d);
           waehleGruppeEintrag(d, akt);
-        } else AKTIONEN[d.id](e);
+        } else if (d.art === 'menu') bilderOffen(b, true);
+        else AKTIONEN[d.id](e);
       });
       kopf.appendChild(b); knoepfe[d.id] = b; reihenfolge.push(b);
     });
-    var st = document.createElement('i'); st.className = 'lw-wl-strich lw-wl-strich--gruppe'; st.setAttribute('aria-hidden', 'true'); rail.appendChild(st);
-    var gruppe = document.createElement('div'); gruppe.className = 'lw-wl-material'; gruppe.setAttribute('role', 'group'); gruppe.setAttribute('aria-label', 'Material einfügen');
-    MATERIAL.forEach(function (m) { var k = materialKnopf(m); gruppe.appendChild(k); reihenfolge.push(k); });
-    rail.appendChild(gruppe);
     rail.addEventListener('keydown', function (e) {
       var i = reihenfolge.indexOf(document.activeElement), n = reihenfolge.length;
       if (i < 0) return;
@@ -339,7 +421,7 @@
         }
         tipp = b.getAttribute('data-tipp-grund') || '';
       }
-      sa(b, 'aria-pressed', an ? 'true' : 'false');
+      if (d.art !== 'menu') sa(b, 'aria-pressed', an ? 'true' : 'false');
       if (grund) { sa(b, 'aria-disabled', 'true'); sa(b, 'data-grund', grund); } else { if (b.hasAttribute('aria-disabled')) b.removeAttribute('aria-disabled'); if (b.hasAttribute('data-grund')) b.removeAttribute('data-grund'); }
       if (tipp) sa(b, 'data-tipp', tipp + (grund ? ' · ' + grund : ''));
     });

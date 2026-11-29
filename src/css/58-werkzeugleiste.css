@@ -72,3 +72,11 @@ body[data-lw-zieht="zeichnen"],body[data-lw-zieht="zeichnen"] *{cursor:crosshair
   #lw-werkzeugleiste .lw-wl-knopf .lw-sym,#lw-werkzeugleiste .lw-wl-mat .lw-sym{width:15px;height:15px}
   #lw-werkzeugleiste,#lw-werkzeugleiste .lw-wl-kopf,#lw-werkzeugleiste .lw-wl-material{gap:0}
 }
+
+/* D4: Klappliste «Bilder» (Glas und Zeilen wie die anderen Menüs, .lw-menu in 20-teile.css) */
+.lw-wl-menue{min-width:220px}
+.lw-wl-menue .lw-wl-art{justify-content:flex-start;gap:var(--a6)}
+.lw-wl-menue .lw-wl-art .lw-sym{width:18px;height:18px;flex:none}
+.lw-wl-menue .lw-wl-name{flex:1;min-width:0}
+.lw-wl-menue .lw-wl-pfeil{flex:none;color:var(--text-3);font-size:16px;line-height:1}
+.lw-wl-menue .lw-wl-art[aria-disabled="true"]{color:var(--t-aus);cursor:not-allowed}
