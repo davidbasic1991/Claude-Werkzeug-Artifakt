@@ -2,7 +2,7 @@
 
 Auftrag David (29.11.): alle Knöpfe, Bedienfelder und Funktionen durchgehen (wie viele, doppelte, ähnliche, Aufteilung, Position, Einordnung), frei neu denken, Vorschläge machen. **Nur Analyse, nichts gebaut.**
 
-Stand: `ma-vorschau` db1b8a2 (Warmgrau, ein Braunton). Opus B, mit drei Haiku-Subagenten (Bestand) und zwei Sonnet-Subagenten (Doppelte, Gegenstimme).
+Stand: `ma-vorschau` db1b8a2 (Warmgrau, ein Braunton). Opus B, mit drei Haiku-Subagenten (Bestand) und zwei Sonnet-Subagenten (Doppelte, Gegenstimme). Befunde der Subagenten an Stichproben selbst nachgeprüft.
 Belege: **gemessen** = im Browser gezählt oder gesehen (Playwright, 1440×900), **gelesen** = im Code, **vermutet**.
 Rohdaten im Ordner `bedienung/`:
 - `bestand-band-kopf.md`, `bestand-leisten.md`, `bestand-dialoge-befehle.md` (Haiku)
@@ -47,7 +47,7 @@ Gelesen (Sonnet): Diese Orte rufen denselben Befehl auf.
 | Funktion | Orte | Einordnung |
 |---|---|---|
 | Neue Seite / Folie | Seitenleiste unten, Werkzeugleiste, Band Start (Präsentation), Band Einfügen, Lernpfad-Reiter, Schnellzugriff | zu viele: 4 bis 6 Orte |
-| Claude-Hilfen | Knopf ✦ im Kopf **und** Reiter rechts | doppelt. M21 hatte den Kopf-Knopf entfernt, jetzt ist er wieder da |
+| Claude-Hilfen | Knopf ✦ im Kopf **und** Reiter rechts | Abkürzung: der Knopf öffnet den Reiter. So von dir entschieden am 28.11. (AUFTRAG.md, E4 geändert) |
 | Verlauf | Reiter rechts, Band Ansicht | Abkürzung |
 | Zoom, Einpassen, Sortieren, Navigation | Statusleiste und Band Ansicht | Abkürzung wie in Word |
 | Barrierefreiheit / Hinweise | Statusleiste, Reiter «Hinweise» rechts, Band Überprüfen | drei Wege zu ähnlichen Listen |
@@ -87,8 +87,8 @@ Gelesen (Sonnet, von mir an Stichproben nachgelesen):
   - Das Band zeigt alle Reiter des Dokuments mit denselben 166 Elementen, dazu den Reiter «Lernpfad» (gemessen).
   - Der Reiter «Lernpfad» hat einen Knopf «Eigenschaften», der dasselbe zeigt wie der Reiter rechts (vermutet).
 - **Bereich rechts:**
-  - M21 hatte 3 Reiter vorgesehen (Eigenschaften, Hinweise, Claude). Heute sind es 7 (dazu Formatvorlagen, Auswahl, Verlauf, Vaults), alle nur als Symbol (gemessen).
-  - Ein Symbol allein sagt nicht, was dahinter ist.
+  - M21 hatte 3 Reiter vorgesehen (Eigenschaften, Hinweise, Claude). Heute sind es 7 (dazu Formatvorlagen, Auswahl, Verlauf, Vaults), je 24 × 28 px (gemessen).
+  - Die Namen sind da, aber nur für Vorleseprogramme, für das Auge versteckt (gelesen, `34-panel.css:79`). Wer sieht, hat nur das Symbol.
 - **Kopf:**
   - «Drucken» steht in der Vorgabe des Schnellzugriffs, druckt im Browser aber nicht (gelesen).
   - Unten steht dazu «Nur Browser» (gemessen).
@@ -106,65 +106,67 @@ Gelesen (Sonnet, von mir an Stichproben nachgelesen):
 
 | Bereich | Frage | Gehört hinein | Gehört nicht hinein |
 |---|---|---|---|
-| Kopf | Wo bin ich, und wie komme ich weg? | Pfad, Bearbeiten/Vorschau, Rückgängig, Exportieren, Befehle suchen, Hilfe | Claude, Drucken |
+| Kopf | Wo bin ich, und wie komme ich weg? | Pfad, Bearbeiten/Vorschau, Rückgängig, Exportieren, Befehle suchen, Claude (Abkürzung), Hilfe | Drucken im Browser |
 | Band | Was mache ich mit Text und Seite? | Schrift, Absatz, Formatvorlagen, Einfügen, Seite einrichten, Prüfen, Ansicht | Objektbefehle ausserhalb des Kontextreiters |
-| Werkzeugleiste links | Womit arbeite ich auf der Seite? | Werkzeuge (Auswahl, Text, Form, Stift, Lupe, Format übertragen) und **ein** Knopf Material | 10 einzelne Material-Arten |
+| Werkzeugleiste links | Womit arbeite ich auf der Seite? | Werkzeuge (Auswahl, Text, Form, Stift, Lupe, Format übertragen) und Material (einklappbar) | – |
 | Seitenleiste links | Wie ist das Dokument aufgebaut? | Seiten, Gliederung, Suche, Ziele | – |
-| Bereich rechts | Was ist gewählt, und was fällt auf? | Eigenschaften, Hinweise, Claude | Verlauf, Vaults, Auswahl, Formatvorlagen als feste Reiter |
+| Bereich rechts | Was ist gewählt, und was fällt auf? | Eigenschaften, Hinweise, Claude, dazu die Arbeitslisten (Formatvorlagen, Auswahl, Verlauf, Vaults) | Reiter ohne sichtbares Wort |
 | Statusleiste | Wie ist der Zustand? | Speicherstand, Seite, Wörter, Sprache, Zoom | Stimmung |
 
 ---
 
 ## 4. Vorschläge (einzeln wählbar)
 
-Jeder Vorschlag hat eine Nummer **C1, C2, …**. Bei jedem steht, was du merkst, was er kostet und ob er einem früheren Entscheid widerspricht.
+Jeder Vorschlag hat eine Nummer **C1, C2, …**. Bei jedem steht, was du merkst, was er kostet und ob er einem früheren Entscheid widerspricht. Eine Sonnet-Gegenstimme hat alle Vorschläge geprüft. Ihre Einwände habe ich an den wichtigen Stellen selbst nachgelesen und eingearbeitet.
 
-### C1 · Ein Knopf «Material» statt elf
-- **Was du merkst:** Links stehen 9 statt 19 Knöpfe. Ein Knopf «Material» öffnet das Material-Fenster. Dort wählst du die Art (Fotos, Icons, Formen …); das Fenster hat dafür schon Reiter (gelesen, `98b-material.js:28`). Beim Überfahren zeigt die Schwebe die zuletzt benutzten.
-- **Warum:** Die Leiste wird ruhiger, und jedes Werkzeug ist sofort erkennbar. Heute sind 58 % der Leiste Material (gemessen).
-- **Kosten:** klein bis mittel. Die Arten brauchst du dann einen Klick später.
-- **Widerspricht M21** (11 Material-Knöpfe, Entscheid David). Möglich ist auch eine Zwischenlösung: Die 11 bleiben, aber zugeklappt unter einem Knopf «Material ▸».
+### C1 · Material-Knöpfe links: zuklappbar statt elf offen
+- **Was du merkst:**
+  - Links steht ein Knopf «Material ▸». Ein Klick klappt die 11 Arten auf, wie heute: Überfahren zeigt die Schwebe, ein Klick öffnet das Fenster bei dieser Art.
+  - Zugeklappt hat die Leiste 9 statt 19 Knöpfe.
+  - Die Leiste merkt sich, ob du sie offen oder zu willst.
+- **Warum:** 58 % der Leiste sind Material (gemessen). Werkzeuge wie Auswahl, Text und Lupe gehen darin unter.
+- **Kosten:** klein bis mittel. Zugeklappt braucht es einen Klick mehr.
+- **Berührt M21** (11 Material-Knöpfe neben der Seite, Entscheid David). Die Knöpfe bleiben erhalten, nur einklappbar. Der weitergehende Weg «ein Knopf, Arten nur im Fenster» würde M21 widersprechen. Den empfehle ich nicht, weil der direkte Griff zur Art verloren ginge.
 
 ### C2 · Zwei Suchen mit klaren Namen, «Stilsuche» umbenennen
 - **Was du merkst:**
   - Oben heisst es «Befehle suchen» (⌘K), links «Im Dokument suchen» (⌘F). Daran ändert sich nichts.
-  - «Stilsuche» heisst neu «Schreibweise prüfen» und steht im Reiter Überprüfen.
+  - «Stilsuche» heisst neu «Schreibweise prüfen». ⌘K findet sie weiterhin auch unter «Stilsuche».
   - «Zoom 100 %» bekommt ein anderes Symbol als die Lupe.
-  - Die Bibliothek behält ihr Suchfeld. Der Knopf «Befehle suchen» in der Bibliothek bleibt (findet dort Funktionen).
 - **Kosten:** klein (Namen und ein Symbol).
 - **Widerspricht:** nichts.
 
-### C3 · Bereich rechts: drei feste Reiter mit Namen
+### C3 · Bereich rechts: Wörter sichtbar machen
 - **Was du merkst:**
-  - Rechts stehen nur noch die drei Reiter «Eigenschaften», «Hinweise» und «Claude», mit Wort statt nur Symbol.
-  - Verlauf, Auswahl, Formatvorlagen und Vaults öffnen sich als Reiter nur, wenn du sie aufrufst (Band, ⌘K), und lassen sich wieder schliessen.
-- **Warum:** So war es in M21 freigegeben. Sieben Symbole ohne Wort sind schwer zu unterscheiden (gemessen: 7 Symbole, je 24 × 28 px).
-- **Kosten:** mittel (Datei `17-panel.js`, `17b-bereiche.js`).
-- **Widerspricht:** nichts. Es stellt M21 wieder her.
+  - Der gewählte Reiter rechts zeigt sein Wort neben dem Symbol (zum Beispiel «⚙ Eigenschaften»). Die anderen zeigen ihr Wort beim Überfahren wie heute.
+  - Die sieben Reiter bleiben. Sie lassen sich schon heute schliessen und unten andocken (gelesen, `17b-bereiche.js:255`).
+- **Warum:** Wer sieht, hat heute nur das Symbol. Das Wort ist nur für Vorleseprogramme da (gelesen, `34-panel.css:79`).
+- **Kosten:** klein (CSS).
+- **Widerspricht:** nichts.
+- *Geändert nach der Gegenstimme:* Mein erster Vorschlag, nur drei feste Reiter zu behalten, hätte Formatvorlagen, Auswahl und Verlauf jedes Mal neu öffnen lassen. Das wäre ein Verlust.
 
-### C4 · Claude nur an einem Ort
-- **Was du merkst:** Der Knopf ✦ oben verschwindet, Claude ist rechts im Reiter. Oder umgekehrt: Der Knopf oben bleibt und öffnet genau diesen Reiter (heute tut er das schon, gelesen). Dann ist es eine Abkürzung und bleibt.
-- **Frage an dich:** Brauchst du den Knopf oben? M21 hatte ihn entfernt, laut `STAND.md:349` war das offen bei dir.
-- **Kosten:** klein.
+### C4 · (gestrichen) Claude nur an einem Ort
+- Du hast am 28.11. entschieden: Der Knopf oben bleibt (`AUFTRAG.md`, E4 geändert; gelesen in `16-rahmen.js:174`). Er öffnet den Reiter rechts und ist damit eine Abkürzung. Kein Vorschlag mehr.
 
-### C5 · Kopf aufräumen: Drucken und «Rückgängig-Verlauf»
+### C5 · Kopf aufräumen: Drucken und das ▾ neben Rückgängig
 - **Was du merkst:**
-  - «Drucken» steht nicht mehr vorgewählt im Schnellzugriff, weil der Browser direktes Drucken nicht erlaubt. Drucken geht weiter über Exportieren › PDF.
-  - Das kleine ▾ neben Rückgängig zeigt die echte Liste der letzten Schritte, wie in Word. Oder es fällt weg.
+  - «Drucken» ist im Browser nicht mehr vorgewählt im Schnellzugriff, weil der Browser direktes Drucken nicht erlaubt. In der Mac-App bleibt er.
+  - Die Export-Ansicht zeigt dafür die Karte «Zum Drucken als PDF speichern».
+  - Das kleine ▾ neben Rückgängig heisst so, wie es wirkt («Letzte Aktion»), und hat unten «Ganzen Verlauf zeigen», das öffnet den Reiter Verlauf.
 - **Kosten:** klein.
 - **Widerspricht:** nichts.
 
-### C6 · Formatvorlagen: ein Wort, ein Ort zum Verwalten
+### C6 · Formatvorlagen: richtige Namen, alles bleibt
 - **Was du merkst:**
-  - Die Galerie im Band bleibt (zuweisen).
-  - Der Knopf daneben heisst «Formatvorlagen verwalten».
-  - Der Reiter rechts «Formatvorlagen» fällt weg, seine Liste steht im Fenster «Formatvorlagen verwalten».
-  - Das Feld «Formatvorlage» unter Eigenschaften bleibt.
-- **Kosten:** mittel.
+  - Der Band-Knopf neben der Galerie heisst «Formatvorlagen verwalten».
+  - Der Reiter rechts heisst «Formatvorlagen» und bleibt (Liste neben dem Text).
+  - In der Präsentation öffnet «Schriftarten» dasselbe Fenster. Dort heisst der Knopf dann auch «Formatvorlagen verwalten».
+- **Kosten:** klein (Namen).
 - **Widerspricht:** nichts.
+- *Geändert nach der Gegenstimme:* Ich hatte zuerst vorgeschlagen, den Reiter wegzunehmen. Dann fehlt aber die Liste neben dem Text.
 
 ### C7 · Ein Wort für eine Sache (Fassung, Baustein, Ziele, Speichern)
-Vorschlag für die Wörter, die Wahl liegt bei dir. Die Wörter kommen in `aenderungen/wortliste.html`.
+Vorschlag für die Wörter, die Wahl liegt bei dir. Die Wörter kommen in `aenderungen/wortliste.html`, und ⌘K findet auch die alten Wörter.
 
 | Heute | Neu |
 |---|---|
@@ -178,61 +180,75 @@ Vorschlag für die Wörter, die Wahl liegt bei dir. Die Wörter kommen in `aende
 | «Ziele» in der Seitenleiste | «Lernziele» |
 | Datei-Befehle mit «… speichern» | «Als PDF exportieren», «Als Word exportieren» usw. Nur Speichern heisst «Speichern» |
 
-- **Kosten:** klein bis mittel (Texte, Suchbegriffe in ⌘K müssen die alten Wörter weiter finden).
+- **Kosten:** klein bis mittel.
 - **Passt zu B5** (Sprache).
 
-### C8 · Band Layout: Seite zuerst, Objekte in den Kontextreiter
+### C8 · Band Layout: Ränder und Papierformat dazu
 - **Was du merkst:**
-  - Layout beginnt mit «Seite einrichten»: Ränder, Ausrichtung, Papierformat (A4/A3/A2, aus A9) und Doppelseiten.
-  - Die Objektbefehle (vorn/hinten, Gruppieren, Drehen, Verankern) stehen nur im Kontextreiter «Objekt», der erscheint, wenn ein Objekt gewählt ist.
-  - «Doppelseiten» steht nicht mehr zusätzlich unter Ansicht.
-- **Warum:** Seitenränder stehen heute nur rechts (gemessen). In Word stehen sie unter Layout.
-- **Kosten:** mittel (`14c-band-daten.js`).
-- **Widerspricht:** nichts. M21 hat das Innere der Reiter nicht neu geordnet.
+  - Die Gruppe «Seite einrichten» (gibt es schon, gelesen `14c-band-daten.js:441–450`) bekommt «Seitenränder» (Klappmenü: Normal, Schmal, Breit, Eigene …) und «Format» (A4, A3, A2, aus A9).
+  - «Doppelseiten» steht nur noch unter Layout, nicht mehr zusätzlich unter Ansicht. «Doppelseiten-PDF» unter Ansicht bleibt, das ist ein Export.
+  - Die Objektbefehle bleiben, wo sie sind.
+- **Warum:** Ränder und Format stehen heute nur rechts unter Eigenschaften (gemessen). In Word stehen sie unter Layout.
+- **Kosten:** klein bis mittel.
+- **Widerspricht:** nichts.
+- *Geändert nach der Gegenstimme:* Objektbefehle nur im Kontextreiter wären ohne Auswahl nicht mehr per Reiter zu finden. Darum bleiben sie.
 
 ### C9 · Band Einfügen: ein Knopf «Bild und Material»
 - **Was du merkst:** Im Band Einfügen steht vorne ein Knopf «Bild und Material». Er öffnet dasselbe Material-Fenster wie links. Links bleibt alles.
 - **Warum:** Wer Word kennt, sucht Bilder unter Einfügen (vermutet).
 - **Kosten:** klein.
-- **Widerspricht** dem M21-Grundsatz «jede Sache an genau einem Ort» (es ist eine zweite Tür). Darum nur, wenn du das willst.
+- **Widerspricht** dem M21-Grundsatz «jede Sache an genau einem Ort». M21 hat Bilder bewusst aus Einfügen genommen. Darum nur mit deinem ausdrücklichen Ja.
 
-### C10 · Neue Seite: zwei Orte statt sechs
+### C10 · «Neue Seite»: richtige Namen statt weniger Orte
 - **Was du merkst:**
-  - «Neue Seite» steht unten in der Seitenleiste (mit «Aus Vorlage») und im Band Einfügen. Dazu kommt ⌘K.
-  - Der Knopf «Leere Seite einfügen» in der Werkzeugleiste fällt weg.
-  - Im Schnellzugriff ist «Neue Seite» weiterhin wählbar, aber nicht vorgewählt.
-- **Kosten:** klein.
-- **Widerspricht** M21 (dort steht «Leere Seite» in den Werkzeugen).
+  - Die Orte bleiben, aber jeder Knopf sagt, was er tut:
+    - Seitenleiste und Band: «Neue Seite» (nach der aktuellen Seite, mit deren Art)
+    - Werkzeugleiste: «Leere Seite» (Umschalt: «Aus Vorlage»)
+    - Lernpfad: «Neue Lernpfad-Seite»
+  - In der Präsentation heisst alles «Folie».
+- **Warum:** Die Knöpfe tun nicht dasselbe (gelesen: `11-seiten.js:390`, `58-werkzeugleiste.js:144`, `14e-band-kontext.js:308`). Verwirrend ist der gleiche Name, nicht die Zahl der Orte.
+- **Kosten:** klein (Namen).
+- **Widerspricht:** nichts.
+- *Geändert nach der Gegenstimme:* Ich hatte zuerst vorgeschlagen, den Knopf in der Werkzeugleiste zu streichen. Das widerspricht M21, und die Knöpfe tun nicht dasselbe.
 
 ### C11 · Stimmung zu den Optionen
-- **Was du merkst:** Der Stimmungsknopf unten rechts zieht ins Menü «?» (Hilfe und Optionen) unter «Aussehen». Die Statusleiste zeigt nur noch Zustand und Zoom.
-- **Kosten:** klein.
-- **Widerspricht:** nichts. Mit Warmgrau als Vorgabe wird die Stimmung selten gewechselt (vermutet).
-
-### C12 · Lernpfad: nur passende Reiter
 - **Was du merkst:**
-  - Im Lernpfad blendet das Band Reiter und Gruppen aus, die dort nichts bewirken.
-  - Welche das sind, muss ich erst im Lernpfad messen. Kandidaten (vermutet): Seriendruck, Ausfüllfelder, Kopf- und Fusszeile, Textfluss, Spalten.
-  - Der Knopf «Eigenschaften» im Reiter Lernpfad öffnet den Reiter rechts.
-- **Kosten:** mittel. Vorher eine Messung, welche Befehle im Lernpfad gesperrt sind.
-- **Widerspricht:** nichts. Das Lernpfad-Design bleibt (Entscheid David).
-
-### C13 · Gesperrtes in ⌘K nach hinten
-- **Was du merkst:** In «Befehle suchen» stehen Befehle, die gerade nicht gehen, unten in der Liste, grau und mit Grund (der Grund kommt aus B2).
-- **Warum:** 45 % der Befehle sind beim leeren Dokument gesperrt (gemessen).
+  - Der Stimmungsknopf unten rechts zieht ins Menü «?» (Hilfe und Optionen) unter «Aussehen», als Liste mit allen vier Stimmungen statt reihum weiterschalten.
+  - ⌘K findet «Stimmung» weiterhin.
+  - Die Statusleiste zeigt nur noch Zustand und Zoom.
 - **Kosten:** klein.
+- **Widerspricht:** nichts.
+
+### C12 · Lernpfad: erst messen, welche Reiter dort wirken
+- **Was du merkst:** zuerst nichts. Ich messe, welche Band-Befehle im Lernpfad gesperrt sind oder nichts bewirken. Danach mache ich einen belegten Vorschlag, was dort ausgeblendet wird.
+- **Warum:** Das Lernpfad-Band zeigt alle 166 Elemente des Dokuments (gemessen). Welche davon dort nichts tun, weiss ich noch nicht.
+- **Kosten:** eine Messung, etwa 20 Minuten (geschätzt).
+
+### C13 · (gestrichen) Gesperrtes in ⌘K nach hinten
+- Die Suche macht das schon: Ohne Suchwort blendet sie gesperrte Befehle aus. Mit Suchwort zeigt sie sie mit der Zeile «Geht hier nicht: …» (gelesen, `18-befehlsfeld.js:148, 165–169`, aus B2). Kein Vorschlag mehr.
+
+### C14 · Vorführen im Unterricht: Bedienung der Lehrperson
+- **Was du merkst:** noch offen. Die Bedienleiste während der Bildschirmpräsentation (vor, zurück, Stift, schwarzer Bildschirm, Notizen, Lektionsuhr) habe ich nicht gezählt.
+- **Vorschlag:** eine eigene kleine Analyse wie diese, nur für das Vorführen. Ein Beamer ist im Unterricht der häufigste Ort, an dem das Werkzeug sichtbar ist.
+- **Kosten:** eine Analyse, etwa 30 Minuten (geschätzt).
+
+### C15 · Schmale Fenster messen
+- **Was du merkst:** noch offen. Alle Zahlen gelten für 1440 × 900. Viele Schul-Laptops haben 1366 × 768 (vermutet).
+- **Vorschlag:** dieselbe Zählung bei 1366 × 768 und 1280 × 720: Was rutscht ins «Mehr», was wird abgeschnitten? Erst danach lassen sich C1 und C8 sicher entscheiden.
+- **Kosten:** eine Messung, etwa 20 Minuten (geschätzt).
 
 ---
 
 ## 5. Was ich nicht geprüft habe
 - Die Inhalte der 124 Dialoge habe ich nur über die Liste von Haiku gelesen, nicht geöffnet.
 - Kontextreiter (Objekt, Bild, Tabellenentwurf, Tabellenlayout) sind nicht gemessen, weil im Test nichts gewählt war.
-- Ob die doppelten Tastenkürzel im Alltag stören, ist nicht geprüft.
-- Schmale Fenster (unter 1440 px) und die Mac-App sind nicht geprüft.
+- Ob die doppelten Tastenkürzel (⌘C/⌘X/⌘V für Text, Objekt und Baustein) im Alltag stören, ist nicht geprüft. Eine Übersicht der Tastenkürzel gibt es schon im Menü «?» (gelesen, `16-rahmen.js:628`).
+- Schmale Fenster und die Mac-App sind nicht geprüft (siehe C15).
 - Die Zahlen der Haiku-Listen habe ich an Stichproben nachgezählt (Band Start 50, Werkzeugleiste 19, Bereich rechts 7). Sie stimmen.
 
-## 6. Reihenfolge, wenn du baust
-1. Ohne Widerspruch und klein: C2, C5, C11, C13.
-2. Mittel, ohne Widerspruch: C3, C6, C7, C8.
-3. Nur mit deinem Entscheid, weil sie M21 ändern: C1, C4, C9, C10.
-4. Erst messen, dann vorschlagen: C12.
+## 6. Empfehlung
+1. **Sofort machbar, klein, ohne Widerspruch:** C2, C3, C5, C6, C10, C11. Das sind fast nur Namen und kleine Verschiebungen. Wirkung: Jedes Ding sagt, was es tut.
+2. **Mittel, ohne Widerspruch:** C7 (Wörter, deine Wahl) und C8 (Ränder und Format im Band).
+3. **Nur mit deinem Entscheid, weil M21 berührt:** C1 (Material einklappbar), C9 (zweite Tür für Bilder).
+4. **Zuerst messen:** C12 (Lernpfad), C14 (Vorführen), C15 (schmale Fenster).
+5. **Gestrichen nach Prüfung:** C4, C13 (gibt es schon oder ist von dir entschieden).
