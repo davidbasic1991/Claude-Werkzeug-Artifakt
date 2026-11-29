@@ -36,6 +36,13 @@
     if (panel) zeichneSpaeter();
     return e;
   };
+  /* Eintrag wieder entfernen (z. B. ein eigenes Bild gelöscht, 58d-meine-bilder.js) */
+  P.entferne = function (id) {
+    if (!nachId[id]) return false;
+    eintraege = eintraege.filter(function (x) { return x.id !== id; }); delete nachId[id];
+    if (panel) zeichneSpaeter();
+    return true;
+  };
   /* alle Einträge: eigene + aus LW.varianten (jede Variante eine Kachel) */
   function alle() {
     var aus = eintraege.slice();
@@ -98,7 +105,8 @@
 
   /* ---------- Panel ---------- */
   var panel = null, uhr = null;
-  function zeichneSpaeter() { clearTimeout(uhr); uhr = setTimeout(function () { if (panel) zeichneListe(); }, 120); }
+  /* Liste UND «Häufig genutzt» neu: Namen und Vorschau kommen immer aus dem aktuellen Eintrag, entfernte fallen weg */
+  function zeichneSpaeter() { clearTimeout(uhr); uhr = setTimeout(function () { if (panel) { zeichneHaeufig(); zeichneListe(); } }, 120); }
   function vorschauVon(e) {
     if (typeof e.vorschau === 'function') {
       try { var v = e.vorschau(); if (v) return v; } catch (er) { console.error('Vorschau', e.id, er); }
