@@ -1,6 +1,6 @@
-/* == 11-seiten.js: Seitenbereich links (Umschalter Seiten / Gliederung / Ziele, Seitenkarten, Lernziele, Fuss), Seiten anlegen, kopieren,
+/* == 11-seiten.js: Seitenbereich links (Umschalter Seiten / Suchen / Ziele mit Ansicht Miniaturen | Gliederung, Seitenkarten, Lernziele, Fuss), Seiten anlegen, kopieren,
    löschen, sortieren (P6). Besitzer: Paket Seiten ==
-   LW.seitenReiter.aktuell() -> 'seiten' | 'gliederung' | 'ziele'; LW.seitenReiter.zeige(name, { ohneMerken }); Ereignis 'sl-reiter' ({ name }).
+   LW.seitenReiter.aktuell() -> 'seiten' | 'gliederung' | 'ziele' | 'vaults' ('gliederung' = Reiter «Seiten» in der Ansicht Gliederung); LW.seitenReiter.zeige(name, { ohneMerken }); Ereignis 'sl-reiter' ({ name }).
    Die Gliederung selbst (#lw-nav) füllt 54-navigation.js. */
 (function () {
   'use strict';
@@ -478,15 +478,26 @@
   } });
   LW.funktionEcht('P6', 'seiten.sortieren');
 
-  /* ---------- Umschalter Seiten / Gliederung / Suchen / Ziele (O-09) ---------- */
+  /* ---------- Umschalter Seiten / Ziele / Vaults (O-09, D12) mit Ansicht «Miniaturen | Gliederung» in «Seiten» (D8) ----------
+     Drei Reiter (Seiten, Ziele, Vaults), nur Symbol, in einer Zeile mit Fixieren/Zuklappen. Innen kennt die Steuerung vier Inhalte (seiten, gliederung, ziele, vaults): «gliederung» ist die zweite Ansicht des Reiters «Seiten».
+     Den Namen nach aussen (aktuell(), zeige(), Ereignis 'sl-reiter', gemerkte Wahl) ändert das nicht. */
   var REITER = [
     { id: 'seiten', text: 'Seiten', symbol: 'seite', feld: 'lw-seitenliste' },
-    { id: 'gliederung', text: 'Gliederung', symbol: 'gliederung', feld: 'lw-nav' },
-    { id: 'suchen', text: 'Suchen', symbol: 'suche', feld: 'lw-suchen' },
-    { id: 'ziele', text: 'Ziele', symbol: 'ziel', feld: 'lw-ziele' }
+    { id: 'ziele', text: 'Ziele', symbol: 'ziel', feld: 'lw-ziele' },
+    { id: 'vaults', text: 'Vaults', symbol: 'bibliothek', feld: 'lw-sl-vaults' }
   ];
-  var reiterEl = null, aktReiter = 'seiten', tippEl = null, neuKnopf = null, vorlageKnopf = null, zieleEl = null, zieleSig = null;
+  var FELDER = [
+    { id: 'seiten', feld: 'lw-seitenliste', beschriftet: 'lw-sl-reiter-seiten' },
+    { id: 'gliederung', feld: 'lw-nav', beschriftet: 'lw-sl-ansicht-gliederung' },
+    { id: 'ziele', feld: 'lw-ziele', beschriftet: 'lw-sl-reiter-ziele' },
+    { id: 'vaults', feld: 'lw-sl-vaults', beschriftet: 'lw-sl-reiter-vaults' }
+  ];
+  var ANSICHTEN = [{ id: 'seiten', text: 'Miniaturen' }, { id: 'gliederung', text: 'Gliederung' }];
+  var reiterEl = null, ansichtEl = null, aktReiter = 'seiten', tippEl = null, neuKnopf = null, vorlageKnopf = null, zieleEl = null, zieleSig = null, vaultsEl = null;
+  var ansicht = 'seiten';   // zuletzt gewählte Ansicht des Reiters «Seiten»: 'seiten' (Miniaturen) oder 'gliederung'
   function reiterKnopf(id) { return reiterEl ? reiterEl.querySelector('[data-reiter="' + id + '"]') : null; }
+  function ansichtKnopf(id) { return ansichtEl ? ansichtEl.querySelector('[data-ansicht="' + id + '"]') : null; }
+  function reiterVon(name) { return name === 'gliederung' ? 'seiten' : name; }   // zu welchem der drei Reiter gehört der Inhalt
   function baueReiter() {
     reiterEl = document.getElementById('lw-sl-reiter');
     zieleEl = document.getElementById('lw-ziele');
@@ -496,14 +507,31 @@
     if (rolleEl && !document.getElementById('lw-suchen')) {
       rolleEl.appendChild(el('div', { id: 'lw-suchen', hidden: '' }));
     }
-    reiterEl.setAttribute('aria-label', 'Seiten, Gliederung, Suchen, Ziele');
+    /* D12: Feld für den Reiter «Vaults» (gleiche Stelle wie #lw-ziele) */
+    if (rolleEl && !document.getElementById('lw-sl-vaults')) rolleEl.appendChild(el('div', { id: 'lw-sl-vaults', hidden: '' }));
+    vaultsEl = document.getElementById('lw-sl-vaults');
+    reiterEl.setAttribute('aria-label', 'Seiten, Ziele und Vaults');
     REITER.forEach(function (r) {
       var k = el('button', { type: 'button', role: 'tab', id: 'lw-sl-reiter-' + r.id, 'aria-selected': 'false', 'aria-controls': r.feld, tabindex: '-1',
         'data-tipp': r.text, 'aria-label': r.text,
-        data: { reiter: r.id }, on: { click: function () { zeigeReiter(r.id); } } }, [ui.sym(r.symbol), el('span', { class: 'lw-sl-reiter-wort', text: r.text })]);
-      if (r.id === 'gliederung') k.setAttribute('data-knopf', 'nav-auf');   // der frühere Schalter «Navigation»
+        data: { reiter: r.id }, on: { click: function () { zeigeReiter(r.id === 'seiten' ? ansicht : r.id); } } }, [ui.sym(r.symbol), el('span', { class: 'lw-sl-reiter-wort', text: r.text })]);
       reiterEl.appendChild(k);
     });
+    /* D8: Schalter «Miniaturen | Gliederung» über dem Inhalt; nur sichtbar, solange der Reiter «Seiten» offen ist */
+    ansichtEl = el('div', { class: 'lw-segment', id: 'lw-sl-ansicht', role: 'group', 'aria-label': 'Ansicht der Seiten' });
+    ANSICHTEN.forEach(function (a) {
+      var k = el('button', { type: 'button', id: 'lw-sl-ansicht-' + a.id, 'aria-pressed': 'false', data: { ansicht: a.id }, on: { click: function () { zeigeReiter(a.id); } } }, [a.text]);
+      if (a.id === 'gliederung') k.setAttribute('data-knopf', 'nav-auf');   // der frühere Schalter «Navigation»
+      ansichtEl.appendChild(k);
+    });
+    ansichtEl.addEventListener('keydown', function (e) {
+      if (e.altKey || e.metaKey || e.ctrlKey) return;
+      var j = e.key === 'ArrowRight' || e.key === 'End' ? 1 : e.key === 'ArrowLeft' || e.key === 'Home' ? 0 : -1;
+      if (j < 0) return;
+      e.preventDefault(); zeigeReiter(ANSICHTEN[j].id); ansichtKnopf(ANSICHTEN[j].id).focus();
+    });
+    if (rolleEl && rolleEl.parentNode) rolleEl.parentNode.insertBefore(ansichtEl, rolleEl);
+    else reiterEl.parentNode.appendChild(ansichtEl);
     verbindeFelder();
     reiterEl.addEventListener('keydown', function (e) {
       var k = e.target.closest('[data-reiter]'); if (!k) return;
@@ -513,36 +541,64 @@
       else if (e.key === 'Home') j = 0;
       else if (e.key === 'End') j = ids.length - 1;
       if (j < 0 || e.altKey || e.metaKey || e.ctrlKey) return;
-      e.preventDefault(); zeigeReiter(ids[j]); reiterKnopf(ids[j]).focus();
+      e.preventDefault(); zeigeReiter(ids[j] === 'seiten' ? ansicht : ids[j]); reiterKnopf(ids[j]).focus();
     });
   }
-  /* C9: Alle drei Inhalte sind Reiterinhalte (tabpanel), benannt durch ihren Reiter. #lw-nav bekommt von 54-navigation.js die Rolle
-     «navigation»; sie wird hier zu «tabpanel», damit Reiter und Inhalt zusammengehören (die Benennung «Gliederung» kommt vom Reiter). */
+  /* C9: Alle Inhalte sind Reiterinhalte (tabpanel), benannt durch ihren Reiter. #lw-nav bekommt von 54-navigation.js die Rolle
+     «navigation»; sie wird hier zu «tabpanel», damit Reiter und Inhalt zusammengehören (benannt durch den Schalter «Gliederung»). */
   function verbindeFelder() {
-    REITER.forEach(function (r) {
+    FELDER.forEach(function (r) {
       var feld = document.getElementById(r.feld); if (!feld) return;
       if (feld.getAttribute('role') !== 'tabpanel') feld.setAttribute('role', 'tabpanel');
-      if (feld.getAttribute('aria-labelledby') !== 'lw-sl-reiter-' + r.id) feld.setAttribute('aria-labelledby', 'lw-sl-reiter-' + r.id);
+      if (feld.getAttribute('aria-labelledby') !== r.beschriftet) feld.setAttribute('aria-labelledby', r.beschriftet);
     });
   }
   function zeigeReiter(name, opt) {
     opt = opt || {};
-    if (!REITER.some(function (r) { return r.id === name; })) name = 'seiten';
+    if (!FELDER.some(function (r) { return r.id === name; })) name = 'seiten';
     var wechsel = name !== aktReiter;
     aktReiter = name;
+    if (name === 'seiten' || name === 'gliederung') ansicht = name;
+    var reiter = reiterVon(name);
     REITER.forEach(function (r) {
-      var feld = document.getElementById(r.feld), k = reiterKnopf(r.id), an = r.id === name;
-      if (k) { k.setAttribute('aria-selected', an ? 'true' : 'false'); k.setAttribute('tabindex', an ? '0' : '-1'); }
+      var k = reiterKnopf(r.id), an = r.id === reiter;
+      if (k) {
+        k.setAttribute('aria-selected', an ? 'true' : 'false'); k.setAttribute('tabindex', an ? '0' : '-1');
+        if (r.id === 'seiten') k.setAttribute('aria-controls', name === 'gliederung' ? 'lw-nav' : 'lw-seitenliste');
+      }
+    });
+    FELDER.forEach(function (r) {
+      var feld = document.getElementById(r.feld), an = r.id === name;
       if (!feld) return;
       feld.hidden = !an; feld.classList.remove('lw-herein');
       if (an && wechsel && !opt.still && !(LW.glas && LW.glas.ruhig && LW.glas.ruhig())) { void feld.offsetWidth; feld.classList.add('lw-herein'); }   // D1: neuer Inhalt blendet ein und schwebt 8 px hoch (nicht im ruhigen Modus)
     });
+    if (ansichtEl) {
+      ansichtEl.hidden = reiter !== 'seiten';
+      ANSICHTEN.forEach(function (a) { var k = ansichtKnopf(a.id); if (k) k.setAttribute('aria-pressed', a.id === name ? 'true' : 'false'); });
+    }
     verbindeFelder();
     if (tippEl) tippEl.hidden = name !== 'seiten';
     if (!opt.ohneMerken) LW.ablage.merke('sl-reiter', name);
     if (name === 'ziele') { zieleSig = null; zeichneZiele(); }
+    if (name === 'vaults') {
+      zeichneVaults(wechsel);
+      var bereich = LW.glas && LW.glas.bereiche && LW.glas.bereiche.seiten;
+      if (!opt.still && bereich && !bereich.istOffen()) bereich.oeffne();   // zugeklappter Seitenbereich: aufklappen, sonst bliebe der Reiter unsichtbar
+    }
     LW.melde('sl-reiter', { name: name });
     return name;
+  }
+  /* D12: LW.vaultPanel (31-vault-suche.js) hängt jedes Mal neue Elemente an und setzt seinen einzigen Merker P.r auf die neueste Zeichnung;
+     darum wird das Feld vorher geleert. Gezeichnet wird beim ersten Zeigen, bei jedem Wechsel auf den Reiter (P.r kann inzwischen zur rechten Leiste zeigen)
+     und solange nur der Grund («kein Dateizugriff») dasteht. */
+  function zeichneVaults(wechsel) {
+    if (!vaultsEl) return;
+    var leer = !vaultsEl.firstChild, grund = !!(vaultsEl.querySelector && vaultsEl.querySelector('[data-vault="grund"]'));
+    if (!leer && !wechsel && !grund) return;
+    while (vaultsEl.firstChild) vaultsEl.removeChild(vaultsEl.firstChild);
+    if (LW.vaultPanel) LW.vaultPanel(vaultsEl);
+    else vaultsEl.appendChild(el('p', { class: 'lw-kachel', text: 'Die Vault-Suche ist hier nicht eingebaut.' }));
   }
   LW.seitenReiter = { aktuell: function () { return aktReiter; }, zeige: zeigeReiter };
   /* «Seite» oder «Folie» in Reiter, Hinweis und Knopf; «Aus Vorlage» gibt es nur bei Dokumenten. */

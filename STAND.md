@@ -1222,3 +1222,8 @@ Zweig `ma-analyse-b`. Bericht: `aenderungen/analyse-b/BERICHT.md`, Belege in `ae
 - **Vorschläge V1–V12** mit Wirkung, Aufwand, Dateien und Risiko; für V1–V3 einsetzbare Werte, Muster und Tests. **Fragen an David:** 7.
 - **Abweichungen:** Kein eingebauter Browser in der Cloud (Chromium ohne Fenster). Foren für die Recherche gesperrt (nur Suchtreffer). Laut Zeile 6 ist B Mitarbeiter 2 zugeteilt; ich habe B auf Davids ausdrücklichen Auftrag gemacht. Bitte klären, ob B doppelt läuft.
 - **Wartet auf Davids Auswahl.**
+
+## Analyse A bereit, Halt 1 (Mitarbeiter 2 als Opus A, 28.11.2026, Zweig `ma-analyse-a`)
+- Bericht: `aenderungen/analyse-a/BERICHT.md` (Kurzfassung, Etappen 1 bis 4, Nutzerwünsche, Vorschlagsliste V1–V16, Fragen an David). Anhänge der Subagenten, Prüfskripte, Rohwerte und Bildschirmfotos in `aenderungen/analyse-a/`.
+- **Am Programm nichts geändert.** Code für V1 (Wiederholen nach schnellem ⌘Z), V3 (`LW.block` mit Merkzettel) und V4 (Broschüre meldet verlorene Links, Lesezeichen, Felder) nur als Diff `aenderungen/analyse-a/vorschlaege-V1-V3-V4.diff`. Geprüft in einer Scratch-Kopie: `alle-tests.sh` GRÜN 44 Reihen, Browser (V1, V4) mit und ohne Patch.
+- Belegt: nichts. Warte auf Davids Auswahl.

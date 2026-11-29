@@ -1,0 +1,31 @@
+{
+ "importMs": 4615,
+ "suchfelder": [
+  "Schriftgrösse in Punkt",
+  "Im Dokument suchen",
+  "Ersetzen durch",
+  "checkbox",
+  "checkbox",
+  "text",
+  "number",
+  "number",
+  "number",
+  "number"
+ ],
+ "sucheMs": 2019,
+ "sucheErgebnis": {
+  "auswahl": "",
+  "seiteSichtbar": 110,
+  "umfeld": "1 von 1\nErsetzen\nAlle ersetzen\nGross-/Kleinschreibung\nGanzes Wort\nS. 1\nAufgabe 150: Zelle Quelle Beobachtung…"
+ },
+ "navMs": 1512,
+ "nav": null,
+ "originalMs": 84,
+ "original": {
+  "ansicht": "editor",
+  "art": "dokument",
+  "iframes": 1,
+  "sectionsImRahmen": 160
+ },
+ "fehler": []
+}

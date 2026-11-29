@@ -60,6 +60,7 @@
     p.innerHTML = LW.saeubern(block.html) || '<br>';
     setzeListenAttr(p, block, eintraege, i, kontext);
     if (block.ausrichtung) p.setAttribute('data-aus', block.ausrichtung);
+    if (block.rahmenlinie === 'o' || block.rahmenlinie === 'u' || block.rahmenlinie === 'ou') p.setAttribute('data-rl', block.rahmenlinie);   // D6: Rahmenlinie oben/unten
     if (block.zeilenhoehe) { p.setAttribute('data-zh', String(block.zeilenhoehe)); p.style.lineHeight = String(block.zeilenhoehe); }   // direkter Zeilenabstand dieses Absatzes
     setzeFassung(p, block);
     if (LW.verankerung) LW.verankerung.blockAnwenden(p, block, kontext);   // Runde 7 (13i-anker.js): Platz für verankerte Objekte «über dem Text» und «in der Zeile»
@@ -499,6 +500,8 @@
           b.liste = l;
         } else b.liste = null;
         b.ausrichtung = k.getAttribute('data-aus') || null;
+        var rl = k.getAttribute('data-rl');
+        if (rl === 'o' || rl === 'u' || rl === 'ou') b.rahmenlinie = rl; else delete b.rahmenlinie;   // D6
         var zh = parseFloat(k.getAttribute('data-zh'));
         if (zh >= 1 && zh <= 2.5) b.zeilenhoehe = Math.round(zh * 100) / 100; else delete b.zeilenhoehe;
         var fa = k.getAttribute('data-fassung');
@@ -533,6 +536,22 @@
   function unsauber(sEl) { return !!sEl.querySelector('.lw-rahmen p [style]:not([data-fmt]), .lw-rahmen td [style]:not([data-fmt]), .lw-rahmen th [style]:not([data-fmt]), .lw-rahmen font, .lw-rahmen p div, .lw-rahmen p p'); }
   /* Übernimmt, was im DOM getippt wurde, ins Modell. titel gesetzt = eigener Rückgängig-Schritt (kein Tippen).
      opt.schritt: eigener Schritt mit diesem Titel (z. B. «Absatz» bei Enter), aber ohne die Seite neu zu zeichnen wie beim Tippen. */
+  /* TITEL-ANFANG (A17) Name eines Tipp-Schritts im Verlauf: «Tippen: ‹Das ist ein…›». Die ersten 3 Wörter, mit «…» höchstens 24 Zeichen. Reine Funktion. */
+  E._tippTitel = function (text) {
+    var w = String(text == null ? '' : text).replace(/\s+/g, ' ').replace(/^ | $/g, '').split(' ');
+    if (!w[0]) return 'Tippen';
+    var s = w.slice(0, 3).join(' '), mehr = w.length > 3;
+    if (s.length + (mehr ? 1 : 0) > 24) { s = s.slice(0, 23).replace(/ $/, ''); mehr = true; }
+    return 'Tippen: ‹' + s + (mehr ? '…' : '') + '›';
+  };
+  /* TITEL-ENDE */
+  /* Text des Absatzes an der Schreibmarke (für den Titel des Tipp-Schritts); leer, wenn keine Schreibmarke im Text steht */
+  function tippText() {
+    try {
+      var sel = window.getSelection(), b = sel && sel.rangeCount ? blockElVon(sel.anchorNode) : null;
+      return b ? b.textContent : '';
+    } catch (e) { return ''; }
+  }
   E.syncAusDom = function (titel, opt) {
     var eigen = opt && opt.schritt;
     if (tippTimer) { clearTimeout(tippTimer); tippTimer = null; }
@@ -542,7 +561,7 @@
     if (eigen === 'Absatz' || titel) { absatzNr++; absatzOffen = false; }   // ein Schritt mit eigenem Titel nimmt ein wartendes Enter mit
     schmutzig = {};
     var neuZeichnen = [];
-    var ok = LW.aendern(titel || eigen || 'Tippen', function () {
+    var ok = LW.aendern(titel || eigen || E._tippTitel(tippText()), function () {
       ids.forEach(function (id) {
         var s = LW.seite(id), sEl = E.seiteEl(id);
         if (!s || !sEl) return;
@@ -1016,6 +1035,51 @@
     schliesse();
     return teile;
   }
+  /* TEIL-ANFANG (A13) Riesige Absätze beim Einfügen teilen. Ein Absatz mit 400 000 Zeichen liess die Seite über 5 Minuten hängen.
+     Gewählt: Teilen im HTML-Text, nur an Stellen ausserhalb von Tags und Entities; offene Inline-Tags (fett, kursiv, Spanne mit Stil …) werden am
+     Schnitt geschlossen und im nächsten Stück wieder geöffnet. So bleibt die Formatierung erhalten und jedes Stück ist für sich gültiges HTML.
+     Schnitt bevorzugt nach Satzende (». « «! « «? »), sonst nach einem Leerzeichen, nur ohne beides hart (Wort ohne Lücke). Reine Funktion, kein DOM. */
+  E._teileLangenAbsatz = function (html, grenze, ziel) {
+    grenze = grenze || 20000; ziel = ziel || 5000;
+    var n = html.length;
+    if (n <= grenze) return [html];
+    var satz = [], leer = [], letztes = '', i = 0, c, j;
+    while (i < n) {
+      c = html.charAt(i);
+      if (c === '<') { j = html.indexOf('>', i); i = j < 0 ? n : j + 1; continue; }
+      if (c === '&') { j = html.indexOf(';', i); if (j > 0 && j - i <= 10) { letztes = 'x'; i = j + 1; continue; } }
+      if ((c === ' ' || c === '\n' || c === '\t') && letztes !== '' && letztes !== ' ') { leer.push(i + 1); if (/[.!?]/.test(letztes)) satz.push(i + 1); }
+      letztes = (c === ' ' || c === '\n' || c === '\t') ? ' ' : c;
+      i++;
+    }
+    function bis(feld, lim) {   // grösster Eintrag <= lim (binäre Suche), sonst -1
+      var a = 0, b = feld.length - 1, r = -1, m;
+      while (a <= b) { m = (a + b) >> 1; if (feld[m] <= lim) { r = feld[m]; a = m + 1; } else b = m - 1; }
+      return r;
+    }
+    var stuecke = [], start = 0, stapel = [];
+    while (n - start > ziel) {
+      var lim = start + ziel, ende = bis(satz, lim);
+      if (ende <= start + ziel / 2) { ende = bis(leer, lim); if (ende <= start) ende = -1; }
+      if (ende < 0) {   // kein Satzende, kein Leerzeichen: hart schneiden, aber nie mitten in einem Tag oder einer Entity
+        ende = lim;
+        var lt = html.lastIndexOf('<', ende - 1), gt = html.lastIndexOf('>', ende - 1);
+        if (lt > start && lt > gt) ende = lt;
+        else { var am = html.lastIndexOf('&', ende - 1); if (am > start && ende - am <= 10 && html.slice(am, ende).indexOf(';') < 0) ende = am; }
+      }
+      var stueck = html.slice(start, ende), vorn = stapel.map(function (t) { return t.s; }).join('');
+      var re = /<(\/?)([a-zA-Z0-9]+)([^>]*)>/g, m;
+      while ((m = re.exec(stueck))) {
+        if (/^(br|img|hr|wbr)$/i.test(m[2]) || /\/$/.test(m[3])) continue;
+        if (m[1]) { if (stapel.length) stapel.pop(); } else stapel.push({ n: m[2], s: m[0] });
+      }
+      stuecke.push(vorn + stueck + stapel.slice().reverse().map(function (t) { return '</' + t.n + '>'; }).join(''));
+      start = ende;
+    }
+    stuecke.push(stapel.map(function (t) { return t.s; }).join('') + html.slice(start));
+    return stuecke;
+  };
+  /* TEIL-ENDE */
   function beiEinfuegen(e) {
     var rEl = rahmenElVon(e.target);
     if (!rEl || !rEl.isContentEditable) return;
@@ -1026,7 +1090,12 @@
     if (!teile.length) return;
     var seitenId = rEl.parentNode.getAttribute('data-seite');
     E.syncAusDom();
-    var a = E.auswahl(), inZelle = !!a.inTabelle;
+    var a = E.auswahl(), inZelle = !!a.inTabelle, geteilt = false;
+    if (!inZelle) {   // A13: Absätze über 20 000 Zeichen an Satzgrenzen in Stücke von höchstens ~5 000 teilen (in Zellen bleibt es ein Absatz)
+      var neu = [];
+      teile.forEach(function (h) { var s = E._teileLangenAbsatz(h); if (s.length > 1) geteilt = true; neu = neu.concat(s); });
+      if (geteilt) teile = neu;
+    }
     if (teile.length === 1 || inZelle) document.execCommand('insertHTML', false, teile.join('<br>'));
     else {
       var p = blockElVon(window.getSelection().getRangeAt(0).startContainer);
@@ -1034,7 +1103,8 @@
       document.execCommand('insertHTML', false, teile.map(function (h) { return '<p class="lw-b" data-vorlage="' + LW.esc(vorl) + '">' + (h || '<br>') + '</p>'; }).join(''));
     }
     schmutzig[seitenId] = true;
-    E.syncAusDom('Einfügen');
+    E.syncAusDom('Einfügen');   // ein einziger Rückgängig-Schritt, auch mit geteilten Absätzen
+    if (geteilt) LW.ui.toast('Der eingefügte Text war sehr lang. Er steht jetzt in ' + teile.length + ' Absätzen, damit das Tippen flüssig bleibt. ⌘Z macht es rückgängig.', 'hinweis');
   }
 
   /* ---------- Anschluss an den Kern ---------- */

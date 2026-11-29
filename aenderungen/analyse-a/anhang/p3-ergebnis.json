@@ -1,0 +1,46 @@
+{
+ "scanBytes": 22908793,
+ "bildMs": 6022,
+ "bild": {
+  "bildrahmen": 1,
+  "medienId": "m_mx0yplxtd9kbx",
+  "docJson": 4302
+ },
+ "medium": null,
+ "ablage": {
+  "medienEintraege": 18,
+  "medienZeichen": 2429417
+ },
+ "docx": {
+  "bytes": 1831290,
+  "ms": 3277
+ },
+ "pptxHinweis": "Dokument, nicht Präsentation",
+ "pdf": {
+  "bytes": 663135,
+  "ms": 1791
+ },
+ "toasts": [
+  "Die Word-Datei ist gespeichert: Exportprobe.docx. Einiges wurde vereinfacht oder nicht übernommen.Bericht zeigen",
+  "Das PDF ist gespeichert: Exportprobe.pdf"
+ ],
+ "vorher": {
+  "absaetze": 8,
+  "text": "Wasser im Alltag|Absatz 0: Die Lernenden untersuchen, wie viel Wasser eine Familie an einem Tag braucht, und vergleichen die Werte.|Absatz 1: Die Lernenden untersuchen, wie viel Wasser eine Familie an einem Tag braucht, und vergleichen die Werte.|Absatz 2: Die Lernenden untersuchen, wie viel Wasser ",
+  "rahmen": [
+   "text:haupt",
+   "bild:frei"
+  ]
+ },
+ "nachher": {
+  "titel": "probe",
+  "absaetze": 9,
+  "text": "|Wasser im Alltag|Absatz 0: Die Lernenden untersuchen, wie viel Wasser eine Familie an einem Tag braucht, und vergleichen die Werte.|Absatz 1: Die Lernenden untersuchen, wie viel Wasser eine Familie an einem Tag braucht, und vergleichen die Werte.|Absatz 2: Die Lernenden untersuchen, wie viel Wasser",
+  "rahmen": [
+   "text:haupt"
+  ]
+ },
+ "pdfSeiten": 0,
+ "pdfStructTree": false,
+ "fehler": []
+}

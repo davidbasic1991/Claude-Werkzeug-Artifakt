@@ -693,6 +693,10 @@
     if (vor && vor.length) o.children = vor.concat(o.children);   // X-01a: verankerte Objekte der Seite am ersten Absatz, der auf ihr beginnt
     var al = ausrichtung(D, block.ausrichtung);
     if (al) o.alignment = al;
+    if (block.rahmenlinie === 'o' || block.rahmenlinie === 'u' || block.rahmenlinie === 'ou') {   // D6: <w:pBdr> top/bottom einfach 0.75pt (sz 6 = 6/8 pt), Abstand 1pt; die Bibliothek ordnet pBdr schemagerecht ein
+      var lin = { style: D.BorderStyle.SINGLE, size: 6, space: 1, color: 'auto' };
+      o.border = {}; if (block.rahmenlinie !== 'u') o.border.top = lin; if (block.rahmenlinie !== 'o') o.border.bottom = lin;
+    }
     if (liste) { o.numbering = { reference: liste.ref, level: liste.level }; if (liste.instance !== undefined) o.numbering.instance = liste.instance; }   // instance: nur Listen mit Definition (EX-NF01)
     if (extra) Object.assign(o, extra);
     if (+block.zeilenhoehe) o.spacing = Object.assign({}, o.spacing, { line: Math.round(+block.zeilenhoehe * 240), lineRule: 'auto' });   // direkter Zeilenabstand des Absatzes
@@ -884,10 +888,16 @@
     return Promise.resolve(LW.medien.hole(block.medienId)).then(function (m) {
       if (!m) return fehlt('die Bilddatei fehlt in der Ablage');
       var typ = /jpe?g/i.test(m.typ || '') ? 'jpg' : /png/i.test(m.typ || '') ? 'png' : null;
-      if (!typ) return fehlt('Bildtyp ' + (m.typ || 'unbekannt') + ' wird nicht unterstützt');
       var bMm = Math.min(+block.b || 60, ctx.textBreiteMm), v = +block.v || ((m.hpx && m.bpx) ? m.hpx / m.bpx : 0.75);
       var wPx = Math.max(1, Math.round(bMm * 96 / 25.4)), hPx = Math.max(1, Math.round(bMm * v * 96 / 25.4));
-      var o = { type: typ, data: m.bytes(), transformation: { width: wPx, height: hPx } };
+      // SVG kennt Word-Export nicht überall: als PNG gerastert einbetten (wie Formen), statt «[Bild fehlt]»
+      if (!typ && istSvg(m)) {
+        return svgAlsPng(m, wPx, hPx).then(function (png) { return mitBild(png.bytes, 'png'); }, function () { return fehlt('das SVG-Bild liess sich nicht in ein PNG umrechnen'); });
+      }
+      if (!typ) return fehlt('Bildtyp ' + (m.typ || 'unbekannt') + ' wird nicht unterstützt');
+      return mitBild(m.bytes(), typ);
+      function mitBild(daten, art) {
+      var o = { type: art, data: daten, transformation: { width: wPx, height: hPx } };
       var alt = block.dekorativ ? '' : String(block.alt || '');
       o.altText = { name: block.dekorativ ? '' : (m.name || 'Bild'), title: alt ? alt : '', description: alt };
       if (block.dekorativ) o.decorative = true;
@@ -897,7 +907,17 @@
       var al = ausrichtung(D, block.ausrichtung);
       if (al) p.alignment = al;
       return cap ? [new D.Paragraph(p), cap] : [new D.Paragraph(p)];
+      }
     }, function (e) { console.warn('LW Word-Export: Bild', e); return fehlt('Bild konnte nicht gelesen werden'); });
+  }
+  /* SVG-Medium (typ image/svg+xml) -> PNG-Bytes über LW.objekte.svgZuPng (Dreifachauflösung, damit es scharf bleibt) */
+  function istSvg(m) { return /svg/i.test((m && m.typ) || ''); }
+  function svgAlsPng(m, wPx, hPx) {
+    return Promise.resolve().then(function () {
+      var svg = new TextDecoder('utf-8').decode(m.bytes());
+      if (!LW.objekte || !LW.objekte.svgZuPng) throw new Error('keine Rasterung');
+      return LW.objekte.svgZuPng(svg, wPx * 3, hPx * 3);
+    }).then(function (p) { if (!p || !p.bytes) throw new Error('leer'); return p; });
   }
 
   /* Bildbeschriftung: «Abbildung N: Text» direkt unter dem Bild, Formatvorlage «Caption» (Beschriftung), N als SEQ-Feld mit vorbelegter Zahl */
@@ -1293,6 +1313,12 @@
   }
   function objektBild(D, ctx, r, si, opt) {
     return Promise.resolve().then(function () { return objektAlsBild(r, ctx.doc); }).then(function (p) {
+      // Bildrahmen mit SVG-Medium: als PNG gerastert einbetten
+      if (p && p.bytes && /svg/i.test(String(p.mime || ''))) {
+        return svgAlsPng({ bytes: function () { return p.bytes; } }, px(+r.b || 10), px(+r.h || 10)).then(function (q) { return { bytes: q.bytes, mime: 'image/png' }; });
+      }
+      return p;
+    }).then(function (p) {
       var mime = String((p && p.mime) || ''), typ = /jpe?g/i.test(mime) ? 'jpg' : /png/i.test(mime) ? 'png' : null;
       if (!p || !p.bytes || !typ) throw new Error('kein Bild');
       var bMm = +r.b || 10, hMm = +r.h || 10;
@@ -2250,6 +2276,28 @@
   LW.docxExport.intern = { zeichenLauf: zeichenLauf, baueStile: baueStile, vorlagenIds: vorlagenIds, zeichenIds: zeichenIds, zeichenStile: zeichenStile, vorlageEigenschaften: vorlageEigenschaften, nummerListe: nummerListe, listenZuordnung: listenZuordnung, defFormat: defFormat, defWert: defWert, defEbenen: defEbenen, defSchritt: defSchritt, tabStil: tabStil, listenEbenen: listenEbenen, kopfFussStile: kopfFussStile, farbHex: farbHex, gruppenNachziehen: gruppenNachziehen, ketteNachziehen: ketteNachziehen, spiegelSettings: spiegelSettings,
     formateAufloesen: formateAufloesen, ankerPlan: ankerPlan, ankerLage: ankerLage, ankerZielPruefer: ankerZielPruefer, tabWerte: tabWerte, textfeldStil: textfeldStil, zipText: zipText, zellPlan: zellPlan, tabellenStile: tabellenStile, stilNachziehen: stilNachziehen };
 
+  /* K1: Was beim Word-Export verloren geht oder anders wird, aus dem Dokument gelesen (ohne den Export auszuführen). -> Liste von Sätzen.
+     Zahlen kommen aus LW.pdf.vorabZahlen (40-export-pdf.js); fehlt es, bleibt die Liste leer. Beleg je Fall im Kommentar. */
+  LW.docxExport.vorabVerlust = function (doc) {
+    var out = [], z = LW.pdf && LW.pdf.vorabZahlen ? LW.pdf.vorabZahlen(doc) : null;
+    if (!doc || !z) return out;
+    var praes = doc.art === 'praesentation';
+    function n(k, eins, viele) { return k === 1 ? eins : k + ' ' + viele; }
+    if (z.felder && !(doc.schutz && doc.schutz.art === 'felder')) out.push(n(z.felder, 'Ein Ausfüllfeld wird', 'Ausfüllfelder werden') + ' in Word zu ' + (z.felder === 1 ? 'einer Linie' : 'Linien') + ' zum Schreiben von Hand.');   // 45-export-word.js:983-1004 (echte Formularfelder nur mit Schutz «felder», :2092)
+    if (z.ebenenWeg) out.push(z.ebenenWeg === 1 ? 'Ein Objekt auf einer ausgeblendeten oder nicht druckbaren Ebene fehlt in der Word-Datei.' : z.ebenenWeg + ' Objekte auf ausgeblendeten oder nicht druckbaren Ebenen fehlen in der Word-Datei.');   // :2220
+    if (z.spruenge) out.push(z.spruenge === 1 ? 'Ein Sprung an einem Objekt geht in Word nicht; Links auf Webadressen und E-Mail gehen.' : z.spruenge + ' Sprünge an Objekten gehen in Word nicht; Links auf Webadressen und E-Mail gehen.');   // :1198-1201
+    if (z.aufnahmen) out.push('Sprachaufnahmen sind in Word nicht enthalten.');   // :2125
+    if (z.medien) out.push((z.medien === 1 ? 'Ein Video oder Ton steht' : z.medien + ' Videos oder Töne stehen') + ' in Word nur als Vorschaubild.');   // :2127
+    if (praes && doc.master && (doc.master.elemente || []).length) out.push('Die Elemente des Folienmasters sind in Word nicht enthalten.');   // :2092
+    if (praes && (doc.seiten || []).some(function (s) { return s && ((Array.isArray(s.animationen) && s.animationen.length) || s.uebergang); })) out.push('Animationen und Übergänge gibt es in Word nicht.');   // :1265
+    if (LW.bogenAktiv && LW.bogenAktiv(doc)) out.push('Word zeigt die Seiten einzeln; der Bundsteg der Doppelseiten gilt nur in der Ansicht und im PDF.');   // :2224
+    if (LW.hintergrund && (doc.seiten || []).length > 1) {   // :2208-2218 (nur ein Hintergrund für das ganze Dokument)
+      var hgs = {};
+      (doc.seiten || []).forEach(function (sx) { hgs[String(LW.hintergrund(doc, sx) || '#FFFFFF').toUpperCase()] = true; });
+      if (Object.keys(hgs).length > 1) out.push('Word kennt nur einen Hintergrund für das ganze Dokument: Es gilt der von Seite 1.');
+    }
+    return out;
+  };
   LW.docxExport.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
     if (!doc) return Promise.reject(new Error('Es ist kein Dokument offen.'));

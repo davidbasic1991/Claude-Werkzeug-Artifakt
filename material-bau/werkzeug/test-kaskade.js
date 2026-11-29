@@ -83,7 +83,7 @@ pruefe('vorlageBasisMoeglich vorhanden', typeof LW.vorlageBasisMoeglich === 'fun
 /* --- 4. Bestehende Dokumente: CSS unverändert (Vergleichswert vor K-05a gemessen: 8262 Zeichen) --- */
 var aus = [];
 ['dokument', 'praesentation'].forEach(function (a) { var x = LW.neuesDokument('T', a); aus.push(LW.vorlagenCss(x)); aus.push(LW.vorlagenCss(x, '.x')); });
-var t = ohneFs(aus.join('\n----\n')).split('\n').filter(function (z) { return z.indexOf('[data-zv=') < 0; }).join('\n');   /* K-05c: Zeichenvorlagen-Zeilen kommen dazu, alles andere bleibt */
+var t = ohneFs(aus.join('\n----\n')).split('\n').filter(function (z) { return z.indexOf('[data-zv=') < 0 && z.indexOf('[data-rl=') < 0; }).join('\n');   /* K-05c: Zeichenvorlagen-Zeilen kommen dazu, alles andere bleibt; D6: ebenso die Rahmenlinien-Zeile [data-rl=] */
 pruefe('CSS Standardvorlagen unverändert (Länge ' + t.length + ')', t.length === 8262);
 pruefe('CSS Standardvorlagen unverändert (sha256)', crypto.createHash('sha256').update(t).digest('hex') === 'f2bae0342cb591e1f067fa2fafba6b81a5598a9014f773d4962dcca856abee03');
 

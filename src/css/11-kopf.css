@@ -108,3 +108,23 @@
 #lw-kopf #lw-kopf-aktion{order:-1}
 #lw-kopf #lw-kopf-hilfe{flex:none;min-width:32px;min-height:32px}
 #lw-kopf #lw-kopf-hilfe:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+
+/* ===== D7 (29.11.2026): im Editor Kopf und Band in einer Zeile =====
+   Spalten: links (Marke, Schnellzugriff) · Bandreiter (gibt nach, 14g faltet zu «⋯») · Umschalter · rechts. */
+#lw-kopf.lw-kopf--einzeilig{grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:10px}
+#lw-kopf.lw-kopf--einzeilig .lw-kopf-links{grid-column:1}
+#lw-kopf.lw-kopf--einzeilig #lw-band-o-reiter{grid-column:2;min-width:0;margin-left:4px}
+#lw-kopf.lw-kopf--einzeilig #lw-modus{grid-column:3}
+#lw-kopf.lw-kopf--einzeilig .lw-kopf-rechts{grid-column:4}
+/* Suche nur als Lupe, Strg+K bleibt (Namensschild nennt den Befehl) */
+#lw-kopf.lw-kopf--einzeilig #lw-kopf-suche{width:32px;padding:0;justify-content:center}
+#lw-kopf.lw-kopf--einzeilig #lw-kopf-suche>span,#lw-kopf.lw-kopf--einzeilig #lw-kopf-suche>kbd{display:none}
+/* die leere Reiterzeile im Band fällt weg */
+body.lw-einzeilig #lw-band .lw-band-kopf{display:none}
+/* Pfad unten in der Statuszeile: kleiner, gleiche Knöpfe */
+#lw-status #lw-pfad{flex:0 1 auto;font-size:inherit;line-height:inherit}
+#lw-status #lw-pfad button,#lw-status #lw-pfad b{height:22px;padding:0 6px}
+/* Wunsch David 29.11.2026: «Bearbeiten | Vorschau Lernende» im Editor schmal, damit die Reiter Start … Ansicht Platz haben */
+#lw-kopf.lw-kopf--einzeilig #lw-modus{padding:2px}
+#lw-kopf.lw-kopf--einzeilig #lw-modus button{padding-left:9px;padding-right:9px;min-height:26px;height:26px;font-size:12.5px;line-height:26px;letter-spacing:-.005em}
+#lw-kopf.lw-kopf--einzeilig .lw-modus-lang{display:none}

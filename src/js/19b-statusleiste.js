@@ -160,10 +160,10 @@
       einpassenBtn.addEventListener('click', function () { if (E && E.zoomEinpassen) E.zoomEinpassen(); });
 
       stimmungBtn = el('button', {
-        type: 'button', class: 'lw-st-btn lw-w', 'aria-label': 'Hintergrundstimmung wechseln',
-        'data-tipp': 'Stimmung wechseln', 'data-tipp-lage': 'oben'
+        type: 'button', class: 'lw-st-btn lw-w', 'aria-label': 'Farbe der Oberfläche', 'aria-haspopup': 'menu',
+        'data-tipp': 'Farbe der Oberfläche', 'data-tipp-lage': 'oben'
       }, [ui.sym('stimmung')]);
-      stimmungBtn.addEventListener('click', function () { if (LW.glas) LW.glas.naechsteStimmung(); });
+      stimmungBtn.addEventListener('click', function () { if (LW.farben) LW.farben.menu(stimmungBtn); else if (LW.glas) LW.glas.naechsteStimmung(); });
 
       var zoomGruppe = el('div', { id: 'lw-status-zoom', class: 'lw-st-zoom', role: 'group', 'aria-label': 'Zoom' }, [
         minusBtn, regler, plusBtn, wertBtn, hundertBtn, einpassenBtn, stimmungBtn
@@ -203,9 +203,10 @@
 
   function aktualisiereStimmung() {
     if (!stimmungBtn || !LW.glas) return;
-    var name = LW.glas.stimmung ? LW.glas.stimmung() : 'Abend';
-    stimmungBtn.setAttribute('aria-label', 'Hintergrundstimmung wechseln, jetzt ' + name);
-    stimmungBtn.setAttribute('data-tipp', 'Stimmung: ' + name);
+    var f = LW.farben ? LW.farben.liste().filter(function (x) { return x.id === LW.farben.aktuell(); })[0] : null;
+    var name = f ? f.name : (LW.glas.stimmung ? LW.glas.stimmung() : '');
+    stimmungBtn.setAttribute('aria-label', 'Farbe der Oberfläche, jetzt ' + name);
+    stimmungBtn.setAttribute('data-tipp', 'Farbe der Oberfläche: ' + name);
   }
 
   function aktualisiere() {
@@ -221,6 +222,7 @@
   LW.an('start', baue);
   LW.an('zoom', aktualisiereZoom);
   LW.an('stimmung', aktualisiereStimmung);
+  LW.an('farbe', aktualisiereStimmung);
   ['ansicht', 'modus', 'doc-geladen', 'doc-geaendert', 'auswahl'].forEach(function (ev) {
     LW.an(ev, aktualisiere);
   });

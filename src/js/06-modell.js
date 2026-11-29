@@ -144,6 +144,23 @@
     doc.format.b = rund(b); doc.format.h = rund(h);
     if (doc.art === 'dokument') LW.raenderAnwenden(doc);
   };
+  /* A9 «Papierformat»: Papiergrössen eines Dokuments (kurze Seite × lange Seite in mm). Hoch/quer entscheidet nur, welche Seite die Breite ist.
+     Den Wechsel setzt LW.papierSetzen (66-folien.js, ein Rückgängig-Schritt); hier nur die Daten und die reinen Prüfungen. */
+  LW.PAPIERE = [{ id: 'A4', kurz: 210, lang: 297 }, { id: 'A3', kurz: 297, lang: 420 }, { id: 'A2', kurz: 420, lang: 594 }];
+  /* Klartext, warum das Papierformat nicht gewählt werden kann, sonst true. Reine Prüfung der Dokumentart (Sperre «nur Lesen» prüft der Befehl). */
+  LW.papierGrund = function (doc) {
+    if (!doc) return 'Öffne zuerst ein Dokument.';
+    if (doc.art === 'praesentation') return 'Das Papierformat gibt es nur bei Dokumenten. Bei Präsentationen stellst du das Folienformat ein.';
+    if (doc.art === 'htmldossier') return 'Beim HTML-Dossier bleibt das Original, wie es ist. Das Papierformat lässt sich dort nicht ändern.';
+    if (doc.lernpfad || doc.art === 'lernpfad') return 'Im Lernpfad-Dossier bleibt das Format A4.';
+    return true;
+  };
+  /* { papier: 'A4'|'A3'|'A2'|null, ausrichtung: 'hoch'|'quer' } nach doc.format (papier null = eigenes Mass) */
+  LW.papierAktuell = function (doc) {
+    var f = doc && doc.format || LW.FORMATE.dokument, k = Math.min(f.b, f.h), l = Math.max(f.b, f.h), p = null;
+    LW.PAPIERE.forEach(function (x) { if (Math.abs(x.kurz - k) < 0.05 && Math.abs(x.lang - l) < 0.05) p = x.id; });
+    return { papier: p, ausrichtung: f.b > f.h ? 'quer' : 'hoch' };
+  };
   /* Farben: Ein Wert ist entweder fest ('#RRGGBB') oder eine Rolle des Designs ('@akzent'). doc.farben = { hintergrund, text, ueberschrift, akzent, flaeche, linie }
      (setzt «Designs»). LW.farbe löst auf; ohne Design gelten die Vorgaben. */
   LW.FARBEN_VORGABE = { hintergrund: '#FFFFFF', text: '#2C100E', ueberschrift: '#2C100E', akzent: '#9A4A22', flaeche: '#F3E9E1', linie: '#8A6F63' };
@@ -229,7 +246,9 @@
     });
     return s;
   };
-  LW.neuesDokument = function (titel, art) {
+  /* A10: opt.ohneVorlage (nur Dokument, nur wenn kein Vorlagenpaket gewählt ist, setzt LW.neu): Standardtext 12 pt, Ränder links/rechts 35 mm = Satzspiegel 140 mm,
+     etwa 66 Zeichen je Zeile (Inter ≈ 0,5 em je Zeichen). Ohne die Option bleibt alles wie bisher (Pakete, Importe, Lernpfad, Präsentation). */
+  LW.neuesDokument = function (titel, art, opt) {
     art = art === 'praesentation' ? 'praesentation' : 'dokument';
     var doc = {
       id: LW.neueId('d'), titel: titel || 'Ohne Titel', art: art,
@@ -238,6 +257,7 @@
       vorlagen: LW.standardVorlagen(), seiten: [],
       sprache: 'de-CH', erstellt: LW.jetzt(), geaendert: LW.jetzt(), v: 2   /* v3 erst mit Stories (K-01d) */
     };
+    if (opt && opt.ohneVorlage && art === 'dokument') { doc.raender = { o: 20, r: 35, u: 20, l: 35 }; doc.vorlagen.standard.groesse = 12; }
     doc.seiten.push(LW.neueSeite(doc, art === 'praesentation' ? 'titel' : 'text'));
     return doc;
   };
@@ -639,6 +659,8 @@
     if (LW.hatNummern(doc)) css += W + ' p.lw-b[data-unr]:not([data-liste])::before{content:attr(data-unr) "\\2002"}\n';
     css += W + ' [data-aus="mitte"]{text-align:center}' + W + ' [data-aus="rechts"]{text-align:right}' + W + ' [data-aus="block"]{text-align:justify}\n';
     if (Object.keys(doc.vorlagen).some(function (k) { return doc.vorlagen[k] && AUSRICHTUNG_CSS[doc.vorlagen[k].ausrichtung]; })) css += W + ' [data-aus="links"]{text-align:left}\n';
+    /* D6: Rahmenlinien oben/unten am Absatz: 0.75pt durchgezogen in Textfarbe, 1pt Abstand an der Linienseite */
+    css += W + ' p.lw-b[data-rl="o"],' + W + ' p.lw-b[data-rl="ou"]{border-top:0.75pt solid currentColor;padding-top:1pt}' + W + ' p.lw-b[data-rl="u"],' + W + ' p.lw-b[data-rl="ou"]{border-bottom:0.75pt solid currentColor;padding-bottom:1pt}\n';
     css += W + ' p.lw-b[data-liste]::before{content:attr(data-nr) !important;counter-increment:none !important}\n';
     if (LW.nummerierungCss) css += LW.nummerierungCss(doc, W);   /* Runde 7, M2-B (NF-01): Einzug und hängender Einzug je Ebene; nur mit doc.nummerierungen */
     css += W + ' p.lw-b:first-child{margin-top:0}\n';

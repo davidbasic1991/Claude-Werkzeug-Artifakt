@@ -23,6 +23,7 @@
 <symbol id="s-sperre" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M3.8 3.8l8.4 8.4"/></symbol>
 <symbol id="s-haken" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.5"/></symbol>
 <symbol id="s-hilfe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.6-1.2 1-1.2 2M8 11.7h.01"/></symbol>
+<symbol id="s-rahmenlinie" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" stroke-dasharray="1.5 1.5"/><path d="M2 13.5h12" stroke-width="2"/></symbol>
 <symbol id="s-tabelle" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 10h11M7 6.5V13"/></symbol>
 <symbol id="s-liste-punkt" viewBox="0 0 16 16"><g fill="currentColor" stroke="none"><circle cx="3" cy="4" r="1"/><circle cx="3" cy="8" r="1"/><circle cx="3" cy="12" r="1"/></g><path d="M6.5 4h7M6.5 8h7M6.5 12h7"/></symbol>
 <symbol id="s-liste-nummer" viewBox="0 0 16 16"><path d="M6.5 4h7M6.5 8h7M6.5 12h7M2.3 3.3l1-.7v3M2.2 7.3c.4-.7 1.8-.5 1.6.3-.2.6-1.2 1-1.6 1.6h1.8M2.2 11.3h1.6l-.8 1c.7-.1 1 .4.9.9-.1.6-1.1.8-1.7.4"/></symbol>
@@ -65,7 +66,7 @@
     </div>
     <div id="lw-modus" class="lw-segment lw-segment--rahmen" role="group" aria-label="Modus">
       <button type="button" data-modus="bearbeiten" aria-pressed="true">Bearbeiten</button>
-      <button type="button" data-modus="lernende" aria-pressed="false">Vorschau Lernende</button>
+      <button type="button" data-modus="lernende" aria-pressed="false" aria-label="Vorschau Lernende" data-tipp="Vorschau Lernende: so sehen Lernende das Dokument">Vorschau<span class="lw-modus-lang"> Lernende</span></button>
     </div>
     <div class="lw-kopf-rechts">
       <div id="lw-kopf-werkzeug"></div>
@@ -93,12 +94,12 @@
           <button type="button" class="lw-knopf lw-knopf--klein" id="lw-vorschau-zurueck">Zurück zum Bearbeiten</button>
         </div>
         <div class="lw-ed-koerper">
-          <aside id="lw-seitenleiste" class="lw-sb lw-sb--seiten lw-glas" data-brechung aria-label="Seiten, Gliederung und Ziele" style="--b:210px">
+          <aside id="lw-seitenleiste" class="lw-sb lw-sb--seiten lw-glas" data-brechung aria-label="Seiten, Ziele und Vaults" style="--b:210px">
             <div class="lw-sb-werkzeug">
+              <div id="lw-sl-reiter" class="lw-segment" role="tablist" aria-label="Seiten, Ziele und Vaults"></div>
               <button type="button" class="lw-sb-knopf lw-w" data-aktion="fix" aria-pressed="true" aria-label="Seitenbereich fixieren" data-tipp="Fixierung lösen"><svg class="lw-sym" aria-hidden="true"><use href="#s-pin"></use></svg></button>
               <button type="button" class="lw-sb-knopf lw-w" data-aktion="zu" aria-label="Seitenbereich zuklappen" data-tipp="Zuklappen"><svg class="lw-sym" aria-hidden="true"><use href="#s-zu-links"></use></svg></button>
             </div>
-            <div id="lw-sl-reiter" class="lw-segment" role="tablist" aria-label="Seiten, Gliederung, Ziele"></div>
             <div class="lw-sb-rolle" id="lw-sl-rolle">
               <div id="lw-nav" hidden></div>
               <div id="lw-seitenliste"></div>

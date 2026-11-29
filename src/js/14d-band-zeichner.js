@@ -4,7 +4,7 @@
    - Drei Knopfgroessen: g (gross, Karte mit --r-karte, E15), k (klein mit Wort), s (rund, nur Symbol, E15).
    - Gruppen getrennt durch senkrechte Trennlinien (i.lw-strich), keine Gruppennamen ausser Layout (Einzug/Abstand).
    - Geteilte Knoepfe (Hauptklick + Pfeil ▾), Menuepfeile, Grauzustand (bleibt stehen, Grund im Tipp), Schalter (aria-pressed).
-   - E12: Schriftgroesse als Word-Feld mit Liste + A▲/A▼; der Drehregler bleibt als zweite Darstellung per Knopf/Popover erreichbar.
+   - D5: Schriftgroesse als ein runder Drehknopf (ziehen, Mausrad, Pfeiltasten, Zahl eintippen) mit Liste ▾; A▲/A▼ und der Drehregler-Popover sind entfallen.
    - Sonderarten-Register: LW.bandO.teilTyp(name, fn) fuer 'feld', 'zahl', 'haken', 'katalog' (O-04). */
 (function () {
   'use strict';
@@ -17,7 +17,6 @@
   var knoepfe = [];       // [{ el, t, haupt, pfeil }]
   var aktualisierer = []; // [fn] fuer Sonderarten (feld, zahl, haken, katalog)
   var gezeigtSig = '';
-  var drehPop = null;
   var tippMass = null;
 
   function istOffice() { return true; }
@@ -201,36 +200,13 @@
   }
 
   /* ---------- Eingebaute Sonderarten: feld (Schrift, Groesse + E12 Drehregler), zahl, haken ---------- */
-  function schliesseDrehPop() {
-    if (drehPop) {
-      if (drehPop.el && drehPop.el.parentNode) drehPop.el.remove();
-      if (drehPop.knopf) drehPop.knopf.setAttribute('aria-expanded', 'false');
-      document.removeEventListener('mousedown', drehPop.ausserhalb, true);
-      document.removeEventListener('keydown', drehPop.esc, true);
-      drehPop = null;
-    }
-  }
-  function oeffneDrehPop(anker) {
-    if (drehPop && drehPop.knopf === anker) { schliesseDrehPop(); return; }
-    schliesseDrehPop();
-    if (!H.drehregler) return;
-    var r = anker.getBoundingClientRect();
-    var pop = el('div', { class: 'lw-bo-dreh-pop lw-glas lw-glas--vorn', role: 'dialog', 'aria-label': 'Schriftgrösse (Drehregler)' }, [
-      el('div', { class: 'lw-bo-dreh-kopf', text: 'Schriftgrösse (Drehregler)' }),
-      H.drehregler()
-    ]);
-    pop.style.left = Math.max(8, Math.min(window.innerWidth - 190, r.left - 50)) + 'px';
-    pop.style.top = (r.bottom + 6) + 'px';
-    var ziel = document.getElementById('lw-menues') || document.body;
-    ziel.appendChild(pop);
-    if (H.fuelleDreh) H.fuelleDreh();
-    anker.setAttribute('aria-expanded', 'true');
-    var ausserhalb = function (e) { if (!pop.contains(e.target) && !anker.contains(e.target)) schliesseDrehPop(); };
-    var esc = function (e) { if (e.key === 'Escape') { schliesseDrehPop(); anker.focus(); } };
-    document.addEventListener('mousedown', ausserhalb, true);
-    document.addEventListener('keydown', esc, true);
-    drehPop = { el: pop, knopf: anker, ausserhalb: ausserhalb, esc: esc };
-  }
+  /* D5: Drehknopf der Schriftgroesse. Bereich wie der Befehl text.groesse (6 bis 96 pt, 47-direktformat.js).
+     Marke: -135 Grad (Minimum) bis +135 Grad (Maximum), 0 Grad = oben. Ziehen ist relativ: hoch oder nach rechts = groesser. */
+  var DK = { MIN: 1, MAX: 96, W0: -135, BOGEN: 270, PX_PRO_PT: 3, WARTE: 350, MITTE: 13 };
+  function dkKlemme(v) { v = Math.round(+v); if (isNaN(v)) v = 11; return Math.max(DK.MIN, Math.min(DK.MAX, v)); }
+  function dkWinkel(v) { v = Math.max(DK.MIN, Math.min(DK.MAX, +v || DK.MIN)); return DK.W0 + (v - DK.MIN) / (DK.MAX - DK.MIN) * DK.BOGEN; }
+  function dkAusZug(start, dx, dy) { return dkKlemme(start + (dx - dy) / DK.PX_PRO_PT); }
+  function dkSchritt(wert, richtung, gross) { return dkKlemme(Math.round(wert) + richtung * (gross ? 10 : 1)); }
 
   var SCHRIFT_TEXT = { 'Inter': 'Inter (Standard)', 'Century Gothic': 'Century Gothic (in Word)' };
   typen.feld = function (t) {
@@ -267,66 +243,152 @@
 
     if (t.feld === 'groesse') {
       var staffel = LW.SCHRIFTGROESSEN || [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
+      var NS = 'http://www.w3.org/2000/svg';
+      function svgEl(tag, attrs) { var e = document.createElementNS(NS, tag); Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); return e; }
       var inp = el('input', {
         type: 'text', inputmode: 'decimal', class: 'lw-bo-groesse-eingabe',
-        'aria-label': 'Schriftgrösse in Punkt', value: '11'
+        'aria-label': 'Schriftgrösse in Punkt eintippen', value: '11', tabindex: '-1'
       });
-      if (t.taste) inp.setAttribute('data-taste', t.taste);
+      var marke = svgEl('g', { class: 'lw-bo-dk-marke' });
+      marke.appendChild(svgEl('line', { x1: 20, y1: 5.5, x2: 20, y2: 11, class: 'lw-bo-dk-strich' }));
+      var svg = svgEl('svg', { viewBox: '0 0 40 40', class: 'lw-bo-dk-svg', 'aria-hidden': 'true' });
+      svg.appendChild(svgEl('circle', { cx: 20, cy: 20, r: 18, class: 'lw-bo-dk-ring' }));
+      svg.appendChild(marke);
+      var knopf = el('div', {
+        class: 'lw-bo-drehknopf', role: 'slider', tabindex: '0', 'aria-label': 'Schriftgrösse in Punkt',
+        'aria-valuemin': String(DK.MIN), 'aria-valuemax': String(DK.MAX), 'aria-valuenow': '11',
+        'data-tipp': 'Schriftgrösse'
+      }, [svg, inp]);
+      if (t.taste) knopf.setAttribute('data-taste', t.taste);
+
+      var ausstehend = null, warte = null, zieht = false, bewegt = false, start = null;
+      function bef() { return H.befehlFuer ? H.befehlFuer('groesse') : 'vorlage.groesse'; }
+      function aktuell() { return +(H.zielWert ? H.zielWert('groesse') : 11) || 11; }
+      function geht() {
+        var dz = H.zielText ? H.zielText('groesse') : null, zn = H.zielName ? H.zielName() : null;
+        return (!!dz || !!zn) && LW.befehlAktiv(bef()) === true;
+      }
+      function zeige(v) {
+        if (document.activeElement !== inp) inp.value = komma(v);
+        marke.setAttribute('transform', 'rotate(' + dkWinkel(v).toFixed(1) + ' 20 20)');
+        knopf.setAttribute('aria-valuenow', String(v));
+        knopf.setAttribute('aria-valuetext', komma(v) + ' Punkt');
+      }
       function setzeGroesse(w) {
         var z = parseFloat(String(w).replace(',', '.'));
         if (isNaN(z)) { aktualisiereGroesse(); return; }
-        z = Math.max(6, Math.min(96, Math.round(z * 2) / 2));
-        var bef = H.befehlFuer ? H.befehlFuer('groesse') : 'vorlage.groesse';
-        mitFokus(function () { return LW.fuehreAus(bef, { wert: z, zusammen: false }); });
+        z = Math.max(DK.MIN, Math.min(DK.MAX, Math.round(z * 2) / 2));
+        mitFokus(function () { return LW.fuehreAus(bef(), { wert: z, zusammen: false }); });
         aktualisiereGroesse();
       }
+      /* Ein Rueckgaengig-Schritt pro abgeschlossener Bewegung: der Wert wird erst am Ende (Loslassen, Pause nach Rad oder Taste) uebernommen. */
+      function abschluss() {
+        clearTimeout(warte); warte = null;
+        if (ausstehend == null) return;
+        var v = ausstehend; ausstehend = null;
+        if (v !== aktuell()) setzeGroesse(v); else aktualisiereGroesse();
+      }
+      function vormerken(v) {
+        ausstehend = v; zeige(v);
+        clearTimeout(warte); warte = setTimeout(abschluss, DK.WARTE);
+      }
+      function frei() { if (geht()) return true; aktualisiereGroesse(); return false; }
+      function schritt(richtung, gross) {
+        if (!frei()) return;
+        vormerken(dkSchritt(ausstehend != null ? ausstehend : aktuell(), richtung, gross));
+      }
+      function tippen() {
+        if (!frei()) return;
+        inp.removeAttribute('tabindex'); inp.focus(); if (inp.select) inp.select();
+      }
       inp.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { e.preventDefault(); setzeGroesse(inp.value); inp.blur(); }
-        else if (e.key === 'Escape') { e.preventDefault(); aktualisiereGroesse(); inp.blur(); }
-        else if (e.key === 'ArrowUp') { e.preventDefault(); LW.fuehreAus('text.groesse-plus'); }
-        else if (e.key === 'ArrowDown') { e.preventDefault(); LW.fuehreAus('text.groesse-minus'); }
+        e.stopPropagation();
+        if (e.key === 'Enter') { e.preventDefault(); setzeGroesse(inp.value); inp.blur(); knopf.focus(); }
+        else if (e.key === 'Escape') { e.preventDefault(); inp.blur(); aktualisiereGroesse(); knopf.focus(); }
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault(); var z = parseFloat(String(inp.value).replace(',', '.'));
+          var neu = dkSchritt(isNaN(z) ? aktuell() : z, e.key === 'ArrowUp' ? 1 : -1, e.shiftKey);
+          inp.value = komma(neu); if (inp.select) inp.select();
+        }
       });
-      inp.addEventListener('change', function () { setzeGroesse(inp.value); });
+      inp.addEventListener('blur', function () { inp.setAttribute('tabindex', '-1'); aktualisiereGroesse(); });
+      inp.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+      inp.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
 
+      knopf.addEventListener('pointerdown', function (e) {
+        if (e.button || document.activeElement === inp) return;
+        if (!frei()) return;
+        e.preventDefault();
+        try { knopf.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+        var r = knopf.getBoundingClientRect();
+        start = { x: e.clientX, y: e.clientY, wert: ausstehend != null ? ausstehend : aktuell(),
+          mitte: Math.sqrt(Math.pow(e.clientX - r.left - r.width / 2, 2) + Math.pow(e.clientY - r.top - r.height / 2, 2)) < DK.MITTE };
+        zieht = true; bewegt = false;
+        knopf.focus({ preventScroll: true });
+      });
+      knopf.addEventListener('pointermove', function (e) {
+        if (!zieht || !start) return;
+        var dx = e.clientX - start.x, dy = e.clientY - start.y;
+        if (!bewegt && Math.sqrt(dx * dx + dy * dy) < 3) return;
+        bewegt = true;
+        vormerken(dkAusZug(start.wert, dx, dy));
+      });
+      function ende(abbruch) {
+        if (!zieht) return;
+        zieht = false;
+        if (abbruch) { clearTimeout(warte); warte = null; ausstehend = null; aktualisiereGroesse(); }
+        else if (bewegt) abschluss();
+        else if (start && start.mitte) tippen();
+        start = null;
+      }
+      knopf.addEventListener('pointerup', function () { ende(false); });
+      knopf.addEventListener('pointercancel', function () { ende(true); });
+      knopf.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        if (e.deltaY) schritt(e.deltaY < 0 ? 1 : -1, e.shiftKey);
+      }, { passive: false });
+      knopf.addEventListener('keydown', function (e) {
+        if (e.target !== knopf) return;
+        var d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+        if (d) { e.preventDefault(); schritt(d, e.shiftKey); return; }
+        if (e.key === 'PageUp') { e.preventDefault(); schritt(1, true); }
+        else if (e.key === 'PageDown') { e.preventDefault(); schritt(-1, true); }
+        else if (e.key === 'Home') { e.preventDefault(); if (frei()) vormerken(DK.MIN); }
+        else if (e.key === 'End') { e.preventDefault(); if (frei()) vormerken(DK.MAX); }
+        else if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); tippen(); }
+      });
+      knopf.addEventListener('blur', abschluss);
+      knopf.addEventListener('pointerenter', function () { aktualisiereGroesse(); });
+      knopf.addEventListener('focus', function () { aktualisiereGroesse(); });
+
+      var einheit = el('span', { class: 'lw-bo-dk-einheit', 'aria-hidden': 'true', text: 'pt' });
       var pfeil = el('button', {
-        type: 'button', class: 'lw-bo-groesse-pfeil', 'aria-label': 'Schriftgrösse wählen',
-        'aria-haspopup': 'menu', 'aria-expanded': 'false'
+        type: 'button', class: 'lw-bo-groesse-pfeil', 'aria-label': 'Schriftgrösse aus Liste wählen',
+        'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-tipp': 'Liste der Schriftgrössen'
       }, [pfeilSpan()]);
       pfeil.addEventListener('mousedown', function (e) { e.preventDefault(); });
       pfeil.addEventListener('click', function () {
-        var akt = +(H.zielWert ? H.zielWert('groesse') : 11) || 11;
+        if (!frei()) return;
+        var akt = aktuell();
         var eintraege = staffel.map(function (g) {
           return { text: komma(g) + ' Pt.', gewaehlt: Math.abs(g - akt) < 0.01, aktion: function () { setzeGroesse(g); } };
         });
-        eintraege.push('trenner', { text: 'Drehregler öffnen …', aktion: function () { oeffneDrehPop(drehBtn); } });
         if (H.wahlMenu) H.wahlMenu(pfeil, eintraege, H.zielText && H.zielText('groesse') ? 'Gilt für den markierten Text' : (H.zielName && H.zielName() ? 'Formatvorlage «' + H.zielName() + '»' : null));
         else { var r = pfeil.getBoundingClientRect(); menuAn(pfeil, r.left, r.bottom + 6, eintraege); }
       });
 
-      /* E12: Drehregler bleibt als zweite Darstellung direkt erreichbar */
-      var drehBtn = el('button', {
-        type: 'button', class: 'lw-bo-knopf lw-bo-knopf--s lw-bo-dreh-knopf lw-w',
-        'aria-label': 'Drehregler für Schriftgrösse öffnen', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
-        'data-tipp': 'Drehregler Schriftgrösse (zweite Darstellung)'
-      }, [ui.sym('regler')]);
-      drehBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
-      drehBtn.addEventListener('click', function () { oeffneDrehPop(drehBtn); });
-
-      var komb = el('span', { class: 'lw-bo-groesse-kombi', 'data-tipp': 'Schriftgrösse' }, [inp, pfeil]);
-      var wrap = el('span', { class: 'lw-bo-groesse-wrap' }, [komb, drehBtn]);
+      var wrap = el('span', { class: 'lw-bo-groesse-wrap' }, [knopf, einheit, pfeil]);
 
       function aktualisiereGroesse() {
-        var g = +(H.zielWert ? H.zielWert('groesse') : 11) || 11;
-        if (document.activeElement !== inp) inp.value = komma(g);
         var dz = H.zielText ? H.zielText('groesse') : null;
         var zn = H.zielName ? H.zielName() : null;
-        var bef = H.befehlFuer ? H.befehlFuer('groesse') : 'vorlage.groesse';
-        var geht = (!!dz || !!zn) && LW.befehlAktiv(bef) === true;
-        setzeAttr(komb, 'data-tipp', dz ? 'Schriftgrösse · ' + dz : zn ? 'Schriftgrösse · Formatvorlage «' + zn + '»' : 'Schriftgrösse');
-        [inp, pfeil, drehBtn].forEach(function (k) {
-          if (geht) entferneAttr(k, 'aria-disabled'); else setzeAttr(k, 'aria-disabled', 'true');
+        var ok = geht();
+        if (ausstehend == null && !zieht) zeige(aktuell());
+        setzeAttr(knopf, 'data-tipp', dz ? 'Schriftgrösse · ' + dz + ' (ziehen, Mausrad, Pfeiltasten)' : zn ? 'Schriftgrösse · Formatvorlage «' + zn + '»' : 'Schriftgrösse');
+        if (dz || zn) knopf.setAttribute('aria-valuetext', komma(aktuell()) + ' Punkt, ' + (dz || 'Formatvorlage «' + zn + '»'));
+        [knopf, inp, pfeil].forEach(function (k) {
+          if (ok) entferneAttr(k, 'aria-disabled'); else setzeAttr(k, 'aria-disabled', 'true');
         });
-        if (drehPop && H.fuelleDreh) H.fuelleDreh();
       }
       aktualisierer.push(aktualisiereGroesse);
       aktualisiereGroesse();
@@ -618,7 +680,6 @@
   /* ---------- Werkzeugzeile (Gruppen + Trennlinien) zeichnen ---------- */
   function zeichneInhalt(neuerReiter) {
     var b = sichereBehaelter(); if (!b) return;
-    schliesseDrehPop();
     var ziel = b.inhalt;
     ziel.textContent = '';
     knoepfe = [];
@@ -815,6 +876,8 @@
       zeichneInhalt(false);
     },
     aktualisiere: aktualisiere,
+    typ: function (name) { return typen[name]; },
+    drehknopf: { MIN: DK.MIN, MAX: DK.MAX, winkel: dkWinkel, ausZug: dkAusZug, schritt: dkSchritt, klemme: dkKlemme },
     istOffice: istOffice,
     sichtbareReiter: sichtbareReiter,
     ueberlauf: null

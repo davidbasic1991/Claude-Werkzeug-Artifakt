@@ -4,6 +4,40 @@
   'use strict';
   var LW = window.LW, el = LW.ui.el, ui = LW.ui;
   var offen = null;
+  var textIndex = [];   // Absatztexte des offenen Dokuments, beim Öffnen des Feldes gesammelt (eintraege)
+
+  /* Wunsch David 29.11.2026: EIN Suchfeld oben (wie Word). Ab zwei Zeichen zeigt es unter «Im Dokument» die Textstellen mit Umgebung.
+     Klick springt zur Stelle und öffnet die Leiste «Suchen und Ersetzen» (32-suchen) mit dem Suchwort: dort weiter, ersetzen, schliessen. */
+  var MAX_DOK = 8;
+  function dokumentTreffer(roh) {
+    var q = String(roh || '').trim(); if (q.length < 2 || !LW.zustand.doc) return [];
+    var ql = q.toLowerCase(), out = [], gesamt = 0, wort = LW.zustand.doc.art === 'praesentation' ? 'Folie' : 'Seite';
+    textIndex.forEach(function (e) {
+      var tl = e.text.toLowerCase(), pos = tl.indexOf(ql), n = 0;
+      while (pos >= 0) {
+        gesamt += 1;
+        if (out.length < MAX_DOK) {
+          var vor = e.text.slice(Math.max(0, pos - 28), pos), nach = e.text.slice(pos + q.length, pos + q.length + 40);
+          (function (eintrag, nummer) {
+            out.push({ gruppe: 'Im Dokument', titel: (pos > 28 ? '…' : '') + vor + '«' + e.text.substr(pos, q.length) + '»' + nach + (pos + q.length + 40 < e.text.length ? '…' : ''),
+              unter: wort + ' ' + e.nr, such: '', dok: true,
+              aktion: function () { springeZu(q, eintrag.block, nummer); } });
+          })(e, n);
+        }
+        n += 1; pos = tl.indexOf(ql, pos + Math.max(1, ql.length));
+      }
+    });
+    if (gesamt > out.length) out.push({ gruppe: 'Im Dokument', titel: 'Alle ' + gesamt + ' Treffer in «Suchen und Ersetzen»', such: '', dok: true,
+      aktion: function () { try { window.getSelection().removeAllRanges(); } catch (e) { /* egal */ } LW.fuehreAus('suchen.oeffnen', { q: q }); } });
+    return out;
+  }
+  function springeZu(q, blockId, nummer) {
+    try { window.getSelection().removeAllRanges(); } catch (e) { /* egal */ }
+    LW.fuehreAus('suchen.oeffnen', { q: q });
+    if (!LW.suchen) return;
+    var alle = LW.suchen.treffer(), n = -1;
+    for (var i = 0; i < alle.length; i++) { if (alle[i].block === blockId) { n += 1; if (n === nummer) { LW.suchen.springe(i); return; } } }
+  }
 
   /* Alle Teile eines Reiters (neues Format mit gruppen/stapel/zeilen oder flaches teile-Array) durchlaufen */
   function durchlaufeTeile(r, fn) {
@@ -117,9 +151,15 @@
       });
     }
     var d = LW.zustand.doc;
+    textIndex = [];
     if (d) d.seiten.forEach(function (s, i) {
       var text = '';
-      s.rahmen.forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (!text && b.typ === 'absatz') text = LW.textAus(b.html).trim(); }); });
+      s.rahmen.forEach(function (r) { (r.bloecke || []).forEach(function (b) {
+        if (b.typ !== 'absatz') return;
+        var t = LW.textAus(b.html);
+        if (!text) text = t.trim();
+        if (t.trim()) textIndex.push({ seite: s.id, nr: i + 1, block: b.id, text: t });   // für die Gruppe «Im Dokument»
+      }); });
       var wort = d.art === 'praesentation' ? 'Folie' : 'Seite';
       out.push({ gruppe: wort + 'n', titel: wort + ' ' + (i + 1) + (text ? ': ' + text.slice(0, 50) : ''), such: (wort + ' ' + (i + 1) + ' ' + text).toLowerCase(),
         aktion: function () { LW.zeigeAnsicht('editor'); LW.editor.zeige(s.id); } });
@@ -137,7 +177,7 @@
     }
     var alle = eintraege(), sichtbar = [], gewaehlt = 0;
     /* C3: Combobox mit Liste; die gewählte Option nennt aria-activedescendant, die Trefferzahl ein verstecktes Statusfeld */
-    var eingabe = el('input', { type: 'text', placeholder: 'Befehl, Funktion oder Seite suchen', 'aria-label': 'Befehle und Suche', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'lw-bf-liste', 'aria-autocomplete': 'list' });
+    var eingabe = el('input', { type: 'text', placeholder: 'Suchen: Befehl, Funktion, Seite oder Text im Dokument', 'aria-label': 'Befehle und Suche', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'lw-bf-liste', 'aria-autocomplete': 'list' });
     var liste = el('div', { class: 'lw-bf-liste', id: 'lw-bf-liste', role: 'listbox', 'aria-label': 'Treffer' });
     var stand = el('div', { class: 'lw-nur-leser', role: 'status' });
     var feld = el('div', { class: 'lw-befehlsfeld', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Befehle und Suche' }, [eingabe, liste, stand]);
@@ -147,6 +187,7 @@
       sichtbar = alle.filter(function (e) { return q.every(function (w) { return e.such.indexOf(w) >= 0; }); });
       if (!q.length) sichtbar = sichtbar.filter(function (e) { return !e.nurMitSuche && (e.gruppe !== 'Befehle' || !e.gesperrt || e.gesperrt === true); });
       sichtbar = sichtbar.slice(0, 60);
+      if (q.length) sichtbar = sichtbar.concat(dokumentTreffer(eingabe.value));
       gewaehlt = Math.min(gewaehlt, Math.max(0, sichtbar.length - 1));
       liste.textContent = '';
       if (!sichtbar.length) {

@@ -1799,6 +1799,102 @@
     }
     return blaetter;
   };
+  /* A4 (Vorschau): Was beim Einbetten der Seiten (Broschüre, Doppelseiten) verloren geht. Eingebettete Seiten tragen keine Links,
+     keine Lesezeichen und keine Formularfelder. -> Liste der Wörter (leer, wenn nichts verloren geht). L = window.PDFLib */
+  PDF.verlustBeimEinbetten = function (quelle, L) {
+    var w = [], link = L.PDFName.of('Link'), art = L.PDFName.of('Subtype');
+    var links = quelle.getPages().some(function (pg) {
+      var a = pg.node.Annots && pg.node.Annots();
+      if (!a || !a.size || !a.size()) return false;
+      return a.asArray().some(function (ref) { var d = quelle.context.lookup(ref); return !!d && d.get && d.get(art) === link; });   // Feld-Widgets zählen nicht als Link
+    });
+    if (links) w.push('Links');
+    if (quelle.catalog.get(L.PDFName.of('Outlines'))) w.push('Lesezeichen');
+    if (quelle.catalog.get(L.PDFName.of('AcroForm'))) w.push('Formularfelder');
+    return w;
+  };
+  /* Satz für den Bericht. wo = 'in der Broschüre' | 'im PDF mit Doppelseiten'. Alle drei Wörter sind Mehrzahl («fehlen»). Wortlaut nach Opus B (Freigabe B). */
+  PDF.verlustSatz = function (w, wo) {
+    if (!w.length) return null;
+    var liste = w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' und ' + w[w.length - 1];
+    return liste + ' fehlen ' + wo + '. Brauchst du sie, speichere mit ‹Als PDF speichern›.';
+  };
+  /* ---------- K1: Was geht beim Export verloren? (aus dem Dokument gelesen, ohne den Export auszuführen) ----------
+     Blöcke nur über LW.rahmenBloecke. Die Wörter folgen den Berichten der Exporte; Beleg je Fall im Kommentar. */
+  function vorabBloecke(doc) {
+    var l = [];
+    (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { LW.rahmenBloecke(r, doc).forEach(function (b) { if (b) l.push(b); }); }); });
+    return l;
+  }
+  function vorabHtml(b) {
+    if (LW.dossier && LW.dossier.htmlStellen) return LW.dossier.htmlStellen(b).map(function (st) { return String(st.html || ''); });
+    return [String(b.html || '')];
+  }
+  function vorabEbene(doc) {   // Anzahl Objekte, die nicht in die Ausgabe kommen (wie 45-export-word.js «wegZahl», 42-export-pptx.js «weg»)
+    var n = 0;
+    if (LW.ebenen && LW.ebenen.ausgabe) (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { if (r && !LW.ebenen.ausgabe(doc, r)) n++; }); });
+    return n;
+  }
+  /* Zahlen, die mehrere Ziele brauchen. Word und PowerPoint rufen das auch (LW.pdf.vorabZahlen). */
+  PDF.vorabZahlen = function (doc) {
+    var z = { aufnahmen: 0, medien: 0, kommentare: 0, ebenenWeg: 0, felder: 0, links: 0, ueberschriften: 0, verzeichnisse: 0, querverweise: 0, spruenge: 0 };
+    if (!doc) return z;
+    (doc.seiten || []).forEach(function (s) {
+      if (s && s.aufnahme && s.aufnahme.medienId) z.aufnahmen++;   // 40-export-pdf.js:1725
+      (s && s.rahmen || []).forEach(function (r) {
+        if (!r) return;
+        if (r.typ === 'medium') z.medien++;   // 40-export-pdf.js:1727
+        var l = String(r.link || '').trim();
+        if (l) { z.links++; if (!/^(https?:|mailto:)/i.test(l)) z.spruenge++; }   // 40-export-pdf.js:1336 (Objektlinks); 45-export-word.js:1198
+      });
+    });
+    if (Array.isArray(doc.kommentare) && doc.kommentare.length) z.kommentare = doc.kommentare.length;   // 40-export-pdf.js:1726
+    z.ebenenWeg = vorabEbene(doc);
+    vorabBloecke(doc).forEach(function (b) {
+      if (b.typ === 'feld' && b.art !== 'ankreuz') z.felder++;   // 45-export-word.js:983-1004
+      if (b.typ === 'verzeichnis') { z.verzeichnisse++; z.links++; }   // 40-export-pdf.js:767 (Verzeichniseinträge sind Links); 42-export-pptx.js:1933
+      vorabHtml(b).forEach(function (h) {
+        if (/<a\b[^>]*\bhref\s*=\s*["']\s*[^"'\s]/i.test(h)) z.links++;   // 40-export-pdf.js:755
+        if (h.indexOf('data-lw-ref') >= 0) { z.querverweise++; z.links++; }   // 40-export-pdf.js:762; 42-export-pptx.js:1934
+      });
+    });
+    var ue = LW.dossier && LW.dossier.ueberschriften ? LW.dossier.ueberschriften(doc).length : vorabBloecke(doc).filter(function (b) {
+      var v = (doc.vorlagen || {})[b.vorlage];
+      return (b.typ === 'absatz' || !b.typ) && v && +v.ebene > 0 && String(b.html || '').replace(/<[^>]*>/g, '').trim();
+    }).length;
+    z.ueberschriften = ue;   // 40-export-pdf.js:1360 (Lesezeichen = alle Überschriften)
+    return z;
+  };
+  /* ziel 'pdf' | 'broschuere' | 'doppelseiten' -> Sätze. Broschüre und Doppelseiten: erst das normale PDF, dann eingebettete Seiten
+     ohne Links, Lesezeichen und Formularfelder (PDF.verlustBeimEinbetten, 40-export-pdf.js:1803). */
+  PDF.vorabVerlust = function (doc, ziel) {
+    var out = [];
+    if (!doc || !doc.seiten) return out;
+    if (ziel === 'broschuere' && doc.art !== 'dokument') return out;                          // 40-export-pdf.js:1859 (nur Dokumente)
+    if (ziel === 'doppelseiten' && !(LW.bogenAktiv && LW.bogenAktiv(doc))) return out;       // 40-export-pdf.js:1893 (nur mit Doppelseiten)
+    var z = PDF.vorabZahlen(doc);
+    if (z.aufnahmen) out.push('Sprachaufnahmen sind im PDF nicht enthalten.');
+    if (z.kommentare) out.push('Kommentare sind im PDF nicht enthalten.');
+    if (z.medien) out.push((z.medien === 1 ? 'Ein Video oder Ton steht' : z.medien + ' Videos oder Töne stehen') + ' im PDF nur als Vorschaubild.');
+    if (ziel === 'broschuere' || ziel === 'doppelseiten') {
+      var w = [];
+      if (z.links) w.push('Links');
+      if (z.ueberschriften) w.push('Lesezeichen');
+      if (z.felder) w.push('Formularfelder');   // «Als PDF speichern» macht aus Ausfüllfeldern echte Formularfelder (felder 'auto'), die Broschüre nicht
+      var satz = PDF.verlustSatz(w, ziel === 'broschuere' ? 'in der Broschüre' : 'im PDF mit Doppelseiten');
+      if (satz) out.unshift(satz);
+    }
+    return out;
+  };
+  /* K1: Sammelfunktion. ziel 'pdf' | 'broschuere' | 'doppelseiten' | 'docx' | 'pptx' -> Liste von Sätzen (leer, wenn nichts verloren geht) */
+  LW.exportVerlust = function (doc, ziel) {
+    try {
+      if (ziel === 'docx') return LW.docxExport && LW.docxExport.vorabVerlust ? LW.docxExport.vorabVerlust(doc) : [];
+      if (ziel === 'pptx') return LW.pptx && LW.pptx.vorabVerlust ? LW.pptx.vorabVerlust(doc) : [];
+      if (ziel === 'pdf' || ziel === 'broschuere' || ziel === 'doppelseiten') return PDF.vorabVerlust(doc, ziel);
+    } catch (e) { console.error('LW exportVerlust', e); }
+    return [];
+  };
   PDF.broschuere = function (doc, opt) {
     doc = doc || LW.zustand.doc;
     if (!doc) return Promise.reject(fehlerDe('Es ist kein Dokument offen.'));
@@ -1810,6 +1906,8 @@
       return Promise.all([L.PDFDocument.load(bytes), L.PDFDocument.create()]);
     }).then(function (zwei) {
       var quelle = zwei[0], heft = zwei[1], seiten = quelle.getPages();
+      var verlust = PDF.verlustSatz(PDF.verlustBeimEinbetten(quelle, L), 'in der Broschüre');
+      if (verlust) hinweise = (hinweise || []).concat([verlust]);
       seiten.forEach(sicherInhalt);
       return heft.embedPages(seiten).then(function (eingebettet) {
         PDF.heftReihenfolge(seiten.length).forEach(function (blatt) {
@@ -1851,7 +1949,7 @@
     }).then(function (zwei) {
       var quelle = zwei[0], ziel = zwei[1], seiten = quelle.getPages();
       if (seiten.length !== (doc.seiten || []).length) throw fehlerDe('Die Seiten des PDF passen nicht zu den Seiten des Dokuments.');
-      var verloren = seiten.some(function (pg) { var a = pg.node.Annots && pg.node.Annots(); return a && a.size && a.size() > 0; }) || !!quelle.catalog.get(L.PDFName.of('Outlines'));
+      var verloren = PDF.verlustSatz(PDF.verlustBeimEinbetten(quelle, L), 'im PDF mit Doppelseiten');
       seiten.forEach(sicherInhalt);
       return ziel.embedPages(seiten).then(function (eingebettet) {
         var breiten = seiten.map(function (pg) { return pg.getWidth(); });
@@ -1864,7 +1962,7 @@
           });
           sicherInhalt(page);
         });
-        if (verloren) hinweise.push('Links und Lesezeichen sind im PDF mit Doppelseiten nicht enthalten. Wer sie braucht, speichert mit «Als PDF speichern» (einzelne Seiten).');
+        if (verloren) hinweise.push(verloren);
         metadaten(ziel, (doc.titel || 'Ohne Titel') + ' (Doppelseiten)', doc);
         return ziel.save();
       });

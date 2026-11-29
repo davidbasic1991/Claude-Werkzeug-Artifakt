@@ -1,0 +1,94 @@
+/* Farbe «Rosé» (id rosa). Heller Modus nach «Papier hell»: zartes Rosé-Off-White als Papier, tiefes Braun-Pflaume als Schrift, überall dunkle Schrift auf hellem Grund. Ein gedecktes Altrosa/Beere (mit heller Schrift) für Gewähltes, Hauptknopf, Tooltips und Dunkelflächen; Glas nur als zarter Schatten.
+   Hauptfarben: Fläche #F7EFEE, erhöht/Felder #FFFBFA, Band/Statuszeile #F1E3E1, Bühne #EBDCDA, Schrift #2B1A1D, Akzent #8E4A5A (Schrift darauf #FFF8F8), Hover Akzent #763B49, Linie #E3CFCC/#CDB3B0.
+   Kontraste (WCAG, gerechnet): Schrift/Fläche 14,6:1 · Schrift/erhöht 16,1:1 · Schrift/Band 13,3:1 · Schrift/Bühne 12,4:1 · Schrift/Hover-Fläche #E7D0CD 11,3:1 · helle Schrift auf Akzent 6,1:1 (auf Hover 8,0:1) · Akzent/Fläche 5,7:1 · Akzent/Band 5,1:1 · Akzent/Bühne 4,8:1 (Rand/Fokus ≥3:1 erfüllt) · Feldrand #8A7276/weiss 4,3:1 · gedämpfte Schrift #65494E/Fläche 7,1:1 · Fehler #8A2A12/Fläche 7,7:1 · Hinweis #6B4300/Fläche 7,6:1. Reine Trennlinien (#E3CFCC, #CDB3B0) sind wie in der Vorlage bewusst leise und tragen keine Information allein. */
+body[data-stimmung="Warmgrau"][data-farbe="rosa"]{
+  color-scheme:light;
+  --wg-braun:#8E4A5A;
+  --aussen:246,241,234; --innen:246,241,234;
+  --deck-aussen:1; --deck-innen:1; --deck-tisch:1; --deck-vorn-innen:1; --deck-vorn-aussen:1; --deck-fenster:1;
+  --sand:142,74,90; --sand-farbe:#8E4A5A; --auf-sand:#FFF8F8;
+  --sand-leiste:#8E4A5A; --sand-aktiv:#8E4A5A; --sand-knopf:#8E4A5A;
+  --bordeaux:#8E4A5A; --auf-bordeaux:#FFF8F8;
+  --akzent:#8E4A5A; --akzent-hover:#8E4A5A; --auf-akzent:#FFF8F8; --akzent-rahmen:#8E4A5A;
+  --auswahl:rgba(142,74,90,.10); --auswahl-strich:#8E4A5A;
+  --ring:none; --glanz:none;
+  --kachel:#FFFBFA;
+  --tief:rgba(142,74,90,.06);
+  --trennstrich:linear-gradient(transparent,rgba(142,74,90,.18),transparent);
+  --trennstrich-quer:linear-gradient(90deg,transparent,rgba(142,74,90,.18),transparent);
+  --rahmen:#F7EFEE; --rahmen-2:rgba(142,74,90,.07); --rahmen-text:#2B1A1D; --rahmen-text-2:#2B1A1D;
+  --grund:#F7EFEE; --buehne:#EBDCDA; --flaeche-erhoeht:#FFFBFA; --linie-leise:#E3CFCC;
+  --linie:#CDB3B0;
+  --text:#2B1A1D; --text-2:#2B1A1D; --text-3:#2B1A1D; --t-aus:#65494E; --aus:.55;
+  --fokus:#8E4A5A; --fokus-rahmen:#8E4A5A; --fokus-auf-sand:#FFF8F8;
+  --sperre:#8A2A12; --sperre-f:rgba(138,42,18,.10);
+  --hinweis:#6B4300; --hinweis-f:rgba(200,140,40,.16);
+  --ok:#2B1A1D; --ok-f:rgba(142,74,90,.05);
+  --feld:#FFFBFA; --feld-rand:#E3CFCC; --feld-linie:#8A7276;
+  --raum-grund:#EBDCDA; --m1:#EBDCDA; --m2:#EBDCDA; --m3:#EBDCDA; --m4:#EBDCDA;
+  --dicke:0 0 0 0 transparent;
+  --tiefe-1:0 1px 2px rgba(70,30,40,.08);
+  --tiefe-2:0 1px 2px rgba(70,30,40,.08),0 6px 16px -10px rgba(70,30,40,.20);
+  --tiefe-3:0 2px 4px rgba(70,30,40,.10),0 22px 44px -18px rgba(70,30,40,.38);
+  --schatten-menue:var(--tiefe-3); --schatten-dialog:var(--tiefe-3); --schatten-toast:var(--tiefe-3);
+  --wg-k:#F1E3E1; --wg-k-hover:#F1E3E1; --wg-k-rand:#CDB3B0; --wg-k-text:#2B1A1D;
+  --wg-h:#8E4A5A; --wg-h-hover:#763B49; --wg-h-text:#FFF8F8;
+  --wg-a:#8E4A5A; --wg-a-hover:#763B49; --wg-a-text:#FFF8F8; --wg-a-ring:none;
+}
+html:has(body[data-stimmung="Warmgrau"][data-farbe="rosa"]){background:#EBDCDA}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"]{background-color:#EBDCDA;color:#2B1A1D}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"],body[data-stimmung="Warmgrau"][data-farbe="rosa"] :is(.lw-menu,.lw-dialog,.lw-glas){--t-aus:#65494E}
+
+/* Glas: flach, deckend, nur zarter Schatten und feine Linie. Keine Lichtkante, keine Unschärfe. */
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] #lw-raum{background:#EBDCDA}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] #lw-raum i{display:none}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-glas,body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-sb.lw-frei{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:#E3CFCC;background-image:none}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-glas::after{background:none!important}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-glas.lw-glas--tisch{background-color:#EBDCDA;border-color:transparent;box-shadow:none}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] #lw-status{background-color:#F1E3E1}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-glas--sand{background-color:#8E4A5A;color:#FFF8F8;border:1px solid #8E4A5A}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-glas--sand .lw-strich{background:linear-gradient(transparent,rgba(250,247,242,.45),transparent)}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-glas--sand :focus-visible{outline-color:#FFF8F8}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] #lw-app::after{background:#2B1A1D}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-zone--seiten button{border-color:#E3CFCC;border-left-color:#8E4A5A}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-sb>.lw-griff::after{background:rgba(142,74,90,.35)}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-gleiter{box-shadow:none}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-w,body[data-stimmung="Warmgrau"][data-farbe="rosa"] :is(.lw-knopf,.lw-symbolknopf,.lw-band-knopf,.lw-sl-eintrag,.lw-karte-offen,#lw-schiene button,.lw-segment button,[role="tab"],#lw-pfad button){background-image:none}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] :is(.lw-licht,.lw-menu-eintrag,.lw-bf-eintrag){background-image:none}
+
+/* Knöpfe: Hover hell-sandig mit dunkler Schrift (heute dunkles Braun), kein heller Ring */
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] :is(.lw-knopf:not(.lw-knopf--haupt,.lw-knopf--sperre),.lw-bo-knopf--g,.lw-bo-knopf--k,.lw-segment button,.lw-symbolknopf,.lw-wl-knopf,.lw-st-btn,.lw-bo-knopf--s,.lw-knopf--leise):hover:not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-disabled="true"],:disabled){background-color:#F1E3E1;color:#2B1A1D;box-shadow:inset 0 0 0 1px #CDB3B0}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] #lw-werkzeugleiste .lw-wl-knopf:hover:not([aria-pressed="true"],[aria-disabled="true"]){background-color:#F1E3E1;color:#2B1A1D}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] :is(.lw-knopf--haupt,#lw-kopf #lw-kopf-aktion .lw-knopf--haupt):not([aria-disabled="true"],:disabled){background-color:#8E4A5A;color:#FFF8F8;border-color:#8E4A5A}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] :is(.lw-knopf--haupt,#lw-kopf #lw-kopf-aktion .lw-knopf--haupt):hover:not([aria-disabled="true"],:disabled){background-color:#763B49;border-color:#763B49;box-shadow:none}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-sprung,body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-toast:not(.lw-glas){border-color:#8E4A5A}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-fv-eintrag.ist-aktiv{border-color:#8E4A5A;box-shadow:inset 3px 0 0 #8E4A5A,var(--schatten-karte)}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-segment{background-color:#FFFBFA;border-color:#CDB3B0}
+
+/* Band: durchgehende Fläche in #F1E3E1; Reiter und Inhalt gleich; Gewähltes braun mit Cremeschrift */
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] #lw-band{background-color:#F1E3E1;background-image:none;box-shadow:var(--tiefe-1);border-color:#E3CFCC}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] #lw-band-o-inhalt{background-color:#F1E3E1;border-radius:0;padding:4px 8px;margin:0;
+  --text:#2B1A1D; --text-2:#2B1A1D; --text-3:#2B1A1D; --linie:#CDB3B0; --fokus:#8E4A5A; --fokus-rahmen:#8E4A5A;
+  --feld:#FFFBFA; --feld-rand:#E3CFCC; --feld-linie:#8A7276; --kachel:#FFFBFA;
+  --trennstrich:linear-gradient(transparent,rgba(142,74,90,.22),transparent);
+  --wg-k:#E7D0CD; --wg-k-hover:#E7D0CD; --wg-k-text:#2B1A1D;
+  --wg-a:#8E4A5A; --wg-a-hover:#763B49; --wg-a-text:#FFF8F8; --wg-a-ring:none; --auf-sand:#FFF8F8; --aus:.55}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] #lw-band-o-inhalt :is(.lw-bo-knopf,.lw-knopf,.lw-segment button)[aria-pressed="true"]:focus-visible{outline:none;box-shadow:0 0 0 2px #F1E3E1,0 0 0 4px #8E4A5A}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] #lw-band-o-reiter>.lw-bo-tab[aria-selected="true"]::after{background:transparent}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] #lw-band-o-inhalt :is(.lw-bo-knopf,.lw-knopf,.lw-segment button,.lw-symbolknopf):hover:not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-disabled="true"],:disabled){background-color:#E7D0CD;box-shadow:none}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] #lw-band :is(.lw-bo-knopf--g,.lw-bo-knopf--k):not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],:hover,:focus-visible){border-color:transparent;color:#2B1A1D}
+
+/* Kacheln und Felder: weiss auf Off-White, zarter Rand; gewählt mit braunem Rand */
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-katalog-kachel{background-color:#FFFBFA;border-color:#E3CFCC}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-katalog-kachel:hover{border-color:#8A7276}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-katalog-kachel[aria-selected="true"]{border-color:#8E4A5A;box-shadow:0 0 0 2px #8E4A5A}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"] .lw-kachel{box-shadow:0 1px 2px rgba(70,30,40,.08)}
+
+/* Formatvorlagen-Kacheln zeigen eine Vorschau auf Papier und bleiben hell. */
+body[data-farbe="rosa"] .lw-katalog-kachel{background:#FBF8F3 !important;background-color:#FBF8F3 !important;color:#1E140B !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+body[data-farbe="rosa"] .lw-katalog-kachel *{color:inherit}
+/* MUSTER: #F7EFEE #F1E3E1 #8E4A5A */
+
+/* Zusatz (Opus A): dunkler Pfeil in Auswahlfeldern und helle Bildlaufleisten, wie bei «Papier hell» */
+html:has(body[data-stimmung="Warmgrau"][data-farbe="rosa"]){color-scheme:light}
+body[data-stimmung="Warmgrau"][data-farbe="rosa"]{--t-pfeil:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%232B1A1D' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")}

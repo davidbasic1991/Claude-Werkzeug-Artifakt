@@ -62,7 +62,7 @@
      4) Beschrifteter Zahlenblock (wie Word Layout: Einzug / Abstand):
         { titel: 'Einzug', zahlen: [ { zahl: 'einzug-links', label: 'Links:', einheit: 'cm', ... }, ... ] }
      5) Sonderarten (registriert ueber LW.bandO.teilTyp(typ, fn)):
-        - { feld: 'schrift' | 'groesse' }         // Auswahlfeld Schriftart / Word-Groessenfeld + Drehregler
+        - { feld: 'schrift' | 'groesse' }         // Auswahlfeld Schriftart / runder Drehknopf Schriftgroesse (D5)
         - { katalog: 'formatvorlagen' | 'designs' } // Vorschau-Katalog mit Aufklappgalerie (O-04)
         - { haken: 'befehls.id', kurz: 'Label', taste: 'L' } // Kontrollkaestchen (role="checkbox")
         - { zahl: 'id', label: '...', einheit: 'cm', min, max, schritt, lese, schreibe }
@@ -181,6 +181,13 @@
     return [befehlsEintrag('liste.nummer'), 'trenner', befehlsEintrag('nummerierung.neu'), befehlsEintrag('nummerierung.anwenden'),
       befehlsEintrag('nummerierung.neuBeginnen'), befehlsEintrag('nummerierung.bearbeiten')].filter(Boolean);
   }
+  /* D6 Stufe 1 (Wunsch David 29.11.2026): Rahmenlinien am Absatz wie Word; Befehle in 14i-band-befehle.js */
+  function menuRahmenlinien() {
+    var akt = LW.rahmenlinieAktuell ? LW.rahmenlinieAktuell() : '';
+    function e(id, an) { var x = befehlsEintrag(id); if (x && an) x.gewaehlt = true; return x; }
+    return [e('absatz.rahmen-unten', akt.indexOf('u') >= 0), e('absatz.rahmen-oben', akt.indexOf('o') >= 0), e('absatz.rahmen-beide', akt === 'ou'),
+      'trenner', e('absatz.rahmen-kein', false)].filter(Boolean);
+  }
   function menuZeichenvorlagen() {
     var e = (LW.zeichenvorlagenListe ? LW.zeichenvorlagenListe() : []).map(function (v) { return { text: v.name, aktion: function () { LW.fuehreAus('zeichenvorlage.setzen', v.id); } }; });
     var g = LW.befehlAktiv('zeichenvorlage.setzen');
@@ -293,8 +300,6 @@
               [
                 { feld: 'schrift', taste: 'SA' },
                 { feld: 'groesse', taste: 'SG' },
-                T({ b: 'text.groesse-plus', gr: 's', kurz: 'Schriftgrad vergrössern', glyph: 'A▲', glyphKl: 'groesser', taste: 'GR' }),
-                T({ b: 'text.groesse-minus', gr: 's', kurz: 'Schriftgrad verkleinern', glyph: 'A▼', glyphKl: 'kleiner', taste: 'KL' }),
                 { trenner: true },
                 T({ b: 'text.grossklein', gr: 's', kurz: 'Gross-/Kleinschreibung', glyph: 'Aa', pfeil: true, menu: menuGrossKlein, taste: 'GK' }),
                 T({ b: 'text.format-weg', gr: 's', taste: 'E' })
@@ -333,7 +338,8 @@
                 T({ b: 'text.aus-rechts', gr: 's', kurz: 'Rechtsbündig', sym: 'aus-rechts', taste: 'AR' }),
                 T({ b: 'text.aus-block', gr: 's', kurz: 'Blocksatz', glyph: '', glyphKl: 'block', taste: 'AJ' }),
                 { trenner: true },
-                T({ b: 'vorlage.zeilenhoehe', gr: 's', pfeil: true, taste: 'K' })
+                T({ b: 'vorlage.zeilenhoehe', gr: 's', pfeil: true, taste: 'K' }),
+                T({ b: 'absatz.rahmen-unten', gr: 's', kurz: 'Rahmenlinien', tipp: 'Rahmenlinien (Pfeil: untere, obere, beide, kein Rahmen)', sym: 'rahmenlinie', geteilt: true, menu: menuRahmenlinien, taste: 'B' })
               ]
             ]
           }
@@ -505,7 +511,8 @@
           {
             stapel: [
               T({ b: 'objekt.gruppieren', gr: 'k', kurz: 'Gruppieren', sym: 'k-gruppieren', taste: 'AG' }),
-              T({ b: 'objekt.gruppe-aufheben', gr: 'k', kurz: 'Aufheben', sym: 'k-gruppe-auf', taste: 'AU' })
+              T({ b: 'objekt.gruppe-aufheben', gr: 'k', kurz: 'Aufheben', sym: 'k-gruppe-auf', taste: 'AU' }),
+              T({ b: 'auswahlbereich.zeigen', gr: 'k', kurz: 'Auswahlbereich', sym: 'master', tipp: 'Auswahlbereich rechts öffnen (alle Objekte der Seite)', taste: 'AB' })
             ]
           },
           T({ b: 'ausrichten.drehen90', gr: 'g', kurz: 'Drehen', sym: 'k-dreh-rechts', geteilt: true, menu: menuDrehen, taste: 'AY' }),

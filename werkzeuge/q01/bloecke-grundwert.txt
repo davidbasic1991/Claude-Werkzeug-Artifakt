@@ -1,5 +1,5 @@
-SUMME 370
-00-kern.js 19
+SUMME 364
+00-kern.js 13
 06-modell.js 10
 06d-migrationen.js 5
 07-dossier.js 9

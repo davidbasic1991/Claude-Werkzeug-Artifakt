@@ -155,6 +155,73 @@
     return true;
   }
 
+  /* ---------- A9 Papierformat (Dokument: A4, A3, A2, hoch oder quer) ----------
+     Eigener Befehl 'seite.format' und eigener kleiner Dialog statt Erweiterung von «Folienformat»: Das Folienformat lässt freie Masse zu (100 bis 1400 mm) und
+     kennt Folien-Vorgaben; ein Dokument braucht nur sechs feste Papiere, und die Sperrgründe der beiden Dokumentarten sind verschieden.
+     Für Vorlagen (z. B. «Plakat», Paket B): LW.papierSetzen('A2', 'hoch') -> true, wenn etwas geändert wurde; false bei Sperre, gleichem Format oder unbekanntem Papier.
+     Läuft über LW.aendern (ein Rückgängig-Schritt, auch innerhalb einer Transaktion). Rahmen werden im Verhältnis umgerechnet, freie Bilder behalten ihr
+     Seitenverhältnis, Haupttextrahmen folgen den Rändern (LW.raenderAnwenden), Abschnitte «quer» tauschen b und h (LW.formatJeSeite). */
+  function papierMass(id, ausr) {
+    var p = LW.PAPIERE.filter(function (x) { return x.id === id; })[0];
+    if (!p) return null;
+    return ausr === 'quer' ? { b: p.lang, h: p.kurz } : { b: p.kurz, h: p.lang };
+  }
+  function papierGrundBefehl() {
+    var g = LW.objekte ? LW.objekte.grund() : (LW.zustand.doc ? true : 'Öffne zuerst ein Dokument.');
+    return g !== true ? g : LW.papierGrund(LW.zustand.doc);
+  }
+  LW.papierSetzen = function (papier, ausrichtung) {
+    var g = papierGrundBefehl(), m = papierMass(papier, ausrichtung === 'quer' ? 'quer' : 'hoch');
+    if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+    if (!m) return false;
+    var d0 = LW.zustand.doc;
+    if (gleich(m.b, d0.format.b) && gleich(m.h, d0.format.h)) return false;
+    return LW.aendern('Papierformat ändern', function (d) { aendereFormat(d, m.b, m.h); }) !== false;
+  };
+  function dialogPapier() {
+    var g = papierGrundBefehl(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+    var doc = LW.zustand.doc, jetzt = LW.papierAktuell(doc), papier = jetzt.papier || 'A4', ausr = jetzt.ausrichtung;
+    var pRad = {}, aRad = {};
+    function gruppe(titel, liste, wert, ablage, name, bei) {
+      var box = el('div', { class: 'lw-fo-liste', role: 'radiogroup', 'aria-label': titel });
+      liste.forEach(function (x) {
+        var r = el('input', { type: 'radio', name: name, value: x[0], 'data-papier': x[0] });
+        r.checked = wert === x[0]; ablage[x[0]] = r;
+        r.addEventListener('change', function () { if (r.checked) { bei(x[0]); zeige(); } });
+        box.appendChild(el('label', { class: 'lw-fo-wahl' }, [r, el('span', { class: 'lw-fo-wahl-text' }, [el('span', { text: x[1] }), x[2] ? el('span', { class: 'lw-text-leise', text: x[2] }) : null])]));
+      });
+      return box;
+    }
+    var vorschau = el('div', { class: 'lw-fo-vorschau-rahmen' }), blatt = el('div', { class: 'lw-fo-vorschau lw-hell', 'aria-hidden': 'true' });
+    var masse = el('p', { class: 'lw-text-leise lw-fo-masse', 'aria-live': 'polite' });
+    vorschau.appendChild(blatt);
+    function zeige() {
+      var m = papierMass(papier, ausr), v = m.b / m.h, br = v >= 1 ? 120 : 120 * v, ho = v >= 1 ? 120 / v : 120;
+      blatt.style.width = br + 'px'; blatt.style.height = ho + 'px';
+      masse.textContent = 'Neu: ' + papier + ' ' + ausr + ' (' + mmText(m.b) + ' × ' + mmText(m.h) + ' mm)';
+    }
+    var gP = gruppe('Papier', LW.PAPIERE.map(function (p) { return [p.id, p.id, mmText(p.kurz) + ' × ' + mmText(p.lang) + ' mm']; }), papier, pRad, 'lw-papier', function (w) { papier = w; });
+    var gA = gruppe('Ausrichtung', [['hoch', 'Hochformat'], ['quer', 'Querformat']], ausr, aRad, 'lw-papier-ausr', function (w) { ausr = w; });
+    zeige();
+    var inhalt = el('div', { class: 'lw-feldgruppe lw-fo' }, [
+      el('p', { class: 'lw-fo-aktuell', text: 'Jetzt: ' + (jetzt.papier ? jetzt.papier + ' ' + jetzt.ausrichtung + ' (' : 'Eigenes Format (') + mmText(doc.format.b) + ' × ' + mmText(doc.format.h) + ' mm)' }),
+      el('div', { class: 'lw-fo-zwei' }, [el('div', {}, [gP, gA]), el('div', { class: 'lw-fo-rechts' }, [vorschau, masse])]),
+      el('p', { class: 'lw-text-leise', text: 'Die Ränder bleiben, der Satzspiegel passt sich an. Freie Rahmen und Formen werden im Verhältnis verschoben und gestreckt, die Schriftgrössen bleiben gleich; freie Bilder behalten ihr Seitenverhältnis. Abschnitte im Querformat bleiben quer zum gewählten Papier.' })
+    ]);
+    ui.dialog({ eingabe: true,
+      titel: 'Papierformat', breite: 520, klasse: 'lw-dialog--papierformat', inhalt: inhalt,
+      knoepfe: [
+        { text: 'Abbrechen', art: 'ghost', id: 'abbrechen' },
+        { text: 'Übernehmen', art: 'haupt', id: 'ok', aktion: function () {
+          var m = papierMass(papier, ausr), d0 = LW.zustand.doc;
+          if (gleich(m.b, d0.format.b) && gleich(m.h, d0.format.h)) { ui.toast('Das Papierformat ist schon so.', 'hinweis'); return true; }
+          return LW.papierSetzen(papier, ausr);
+        } }
+      ]
+    });
+    return true;
+  }
+
   /* ---------- P3 Folienlayouts ---------- */
   function svgEl(name, att) { var e = document.createElementNS(SVGNS, name); Object.keys(att || {}).forEach(function (k) { e.setAttribute(k, att[k]); }); return e; }
   function layoutVorschau(doc, id) {
@@ -297,6 +364,7 @@
 
   /* ---------- Befehle ---------- */
   LW.befehl('folien.format', { titel: 'Folienformat', funktion: 'P1', aktiv: function () { return grund('Das Folienformat'); }, ausfuehren: function () { return dialogFormat(); } });
+  LW.befehl('seite.format', { titel: 'Papierformat', aktiv: function () { return papierGrundBefehl(); }, ausfuehren: function () { return dialogPapier(); } });
   LW.befehl('folien.layout', { titel: 'Folienlayouts', funktion: 'P3', aktiv: function () { return grund('Folienlayouts'); }, ausfuehren: function () { return dialogLayouts(); } });
   LW.befehl('folien.layout-zuruecksetzen', { titel: 'Layout der Folie zurücksetzen', aktiv: function () { return grund('Folienlayouts'); }, ausfuehren: function () { return zuruecksetzen(); } });
   LW.befehl('folien.nummern', { titel: 'Foliennummern', funktion: 'P5', aktiv: function () { return grund('Foliennummern'); }, ausfuehren: function () { return dialogNummern(); } });

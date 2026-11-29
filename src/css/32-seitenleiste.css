@@ -6,25 +6,27 @@
 #lw-seitenleiste{display:flex;flex-direction:column;gap:0;align-items:stretch;container-type:inline-size}
 #lw-seitenleiste[hidden]{display:none}
 
-/* ===== Umschalter in Pillenform: schmal nur Symbole (4 Reiter passen ab 190 px), ab 300 px mit Wort ===== */
-#lw-sl-reiter{display:flex;flex:none;gap:2px;margin:4px 7px 2px;padding:2px;border-radius:var(--r-pille);background-color:var(--tief);border:1px solid var(--feld-rand);
+/* ===== Eine Kopfzeile (D12): links die drei Reiter (nur Symbole, das Wort nur für Hilfstechnik), rechts Fixieren und Zuklappen ===== */
+#lw-seitenleiste>.lw-sb-werkzeug{align-items:center;gap:2px;padding:4px 5px 2px 7px;justify-content:flex-start}
+#lw-sl-reiter{display:flex;flex:1 1 auto;min-width:0;gap:2px;margin:0 3px 0 0;padding:2px;border-radius:var(--r-pille);background-color:var(--tief);border:1px solid var(--feld-rand);
   box-shadow:inset 0 2px 5px rgba(0,0,0,.28),inset 0 -1px 0 rgba(255,255,255,.12)}
-#lw-sl-reiter>button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;min-width:26px;min-height:28px;padding:4px 2px;border-radius:var(--r-pille);
+#lw-sl-reiter>button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;min-width:26px;min-height:26px;padding:4px 2px;border-radius:var(--r-pille);
   font-size:var(--fs-mini,12px);line-height:16px;white-space:nowrap;color:var(--text)}
 #lw-sl-reiter>button:hover{background-color:transparent;color:var(--text)}
 #lw-sl-reiter>button[aria-selected="true"]{font-weight:700}
 #lw-sl-reiter>button.lw-angekommen,#lw-sl-reiter>button.lw-angekommen:hover{color:var(--auf-sand)}
 #lw-sl-reiter .lw-sym{display:block;flex:none;width:15px;height:15px}
 #lw-sl-reiter .lw-sl-reiter-wort{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@container (min-width:300px){
-  #lw-sl-reiter>button{flex:1 1 auto;padding:4px 6px}
-  #lw-sl-reiter .lw-sl-reiter-wort{position:static;width:auto;height:auto;overflow:visible;clip:auto}
-}
 
-/* ===== Die vier Inhalte: einer ist sichtbar, #lw-sl-rolle scrollt ===== */
+/* ===== D8: Schalter «Miniaturen | Gliederung» unter den Reitern (nur im Reiter «Seiten»); Optik von .lw-segment ===== */
+#lw-sl-ansicht{display:flex;flex:none;margin:2px 7px 4px}
+#lw-sl-ansicht[hidden]{display:none}
+#lw-sl-ansicht>button{flex:1 1 0;min-width:0;padding:0 6px;font-size:var(--fs-mini,12px);line-height:16px}
+
+/* ===== Die Inhalte (Seiten, Gliederung, Ziele, Vaults): einer ist sichtbar, #lw-sl-rolle scrollt ===== */
 #lw-sl-rolle{display:flex;flex-direction:column}
-#lw-seitenliste,#lw-ziele{flex:none}
-#lw-seitenliste[hidden],#lw-ziele[hidden],#lw-nav[hidden],#lw-suchen[hidden]{display:none}
+#lw-seitenliste,#lw-ziele,#lw-sl-vaults{flex:none}
+#lw-seitenliste[hidden],#lw-ziele[hidden],#lw-sl-vaults[hidden],#lw-nav[hidden],#lw-suchen[hidden]{display:none}
 
 /* ===== Seiten: kompakte Karten mit Nummer, Miniatur, Titel und Seitenart ===== */
 #lw-seitenliste .lw-sl-eintrag{position:relative;display:grid;grid-template-columns:14px auto minmax(0,1fr) auto;align-items:center;column-gap:8px;width:100%;min-height:0;
@@ -102,3 +104,6 @@ html.lw-ruhig #lw-seitenliste .lw-sl-mehr{transition:none}
 #lw-seitenleiste-fuss .lw-knopf{flex:1 1 auto;height:30px;min-width:0;padding:0 6px;gap:4px;border-radius:var(--r-pille);font-size:12px}
 #lw-seitenleiste-fuss .lw-knopf[hidden]{display:none}
 #lw-seitenleiste-fuss .lw-knopf .lw-sym{width:14px;height:14px;flex:none}
+/* Wunsch David 29.11.2026: Ist der Seitenbereich eingeklappt, steht links die Lasche «Seiten» (#lw-zone-seiten, 28 px).
+   Die Werkzeugleiste rückt dann so weit nach rechts, dass sich die beiden nicht überdecken. */
+.lw-ed-koerper:has(> #lw-zone-seiten.lw-an) #lw-werkzeugleiste{left:36px}

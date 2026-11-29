@@ -328,7 +328,15 @@
     var g = grund(); if (g !== true) return g;
     return gewaehlt().some(function (r) { return r.typ === 'text'; }) ? true : 'Das gilt für Textrahmen.';
   }, ausfuehren: function () { return U.ignorieren(); } });
-  LW.befehl('umfluss.zeigen', { titel: 'Textumbruch', aktiv: grund, ausfuehren: function () { return true; } });
+  /* A16 (Vorschau): Im Band ist «Textumbruch» ein Menüknopf (14e-band-kontext.js, oeffne: menuUmbruch; ruft diesen Befehl nicht auf).
+     Über ⌘K tat der Befehl bisher nichts. Jetzt öffnet er dasselbe Menü neben dem gewählten Objekt (sonst in der Fenstermitte). */
+  LW.befehl('umfluss.zeigen', { titel: 'Textumbruch', aktiv: grund, ausfuehren: function () {
+    var r = gewaehlt()[0], el = r && typeof document !== 'undefined' && document.querySelector ? document.querySelector('[data-rahmen="' + r.id + '"]') : null;
+    var q = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    var x = q ? Math.round(q.right + 8) : Math.round((window.innerWidth || 800) / 2), y = q ? Math.round(q.top) : Math.round((window.innerHeight || 600) / 3);
+    LW.ui.menu(x, y, U.eintraege(true), { titel: 'Textumbruch' });
+    return true;
+  } });
 
   /* Menüeinträge (Band und Rechtsklick) */
   U.eintraege = function (anBand) {

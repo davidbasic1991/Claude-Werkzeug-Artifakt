@@ -337,15 +337,14 @@
   LW.befehl('suchen.oeffnen', {
     titel: 'Suchen und Ersetzen', funktion: 'W11', kuerzel: '⌘F',
     aktiv: function () { return LW.zustand.doc ? true : 'Öffne zuerst ein Dokument.'; },
-    ausfuehren: function () {
+    ausfuehren: function (opt) {
       if (LW.zustand.ansicht !== 'editor') LW.zeigeAnsicht('editor');
       var a = E.auswahl(), t = (a.text || '').trim();
       var vorgabe = (t && t.length < 100 && !/[\n\t]/.test(t)) ? t : null;
-      /* O-09: Navigationsbereich links übernimmt Suchen & Ersetzen, wenn geladen */
-      if (LW.navigationSuchen && LW.navigationSuchen.oeffne) {
-        if (S.halter) schliesse();
-        return LW.navigationSuchen.oeffne(vorgabe);
-      }
+      /* Wunsch David 29.11.2026: der Reiter «Suchen» links fällt weg; ⌘F öffnet wieder die Leiste «Suchen und Ersetzen» über dem Dokument.
+         Text im Dokument findet ausserdem das Suchfeld oben (18-befehlsfeld, Gruppe «Im Dokument»). */
+      if (opt && typeof opt.q === 'string') vorgabe = opt.q;
+      if (S.aktiv && !S.halter) schliesse();
       if (S.halter) {
         if (vorgabe) S.feld.value = vorgabe;
       } else {

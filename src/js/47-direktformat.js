@@ -16,7 +16,7 @@
   /* Runde 3: die mitgelieferten Schriften der Vorlagen (12-text.js, LW.SCHRIFT_DATEIEN) kommen dazu; sie zeichnet auch der Bildschirm echt. */
   ['TeX Gyre Adventor', 'Source Serif 4', 'Zilla Slab', 'Atkinson Hyperlegible', 'Poppins', 'Barlow Condensed', 'IBM Plex Mono'].forEach(function (n) { if (LW.SCHRIFTEN_DIREKT.indexOf(n) < 0) LW.SCHRIFTEN_DIREKT.push(n); });
   
-  var GROESSE = { MIN: 6, MAX: 96 }, ZEILE = { MIN: 1, MAX: 2.5 };
+  var GROESSE = { MIN: 1, MAX: 96 }, ZEILE = { MIN: 1, MAX: 2.5 };
 
   function erster(r) { return r && r.nodeType === 3 ? r.parentNode : r; }
   function huelleVon(n) { n = erster(n); return n && n.closest ? n.closest(LW.TEXT_HUELLE || '.lw-rahmen p, .lw-rahmen td, .lw-rahmen th') : null; }   // 12-text.js: auch Lernpfad-Felder

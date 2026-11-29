@@ -1,0 +1,97 @@
+{
+ "bausteineImport": {
+  "ms": 4766,
+  "toasts": [
+   "HTML-Datei übernommen: dossier-160.html"
+  ]
+ },
+ "dokA": {
+  "art": "dokument",
+  "seiten": 160,
+  "seitenDom": 160,
+  "gezeichnet": 160,
+  "json": 612595,
+  "heap": 22,
+  "stories": 1
+ },
+ "statusNachImport": null,
+ "tippenSeite1": {
+  "n": 97,
+  "median": 32,
+  "max": 304,
+  "ueber100": 9
+ },
+ "tippenLetzte": {
+  "n": 46,
+  "median": 16,
+  "max": 88,
+  "ueber100": 0
+ },
+ "storyZeichen": [
+  578146
+ ],
+ "heapVor": 22,
+ "heapNach20": 22,
+ "schritte20": 20,
+ "verzeichnisDialog": [
+  "Verzeichnis einfügen\nArt\nInhaltsverzeichnis\nStichwortverzeichnis\nAbbildungsverzeichnis\nTitel\n\nLass den Titel leer, wenn das Verzeichnis ohne Titel erscheinen soll.\n\nEbenen\nNur Überschrift 1\nÜberschrift 1 und 2\nÜberschrift 1 bis 3\nOrt\nAn der Schreibmarke (nach dem aktuellen Absatz)\nAuf neuer Seite am Anfang\nVorschau\nKapitel 1: Bruch Lernende Quelle. Messung mit zwanzig Zeichen\n1\nSeite 1: Quelle Beo"
+ ],
+ "verzeichnisMs": 2918,
+ "nachVerzeichnis": {
+  "seiten": 161,
+  "verlauf": [
+   "Tippen",
+   "Tippen",
+   "Verzeichnis einfügen"
+  ]
+ },
+ "rueckMs": 1863,
+ "nachRueck": {
+  "seiten": 160,
+  "verlauf": 22
+ },
+ "suche": {
+  "markiert": "",
+  "dialog": []
+ },
+ "navigation": null,
+ "ablageStat": {
+  "geschrieben": 15,
+  "uebersprungen": 9,
+  "letzte": {
+   "teile": 6,
+   "geschrieben": 2,
+   "uebersprungen": 4
+  }
+ },
+ "statusEnde": null,
+ "localStorage": {
+  "eintraege": 13,
+  "zeichen": 652822
+ },
+ "oeffnenMs": 620,
+ "nachLaden": {
+  "seiten": 160,
+  "enthaeltMessung": true
+ },
+ "originalImport": {
+  "ms": 68,
+  "toasts": [
+   "Dossier im Original übernommen: dossier-160.html"
+  ]
+ },
+ "dokB": {
+  "art": "dokument",
+  "htmlZeichen": 0
+ },
+ "ablageStatB": {
+  "geschrieben": 3,
+  "uebersprungen": 0,
+  "letzte": {
+   "teile": 3,
+   "geschrieben": 3,
+   "uebersprungen": 0
+  }
+ },
+ "fehler": []
+}
