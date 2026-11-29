@@ -991,6 +991,32 @@
         new D.CheckBox({ alias: text || block.name || 'Ankreuzfeld', checked: false, checkedState: { value: '2612', font: 'MS Gothic' }, uncheckedState: { value: '2610', font: 'MS Gothic' } }),
         new D.TextRun({ text: ' ' + text })] })];
     }
+    var NA = block.art;
+    if (NA === 'liste' || NA === 'zahl' || NA === 'datum' || NA === 'luecke') {
+      var wv = typeof block.wert === 'string' ? block.wert : '';
+      if (NA === 'datum' && /^\d{4}-\d{2}-\d{2}$/.test(wv)) wv = wv.slice(8) + '.' + wv.slice(5, 7) + '.' + wv.slice(0, 4);
+      var kids = [new D.TextRun({ text: text ? text + ' ' : '' })];
+      if (NA === 'liste') {
+        // Dropdown-Inhaltssteuerelement (w:sdt mit w:dropDownList); gewählter Wert (oder «Bitte wählen») als Inhalt
+        var XS = function (name, attr, kinder) { var e = new D.ImportedXmlComponent(name, attr); (kinder || []).forEach(function (k) { e.push(k); }); return e; };
+        var ops = (Array.isArray(block.optionen) ? block.optionen : []).map(String).filter(function (t) { return t !== ''; });
+        var items = ops.map(function (t) { return XS('w:listItem', { 'w:displayText': t, 'w:value': t }); });
+        var gew = wv && ops.indexOf(wv) >= 0 ? wv : '';
+        var pr = [XS('w:alias', { 'w:val': text || block.name || 'Auswahl' }), XS('w:tag', { 'w:val': block.name || 'auswahl' })];
+        if (!gew) pr.push(XS('w:showingPlcHdr'));
+        pr.push(XS('w:dropDownList', null, [XS('w:listItem', { 'w:displayText': 'Bitte wählen', 'w:value': '' })].concat(items)));
+        var inhalt = XS('w:r', null, [gew ? null : XS('w:rPr', null, [XS('w:color', { 'w:val': '808080' })]), XS('w:t', { 'xml:space': 'preserve' }, [gew || 'Bitte wählen'])].filter(Boolean));
+        kids.push(XS('w:sdt', null, [XS('w:sdtPr', null, pr), XS('w:sdtContent', null, [inhalt])]));
+        ctx.felder.liste = (ctx.felder.liste || 0) + 1;
+      } else if (NA === 'luecke') {
+        var nb = Math.max(4, Math.round((Math.max(8, Math.min(120, +block.breite || 30))) / 1.1));
+        kids.push(new D.TextRun({ text: wv ? '\u00a0' + wv + '\u00a0' : new Array(nb + 1).join('\u00a0'), underline: { type: D.UnderlineType.SINGLE } }));
+      } else {
+        kids.push(new D.TextRun({ text: wv || '\u2002\u2002\u2002\u2002\u2002\u2002\u2002\u2002', underline: { type: D.UnderlineType.SINGLE } }));
+      }
+      if (block.nach && (NA === 'luecke' || NA === 'zahl')) kids.push(new D.TextRun({ text: ' ' + String(block.nach) }));
+      return [new D.Paragraph({ style: stil, children: kids })];
+    }
     if (ctx.formular) {
       // Schutz «nur Ausfüllfelder»: echtes Word-Textformularfeld (FORMTEXT), unter «Ausfüllen von Formularen» beschreibbar
       ctx.felder.formtext = (ctx.felder.formtext || 0) + 1;

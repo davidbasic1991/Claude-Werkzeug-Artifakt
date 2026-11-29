@@ -571,7 +571,8 @@
     if (LW.editor.syncAusDom) LW.editor.syncAusDom();
     var von = richtung ? verlauf.vor : verlauf.rueck, nach = richtung ? verlauf.rueck : verlauf.vor;
     /* Schutz «nur Ausfüllfelder»: Ein ausgefülltes Feld lässt sich auch im Modus «Lernende» zurücknehmen und wiederholen (nur Schritte «Feld ausfüllen»). */
-    var nurFeld = LW.zustand.modus !== 'bearbeiten' && !doc.nurLesen && !!doc.schutz && doc.schutz.art === 'felder';
+    /* Auch ohne Schutz (Vorschau/Lernende): ein ausgefülltes Feld soll zurückgenommen werden können; es zählen weiterhin nur Schritte «Feld ausfüllen» (siehe unten). */
+    var nurFeld = LW.zustand.modus !== 'bearbeiten' && !doc.nurLesen && (!doc.schutz || doc.schutz.art === 'felder');
     if (nurFeld) { var f0 = von[von.length - 1]; nurFeld = !f0 || (!f0.kopf && f0.titel === 'Feld ausfüllen'); }
     if ((LW.zustand.modus !== 'bearbeiten' && !nurFeld) || doc.nurLesen) { LW.ui.toast('Nur im Modus «Bearbeiten» möglich.', 'hinweis'); return null; }
     /* Geschützt: Ein Schritt, der den Schutz ändert, lässt sich weder zurücknehmen noch wiederholen (sonst käme man am Kennwort vorbei). */

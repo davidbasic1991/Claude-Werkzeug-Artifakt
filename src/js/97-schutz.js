@@ -324,6 +324,7 @@
   S.fuelle = function (blockId, wert) { return schreibeFeld(blockId, wert); };
   function baueEingabe(b) {
     var e, name = b.beschriftung || (LW.FELDARTEN && LW.FELDARTEN[b.art]) || 'Ausfüllfeld';
+    if (LW.FELD_NEUE_ARTEN && LW.FELD_NEUE_ARTEN[b.art]) return null;   // liste/zahl/datum/linie/luecke bringen ihre Eingabe selbst mit (09-feld.js)
     if (b.art === 'ankreuz') {
       e = el('input', { type: 'checkbox', class: 'lw-schutz-eingabe', 'aria-label': name });
       e.checked = feldWert(b);
@@ -371,7 +372,9 @@
       if (!huelle || !fl) return;
       var f = LW.block(huelle.getAttribute('data-block'));
       if (!f || f.block.typ !== 'feld') return;
-      var b = f.block, w = feldWert(b), soll = (offen ? 'ein' : 'aus') + '|' + b.art + '|' + JSON.stringify(w);
+      var b = f.block;
+      if (LW.FELD_NEUE_ARTEN && LW.FELD_NEUE_ARTEN[b.art] && fl.querySelector('.lw-feld-eingabe')) { var alt = fl.querySelector('[data-schutz-feld]'); if (alt) alt.remove(); return; }   // eigene Eingabe der Art: nichts zusätzlich bauen
+      var w = feldWert(b), soll = (offen ? 'ein' : 'aus') + '|' + b.art + '|' + JSON.stringify(w);
       var da = fl.querySelector('[data-schutz-feld]');
       if (fl.getAttribute('data-schutz-stand') === soll && (!!da === (offen || !(w === '' || w === false)))) return;
       if (da && offen && da === document.activeElement && fl.getAttribute('data-schutz-stand').split('|')[0] === 'ein' && fl.getAttribute('data-schutz-stand').split('|')[1] === b.art) {
