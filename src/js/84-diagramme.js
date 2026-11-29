@@ -1,6 +1,6 @@
 /* == 84-diagramme.js: Diagramme aus Zahlen (W33, P10). Besitzer: Paket «Diagramme und Formeln» ==
    Bibliothek: Chart.js 4.6.2 (MIT), liegt bei der Seite (lib/chart.umd.min.js) und wird erst beim ersten Diagramm geladen.
-   Im Dokument: Bildblock mit Feld `diagramm` = { v:1, art, titel, kategorien:[…], reihen:[{ name, werte:[Zahl|null], farbe? }], legende, werte, achseX, achseY, altAuto }.
+   Im Dokument: Bildblock mit Feld `diagramm` = { v:1, art, titel, kategorien:[…], reihen:[{ name, werte:[Zahl|null], farbe? }], palette ('' | A | B | C | pastell | kuehl | dunkel), legende, werte, achseX, achseY, altAuto }.
    Runde 2: weitere Arten (gestapelt, Fläche, Säulen und Linie, Polarfläche, Netz, Punkte, Blasen) und Farbe je Reihe.
    Das Datenmodell bleibt: Punkte lesen die erste Spalte (kategorien) als Zahl nach rechts, Blasen lesen die ersten drei Zahlenspalten
    als nach rechts, nach oben und Grösse. Neu ist nur das freiwillige Feld `farbe` je Reihe ('@akzent' … oder fehlt = automatisch).
@@ -45,6 +45,19 @@
   /* Farben: gut unterscheidbar, auch bei Rot-Grün-Schwäche (Reihenfolge nach Okabe und Ito, dazu das Kupferbraun des Werkzeugs).
      Später kann ein Farbdesign sie mit LW.diagramme.setzeFarben([...]) ersetzen. */
   var FARBEN = ['#0072B2', '#E69F00', '#009E73', '#8F3E2E', '#CC79A7', '#56B4E9', '#4C3826', '#F0E442'];
+  /* Paletten (Feld `palette` in den Diagrammdaten; leer = FARBEN oben). A, B, C und die drei Abwandlungen: Hex-Werte der Dossier-Farbwelten (Muster a3, Farbwelt 1.1 bis 1.3 und Abwandlungen). */
+  var PALETTEN = [
+    { id: '', name: 'Standard (gut unterscheidbar)', farben: null },
+    { id: 'A', name: 'Dossier A (Braun, Gelb)', farben: ['#391809', '#8B4303', '#ECA204', '#B99268', '#5A3D29', '#BF9C76'] },
+    { id: 'B', name: 'Dossier B (Rotbraun, Oliv)', farben: ['#5B3726', '#6E7347', '#94643F', '#7D4B33', '#A4502C', '#C8673F'] },
+    { id: 'C', name: 'Dossier C (Sandbraun, Grün, Blau)', farben: ['#5B3A29', '#976B3F', '#C49A6C', '#A27341', '#2F5228', '#2E4A66'] },
+    { id: 'pastell', name: 'Pastell warm', farben: ['#D9B99B', '#E8CF8F', '#C3C7A0', '#E2A98F', '#B9CCD8', '#EFE4D2'] },
+    { id: 'kuehl', name: 'Kühl (Petrol, Grün)', farben: ['#1F4E5F', '#2A7F7A', '#6AAA96', '#C9D8A8', '#E8B04A', '#A8483A'] },
+    { id: 'dunkel', name: 'Kontrastreich dunkel', farben: ['#141414', '#5B3726', '#8B4303', '#2E4A66', '#2F5228', '#ECA204'] }
+  ];
+  function paletteDef(id) { for (var i = 0; i < PALETTEN.length; i++) if (PALETTEN[i].id === id) return PALETTEN[i]; return PALETTEN[0]; }
+  /* Farbliste für ein Diagramm d (nie leer) */
+  function farbListe(d) { var p = paletteDef(d && d.palette); return p.farben || FARBEN; }
   var TEXT = '#2C100E', LINIE = '#D9CDBD';
 
   /* rund: eine Zahlenspalte, eine Farbe je Stück (Kreis, Ring, Polarfläche) */
@@ -85,7 +98,7 @@
     if (!reihen.length) reihen.push({ name: '', werte: kat.map(function () { return null; }) });
     return {
       v: 1, art: artDef(d.art).id, titel: String(d.titel == null ? '' : d.titel).slice(0, 160), kategorien: kat, reihen: reihen,
-      legende: d.legende !== false, werte: !!d.werte, achseX: String(d.achseX == null ? '' : d.achseX).slice(0, 80), achseY: String(d.achseY == null ? '' : d.achseY).slice(0, 80),
+      palette: paletteDef(d.palette).id, legende: d.legende !== false, werte: !!d.werte, achseX: String(d.achseX == null ? '' : d.achseX).slice(0, 80), achseY: String(d.achseY == null ? '' : d.achseY).slice(0, 80),
       altAuto: typeof d.altAuto === 'string' ? d.altAuto : null
     };
   }
@@ -171,9 +184,10 @@
   }
   function hell(hex) { var n = parseInt(String(hex).slice(1, 7), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150; }
   /* Farbe einer Reihe: gewählte Designfarbe (aufgelöst im offenen Dokument) oder die automatische Farbe an Stelle i */
-  function farbeVon(reihe, i) {
+  function farbeVon(reihe, i, d) {
     var f = reihe && reihe.farbe ? LW.farbe(LW.zustand && LW.zustand.doc, reihe.farbe, null) : null;
-    return f || FARBEN[i % FARBEN.length];
+    var fl = farbListe(d);
+    return f || fl[i % fl.length];
   }
   var TYP = { linien: 'line', flaeche: 'line', kreis: 'pie', ring: 'doughnut', polar: 'polarArea', netz: 'radar', punkte: 'scatter', blasen: 'bubble' };
   /* Zeichnet d auf eine Leinwand der Breite px und gibt die Chart-Instanz zurück (Aufrufer ruft danach .destroy()). */
@@ -183,10 +197,10 @@
     var reihen = r ? d.reihen.slice(0, 1) : d.art === 'blasen' ? [] : d.reihen;
     var schrift = { family: 'Inter, system-ui, sans-serif', size: fs };
     var datasets = reihen.map(function (reihe, i) {
-      var farbe = farbeVon(reihe, i);
+      var farbe = farbeVon(reihe, i, d);
       var ds = { label: reihe.name || (reihen.length > 1 ? 'Reihe ' + (i + 1) : ''), data: reihe.werte.slice() };
       if (r) {
-        ds.backgroundColor = d.kategorien.map(function (_, k) { return FARBEN[k % FARBEN.length]; }); ds.borderColor = '#FFFFFF'; ds.borderWidth = Math.max(1, px / 400);
+        ds.backgroundColor = d.kategorien.map(function (_, k) { return farbListe(d)[k % farbListe(d).length]; }); ds.borderColor = '#FFFFFF'; ds.borderWidth = Math.max(1, px / 400);
       } else if (d.art === 'linien' || d.art === 'flaeche' || (d.art === 'kombi' && i === reihen.length - 1)) {
         ds.borderColor = farbe; ds.backgroundColor = d.art === 'flaeche' ? farbe + '59' : farbe; ds.borderWidth = Math.max(2, px / 320);
         ds.pointRadius = d.art === 'flaeche' ? Math.max(2, px / 400) : Math.max(3, px / 230); ds.pointBackgroundColor = farbe; ds.tension = 0; ds.spanGaps = true;
@@ -207,7 +221,7 @@
       var groesste = Math.max.apply(null, blasen.map(function (b) { return b.s; }).concat([0])), rMax = px / 16;
       datasets = [{ label: '', lwNamen: blasen.map(function (b) { return b.name; }), lwGroesse: blasen.map(function (b) { return b.s; }),
         data: blasen.map(function (b) { return { x: b.x, y: b.y, r: groesste > 0 ? Math.max(3, Math.sqrt(b.s / groesste) * rMax) : 3 }; }),   // Fläche wächst mit der Zahl
-        backgroundColor: blasen.map(function (_, k) { return FARBEN[k % FARBEN.length] + 'B3'; }), borderColor: blasen.map(function (_, k) { return FARBEN[k % FARBEN.length]; }), borderWidth: Math.max(1, px / 600) }];
+        backgroundColor: blasen.map(function (_, k) { return farbListe(d)[k % farbListe(d).length] + 'B3'; }), borderColor: blasen.map(function (_, k) { return farbListe(d)[k % farbListe(d).length]; }), borderWidth: Math.max(1, px / 600) }];
     }
     var zeigeLegende = d.legende && !blasen && (r || reihen.length > 1 || !!(reihen[0] && reihen[0].name));
     var weiss = { id: 'lwWeiss', beforeDraw: function (c) { var g = c.ctx; g.save(); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height); g.restore(); } };
@@ -374,6 +388,8 @@
     var fArt = el('select', { class: 'lw-auswahl', 'aria-label': 'Art des Diagramms', 'data-feld': 'art' }, ARTEN.map(function (a) { return el('option', { value: a.id, text: a.name }); }));
     fArt.value = d.art;
     var fTitel = el('input', { class: 'lw-eingabe', type: 'text', maxlength: '160', value: d.titel, 'aria-label': 'Titel des Diagramms', 'data-feld': 'titel' });
+    var fPalette = el('select', { class: 'lw-auswahl', 'aria-label': 'Farbpalette des Diagramms', 'data-feld': 'palette' }, PALETTEN.map(function (a) { return el('option', { value: a.id, text: a.name }); }));
+    fPalette.value = paletteDef(d.palette).id;
     var fLegende = el('input', { type: 'checkbox', class: 'lw-schalter', 'data-feld': 'legende' }); fLegende.checked = d.legende;
     var fWerte = el('input', { type: 'checkbox', class: 'lw-schalter', 'data-feld': 'werte' }); fWerte.checked = d.werte;
     var fAchseX = el('input', { class: 'lw-eingabe', type: 'text', maxlength: '80', value: d.achseX, 'aria-label': 'Beschriftung unten', 'data-feld': 'achse-x' });
@@ -437,7 +453,7 @@
         }
       });
       d.kategorien = kat; d.reihen = reihen;
-      d.art = fArt.value; d.titel = fTitel.value.trim(); d.legende = fLegende.checked; d.werte = fWerte.checked;
+      d.art = fArt.value; d.titel = fTitel.value.trim(); d.palette = fPalette.value; d.legende = fLegende.checked; d.werte = fWerte.checked;
       d.achseX = fAchseX.value.trim(); d.achseY = fAchseY.value.trim();
     }
     /* Für Zeichnen und Speichern: leere Zeilen am Ende weg, feste Form */
@@ -479,7 +495,7 @@
       if (!t.kopf && t.kategorien.length > 1) ui.toast(text, 'ok', { knoepfe: [{ text: 'Erste Zeile sind Titel', aktion: function () { if (!zu) nimm(ausGitter(zellen, true)); } }] });
       else ui.toast(text, 'ok');
     });
-    [fLegende, fWerte].forEach(function (f) { f.addEventListener('change', zeigeVorschau); });
+    [fLegende, fWerte, fPalette].forEach(function (f) { f.addEventListener('change', zeigeVorschau); });
     fArt.addEventListener('change', function () { aendereGitter(function () { mindestensSpalten(d); }); });   // Spaltennamen und Hilfe passen zur Art
     [fTitel, fAchseX, fAchseY].forEach(function (f) { f.addEventListener('input', plane); });
 
@@ -495,6 +511,7 @@
     var inhalt = el('div', { class: 'lw-gf lw-dg' }, [
       el('div', { class: 'lw-gf-links lw-feldgruppe' }, [
         el('div', { class: 'lw-gf-paar' }, [G.zeile('Art', fArt), G.zeile('Titel (freiwillig)', fTitel)]),
+        G.zeile('Farbpalette', fPalette),
         el('h3', { text: 'Zahlen' }),
         hinweisStart ? el('p', { class: 'lw-text-leise', text: hinweisStart }) : null,
         spaltenHilfe,
@@ -593,7 +610,8 @@
   LW.diagramme = {
     ARTEN: ARTEN, miniSvg: miniSvg, material: MATERIAL, zahl: zahl, ordne: ordne, mangel: mangel, altText: altText, ausGitter: ausGitter, png: png, dialog: dialog,
     alle: function (doc) { return G.alle('diagramm', doc); },
-    farben: function () { return FARBEN.slice(); },
+    farben: function (palette) { return farbListe({ palette: palette }).slice(); },
+    PALETTEN: PALETTEN,
     setzeFarben: function (liste) { if (Array.isArray(liste) && liste.length && liste.every(function (f) { return /^#[0-9a-fA-F]{6}$/.test(f); })) FARBEN = liste.slice(); }
   };
   LW.funktionEcht('W33', 'diagramm.einfuegen');
