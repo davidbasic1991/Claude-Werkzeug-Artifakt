@@ -11,6 +11,7 @@
 
   /* ---------- Farben (Hex aus dem Katalog der Originale, Abschnitt 1) ---------- */
   var PAL = {   /* eigene Katalogwerte; die Rollen von LW.varianten.palette heissen anders und passen hier nicht */
+  var PAL = {
     braunA: '#5a3d29', braunDunkelA: '#391809', braunB: '#7d4b33', braunDunkelB: '#5b3726', braunC: '#5b3a29', braunC2: '#80523a',
     sandHell: '#f7f1ea', sand: '#efe4d2', creme: '#fbf5e9', linieA: '#d8ccbe', linieB: '#e5d7c7', linieV: '#efe4d2',
     orange: '#eca204', wissen: '#8b4303', blau: '#2e4a66', dunkel: '#2c261e', weiss: '#ffffff', text: '#222222', textHell: '#332822',
