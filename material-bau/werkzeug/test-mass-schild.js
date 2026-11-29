@@ -60,5 +60,29 @@ var rf = JSON.parse(lies('REIHENFOLGE.json'));
 pruefe('PDF: Bild im Text füllt sein Feld (fill nicht mehr zu contain)', lies('js/40-export-pdf.js').indexOf("fit: ics.objectFit === 'fill' ? 'contain'") < 0 && /figure\.lw-bild\[data-block\] img\{object-fit:fill\}/.test(lies('css/60b-bildstil.css')));
 pruefe('13j-mass-schild.js nach 13-objekte.js in REIHENFOLGE.json', rf.indexOf('js/13j-mass-schild.js') > rf.indexOf('js/13-objekte.js'));
 
+/* ---------- Teil C: Tabelle, Kasten, Lernpfad-Baustein (13k-block-masse.js) ---------- */
+var k2 = { console: console, Math: Math, JSON: JSON, setTimeout: function () {}, clearTimeout: function () {},
+  document: { addEventListener: function () {}, querySelector: function () { return null; } } };
+k2.window = k2; k2.window.addEventListener = function () {};
+k2.LW = { ui: { el: function () { return {}; } }, an: function () {}, editor: {}, zustand: {} };
+vm.createContext(k2);
+vm.runInContext(lies('js/13k-block-masse.js'), k2, { filename: '13k-block-masse.js' });
+var BM = k2.LW.blockMasse;
+function attrappe() { return { style: {}, attrs: {}, setAttribute: function (k, v) { this.attrs[k] = v; } }; }
+pruefe('LW.blockMasse da', !!BM && typeof BM.wende === 'function');
+pruefe('passt: tabelle, kasten, lp; nicht absatz/bild', BM.passt({ typ: 'tabelle' }) && BM.passt({ typ: 'kasten' }) && BM.passt({ typ: 'lp' }) && !BM.passt({ typ: 'absatz' }) && !BM.passt({ typ: 'bild' }));
+var a1 = attrappe(); BM.wende(a1, { typ: 'tabelle', masse: { b: 100, h: 60 } });
+pruefe('Tabelle: Breite und Höhe (Mindesthöhe über height), höchstens Spalte', a1.style.width === '100mm' && a1.style.height === '60mm' && a1.style.maxWidth === '100%' && 'data-masse' in a1.attrs, a1.style);
+var a2 = attrappe(); BM.wende(a2, { typ: 'kasten', masse: { b: 80, h: 40 } });
+pruefe('Kasten: Breite und min-height', a2.style.width === '80mm' && a2.style.minHeight === '40mm' && !a2.style.height, a2.style);
+var a3 = attrappe(); BM.wende(a3, { typ: 'kasten' });
+pruefe('ohne masse: nichts gesetzt', !a3.style.width && !a3.style.minHeight && !('data-masse' in a3.attrs));
+var a4 = attrappe(); BM.wende(a4, { typ: 'absatz', masse: { b: 80, h: 40 } });
+pruefe('andere Blöcke: nichts gesetzt', !a4.style.width);
+var ed = lies('js/10-editor.js');
+pruefe('10-editor.js: Haken in zeichneBlock für Tabelle und feste Blöcke', ed.indexOf('return masse(zeichneTabelle(block), block)') > 0 && ed.indexOf('return masse(zeichneFest(block, kontext), block)') > 0);
+pruefe('17-panel.js: Grösse für Tabelle/Kasten/Baustein', lies('js/17-panel.js').indexOf('LW.blockMasse.quelle(f.block)') > 0);
+pruefe('13k-block-masse.js in REIHENFOLGE.json', rf.indexOf('js/13k-block-masse.js') > rf.indexOf('js/13j-mass-schild.js') && rf.indexOf('css/13k-block-masse.css') > 0);
+
 console.log(ok + ' Prüfungen bestanden' + (fehler ? ', ' + fehler + ' FEHLER' : ''));
 process.exit(fehler ? 1 : 0);
