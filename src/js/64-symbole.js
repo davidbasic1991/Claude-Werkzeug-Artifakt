@@ -236,6 +236,12 @@
     fWort.addEventListener('input', function () { zustand.wort = fWort.value; zeichneVorschau(); });
 
     function hexVon(wert) { return LW.farbe(doc, wert, '#2C100E'); }
+    var farbWarn = el('div', { class: 'lw-hinweis lw-hinweis--hinweis', role: 'status', hidden: true, 'data-feld': 'farbhinweis' }, [el('span', { class: 'lw-hinweis-text', text: 'Diese Farbe ist auf weissem Papier kaum sichtbar.' })]);
+    function pruefeFarbe(mitPille) {
+      var seite = LW.seite && LW.seite(LW.zustand.seitenId), bg = (LW.hintergrund && LW.hintergrund(doc, seite)) || '#FFFFFF', q = LW.barrierefrei && LW.barrierefrei.kontrast ? LW.barrierefrei.kontrast(hexVon(zustand.farbe), bg) : null;
+      farbWarn.querySelector('.lw-hinweis-text').textContent = String(bg).toUpperCase() === '#FFFFFF' ? 'Diese Farbe ist auf weissem Papier kaum sichtbar.' : 'Diese Farbe ist auf dem Hintergrund der Seite kaum sichtbar.';
+      farbWarn.hidden = !(q != null && q < 2 && !mitPille);
+    }
     function farbeKnoepfe() {
       farbGruppe.textContent = '';
       var rollen = LW.FARBROLLEN.map(function (r) { return { text: r[1], wert: '@' + r[0], tip: 'Folgt dem Design' }; });
@@ -251,12 +257,13 @@
     function zeichneVorschau() {
       vorschau.textContent = '';
       var s = symbolDaten(zustand.name);
-      if (!s) { vorschauName.textContent = 'Noch kein Symbol gewählt.'; return; }
+      if (!s) { vorschauName.textContent = 'Noch kein Symbol gewählt.'; farbWarn.hidden = true; return; }
       var b = symbolSvgEl(zustand.name); b.style.color = hexVon(zustand.farbe);
       var z = dossierGewaehlt() && zustand.darst ? PK.baue(zustand.name, hexVon(zustand.farbe), zustand.darst, zustand.wort === null ? deName(s) : zustand.wort) : null;
       if (z) { b.innerHTML = z.svg.replace('width="' + z.b + '" height="' + z.h + '"', 'width="100%" height="100%"'); b.style.width = Math.min(72 * z.b / z.h, 240) + 'px'; }   // eigener Satz (64b), keine fremde Eingabe
       vorschau.appendChild(b);
       vorschauName.textContent = deName(s);
+      pruefeFarbe(!!z);
     }
     function zeichneGalerie() {
       gezeigt = suche(zustand.such, zustand.kat);
@@ -311,7 +318,7 @@
       el('div', { class: 'lw-sy-rechts' }, [
         el('h3', { text: 'Gewählt' }), vorschau, vorschauName,
         darstZeile,
-        el('h3', { text: 'Farbe' }), farbGruppe,
+        el('h3', { text: 'Farbe' }), farbGruppe, farbWarn,
         el('p', { class: 'lw-text-leise', text: 'Die ersten sechs Farben gehören zum Design und ändern sich mit ihm.' })
       ].concat(optionen).concat([fehler]))
     ]);

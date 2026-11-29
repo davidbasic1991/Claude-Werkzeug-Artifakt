@@ -486,6 +486,8 @@
     E.teile.forEach(function (r) {
       r.x = rund(r.x + ox); r.y = rund(r.y + oy);
       if (r.typ === 'text') LW.rahmenBloecke(r).forEach(function (bl) { if (LW.saeubern) bl.html = LW.saeubern(bl.html); });
+      // Wie ein eingefügtes Bild: der Fliesstext läuft über und unter dem Schaubild weiter (Umfluss «Oben und unten»); Texte im Schaubild weichen keinem Teil aus
+      if (ort.umfluss !== false && doc.art !== 'praesentation') { r.umfluss = 'oben-unten'; if (r.typ === 'text') r.umflussIgnorieren = true; }
     });
     if (ort.einhaengen !== false) {
       if (!seite.rahmen) seite.rahmen = [];
