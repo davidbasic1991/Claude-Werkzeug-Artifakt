@@ -40,7 +40,9 @@
     if (!LW.objektformate || !LW.objektformate.panelTeil) return aus;
     try {
       var tf = LW.objektformate.panelTeil('tabelle', f.block.id); if (tf) aus.push(tf);
-      if (a.inTabelle) { var zf = LW.objektformate.panelTeil('zelle', { blockId: a.inTabelle.blockId, zeile: a.inTabelle.zeile, spalte: a.inTabelle.spalte }); if (zf) aus.push(zf); }
+      /* 29.11.2026: bei verbundenen Zellen ist die DOM-Spalte nicht die Modellspalte; LW.tabellen.position() liefert die Gitterstelle */
+      var gp = a.inTabelle && LW.tabellen && LW.tabellen.position ? LW.tabellen.position() : null, it = gp || a.inTabelle;
+      if (it) { var zf = LW.objektformate.panelTeil('zelle', { blockId: it.blockId, zeile: it.zeile, spalte: it.spalte }); if (zf) aus.push(zf); }
     } catch (err) { console.error(err); }
     return aus;
   }
