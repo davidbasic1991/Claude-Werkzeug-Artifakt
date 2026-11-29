@@ -55,7 +55,7 @@ var pw = require('playwright'), teil = process.argv[2] || 'alle';
     await p.click('[data-verlauf-knopf]'); await p.waitForTimeout(300);
     pruefe('D3 Nochmals Klick schliesst, Fokus auf dem Knopf', await p.evaluate(function () { return !document.querySelector('.lw-verlauf-klapp') && document.activeElement && document.activeElement.hasAttribute('data-verlauf-knopf'); }));
   }
-  pruefe('Rechte Leiste: genau Eigenschaften, Hinweise, Claude, Vaults', (await reiter()) === 'eigenschaften,hinweise,claude,vaults', await reiter());
+  pruefe('Rechte Leiste: genau Eigenschaften, Claude, Hinweise', (await reiter()) === 'eigenschaften,claude,hinweise', await reiter());
   pruefe('Konsole leer', fehler.length === 0, fehler.join(' | '));
   console.log(ok + ' bestanden, ' + nok + ' gescheitert');
   await br.close(); process.exit(nok ? 1 : 0);

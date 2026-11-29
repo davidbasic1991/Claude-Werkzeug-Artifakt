@@ -98,3 +98,7 @@
 .lw-hilfe-p-grund>.lw-sym{flex:none;width:14px;height:14px;margin-top:1px}
 .lw-hilfe-p-hinweis{margin:2px 3px;font-size:12px;line-height:16px}
 .lw-hilfe-p-schalter{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;cursor:pointer}
+
+/* D12 (Entscheid David 29.11.): Reiter und Knöpfe Fixieren/Zuklappen in EINER Zeile, damit der Inhalt mehr Platz hat */
+#lw-panel>.lw-sb-werkzeug{align-items:center;justify-content:flex-start;gap:4px;padding:5px 5px 2px}
+#lw-panel>.lw-sb-werkzeug>#lw-panel-reiter{flex:1 1 auto;margin:0;min-width:0}
