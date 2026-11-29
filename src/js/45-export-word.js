@@ -1887,35 +1887,91 @@
       szKasten = sz.kasten ? farbHex(doc, sz.kasten, null) : null;
       if (szKasten) szAus.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: szKasten };
     }
-    function teil(text) {
-      String(text || '').split(/(\{(?:seite|seiten|titel|kapitel|datum)\})/).forEach(function (st) {
+    // Dossier-Bau A (kf): Gestaltung aus doc.kopffuss (Seitenzahl-Darstellung, Farben, Chip/Marke/Kapsel, Auszeichnung **fett**, Platzhalter {ls} {weiter} {weiterseite} {punkte} {br} {logo})
+    var KFA = LW.kopffuss && LW.kopffuss.wordGestalt ? LW.kopffuss.wordGestalt(doc, stil === 'Header' ? 'kopf' : 'fuss') : { zahl: {}, deko: {} };
+    var kz = KFA.zahl || {}, dk = KFA.deko || {}, pl = LW.kopffuss && LW.kopffuss.wordPlatz ? LW.kopffuss.wordPlatz(doc, ersteSi) : { ls: String(doc.lernsituation || ''), weiter: '', weiterseite: '', punkte: [] };
+    function hexE(h) { return typeof h === 'string' && /^#[0-9a-fA-F]{6}$/.test(h) ? h.slice(1).toUpperCase() : null; }
+    var rb = {};   // gemeinsame Zeichenwerte aus der Gestaltung der Zeile
+    if (hexE(dk.farbe)) rb.color = hexE(dk.farbe);
+    if (+dk.groesse >= 5 && +dk.groesse <= 40) rb.size = Math.round(+dk.groesse * 2);
+    var GRAF = { kreis: 1, kasten: 1, rand: 1, pille: 1 }, zdar = kz.darst || 'zahl', zAus = {};
+    if (hexE(kz.farbe) && !GRAF[zdar]) zAus.color = hexE(kz.farbe);
+    if (GRAF[zdar]) { zAus.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: hexE(kz.farbe) || 'A4502C' }; zAus.color = hexE(kz.text) || 'FFFFFF'; }
+    if (kz.fett === true) zAus.bold = true;
+    if (kz.kursiv === true) zAus.italics = true;
+    if (+kz.groesse >= 6 && +kz.groesse <= 40) zAus.size = Math.round(+kz.groesse * 2);
+    var EX = {};   // Auszeichnung, die gerade gilt (z. B. fett innerhalb von **…**)
+    function run(text, extra) { return new D.TextRun(Object.assign({}, basis, rb, EX, extra || {}, { text: text })); }
+    function feldRun(extra, feld) { return new D.TextRun(Object.assign({}, basis, rb, EX, extra || {}, { children: [feld] })); }
+    // Einfache Platzhalter in Marken (chip/marke/kapsel) gleich als Text einsetzen
+    function einfach(t) {
+      return String(t).replace(/\{ls\}/g, pl.ls).replace(/\{titel\}/g, String(doc.titel || '')).replace(/\{datum\}/g, datumHeute()).replace(/\{weiter\}/g, pl.weiter).replace(/\{weiterseite\}/g, pl.weiterseite)
+        .replace(/\{kapitel\}/g, ctx.ix.kapitel[ersteSi] || '').replace(/[{}]/g, '');
+    }
+    function chipFill() { return hexE(dk.akzent2) || '5B3726'; }
+    function markeFill() { return hexE(dk.akzent) || 'B99268'; }
+    // Eine Zeile (Text mit Platzhaltern) in Läufe zerlegen; ziel = Liste, in die die Läufe kommen
+    function laeufe(text, ziel) {
+      String(text || '').replace(/\{(chip|marke|kapsel):((?:[^{}]|\{[a-z]+\})*)\}/g, function (mm, art, arg) { return '{' + art + ':' + einfach(arg) + '}'; }).split(/(\{(?:seite|seiten|titel|kapitel|datum|ls|weiter|weiterseite|punkte|logo)\}|\{(?:chip|marke|kapsel):[^{}]*\}|\*\*[^*]+\*\*)/).forEach(function (st) {
         if (!st) return;
-        if (st === '{seite}' && sz) {
-          if (szKasten) kinder.push(new D.TextRun(Object.assign({}, basis, szAus, { text: ' ' })));
-          kinder.push(new D.TextRun(Object.assign({}, basis, szAus, { children: [D.PageNumber.CURRENT] }))); ctx.kfFelder.seite++;
-          if (szKasten) kinder.push(new D.TextRun(Object.assign({}, basis, szAus, { text: ' ' })));
+        var m;
+        if (st === '{seite}') {
+          var gr = !!GRAF[zdar] || zdar !== 'zahl' || Object.keys(zAus).length > 0;
+          var sx = Object.assign({}, szAus, zAus);
+          if (sz && !Object.keys(zAus).length) sx = szAus;
+          if (zdar === 'seite') ziel.push(run('Seite ', sx));
+          if (GRAF[zdar] || szKasten) ziel.push(run(' ', sx));
+          ziel.push(feldRun(sx, D.PageNumber.CURRENT)); ctx.kfFelder.seite++;
+          if (zdar === 'von') { ziel.push(run(' / ', sx)); ziel.push(feldRun(sx, D.PageNumber.TOTAL_PAGES)); ctx.kfFelder.seiten++; }
+          if (GRAF[zdar] || szKasten) ziel.push(run(' ', sx));
+          void gr;
         }
-        else if (st === '{seite}') { kinder.push(new D.TextRun(Object.assign({}, basis, { children: [D.PageNumber.CURRENT] }))); ctx.kfFelder.seite++; }
         else if (st === '{seiten}') {
           // Mehrere Abschnitte: die Zählung beginnt je Abschnitt neu, «{seiten}» = Seiten des Abschnitts (Feld SECTIONPAGES)
-          kinder.push(new D.TextRun(Object.assign({}, basis, { children: [ab && ab.mehrere && D.PageNumber.TOTAL_PAGES_IN_SECTION ? D.PageNumber.TOTAL_PAGES_IN_SECTION : D.PageNumber.TOTAL_PAGES] }))); ctx.kfFelder.seiten++;
+          ziel.push(feldRun(null, ab && ab.mehrere && D.PageNumber.TOTAL_PAGES_IN_SECTION ? D.PageNumber.TOTAL_PAGES_IN_SECTION : D.PageNumber.TOTAL_PAGES)); ctx.kfFelder.seiten++;
         }
-        else if (st === '{titel}') kinder.push(new D.TextRun(Object.assign({}, basis, { text: String(doc.titel || '') })));
-        else if (st === '{datum}') kinder.push(new D.TextRun(Object.assign({}, basis, { text: datumHeute() })));
+        else if (st === '{titel}') ziel.push(run(String(doc.titel || '')));
+        else if (st === '{datum}') ziel.push(run(datumHeute()));
+        else if (st === '{ls}') ziel.push(run(pl.ls));
+        else if (st === '{weiter}') ziel.push(run(pl.weiter));
+        else if (st === '{weiterseite}') ziel.push(run(pl.weiterseite));
+        else if (st === '{punkte}') ziel.push(run(pl.punkte.map(function (on) { return on ? '●' : '○'; }).join(' ')));
+        else if (st === '{logo}') { /* Zeichnung: in Word kein Gegenstück, bleibt weg */ }
         else if (st === '{kapitel}') {
           var kap = ctx.ix.kapitel[ersteSi] || '';
-          if (ctx.h1Name) { kinder.push(new D.SimpleField('STYLEREF "' + ctx.h1Name + '"', kap)); ctx.kfFelder.kapitel++; }
-          else kinder.push(new D.TextRun(Object.assign({}, basis, { text: kap })));
-        } else kinder.push(new D.TextRun(Object.assign({}, basis, { text: st })));
+          if (ctx.h1Name) { ziel.push(new D.SimpleField('STYLEREF "' + ctx.h1Name + '"', kap)); ctx.kfFelder.kapitel++; }
+          else ziel.push(run(kap));
+        }
+        else if ((m = /^\{(chip|marke|kapsel):([^{}]*)\}$/.exec(st))) {
+          var tl = einfach(m[2]).split('|'), art = m[1];
+          if (art === 'chip') ziel.push(run(' ' + tl.join(' ') + ' ', { bold: true, color: 'FFFFFF', shading: { type: D.ShadingType.CLEAR, color: 'auto', fill: chipFill() } }));
+          else if (art === 'marke') { var mf = { color: 'FFFFFF', shading: { type: D.ShadingType.CLEAR, color: 'auto', fill: markeFill() } }; ziel.push(run(' ' + tl[0] + ' ', Object.assign({ bold: true }, mf))); if (tl[1]) ziel.push(run(tl[1] + ' ', mf)); }
+          else { ziel.push(run(tl[0], { bold: true, color: hexE(dk.akzent2) || '8B4303' })); if (tl[1]) ziel.push(run(' ' + tl[1], { color: '777777' })); }
+        }
+        else if (/^\*\*[^*]+\*\*$/.test(st)) { var alt = EX; EX = Object.assign({}, EX, { bold: true }); laeufe(st.slice(2, -2), ziel); EX = alt; }
+        else ziel.push(run(st));
       });
     }
     var l = String(z.links || ''), m = String(z.mitte || ''), r = String(z.rechts || '');
-    teil(l);
-    if (m.trim() || r.trim()) { kinder.push(new D.TextRun({ children: [new D.Tab()] })); teil(m); }
-    if (r.trim()) { kinder.push(new D.TextRun({ children: [new D.Tab()] })); teil(r); }
-    return new D.Paragraph({ style: stil,
-      tabStops: [{ type: D.TabStopType.CENTER, position: Math.round(ctx.textBreite / 2) }, { type: D.TabStopType.RIGHT, position: ctx.textBreite }],
-      children: kinder });
+    var mehrZeilig = /\{br\}/.test(l + m + r);
+    if (!mehrZeilig) {
+      laeufe(l, kinder);
+      if (m.trim() || r.trim()) { kinder.push(new D.TextRun({ children: [new D.Tab()] })); laeufe(m, kinder); }
+      if (r.trim()) { kinder.push(new D.TextRun({ children: [new D.Tab()] })); laeufe(r, kinder); }
+      return [new D.Paragraph({ style: stil,
+        tabStops: [{ type: D.TabStopType.CENTER, position: Math.round(ctx.textBreite / 2) }, { type: D.TabStopType.RIGHT, position: ctx.textBreite }],
+        children: kinder })];
+    }
+    // Zeilenwechsel ({br}): eine Tabelle ohne Rahmen mit drei Spalten (links, Mitte, rechts); jede Zeile ist ein Absatz der Zelle
+    var NONE = { style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF' }, ausr = [D.AlignmentType.LEFT, D.AlignmentType.CENTER, D.AlignmentType.RIGHT];
+    var gew = [l.trim() ? 4 : 0.3, m.trim() ? 2 : 0.3, r.trim() ? 4 : 0.3], gs = gew[0] + gew[1] + gew[2];   // leere Spalten schmal, damit lange Zeilen Platz haben
+    var breiten = [Math.round(ctx.textBreite * gew[0] / gs), Math.round(ctx.textBreite * gew[1] / gs)]; breiten.push(ctx.textBreite - breiten[0] - breiten[1]);
+    var zellen = [l, m, r].map(function (t, i) {
+      var absaetze = String(t).split(/\{br\}/).map(function (zl) { var k2 = []; laeufe(zl, k2); return new D.Paragraph({ style: stil, alignment: ausr[i], children: k2 }); });
+      return new D.TableCell({ width: { size: breiten[i], type: D.WidthType.DXA }, borders: { top: NONE, bottom: NONE, left: NONE, right: NONE }, children: absaetze });
+    });
+    return [new D.Table({ width: { size: ctx.textBreite, type: D.WidthType.DXA }, columnWidths: breiten, borders: { top: NONE, bottom: NONE, left: NONE, right: NONE, insideHorizontal: NONE, insideVertical: NONE },
+      rows: [new D.TableRow({ children: zellen })] }), new D.Paragraph({ style: stil, spacing: { before: 0, after: 0, line: 20, lineRule: 'exact' }, children: [] })];
   }
   /* Formatvorlagen «header» und «footer»: wie bisher 9 pt, 5A4A40; Runde 3: Grösse, Farbe und Linie aus doc.stil.kopfFuss.
      Linie: wo 'unten' = Linie unter der Kopfzeile, wo 'oben' = Linie über der Fusszeile (so steht sie in D1: Fusszeile mit Linie oben). */
@@ -1954,9 +2010,9 @@
         if (vorher[x[0]]) { o[x[1]] = { default: mach(x, [leerAbs(x)]) }; if (gerade) o[x[1]].even = mach(x, [leerAbs(x)]); }
         return;
       }
-      var w = { default: mach(x, [kfAbsatz(D, ctx, doc, z, x[3], ab)]) };
-      if (z.ersteAnders) { erste = true; w.first = mach(x, [dd.zeileFuerSeite(z, 1) ? kfAbsatz(D, ctx, doc, z.erste, x[3], ab) : leerAbs(x)]); }
-      if (gerade) w.even = mach(x, [z.geradeAnders ? (dd.zeileFuerSeite(z, 2) ? kfAbsatz(D, ctx, doc, z.gerade, x[3], ab) : leerAbs(x)) : kfAbsatz(D, ctx, doc, z, x[3], ab)]);
+      var w = { default: mach(x, kfAbsatz(D, ctx, doc, z, x[3], ab)) };
+      if (z.ersteAnders) { erste = true; w.first = mach(x, dd.zeileFuerSeite(z, 1) ? kfAbsatz(D, ctx, doc, z.erste, x[3], ab) : [leerAbs(x)]); }
+      if (gerade) w.even = mach(x, z.geradeAnders ? (dd.zeileFuerSeite(z, 2) ? kfAbsatz(D, ctx, doc, z.gerade, x[3], ab) : [leerAbs(x)]) : kfAbsatz(D, ctx, doc, z, x[3], ab));
       if (gerade && ab.links && z.geradeAnders) { var tw = w.default; w.default = w.even; w.even = tw; ctx.bogenTausch = (ctx.bogenTausch || 0) + 1; }
       o[x[1]] = w;
       ctx.kf[x[0]] = true; vorher[x[0]] = true;
@@ -1965,7 +2021,7 @@
       // «Erste Seite anders» gilt in Word für Kopf- und Fusszeile zusammen: die andere Zeile bekommt auf Seite 1 denselben Inhalt
       ART.forEach(function (x) {
         var z = x[4];
-        if (o[x[1]] && !o[x[1]].first) o[x[1]].first = mach(x, [z && !dd.zeileLeer(z) ? kfAbsatz(D, ctx, doc, z, x[3], ab) : leerAbs(x)]);
+        if (o[x[1]] && !o[x[1]].first) o[x[1]].first = mach(x, z && !dd.zeileLeer(z) ? kfAbsatz(D, ctx, doc, z, x[3], ab) : [leerAbs(x)]);
       });
       o.titlePage = true;
     }
@@ -2203,6 +2259,13 @@
             var R = dd.seitenRaender(doc, a.vonSeite) || r, PF = formatVon(doc, a.vonSeite);   // K-13d: Format des Abschnitts (hoch/quer)
             var sEig = { size: wordGroesse(D, PF), margin: { top: twipMm(R.o), right: twipMm(R.r), bottom: twipMm(R.u), left: twipMm(R.l) } };
             if (k > 0) sEig.pageNumbers = { start: 1 };   // Seiten zählen je Abschnitt neu (wie D.index)
+            // Dossier-Bau A (kf): Zählformat und Startnummer je Abschnitt (w:pgNumType fmt, start)
+            var zf = LW.kopffuss && LW.kopffuss.wordZahl ? LW.kopffuss.wordZahl(doc, a.nr) : null;
+            if (zf) {
+              var FMT = { roemisch: 'LOWER_ROMAN', ROEMISCH: 'UPPER_ROMAN', buchstabe: 'LOWER_LETTER', BUCHSTABE: 'UPPER_LETTER' };
+              if (zf.start > 1) sEig.pageNumbers = Object.assign(sEig.pageNumbers || {}, { start: zf.start });
+              if (FMT[zf.format] && D.NumberFormat && D.NumberFormat[FMT[zf.format]]) sEig.pageNumbers = Object.assign(sEig.pageNumbers || {}, { formatType: D.NumberFormat[FMT[zf.format]] });
+            }
             ctx.textBreiteMm = Math.max(20, PF.b - (+R.l || 0) - (+R.r || 0)); ctx.textBreite = twipMm(ctx.textBreiteMm);
             // NO-05: Wasserzeichen als Bild in Seitengrösse des Abschnitts (hoch/quer), hinter dem Text, in jeder Kopfzeile
             ctx.wzAbsatz = null;

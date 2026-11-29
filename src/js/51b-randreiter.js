@@ -210,6 +210,7 @@
       var c = klon(cfg); c.stil = id; c.an = true;
       var box = el('div', { class: 'lw-rr-mini', 'aria-hidden': 'true' }), seite = el('div', { class: 'lw-rr-mini-seite' });
       seite.style.width = pf.b + 'mm'; seite.style.height = pf.h + 'mm';
+      seite.style.left = -(pf.b - 70) + 'mm'; seite.style.top = STILE[id].lage === 'mitte' ? -(pf.h / 2 - 50) + 'mm' : '0';   // Ausschnitt: rechter Rand, vergrössert (Reiter sind sonst nur Striche)
       var real = D.index(doc), echt = daten(doc, real, 0, c).length >= 2;
       try {
         var w = baue(doc, real, Math.max(0, doc.seiten.length > 1 ? Math.min(1, doc.seiten.length - 1) : 0), { b: pf.b, h: pf.h }, c, false, { muster: !echt });
