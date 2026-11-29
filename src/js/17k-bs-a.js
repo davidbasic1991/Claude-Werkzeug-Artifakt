@@ -39,7 +39,7 @@
   }
   function tabelleTeil(b) {
     var T = { kopfzeilen: b.kopfzeilen || 0, spalten: b.spalten.slice(), zeilen: b.zeilen.map(function (z) { return z.map(function (c) { return c; }); }) };
-    if (b.abw) { T.abw = b.abw; if (b.abw.kopf && !b.abw.kopfFuellung) T.abw.kopfFuellung = b.abw.kopf; }   // kopfFuellung: nur für die Vorschau der Galerie
+    if (b.abw) T.abw = b.abw;   // Kopffläche heisst im Dokument «kopf» (17g übersetzt ältere Angaben)
     if (b.stil) T.stil = b.stil;
     return { rolle: 'tabelle', tabelle: T };
   }
@@ -122,6 +122,7 @@
     V.registriere({
       id: 'sv-' + v.id, name: v.name, gruppe: v.gruppe, beschreibung: v.beschreibung, schalter: mitStil ? ['stil'] : [], standard: { stil: mitStil ? fam : 'A' },
       varianten: [{ name: 'Standard', s: mitStil ? { stil: fam } : {} }],
+      vorschau: function () { return LW.dossierSeiten.hat(v.id) ? vorschauHuelle(LW.dossierSeiten.vorschau(v.id), 150) : null; },
       bau: function (s) {
         return [{ rolle: 'seite', objekte: function (st, VV, ort, doc) {
           var DS = LW.dossierSeiten, seite = ortSeite(ort), neu = DS.baue(doc, v.id), rahmen = neu.rahmen.filter(function (r) { return r.rolle !== 'haupt'; });
@@ -145,15 +146,7 @@
   }
   function registriereSeiten() {
     if (!LW.dossierSeiten) return;
-    var olt = V.vorschau;
     LW.dossierSeiten.vorlagen().forEach(seitenArt);
-    V.vorschau = (function (alt) {
-      return function (artId, s) {
-        var m = /^sv-(.+)$/.exec(artId);
-        if (m && LW.dossierSeiten.hat(m[1])) return vorschauHuelle(LW.dossierSeiten.vorschau(m[1]), 150);
-        return alt(artId, s);
-      };
-    })(olt);
   }
 
   /* ---------- Schaubilder ---------- */
@@ -174,6 +167,10 @@
     V.registriere({
       id: 'sb-' + v.id, name: v.name, gruppe: 'Schaubilder', beschreibung: v.kennung, schalter: ['stil', 'form', 'fuellung'], standard: std('A'),
       varianten: [{ name: 'Familie A', s: std('A') }, { name: 'Familie B', s: std('B') }, { name: 'Familie C', s: std('C') }],
+      vorschau: function (s, VV) {
+        var vs = VV.voll(VV.art('sb-' + v.id), s);
+        return vorschauHuelle(SF.vorschau(SF.erzeuge(v.id, { pal: vs.stil === 'frei' ? 'A' : vs.stil, form: vs.form, fuell: vs.fuellung === 'balken' ? 'hell' : vs.fuellung })), 220);
+      },
       bau: function (s) {
         return [{ rolle: 'bild', objekte: function (st, VV, ort, doc) {
           var seite = ortSeite(ort), op = sbOpt(st), m = doc.format, ra = doc.raender || { l: 20, r: 20, o: 20, u: 20 };
@@ -200,16 +197,6 @@
     if (!LW.schaubildFormen || !LW.objekte || !LW.objekte.logik) return;
     var SF = LW.schaubildFormen;
     SF.VORLAGEN.forEach(schaubildArt);
-    V.vorschau = (function (alt) {
-      return function (artId, s) {
-        var m = /^sb-(.+)$/.exec(artId);
-        if (m) {
-          var def = V.art(artId), vs = V.voll(def, s);
-          return vorschauHuelle(SF.vorschau(SF.erzeuge(m[1], { pal: vs.stil === 'frei' ? 'A' : vs.stil, form: vs.form, fuell: vs.fuellung === 'balken' ? 'hell' : vs.fuellung })), 220);
-        }
-        return alt(artId, s);
-      };
-    })(V.vorschau);
   }
 
   /* ---------- Piktogramme ---------- */

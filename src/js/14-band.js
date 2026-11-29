@@ -270,9 +270,11 @@
   function tabelleHier() {
     var a = LW.editor && LW.editor.auswahl();
     var ks = LW.bandKontext && LW.bandKontext.stand ? LW.bandKontext.stand() : null;
-    var id = a && a.inTabelle ? a.inTabelle.blockId : (ks && ks.blockId);
+    var gp = a && a.inTabelle && LW.tabellen && LW.tabellen.position ? LW.tabellen.position() : null;   // Gitterstelle (stimmt auch bei verbundenen Zellen)
+    var it = gp || (a && a.inTabelle);
+    var id = it ? it.blockId : (ks && ks.blockId);
     var f = id ? LW.block(id) : null;
-    return f && f.block.typ === 'tabelle' ? { block: f.block, zeile: a && a.inTabelle ? a.inTabelle.zeile : null } : null;
+    return f && f.block.typ === 'tabelle' ? { block: f.block, zeile: it ? it.zeile : null } : null;
   }
   function kopfzeileAn() { var t = tabelleHier(); return !!t && t.block.kopfzeilen > 0; }
   function menuTabellenstil(anker) {
