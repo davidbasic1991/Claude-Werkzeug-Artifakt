@@ -94,7 +94,8 @@ pruefe('Rückgängig nach «alle löschen»', tabsVon('b2').length === 2);
 pruefe('jede Art wählbar (Lineal)', ['mitte', 'rechts', 'dezimal', 'linie', 'links'].every(function (a) { return LW.tabs.naechsteWahl() === a; }));
 
 /* --- Quelltext-Anschlüsse --- */
-pruefe('Format übertragen nimmt tabs mit', /tabs: Array\.isArray\(f\.block\.tabs\)/.test(t12) && /fb\.block\.tabs = JSON\.parse\(JSON\.stringify\(p\.tabs\)\)/.test(t12));
+pruefe('Format übertragen nimmt tabs mit (nach dem Abgleich, an denselben Schritt angehängt)', /tabs: Array\.isArray\(f\.block\.tabs\)/.test(t12) && /f\.block\.tabs = JSON\.parse\(JSON\.stringify\(p\.tabs\)\)/.test(t12) && /anhaengen: true/.test(t12) && t12.indexOf("E.syncAusDom('Format übertragen');") < t12.indexOf('var tabIds'));
+pruefe('Tab-Breite als Klasse, kein style-Attribut (10-editor.js unsauber)', /function setzeBreite/.test(t12) && !/sp\.style\.width/.test(t12));
 pruefe('PDF setzt Tabulatoren vor dem Vermessen', /LW\.tabs\.layout\(s, doc, \{ pdf: true \}\)/.test(quelle('js/40-export-pdf.js')));
 pruefe('Tab-Taste: Listen und Tabellen ausgenommen', /data-liste'\) \|\| k\.closest\('td, th, table, \.lw-kf-edit'\)/.test(t12));
 var l79 = quelle('js/79-lineal.js');

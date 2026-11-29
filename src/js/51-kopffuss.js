@@ -706,7 +706,8 @@
   function lage(doc, si, teil) {
     var ix = D.index(doc), ab = ix.ab[si] || 0, nr = ix.nr[si] || si + 1, liste = ab > 0 ? abschnittListe(doc) : null;
     var z = D.abschnittZeile(doc, liste, ab, teil) || {};
-    var v = z.ersteAnders && nr === 1 ? 'erste' : z.geradeAnders && nr % 2 === 0 ? 'gerade' : 'haupt';
+    var gerade = LW.bogenAktiv && LW.bogenLage && LW.bogenAktiv(doc) ? LW.bogenLage(doc, si) === 'links' : nr % 2 === 0;   // mit Bogen: linke Seiten (11b-bogen.js)
+    var v = z.ersteAnders && nr === 1 ? 'erste' : z.geradeAnders && gerade ? 'gerade' : 'haupt';
     return { ab: ab, nr: nr, zeile: z, variante: v, roh: drei(v === 'haupt' ? z : z[v]) };
   }
   /* Ändert die Zeile, die im Abschnitt ab für teil gilt (in LW.aendern aufrufen). fn(z) bekommt ein Zeilenobjekt zum Ändern. ersteEigen: nur «erste Seite». */
@@ -824,7 +825,8 @@
   function auffrischen() {
     if (!K) return;
     var doc = LW.zustand.doc;
-    if (!doc || seiteIndex(doc, K.seite) < 0 || LW.zustand.ansicht !== 'editor' || LW.zustand.modus !== 'bearbeiten') { beenden(true); return; }
+    if (!doc || seiteIndex(doc, K.seite) < 0) { beenden(true); return; }   // Seite oder Dokument weg: nichts mehr zu speichern
+    if (LW.zustand.ansicht !== 'editor' || LW.zustand.modus !== 'bearbeiten') { beenden(false); return; }   // Ansicht/Modus gewechselt: erst speichern
     var aktiv = document.activeElement, lageAlt = aktiv && K.el && K.el.contains(aktiv) ? aktiv.getAttribute('data-lage') : null;
     if (!K.el || !document.contains(K.el)) { baueEdit(); if (lageAlt) fokus(lageAlt, true); }
     document.getElementById('lw-seiten') && document.getElementById('lw-seiten').classList.add('lw-kf-modus');
@@ -875,9 +877,10 @@
     var w = werte(), neu = JSON.stringify(w);
     if (neu === K.start) return false;
     var ab = K.ab, teil = K.teil, variante = K.variante, ok = false;
-    LW.aendern(TEILNAME[teil] + ' bearbeiten', function (d) {
+    var r = LW.aendern(TEILNAME[teil] + ' bearbeiten', function (d) {
       ok = zeileAendern(d, ab, teil, function (z) { setzeVariante(z, variante, w); }, variante === 'erste');
     });
+    if (r === false || !ok) { ui.toast('Die ' + TEILNAME[teil] + ' liess sich hier nicht speichern' + (ok ? '.' : ' (dieser Abschnitt hat keine eigene Marke im Text). Ändere sie über «Alle Einstellungen …».'), 'hinweis'); return false; }
     if (K) { K.start = neu; K.puffer = null; }
     return ok;
   }
@@ -968,8 +971,9 @@
     k.zahl.abschnitt = k.zahl.abschnitt && typeof k.zahl.abschnitt === 'object' ? k.zahl.abschnitt : {};
     var a = k.zahl.abschnitt[ab] && typeof k.zahl.abschnitt[ab] === 'object' ? k.zahl.abschnitt[ab] : {};
     var istRoem = a.format === 'roemisch' || (!a.format && k.zahl.format === 'roemisch');
+    var jetzt = a.format || k.zahl.format || 'arabisch';
     if (fmt === 'roemisch') a.format = 'roemisch';
-    else if (istRoem) a.format = 'arabisch';
+    else if (istRoem || jetzt !== 'arabisch') a.format = 'arabisch';   // «1», «Seite 1» …: arabisch, auch nach I/II oder a/b
     if (Object.keys(a).length) k.zahl.abschnitt[ab] = a; else delete k.zahl.abschnitt[ab];
     var sauber = KF && KF.zusatzAufraeumen ? KF.zusatzAufraeumen(k) : k;
     if (sauber) d.kopffuss = sauber; else delete d.kopffuss;
@@ -978,8 +982,7 @@
   LW.befehl('kopffuss.seitenzahl', { titel: 'Seitenzahl einfügen', aktiv: grund, ausfuehren: function (a) {
     a = a || {}; var lt = lageTeile(a.lage), fmt = FORMATE.some(function (f) { return f[0] === a.format; }) ? a.format : format;
     var doc = LW.zustand.doc, si = seiteIndex(doc, K ? K.seite : LW.zustand.seitenId); if (si < 0) si = 0;
-    var lg = lage(doc, si, lt.teil), variante = K && K.teil === lt.teil ? K.variante : 'haupt';
-    if (variante === 'erste' && !(K && K.teil === lt.teil)) variante = 'haupt';
+    var lg = lage(doc, si, lt.teil), variante = lg.variante;   // die Zeile, die auf dieser Seite für oben bzw. unten gilt
     var ok = mitBearbeitung('Seitenzahl einfügen', function (d) {
       zeileAendern(d, lg.ab, lt.teil, function (z) {
         var w = drei(variante === 'haupt' ? z : z[variante]);
@@ -1054,7 +1057,7 @@
     var si = seiteIndex(doc, K ? K.seite : LW.zustand.seitenId); if (si < 0) si = 0;
     var rd = D.seitenRaender(doc, si), pf = D.seitenFormat(doc, si);
     var mm = teil === 'kopf' ? D.kopfOben(doc, rd) : pf.h - D.fussOben(doc, rd, pf) - D.KF_HOEHE;
-    return Math.round(mm) / 10;
+    return Math.round(mm * 10) / 100;
   }
 
   /* ---------- Kontextreiter «Kopf- und Fusszeile» ---------- */
@@ -1107,5 +1110,7 @@
       try { LW.BAND_O.kontext.push(reiter()); } catch (e) { console.error('LW Kopf/Fuss Reiter', e); }
     }
   });
+  /* Der Dialog arbeitet am Modell: vorher das Getippte übernehmen und die Bearbeitung schliessen, sonst überschriebe sie später seine Änderungen */
+  if (LW.befehle['kopffuss.zeigen']) { var dialogAlt = LW.befehle['kopffuss.zeigen'].ausfuehren; LW.befehle['kopffuss.zeigen'].ausfuehren = function (arg) { var t = K ? K.teil : null; if (K) beenden(false); return dialogAlt.call(this, arg || t); }; }
   LW.kopffussDirekt = { starten: starten, beenden: beenden, speichern: speichern, offen: function () { return K ? { seite: K.seite, teil: K.teil, variante: K.variante, ab: K.ab } : null; }, werte: werte, FORMATE: FORMATE };
 })();

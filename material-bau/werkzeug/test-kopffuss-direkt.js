@@ -101,7 +101,10 @@ var an = LW.abschnitte(LW.zustand.doc)[1].angaben;
 pruefe('Abschnitt 2 erbt: «Erste Seite anders» eigen (fussErste), Inhalt nicht kopiert', !!(an.fussErste && an.fussErste.ersteAnders) && !an.fuss);
 pruefe('Abschnitt 1 bleibt ohne «Erste Seite anders»', !LW.zustand.doc.fusszeile.ersteAnders);
 LW.fuehreAus('kopffuss.seitenzahl', { lage: 'unten-rechts', format: 'seite' });
-pruefe('Seitenzahl im erbenden Abschnitt schreibt in die Quelle (verknüpft wie Word)', LW.zustand.doc.fusszeile.rechts === 'Seite {seite}' && !LW.abschnitte(LW.zustand.doc)[1].angaben.fuss);
+gleich('auf der ersten Seite des Abschnitts: in dessen «erste Seite» (wie Word)', LW.abschnitte(LW.zustand.doc)[1].angaben.fussErste.erste, { links: '', mitte: '', rechts: 'Seite {seite}' });
+LW.zustand.seitenId = 's3';
+LW.fuehreAus('kopffuss.seitenzahl', { lage: 'unten-links', format: 'zahl' });
+pruefe('Seitenzahl im erbenden Abschnitt (Folgeseite) schreibt in die Quelle (verknüpft wie Word)', LW.zustand.doc.fusszeile.links === '{seite}' && !LW.abschnitte(LW.zustand.doc)[1].angaben.fuss);
 
 /* --- Abstand vom Rand --- */
 LW.zustand.doc = dok(2); LW.zustand.seitenId = 's0';

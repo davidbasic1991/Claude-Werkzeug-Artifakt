@@ -673,12 +673,19 @@
       else { kind.removeAttribute('data-liste'); kind.removeAttribute('data-ebene'); kind.removeAttribute('data-nr'); }
       if (p.ausrichtung) kind.setAttribute('data-aus', p.ausrichtung); else kind.removeAttribute('data-aus');
       if (p.rahmenlinie) kind.setAttribute('data-rl', p.rahmenlinie); else kind.removeAttribute('data-rl');   // D6
-      var fb = LW.block(kind.getAttribute('data-block'));   // Tabstopps gehen mit (Auftrag 29.11.2026); im Modell, der Abgleich unten übernimmt sie in den Schritt
-      if (fb && fb.block.typ === 'absatz') { if (p.tabs) fb.block.tabs = JSON.parse(JSON.stringify(p.tabs)); else delete fb.block.tabs; }
       if (p.zeilenhoehe) { kind.setAttribute('data-zh', String(p.zeilenhoehe)); kind.style.lineHeight = String(p.zeilenhoehe); } else { kind.removeAttribute('data-zh'); kind.style.lineHeight = ''; if (!kind.getAttribute('style')) kind.removeAttribute('style'); }
     });
     E.markiereSchmutzig(a.seitenId);
+    var vorAbgleich = LW.verlaufStand();
     E.syncAusDom('Format übertragen');
+    var nachAbgleich = LW.verlaufStand(), eigenerSchritt = nachAbgleich.letzter === 'Format übertragen' && nachAbgleich.vor === 0 && (nachAbgleich.rueck > vorAbgleich.rueck || vorAbgleich.letzter !== 'Format übertragen');
+    /* Tabstopps gehen mit (Auftrag 29.11.2026): nach dem Abgleich (sonst stünden sie schon im Vorher-Stand). Hat der Abgleich einen Schritt
+       «Format übertragen» angelegt, gehören sie dazu; sonst (am Text änderte sich nichts) ein eigener Schritt, nie an einen fremden angehängt. */
+    var tabIds = a.blockIds.filter(function (id) { var f = LW.block(id); return f && f.block.typ === 'absatz' && JSON.stringify(f.block.tabs) !== JSON.stringify(p.tabs || undefined); });
+    if (tabIds.length) {
+      var tabAend = function () { tabIds.forEach(function (id) { var f = LW.block(id); if (!f) return; if (p.tabs) f.block.tabs = JSON.parse(JSON.stringify(p.tabs)); else delete f.block.tabs; }); };
+      if (!eigenerSchritt || LW.aendern('Format übertragen', tabAend, { seiten: [a.seitenId], anhaengen: true }) === false) LW.aendern('Format übertragen', tabAend, { seiten: [a.seitenId] });
+    }
     try { window.getSelection().collapseToEnd(); } catch (err) { /* egal */ }   // sonst deckt die schwebende Leiste die nächste Stelle zu
     return true;
   };
@@ -747,6 +754,23 @@
     return rc.width || 0;
   }
   var FUELL_KL = ['lw-tab--punkte', 'lw-tab--striche', 'lw-tab--linie'];
+  /* Breite als Klasse lw-tw-<n> (n = Breite in 1/20 mm) mit einer Regel in einem eigenen Stylesheet. Kein style-Attribut am Span: 10-editor.js
+     (unsauber) zeichnet eine Seite neu, sobald ein Element im Absatz ein style-Attribut ohne data-fmt trägt. Klassen werden nicht gespeichert. */
+  var breitenStil = null, breitenDa = {};
+  function breiteKlasse(mm) {
+    var n = Math.max(0, Math.round(mm * 20)), k = 'lw-tw-' + n;
+    if (!breitenDa[n]) {
+      if (!breitenStil) { breitenStil = document.createElement('style'); breitenStil.id = 'lw-tab-breiten'; document.head.appendChild(breitenStil); }
+      breitenStil.appendChild(document.createTextNode('span[data-tab].' + k + '{width:' + (n / 20) + 'mm}\n')); breitenDa[n] = 1;
+    }
+    return k;
+  }
+  function setzeBreite(sp, mm) {
+    var k = breiteKlasse(mm);
+    Array.prototype.slice.call(sp.classList).forEach(function (c) { if (c.indexOf('lw-tw-') === 0 && c !== k) sp.classList.remove(c); });
+    sp.classList.add(k);
+    if (sp.hasAttribute('style')) sp.removeAttribute('style');
+  }
   function layoutAbsatz(pEl, doc, opt, cache) {
     var spans = pEl.querySelectorAll('span[data-tab]');
     var block = blockIn(doc, pEl.getAttribute('data-block'));
@@ -772,7 +796,7 @@
       if (sp.getAttribute('contenteditable') !== 'false') sp.setAttribute('contenteditable', 'false');
       if (!sp.classList.contains('lw-tab')) sp.classList.add('lw-tab');
       FUELL_KL.forEach(function (k) { sp.classList.remove(k); });
-      sp.style.width = '0mm';
+      setzeBreite(sp, 0);
     });
     var breiteMm = (u.rechts - u.links) / ppm;
     liste.forEach(function (sp, i) {
@@ -789,7 +813,7 @@
       var platz = breiteMm - x - 0.3;
       if (w > platz) w = Math.max(0, platz);
       if (!(w > 0)) w = 0;
-      sp.style.width = (Math.round(w * 100) / 100) + 'mm';
+      setzeBreite(sp, w);
       if (fuell !== 'keine') sp.classList.add('lw-tab--' + fuell);
     });
     if (balken.length) {
@@ -862,6 +886,8 @@
     if (!rg) { var s0 = window.getSelection(); if (!s0 || !s0.rangeCount) return false; rg = s0.getRangeAt(0); }
     if (!p) { var k0 = rg.startContainer; k0 = k0.nodeType === 3 ? k0.parentNode : k0; p = k0 && k0.closest ? k0.closest('#lw-seiten p.lw-b') : null; }
     if (!p) return false;
+    var ende = rg.endContainer.nodeType === 3 ? rg.endContainer.parentNode : rg.endContainer;
+    if (ende && ende.closest && ende.closest('#lw-seiten p.lw-b') !== p) rg.collapse(true);   // Markierung über mehrere Absätze: nichts löschen, Tab an den Anfang
     rg.deleteContents();
     var sp = document.createElement('span'); sp.setAttribute('data-tab', '1'); sp.setAttribute('contenteditable', 'false'); sp.className = 'lw-tab'; sp.textContent = '\t';
     rg.insertNode(sp);
@@ -999,7 +1025,10 @@
             var f = LW.block(id); if (!f || f.block.typ !== 'absatz') return;
             if (ziel === 'vorlage') delete f.block.tabs; else f.block.tabs = JSON.parse(JSON.stringify(sauber));
           });
-          if (ziel === 'vorlage' && vid && d.vorlagen[vid]) { if (sauber.length) d.vorlagen[vid].tabs = sauber; else delete d.vorlagen[vid].tabs; }
+          if (ziel === 'vorlage' && vid && d.vorlagen[vid]) {
+            var basisTabs = d.vorlagen[vid].basis && LW.vorlageWerte ? (LW.vorlageWerte(d, d.vorlagen[vid].basis) || {}).tabs : null;
+            if (sauber.length || (Array.isArray(basisTabs) && basisTabs.length)) d.vorlagen[vid].tabs = sauber; else delete d.vorlagen[vid].tabs;   // [] überdeckt geerbte Stopps
+          }
         }, ziel === 'vorlage' || Math.abs(s - std) > 0.01 ? undefined : { seiten: [seitenId] }) !== false;
       } }
     ] });
