@@ -65,6 +65,8 @@
     if (LW.varianten && LW.varianten.panelTeil) { try { var vteil = LW.varianten.panelTeil(); if (vteil) ziel.appendChild(vteil); } catch (ev) { console.error(ev); } }
     var a = E.auswahl(), f = a.rahmenId && a.blockIds[0] ? LW.block(a.blockIds[0]) : null;
     if (f && f.block.typ === 'bild' && LW.bildstil && LW.bildstil.panelTeil) { try { var bstb = LW.bildstil.panelTeil(f.block); if (bstb) ziel.appendChild(kachel('Bild', [bstb])); } catch (eb) { console.error(eb); } }
+    /* 29.11.2026: exakte Masse eines Bilds im Text (13j-mass-schild.js) */
+    if (f && f.block.typ === 'bild' && LW.massSchild && LW.massSchild.panelTeil) { try { var mtb = LW.massSchild.panelTeil(LW.massSchild.blockQuelle(f.block)); if (mtb) ziel.appendChild(kachel('Grösse', [mtb])); } catch (em) { console.error(em); } }
     if (f && f.block.typ === 'absatz') {
       var sel = el('select', { class: 'lw-auswahl', id: 'lw-panel-vorlage' }, LW.vorlagenListe().map(function (v) {
         var o = el('option', { value: v.id, text: v.name }); if (v.id === f.block.vorlage) o.selected = true; return o; }));
@@ -107,6 +109,8 @@
         alt.addEventListener('change', function () { LW.objekte.aendere('Alternativtext ändern', function (l) { l.forEach(function (r) { r.alt = alt.value.trim(); }); }, [o1.id]); });
         teile.push(el('label', { class: 'lw-feld' }, [el('span', { text: 'Alternativtext (für Vorleseprogramme)' }), alt]));
       }
+      /* 29.11.2026: exakte Masse (Breite, Höhe, %, Seitenverhältnis, Original) für ein gewähltes Objekt (13j-mass-schild.js) */
+      if (gew.length === 1 && LW.massSchild && LW.massSchild.panelTeil) { try { var mt = LW.massSchild.panelTeil(LW.massSchild.rahmenQuelle(o1)); if (mt) teile.push(mt); } catch (em2) { console.error(em2); } }
       teile.push(el('button', { type: 'button', class: 'lw-knopf lw-knopf--ghost', id: 'lw-panel-objekt-knopf', text: 'Lage und Grösse …', on: { click: function () { LW.fuehreAus('objekt.lage'); } } }));
       /* Runde 7 (NF-03): welches Objektformat hat das Objekt? (13i-objektformate.js) */
       if (gew.length === 1 && LW.objektformate && LW.objektformate.panelTeil) {

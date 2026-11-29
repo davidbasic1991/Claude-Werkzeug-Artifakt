@@ -55,5 +55,101 @@
   }
   function weg() { if (schild) schild.hidden = true; }
 
-  LW.massSchild = { zeige: zeige, weg: weg, werte: werte, original: original, cm: cm };
+  /* ---------- Exakte Masse im rechten Bereich (Eigenschaften) ----------
+     panelTeil(quelle): quelle = { id, b, h, orig?, sperreV?, immerFest?, gesperrt?, setze(b, h, titel, extra), sperre(an) }
+     Felder: Breite und Höhe in cm (eintippbar), Grösse in %, «Seitenverhältnis sperren», «Auf Originalgrösse zurücksetzen».
+     Beim Ziehen (Ereignis «objekt-masse») ändern die Felder mit. */
+  var ui = LW.ui, el = ui && ui.el;
+  function zahl(t) { var z = parseFloat(String(t).replace(',', '.')); return isFinite(z) ? z : NaN; }
+  function panelTeil(q) {
+    if (!el || !q || !(q.b > 0)) return null;
+    var o = original(q), fest = !!(q.immerFest || q.sperreV);
+    function feld(id, name, einheit, wert, schritt) {
+      var i = el('input', { class: 'lw-eingabe lw-mass-feld', type: 'text', inputmode: 'decimal', id: id, value: wert, 'aria-label': name + ' in ' + einheit, 'data-schritt': String(schritt) });
+      if (q.gesperrt) i.disabled = true;
+      return { input: i, el: el('label', { class: 'lw-feld lw-mass-zeile' }, [el('span', { text: name }), el('span', { class: 'lw-mass-wert' }, [i, el('span', { class: 'lw-mass-einheit', text: einheit })])]) };
+    }
+    var fb = feld('lw-mass-breite', 'Breite', 'cm', cm(q.b), 0.1), fh = feld('lw-mass-hoehe', 'Höhe', 'cm', cm(q.h), 0.1),
+      fp = feld('lw-mass-prozent', 'Grösse', '%', String(werte(q, o).prozent), 1);
+    var sperr = el('input', { type: 'checkbox', id: 'lw-mass-sperre' }); sperr.checked = fest;
+    if (q.gesperrt || q.immerFest) sperr.disabled = true;
+    var sperrEl = el('label', { class: 'lw-mass-haken' }, [sperr, el('span', { text: 'Seitenverhältnis sperren' })]);
+    if (q.immerFest) sperrEl.setAttribute('title', 'Bei Bildern bleibt das Seitenverhältnis an den Ecken immer gleich.');
+    var gleich = Math.abs(o.b - q.b) < 0.05 && Math.abs(o.h - q.h) < 0.05;
+    var zur = el('button', { type: 'button', class: 'lw-knopf lw-knopf--ghost lw-mass-zurueck', id: 'lw-mass-original', text: 'Auf Originalgrösse zurücksetzen' });
+    if (q.gesperrt || gleich) zur.disabled = true;
+    var jetzt = { b: q.b, h: q.h };
+    function anwenden(b, h) {
+      b = Math.max(2, Math.min(3000, Math.round(b * 10) / 10)); h = Math.max(2, Math.min(3000, Math.round(h * 10) / 10));
+      if (Math.abs(b - jetzt.b) < 0.05 && Math.abs(h - jetzt.h) < 0.05) { zeigeWerte(jetzt); return; }
+      q.setze(b, h, 'Grösse ändern');
+    }
+    function zeigeWerte(j) {
+      if (document.activeElement !== fb.input) fb.input.value = cm(j.b);
+      if (document.activeElement !== fh.input) fh.input.value = cm(j.h);
+      if (document.activeElement !== fp.input) fp.input.value = String(werte(j, o).prozent);
+    }
+    function v() { return jetzt.b > 0 ? jetzt.h / jetzt.b : 1; }
+    function aus(i, fn) {
+      i.addEventListener('change', function () { var z = zahl(i.value); if (isNaN(z) || z <= 0) { zeigeWerte(jetzt); return; } fn(z); });
+      i.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault(); var z = zahl(i.value); if (isNaN(z)) return;
+        var s = +i.getAttribute('data-schritt') * (e.shiftKey ? 10 : 1) * (e.key === 'ArrowUp' ? 1 : -1);
+        i.value = String(Math.round((z + s) * 10) / 10).replace('.', ','); fn(zahl(i.value));
+      });
+    }
+    aus(fb.input, function (z) { var b = z * 10; anwenden(b, sperr.checked ? b * v() : jetzt.h); });
+    aus(fh.input, function (z) { var h = z * 10; anwenden(sperr.checked ? h / v() : jetzt.b, h); });
+    aus(fp.input, function (z) {   // % gegenüber dem Original; mit gesperrtem Verhältnis vom Original, sonst die aktuelle Form skaliert
+      var f = z / 100;
+      if (sperr.checked || gleich) anwenden(o.b * f, o.h * f);
+      else { var aktuell = werte(jetzt, o).prozent / 100 || 1; anwenden(jetzt.b * f / aktuell, jetzt.h * f / aktuell); }
+    });
+    sperr.addEventListener('change', function () { if (q.sperre) q.sperre(sperr.checked); });
+    zur.addEventListener('click', function () { q.setze(o.b, o.h, 'Auf Originalgrösse zurücksetzen'); });
+    var teil = el('div', { class: 'lw-mass-teil', id: 'lw-mass-teil', data: { objekt: q.id } }, [fb.el, fh.el, fp.el, sperrEl, zur]);
+    teil.lwMasse = function (d) {   // beim Ziehen mitführen (ein Hörer für alle, siehe unten)
+      if (d.abbruch) { zeigeWerte(jetzt); return; }
+      var passt = (d.ids && d.ids.indexOf(q.id) >= 0) || (d.blockId && d.blockId === q.id);
+      if (passt && d.b > 0 && d.h > 0) zeigeWerte({ b: d.b, h: d.h });
+    };
+    return teil;
+  }
+  LW.an('objekt-masse', function (d) {
+    var t = document.getElementById('lw-mass-teil');
+    if (t && d && typeof t.lwMasse === 'function') t.lwMasse(d);
+  });
+
+  /* Quelle für einen freien Rahmen (13-objekte.js) */
+  function rahmenQuelle(r) {
+    var O = LW.objekte, def = LW.rahmentypen[r.typ] || {};
+    return {
+      id: r.id, b: r.b, h: r.h, orig: r.orig, sperreV: r.sperreV, immerFest: !!def.verhaeltnis,
+      gesperrt: !!(O.logik && O.logik.gesperrt ? O.logik.gesperrt(r) : r.gesperrt),
+      setze: function (b, h, titel) {
+        if (O.sperreMeldet && O.sperreMeldet([r], 'geändert')) return false;
+        var ok = O.aendere(titel || 'Grösse ändern', function (liste) {
+          liste.forEach(function (x) { if (!x.orig) x.orig = { b: x.b, h: x.h }; x.b = Math.round(b * 10) / 10; x.h = Math.round(h * 10) / 10; });
+        }, [r.id]);
+        if (ok && O.waehle) O.waehle([r.id]);   // Griffe neu
+        return ok;
+      },
+      sperre: function (an) { O.aendere(an ? 'Seitenverhältnis sperren' : 'Seitenverhältnis freigeben', function (liste) { liste.forEach(function (x) { if (an) x.sperreV = true; else delete x.sperreV; }); }, [r.id]); }
+    };
+  }
+  /* Quelle für ein Bild im Text (60-bilder.js: LW.bilder.setzeBlockGroesse) */
+  function blockQuelle(bl) {
+    var B = LW.bilder, eigen = !(bl.diagramm || bl.formel || bl.mermaid || bl.schaubild);
+    return {
+      id: bl.id, b: bl.b, h: bl.b * (bl.v || 0.75), orig: bl.orig, sperreV: bl.sperreV, immerFest: eigen,
+      setze: function (b, h, titel) { return B && B.setzeBlockGroesse ? B.setzeBlockGroesse(bl.id, b, h, titel) : false; },
+      sperre: function (an) {
+        var z = B && B.ziel ? B.ziel({ blockId: bl.id }) : null; if (!z || !B.aendere) return;
+        B.aendere(z, an ? 'Seitenverhältnis sperren' : 'Seitenverhältnis freigeben', function (x) { if (an) x.sperreV = true; else delete x.sperreV; });
+      }
+    };
+  }
+
+  LW.massSchild = { zeige: zeige, weg: weg, werte: werte, original: original, cm: cm, panelTeil: panelTeil, rahmenQuelle: rahmenQuelle, blockQuelle: blockQuelle };
 })();

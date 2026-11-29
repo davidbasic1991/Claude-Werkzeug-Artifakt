@@ -44,3 +44,12 @@ body.lw-gummiband-aktiv,body.lw-gummiband-aktiv #lw-seiten{user-select:none;-web
 .lw-mass-schild-masse{font-weight:700}
 .lw-mass-schild-rest{opacity:.85}
 @media print{.lw-mass-schild{display:none!important}}
+
+/* Exakte Masse im rechten Bereich (13j-mass-schild.js) */
+.lw-mass-teil{display:flex;flex-direction:column;gap:6px;margin:4px 0}
+.lw-mass-zeile{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lw-mass-wert{display:flex;align-items:center;gap:4px}
+.lw-mass-feld{width:72px;text-align:right;font-variant-numeric:tabular-nums}
+.lw-mass-einheit{min-width:22px;color:var(--text-leise,inherit)}
+.lw-mass-haken{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.lw-mass-zurueck{align-self:flex-start}
