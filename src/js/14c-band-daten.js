@@ -145,9 +145,9 @@
   function menuFelder() {
     var arten = [
       ['linie', 'Schreiblinie'],
-      ['kasten', 'Textfeld (mehrzeilig)'],
-      ['check', 'Kontrollkästchen'],
-      ['radio', 'Auswahlkreis (eine Option)'],
+      ['kasten', 'Schreibfeld mehrzeilig'],
+      ['check', 'Ankreuzfeld'],
+      ['radio', 'Auswahlkreis'],
       ['auswahl', 'Auswahlliste'],
       ['zahl', 'Zahlenfeld'],
       ['datum', 'Datumsfeld'],
@@ -157,6 +157,7 @@
       return { text: a[1] + ' einfügen', aktion: function () { LW.fuehreAus('felder.einfuegen.' + a[0]); } };
     });
     if (e.length) e.push('trenner');
+    if (LW.befehle['einfuegen.panel']) e.push({ text: 'Lerncheck-Bausteine …', aktion: function () { LW.fuehreAus('einfuegen.panel', 'felder'); } });
     e.push({ text: 'Alle Ausfüllfelder …', aktion: function () { LW.fuehreAus('felder.zeigen'); } });
     return e;
   }
@@ -231,13 +232,19 @@
   function menuTabellenformat() { return menuFormat('tabelle'); }
   function menuZellenformat() { return menuFormat('zelle'); }
 
+  /* Menü am Knopf «Link ▾» (Opus B: Übersicht zusammengelegt): verweise.zeigen öffnet den Dialog, spruenge.zeigen denselben am Reiter «Sprünge». */
   function menuLinks() {
     var e = [];
-    if (LW.befehle['link.einfuegen']) e.push({ text: 'Link einfügen …', aktion: function () { LW.fuehreAus('link.einfuegen'); } });
-    if (LW.befehle['sprungknopf.einfuegen']) e.push({ text: 'Sprungknopf einfügen …', aktion: function () { LW.fuehreAus('sprungknopf.einfuegen'); } });
+    if (LW.befehle['verweis.einfuegen']) e.push({ text: 'Querverweis …', aktion: function () { LW.fuehreAus('verweis.einfuegen'); } });
+    if (LW.befehle['sprungknopf.einfuegen']) e.push({ text: 'Sprungknopf …', aktion: function () { LW.fuehreAus('sprungknopf.einfuegen'); } });
     if (e.length) e.push('trenner');
-    e.push({ text: 'Links und Sprünge verwalten …', aktion: function () { LW.fuehreAus('spruenge.zeigen'); } });
+    var u = LW.befehle['verweise.zeigen'] ? 'verweise.zeigen' : 'spruenge.zeigen';
+    e.push({ text: 'Links, Sprünge und Verweise …', aktion: function () { LW.fuehreAus(u); } });
     return e;
+  }
+
+  function menuBeschriftung() {
+    return [meintrag('Bildbeschriftung', 'bild.beschriftung'), meintrag('Tabellenbeschriftung', 'tabelle.beschriftung')].filter(Boolean);
   }
 
   function menuEbeneVorn() {
@@ -267,6 +274,13 @@
     return !!(f && f.block && f.block.abschnitt);
   }
   function flussAn() { return !!(LW.zustand.doc && LW.zustand.doc.fluss === 'an'); }
+  /* Ein Schalter «Textfluss» (Vorschlag Band): ruft je nach Zustand die beiden bestehenden Befehle auf */
+  LW.befehl('fluss.umschalten', {
+    titel: 'Textfluss ein- oder ausschalten',
+    aktiv: function () { return LW.befehlAktiv(flussAn() ? 'fluss.ausschalten' : 'fluss.einschalten'); },
+    ausfuehren: function () { return LW.fuehreAus(flussAn() ? 'fluss.ausschalten' : 'fluss.einschalten'); }
+  });
+
 
   /* ---------- Umbruchregeln (Layout): Schalterzustand des ersten gewählten Absatzes ---------- */
   function umbruchAn(feld) {
@@ -300,6 +314,106 @@
     var v = d && id && d.vorlagen[id];
     return v ? basis + ' · Formatvorlage «' + v.name + '»' : basis;
   }
+
+  /* ---------- Reiter «Einfügen» (Freigabe Lehrperson 29.11.2026, BAND-VORSCHLAG.md): Dokument UND Präsentation aus einer Fabrik ---------- */
+  function meintrag(text, id, arg) {
+    if (!LW.befehle[id]) return null;
+    var g = LW.befehlAktiv ? LW.befehlAktiv(id) : true;
+    return { text: text, gesperrt: g === true ? false : (g || true), aktion: function () { LW.fuehreAus(id, arg); } };
+  }
+  function menuNeueSeite() {
+    return [meintrag('Aus Vorlage …', 'seitenvorlage.zeigen'), meintrag('Titel- und Trennseiten …', 'einfuegen.panel', 'seiten'),
+      'trenner', meintrag('Seite duplizieren', 'seite.duplizieren')].filter(Boolean);
+  }
+  function menuTabelle() {
+    return [meintrag('Tabelle einfügen …', 'tabelle.einfuegen'), meintrag('Tabellenbeschriftung', 'tabelle.beschriftung'),
+      meintrag('Tabellenverzeichnis', 'verzeichnis.einfuegen', 'tabellen'), 'trenner', meintrag('Fertige Tabellen …', 'einfuegen.panel', 'tabellen')].filter(Boolean);
+  }
+  function menuFormen() {
+    return [meintrag('Linie', 'form.einfuegen', 'linie'), meintrag('Linie mit Pfeil', 'form.einfuegen', 'pfeil-linie'), meintrag('Rechteck', 'form.einfuegen', 'rechteck'),
+      meintrag('Abgerundetes Rechteck', 'form.einfuegen', 'rund-rechteck'), meintrag('Ellipse', 'form.einfuegen', 'ellipse'), meintrag('Dreieck', 'form.einfuegen', 'dreieck'),
+      'trenner', meintrag('Alle Formen …', 'form.einfuegen')].filter(Boolean);
+  }
+  function menuSchaubild2() {
+    return [meintrag('Schaubild (bearbeitbar) …', 'schaubild.dossier'), meintrag('Schaubild (als Bild) …', 'schaubild.einfuegen')].filter(Boolean);
+  }
+  function menuDiagramm() {
+    return [meintrag('Diagramm aus Zahlen …', 'diagramm.einfuegen'), meintrag('Diagramm aus Text …', 'mermaid.einfuegen')].filter(Boolean);
+  }
+  function menuBausteine() {
+    return [meintrag('Auswahl als Baustein sichern', 'baustein.speichern'), meintrag('Eigene Bausteine …', 'bausteine.zeigen'),
+      meintrag('Dossier-Bausteine (Galerie) …', 'varianten.zeigen')].filter(Boolean);
+  }
+  function menuAutotext() {
+    return [meintrag('Textbaustein einfügen …', 'autotext.einfuegen'), meintrag('AutoText verwalten …', 'autotext.zeigen')].filter(Boolean);
+  }
+  function menuNachschlagen2() {
+    var e = menuNachschlagen().slice();
+    e.push('trenner', meintrag('Verzeichnisse …', 'verzeichnis.zeigen'));
+    return e.filter(Boolean);
+  }
+  function panelKnopf(kat, kurz, sym, tipp, taste, extra) {
+    var t = { b: 'einfuegen.panel', arg: kat, gr: 'g', kurz: kurz, sym: sym, tipp: tipp, taste: taste };
+    Object.keys(extra || {}).forEach(function (k) { t[k] = extra[k]; });
+    return T(t);
+  }
+  /* o.pr = Präsentation; o.menuSeite = Menü des Knopfs «Neue Folie» (14f) */
+  function einfuegenGruppen(o) {
+    o = o || {}; var pr = !!o.pr;
+    var g = [];
+    g.push(G('einfuegepanel', [
+      T({ b: 'einfuegen.panel', gr: 'g', kurz: 'Einfüge-Panel', name: 'Einfüge-Panel öffnen', sym: 'bibliothek', tipp: 'Alles Einfügbare an einem Ort: Häufig genutzt und alle Kategorien', taste: 'EP' })
+    ], { name: 'Panel', sym: 'bibliothek', prio: 1, fest: true }));
+    g.push(G(pr ? 'folien-einfuegen' : 'seiten', [
+      T({ b: 'seite.neu', gr: 'g', kurz: pr ? 'Neue Folie' : 'Neue Seite', sym: 'seite-plus', seitenWort: true, geteilt: true, menu: o.menuSeite || menuNeueSeite,
+        deckt: ['seitenvorlage.zeigen', 'seite.duplizieren'], tipp: pr ? 'Neue Folie (Pfeil: Layouts, Titel- und Trennfolien, duplizieren)' : 'Neue Seite (Pfeil: aus Vorlage, Titel- und Trennseiten, duplizieren)', taste: 'NP' })
+    ], { name: pr ? 'Folien' : 'Seiten', sym: pr ? 'folie' : 'seite-plus', prio: pr ? 2 : 3, fest: pr }));
+    g.push(G(pr ? 'tabelle-pr' : 'tabelle', [
+      T({ f: 'W20', gr: 'g', kurz: 'Tabelle', sym: 'tabelle', geteilt: true, menu: menuTabelle, deckt: ['tabelle.einfuegen', 'tabelle.beschriftung', 'verzeichnis.einfuegen'],
+        tipp: 'Tabelle (Pfeil: einfügen, Beschriftung, Verzeichnis, fertige Tabellen)', taste: 'TA' })
+    ], { name: 'Tabelle', sym: 'tabelle', prio: 2 }));
+    g.push(G('illustrationen', [
+      panelKnopf('bilder', 'Bilder', 'bild', 'Bilder und Material im Einfüge-Panel', 'BI'),
+      panelKnopf('formen', 'Formen', 'formen', 'Formen und Pfeile (Pfeil: Linie, Pfeil, Rechteck …)', 'FO', { geteilt: true, menu: menuFormen, deckt: ['form.einfuegen'] }),
+      panelKnopf('schaubilder', 'Schaubild', 'organigramm', 'Schaubilder im Einfüge-Panel (Pfeil: bearbeitbar oder als Bild)', 'SC', { geteilt: true, menu: menuSchaubild2, deckt: ['schaubild.dossier', 'schaubild.einfuegen'] }),
+      panelKnopf('diagramme', 'Diagramm', 'diagramm-balken', 'Diagramme im Einfüge-Panel (Pfeil: aus Zahlen oder aus Text)', 'DG', { geteilt: true, menu: menuDiagramm, deckt: ['diagramm.einfuegen', 'mermaid.einfuegen'] }),
+      panelKnopf('symbole', 'Piktogramm', 'mat-smiley', 'Piktogramme und Symbole im Einfüge-Panel', 'PK')
+    ], { name: 'Illustrationen', sym: 'bild', prio: 5 }));
+    g.push(G('bausteine', [
+      panelKnopf('text', 'Bausteine', 'bausteine', 'Bausteine im Einfüge-Panel (Pfeil: Auswahl sichern, eigene Bausteine, Dossier-Bausteine)', 'BA',
+        { geteilt: true, menu: menuBausteine, deckt: ['baustein.speichern', 'bausteine.zeigen', 'varianten.zeigen'] }),
+      /* KASTEN-ENTFERNEN: alter «Kasten» (59-kasten.js) bleibt, bis die 6 fehlenden Kastenarten als Bausteine da sind; dann diese Zeile (und in 14f nichts mehr) streichen */
+      { stapel: [T({ b: 'kasten.einfuegen', gr: 'k', kurz: 'Kasten', sym: 'kasten', taste: 'KA' })] }
+    ], { name: 'Bausteine', sym: 'bausteine', prio: 4 }));
+    g.push(G(pr ? 'text-pr' : 'text', [
+      T({ b: 'textrahmen.neu', gr: 'g', kurz: 'Textfeld', sym: 'k-rahmen', taste: 'TX' }),
+      T({ b: 'autotext.einfuegen', gr: 'g', kurz: 'Textbaustein (AutoText)', sym: 'textbaustein', geteilt: true, menu: menuAutotext, deckt: ['autotext.zeigen'], tipp: 'Textbaustein einfügen (F3); Pfeil: AutoText verwalten', taste: 'TB' })
+    ], { name: 'Text', sym: 'textbaustein', prio: 3 }));
+    var fe = [T({ f: 'W29', gr: 'g', kurz: 'Ausfüllfelder', sym: 'feld', geteilt: true, menu: menuFelder, taste: 'FD' })];
+    if (!pr) fe.push(T({ f: 'W31', gr: 'g', kurz: 'Seriendruck', taste: 'SD' }));   /* bei Folien kein Seriendruck (Freigabe 7) */
+    g.push(G(pr ? 'felder-pr' : 'felder', fe, { name: 'Felder und Lerncheck', sym: 'feld', prio: 6 }));
+    g.push(G('nachschlagen', [
+      panelKnopf('verzeichnisse', 'Nachschlagen', 'buch-offen', 'Glossar, Literatur, Sprungkarten, Verzeichnisse (Pfeil: einzeln einfügen)', 'NS',
+        { geteilt: true, menu: menuNachschlagen2, deckt: ['nachschlagen.galerie', 'glossar.einfuegen', 'literatur.einfuegen', 'sprungkarten.einfuegen', 'verzeichnis.zeigen'] })
+    ], { name: 'Nachschlagen', sym: 'buch-offen', prio: 6 }));
+    var vk = [T({ b: 'link.einfuegen', gr: 'g', kurz: 'Link', sym: 'verbindung', geteilt: true, menu: menuLinks, deckt: ['verweis.einfuegen', 'sprungknopf.einfuegen', 'verweise.zeigen', 'spruenge.zeigen'],
+      tipp: 'Link einfügen (Pfeil: Querverweis, Sprungknopf, Links, Sprünge und Verweise)', taste: 'LI' })];
+    if (pr) vk.push({ stapel: [T({ b: 'sprungknopf.einfuegen', gr: 'k', kurz: 'Sprungknopf', sym: 'pfeil-rechts', taste: 'SK' })] });   /* Freigabe 7: bei Folien sichtbar */
+    g.push(G(pr ? 'verknuepfungen-pr' : 'verknuepfungen', vk, { name: 'Verknüpfen', sym: 'verbindung', prio: 6 }));
+    g.push(G(pr ? 'kommentar-pr' : 'kommentar', [
+      T({ b: 'kommentar.neu', gr: 'g', kurz: 'Kommentar', sym: 'sprechblase', taste: 'KO' })
+    ], { name: 'Kommentare', sym: 'sprechblase', prio: 8 }));
+    g.push(G(pr ? 'kopffuss-pr' : 'kopffuss', [
+      pr ? T({ f: 'P5', gr: 'g', kurz: 'Foliennummer', taste: 'FN' }) : T({ f: 'W22', gr: 'g', kurz: 'Kopf- und Fusszeile', geteilt: true, menu: menuKopfFuss, taste: 'KF' })
+    ], { name: 'Kopf- und Fusszeile', sym: 'kopffuss', prio: 5 }));
+    g.push(G(pr ? 'symbole-pr' : 'symbole', [
+      T({ f: 'P14', gr: 'g', kurz: 'Video und Ton', sym: 'video', tipp: 'Video oder Ton einfügen', taste: 'VT' }),
+      T({ f: 'W34', gr: 'g', kurz: 'Formel', taste: 'FL' }),
+      T({ b: 'sonderzeichen.zeigen', gr: 'g', kurz: 'Sonderzeichen', name: 'Sonderzeichen', tipp: 'Sonderzeichen einfügen', taste: 'SZ' })
+    ], { name: 'Medien und Symbole', sym: 'omega', prio: 7 }));
+    return g;
+  }
+  LW.bandEinfuegenGruppen = einfuegenGruppen;
 
   /* ---------- Dokument-Reiter nach Word (7 Reiter, ohne Sendungen/Zeichnen per E13, ohne Material in Einfügen per E11) ---------- */
   var DOKUMENT = [
@@ -370,8 +484,8 @@
         G('formatvorlagen', [
           { katalog: 'formatvorlagen', taste: 'L' },
           T({ f: 'W17', gr: 'g', kurz: 'Formatvorlagen', tipp: 'Formatvorlagen verwalten', taste: 'FV' }),
-          T({ b: 'zeichenvorlage.setzen', gr: 'g', kurz: 'Zeichen', name: 'Zeichenvorlage', tipp: 'Zeichenvorlage auf den markierten Text anwenden', sym: 'beschriftung', pfeil: true, menu: menuZeichenvorlagen, taste: 'ZV' }),
-          { stapel: [T({ b: 'zeichenvorlagen.verwalten', gr: 'k', kurz: 'Zeichenvorlagen verwalten', sym: 'vorlagen', tipp: 'Zeichenvorlagen anlegen, ändern und löschen', taste: 'ZW' })] }
+          T({ b: 'zeichenvorlage.setzen', gr: 'g', kurz: 'Zeichen', name: 'Zeichenvorlage', tipp: 'Zeichenvorlage auf den markierten Text anwenden', sym: 'beschriftung', pfeil: true, menu: menuZeichenvorlagen, deckt: ['zeichenvorlagen.verwalten'], taste: 'ZV' })
+          /* «Zeichenvorlagen verwalten» steht nur noch im Menü am Knopf «Zeichen» (Vorschlag Band, Freigabe 29.11.2026) */
         ], { name: 'Formatvorlagen', sym: 'vorlagen', prio: 6 }),
 
         G('bearbeiten', [
@@ -381,78 +495,7 @@
     },
 
     {
-      id: 'einfuegen', name: 'Einfügen', taste: 'N', gruppen: [
-        G('seiten', [
-          T({ b: 'seitenvorlage.zeigen', gr: 'g', kurz: 'Aus Vorlage', tipp: 'Seite aus Vorlage einfügen', taste: 'V' }),
-          T({ b: 'seite.neu', gr: 'g', kurz: 'Neue Seite', seitenWort: true, taste: 'NP' })
-        ], { name: 'Seiten', sym: 'seite-plus', prio: 3 }),
-
-        G('tabelle', [
-          T({ f: 'W20', gr: 'g', kurz: 'Tabelle', taste: 'T' }),
-          { stapel: [T({ b: 'tabelle.beschriftung', gr: 'k', kurz: 'Tabellenbeschriftung', sym: 'beschriftung', tipp: 'Beschriftung «Tabelle n» über der Tabelle einfügen', taste: 'TBE' })] }
-        ], { name: 'Tabelle', sym: 'tabelle', prio: 2 }),
-
-        G('schaubild', [
-          T({ b: 'schaubild.dossier', gr: 'g', kurz: 'Schaubild', sym: 'organigramm', tipp: 'Schaubild einfügen (Pfeil: eigene oder aus dem Dossier)', geteilt: true, menu: menuSchaubild, taste: 'SC' })
-        ], { name: 'Schaubild', sym: 'organigramm', prio: 5 }),
-
-        G('nachschlagen', [
-          T({ b: 'nachschlagen.galerie', gr: 'g', kurz: 'Nachschlagen', sym: 'buch-offen', tipp: 'Glossar, Literatur, Sprungkarten einfügen', geteilt: true, menu: menuNachschlagen, taste: 'NS' })
-        ], { name: 'Nachschlagen', sym: 'buch-offen', prio: 6 }),
-
-        /* E11: Bilder, Formen, Piktogramme, SmartArt und Diagramm bleiben links in der Werkzeugleiste (M21). */
-
-        G('medien', [
-          T({ f: 'P14', gr: 'g', kurz: 'Medien', tipp: 'Video und Audio einfügen', taste: 'M' })
-        ], { name: 'Medien', sym: 'video', prio: 7 }),
-
-        G('verknuepfungen', [
-          T({ f: 'P15', gr: 'g', kurz: 'Links', geteilt: true, menu: menuLinks, taste: 'I' }),
-          {
-            stapel: [
-              T({ b: 'link.einfuegen', gr: 'k', kurz: 'Link einfügen', sym: 'verbindung', taste: 'LI' }),
-              T({ b: 'verweis.einfuegen', gr: 'k', kurz: 'Querverweis', sym: 'lesezeichen', taste: 'QV' }),
-              T({ f: 'W26', gr: 'k', kurz: 'Alle Verweise', sym: 'lesezeichen', taste: 'AV' })
-            ]
-          }
-        ], { name: 'Verknüpfungen', sym: 'verbindung', prio: 6 }),
-
-        G('kommentar', [
-          T({ b: 'kommentar.neu', gr: 'g', kurz: 'Kommentar', sym: 'sprechblase', taste: 'L' })
-        ], { name: 'Kommentare', sym: 'sprechblase', prio: 8 }),
-
-        G('kopffuss', [
-          T({ f: 'W22', gr: 'g', kurz: 'Kopf- und Fusszeile', geteilt: true, menu: menuKopfFuss, taste: 'H' })
-        ], { name: 'Kopf- und Fusszeile', sym: 'kopffuss', prio: 5 }),
-
-        G('text', [
-          T({ b: 'textrahmen.neu', gr: 'g', kurz: 'Textfeld', sym: 'k-rahmen', taste: 'X' }),
-          T({ b: 'varianten.zeigen', gr: 'g', kurz: 'Dossier-Bausteine', sym: 'bibliothek', tipp: 'Bausteine aus deinen Dossiers (Galerie)', taste: 'DB' }),
-          T({ f: 'W30', gr: 'g', kurz: 'Bausteine', taste: 'B' }),
-          {
-            stapel: [
-              T({ b: 'kasten.einfuegen', gr: 'k', kurz: 'Kasten', taste: 'K' }),
-              T({ b: 'autotext.einfuegen', gr: 'k', kurz: 'Textbaustein', taste: 'TB' }),
-              T({ b: 'autotext.zeigen', gr: 'k', kurz: 'Verwalten', taste: 'TV' })
-            ]
-          }
-        ], { name: 'Text', sym: 'bausteine', prio: 4 }),
-
-        /* E13: Ausfüllfelder in «Einfügen», Seriendruck (statt eigenem Reiter «Sendungen») hier daneben */
-        G('felder', [
-          T({ f: 'W29', gr: 'g', kurz: 'Ausfüllfelder', geteilt: true, menu: menuFelder, taste: 'F' }),
-          T({ f: 'W31', gr: 'g', kurz: 'Seriendruck', taste: 'SD' })
-        ], { name: 'Felder', sym: 'feld', prio: 6 }),
-
-        G('bibliothek', [
-          T({ b: 'vault.suche', gr: 'g', kurz: 'Vault', tipp: 'Im Vault suchen', taste: 'VS' })
-        ], { name: 'Bibliothek', sym: 'suche', prio: 9 }),
-
-        G('symbole', [
-          T({ f: 'W34', gr: 'g', kurz: 'Formel', taste: 'E' }),
-          T({ b: 'sonderzeichen.zeigen', gr: 'g', kurz: 'Sonderzeichen', taste: 'U' })
-        ], { name: 'Symbole', sym: 'omega', prio: 7 })
-      ]
+      id: 'einfuegen', name: 'Einfügen', taste: 'N', gruppen: einfuegenGruppen()
     },
 
     {
@@ -532,9 +575,8 @@
         ], { name: 'Umbrüche', sym: 'k-seitenumbruch', prio: 5 }),
 
         G('textfluss', [
-          T({ b: 'fluss.einschalten', gr: 'g', kurz: 'Textfluss ein', tipp: 'Textfluss einschalten: Text läuft über die Seiten weiter', sym: 'k-rahmen-verkettet', gedrueckt: function () { return flussAn(); }, taste: 'FE' }),
-          T({ b: 'fluss.ausschalten', gr: 'g', kurz: 'Textfluss aus', tipp: 'Textfluss ausschalten: jede Seite behält ihren Text', sym: 'k-rahmen-getrennt', gedrueckt: function () { return !flussAn(); }, taste: 'FA' }),
-          T({ b: 'fluss.verbinden', gr: 'g', kurz: 'Seiten verbinden', tipp: 'Seiten zu einem Textstrom verbinden (mit Vorschau)', sym: 'verbindung', taste: 'FS' })
+          T({ b: 'fluss.umschalten', gr: 'g', kurz: 'Textfluss', tipp: 'Textfluss ein- oder ausschalten: Text läuft über die Seiten weiter (gedrückt = ein)', sym: 'k-rahmen-verkettet', gedrueckt: function () { return flussAn(); }, deckt: ['fluss.einschalten', 'fluss.ausschalten'], taste: 'FE' }),
+          T({ b: 'fluss.verbinden', gr: 'g', kurz: 'Seiten verbinden', tipp: 'Seiten zu einem Textstrom verbinden (mit Vorschau)', sym: 'd-kette', taste: 'FS' })
         ], { name: 'Textfluss', sym: 'k-rahmen-verkettet', prio: 6 }),
 
         G('anordnen', [
@@ -549,7 +591,7 @@
             ]
           },
           T({ b: 'ausrichten.drehen90', gr: 'g', kurz: 'Drehen', sym: 'k-dreh-rechts', geteilt: true, menu: menuDrehen, taste: 'AY' }),
-          T({ b: 'objekt.anker-inline', gr: 'g', kurz: 'Verankern', tipp: 'Objekt am Text verankern (Pfeil: Mit Text in Zeile, Über dem Text, An Absatz verankert, Anker lösen)', sym: 'lesezeichen', geteilt: true, menu: menuVerankern, taste: 'AV' })
+          T({ b: 'objekt.anker-inline', gr: 'g', kurz: 'Verankern', tipp: 'Objekt am Text verankern (Pfeil: Mit Text in Zeile, Über dem Text, An Absatz verankert, Anker lösen)', sym: 'k-in-text', geteilt: true, menu: menuVerankern, taste: 'AV' })
         ], { name: 'Anordnen', sym: 'ausrichten', prio: 6 }),
 
         G('objektformate', [
@@ -570,21 +612,20 @@
           T({ f: 'W25', gr: 'g', kurz: 'Fussnote einfügen', taste: 'AB' }),
           {
             stapel: [
-              T({ b: 'fussnote.einfuegen', gr: 'k', kurz: 'Fussnote setzen', sym: 'fussnote', taste: 'FS' }),
               T({ b: 'fussnoten.zeigen', gr: 'k', kurz: 'Fussnoten anzeigen', sym: 'gliederung', taste: 'FL' })
             ]
           }
         ], { name: 'Fussnoten', sym: 'fussnote', prio: 3 }),
 
         G('beschriftungen', [
-          T({ f: 'W27', gr: 'g', kurz: 'Beschriftung', tipp: 'Bildbeschriftung einfügen', taste: 'P' }),
+          T({ f: 'W27', gr: 'g', kurz: 'Beschriftung', sym: 'beschriftung', geteilt: true, menu: menuBeschriftung, deckt: ['bild.beschriftung', 'tabelle.beschriftung'], tipp: 'Beschriftung einfügen (Pfeil: Bild oder Tabelle)', taste: 'P' }),
           {
             stapel: [
-              T({ b: 'verweis.einfuegen', gr: 'k', kurz: 'Querverweis', sym: 'lesezeichen', taste: 'RF' }),
-              T({ f: 'W26', gr: 'k', kurz: 'Verweise und Links', sym: 'verbindung', taste: 'VL' })
+              T({ b: 'verweis.einfuegen', gr: 'k', kurz: 'Querverweis', sym: 'marke', taste: 'RF' }),
+              T({ f: 'W26', gr: 'k', kurz: 'Links, Sprünge und Verweise', sym: 'kompass', taste: 'VL' })
             ]
           }
-        ], { name: 'Beschriftungen', sym: 'beschriftung', prio: 5 }),
+        ], { name: 'Beschriftungen und Verweise', sym: 'beschriftung', prio: 5 }),
 
         G('index', [
           T({ b: 'stichwort.setzen', gr: 'g', kurz: 'Eintrag markieren', sym: 'lesezeichen', taste: 'M' }),
@@ -609,15 +650,19 @@
               T({ f: 'W8', gr: 'k', kurz: 'Lesbarkeit', taste: 'LB' }),
               T({ b: 'stilsuche.zeigen', gr: 'k', kurz: 'Stilsuche', taste: 'SS' })
             ]
+          },
+          T({ f: 'W35', gr: 'g', kurz: 'Barrierefreiheit', taste: 'A' }),
+          T({ b: 'pruefregeln.zeigen', gr: 'g', kurz: 'Prüfregeln', taste: 'PR' }),
+          {
+            stapel: [
+              T({ b: 'pruefregeln.zeit', gr: 'k', kurz: 'Zeitbilanz', taste: 'ZB' }),
+              T({ b: 'pruefregeln.lernziele', gr: 'k', kurz: 'Lernziele', taste: 'LZ' })
+            ]
           }
-        ], { name: 'Dokumentprüfung', sym: 'abc-haken', prio: 2, fest: true }),
-
-        G('sprache-vorlesen', [
-          T({ f: 'W9', gr: 'g', kurz: 'Laut vorlesen', taste: 'V' }),
-          T({ f: 'W35', gr: 'g', kurz: 'Barrierefreiheit', taste: 'A' })
-        ], { name: 'Vorlesen und Zugang', sym: 'zugang', prio: 5 }),
+        ], { name: 'Prüfen', sym: 'abc-haken', prio: 2, fest: true }),
 
         G('sprache', [
+          T({ f: 'W9', gr: 'g', kurz: 'Laut vorlesen', taste: 'V' }),
           T({ f: 'W10', gr: 'g', kurz: 'Übersetzen', taste: 'L' }),
           T({ f: 'W2', gr: 'g', kurz: 'Sprache', taste: 'U' }),
           /* Wunsch David 29.11.2026: «Autokorrektur» ein/aus wandert in die Einstellungen (Opus B, Gruppe «Schreiben»); über ⌘K bleibt sie auffindbar */
@@ -644,16 +689,6 @@
           }
         ], { name: 'Kommentare', sym: 'sprechblase', prio: 6 }),
 
-        G('lernwerkzeug-pruefen', [
-          T({ b: 'pruefregeln.zeigen', gr: 'g', kurz: 'Prüfregeln', taste: 'PR' }),
-          {
-            stapel: [
-              T({ b: 'pruefregeln.zeit', gr: 'k', kurz: 'Zeitbilanz', taste: 'ZB' }),
-              T({ b: 'pruefregeln.lernziele', gr: 'k', kurz: 'Lernziele', taste: 'LZ' })
-            ]
-          }
-        ], { name: 'Prüfregeln', sym: 'klemmbrett-haken', prio: 7 }),
-
         /* E17: «Änderungen nachverfolgen» bleibt weg */
 
         G('vergleichen', [
@@ -673,8 +708,7 @@
         G('ansichten', [
           T({ f: 'P6', gr: 'g', kurz: 'Seiten sortieren', taste: 'SO' }),
           T({ b: 'muster.ansicht', gr: 'g', kurz: 'Musteransicht', sym: 'master', taste: 'MA' }),
-          T({ b: 'seite.doppelseiten', gr: 'g', kurz: 'Doppelseiten', sym: 'buch-offen', tipp: 'Doppelseiten (Druckbogen) ein- oder ausschalten', taste: 'DS' }),
-          T({ b: 'export.pdf-doppelseiten', gr: 'g', kurz: 'Doppelseiten-PDF', sym: 'pdf', tipp: 'Als Doppelseiten speichern (PDF); nur mit eingeschalteten Doppelseiten', taste: 'DP' }),
+          /* Doppelseiten nur noch in Layout; «Doppelseiten-PDF» steht im Kopfleisten-Menü «Als PDF speichern» (Vorschlag Band) */
           T({ b: 'pdfwerkstatt.zeigen', gr: 'g', kurz: 'PDF-Werkstatt', taste: 'PW' })
         ], { name: 'Ansichten', sym: 'sortieren', prio: 3 }),
 
@@ -743,11 +777,7 @@
       ]
     },
     {
-      id: 'einfuegen', name: 'Einfügen', taste: 'N', gruppen: DOKUMENT[1].gruppen.concat([
-        G('foliennummer', [
-          T({ f: 'P5', gr: 'g', kurz: 'Foliennummer', taste: 'FN' })
-        ], { name: 'Foliennummer', sym: 'folie-nummer', prio: 8 })
-      ])
+      id: 'einfuegen', name: 'Einfügen', taste: 'N', gruppen: einfuegenGruppen({ pr: true })   /* wird von 14f ersetzt (Menü «Neue Folie» dort) */
     },
     {
       id: 'entwurf', name: 'Entwurf', taste: 'G', gruppen: DOKUMENT[2].gruppen.concat([
@@ -830,7 +860,10 @@
     /* Ersetzt durch 4 direkte Ausrichtungsknoepfe (text.aus-links/-mitte/-rechts/-block) */
     'text.ausrichtung': 'Direkte Ausrichtungsknoepfe in Start / Absatz',
     /* tabelle.werkzeug ist W20 in Einfuegen / Tabelle (in Start war es ein Duplikat) */
-    'tabelle.werkzeug': 'W20 in Einfuegen / Tabelle'
+    'tabelle.werkzeug': 'W20 in Einfuegen / Tabelle',
+    /* Band-Neuordnung 29.11.2026 (bewusst gestrichen laut Vorschlag, von der Lehrperson freigegeben) */
+    'vault.suche': 'Band-Gruppe «Bibliothek» gestrichen; kommt ins Einfüge-Panel «Bilder und Material» (Opus B), bis dahin über ⌘K',
+    'fussnote.einfuegen': 'Knopf «Fussnote setzen» gestrichen: W25 (Fussnote einfügen) tut dasselbe; über ⌘K erreichbar'
   };
 
   function sammleTeil(el, da) {
@@ -839,6 +872,7 @@
     if (el.b) da[el.b] = true;
     if (el.haken) da[el.haken] = true;
     if (el.f && LW.echt && LW.echt[el.f]) da[LW.echt[el.f]] = true;
+    if (el.deckt) el.deckt.forEach(function (d) { da[d] = true; });   /* Befehle, die über das Menü des Knopfs erreichbar sind */
     if (el.stapel) el.stapel.forEach(function (k) { sammleTeil(k, da); });
     if (el.zeilen) el.zeilen.forEach(function (z) { (z || []).forEach(function (k) { sammleTeil(k, da); }); });
     if (el.zahlen) el.zahlen.forEach(function (z) { if (z && z.b) da[z.b] = true; });
