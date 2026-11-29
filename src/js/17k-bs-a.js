@@ -100,6 +100,15 @@
     });
   }
   function ortSeite(ort) { return ort.seite; }
+  /* Hat die Seite schon Inhalt? Objekte ausser dem Haupttextrahmen, oder Text im Haupttextrahmen */
+  function seiteBeschrieben(seite, doc) {
+    return (seite.rahmen || []).some(function (r) {
+      if (r.typ && r.typ !== 'text') return true;
+      if (r.rolle !== 'haupt') return true;
+      var bl = LW.rahmenBloecke ? LW.rahmenBloecke(r, doc) : (r.bloecke || []);
+      return bl.some(function (b) { return b && (b.typ && b.typ !== 'absatz' || LW.textAus(b.html || '').trim()); });
+    });
+  }
   function vorschauHuelle(inhalt, breite) {
     var d = LW.ui.el('div', { class: 'lw-var-vorschau' });
     d.style.cssText = 'width:' + (breite || 150) + 'px;max-width:100%;margin:0 auto';
@@ -126,6 +135,13 @@
       bau: function (s) {
         return [{ rolle: 'seite', objekte: function (st, VV, ort, doc) {
           var DS = LW.dossierSeiten, seite = ortSeite(ort), neu = DS.baue(doc, v.id), rahmen = neu.rahmen.filter(function (r) { return r.rolle !== 'haupt'; });
+          // Befund Opus B (V29): Eine Titel-/Trennseite auf einer Seite mit Inhalt kommt auf eine NEUE Seite danach, statt darüber zu liegen
+          if (!(ort.ersetzen && ort.ersetzen.length) && seiteBeschrieben(seite, doc)) {
+            var ns = LW.neueSeite(doc, 'text'), i = doc.seiten.indexOf(seite);
+            doc.seiten.splice(i < 0 ? doc.seiten.length : i + 1, 0, ns);
+            seite = ns;
+            setTimeout(function () { if (LW.editor && LW.editor.zeige) LW.editor.zeige(ns.id); }, 300);
+          }
           if (mitStil && st.stil !== fam) {
             var map = seitenMap(fam, st), used = {};
             rahmen = rahmen.map(function (r) { return umfaerben(r, map); });
