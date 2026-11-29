@@ -62,7 +62,7 @@
      4) Beschrifteter Zahlenblock (wie Word Layout: Einzug / Abstand):
         { titel: 'Einzug', zahlen: [ { zahl: 'einzug-links', label: 'Links:', einheit: 'cm', ... }, ... ] }
      5) Sonderarten (registriert ueber LW.bandO.teilTyp(typ, fn)):
-        - { feld: 'schrift' | 'groesse' }         // Auswahlfeld Schriftart / Word-Groessenfeld + Drehregler
+        - { feld: 'schrift' | 'groesse' }         // Auswahlfeld Schriftart / runder Drehknopf Schriftgroesse (D5)
         - { katalog: 'formatvorlagen' | 'designs' } // Vorschau-Katalog mit Aufklappgalerie (O-04)
         - { haken: 'befehls.id', kurz: 'Label', taste: 'L' } // Kontrollkaestchen (role="checkbox")
         - { zahl: 'id', label: '...', einheit: 'cm', min, max, schritt, lese, schreibe }
@@ -293,8 +293,6 @@
               [
                 { feld: 'schrift', taste: 'SA' },
                 { feld: 'groesse', taste: 'SG' },
-                T({ b: 'text.groesse-plus', gr: 's', kurz: 'Schriftgrad vergrössern', glyph: 'A▲', glyphKl: 'groesser', taste: 'GR' }),
-                T({ b: 'text.groesse-minus', gr: 's', kurz: 'Schriftgrad verkleinern', glyph: 'A▼', glyphKl: 'kleiner', taste: 'KL' }),
                 { trenner: true },
                 T({ b: 'text.grossklein', gr: 's', kurz: 'Gross-/Kleinschreibung', glyph: 'Aa', pfeil: true, menu: menuGrossKlein, taste: 'GK' }),
                 T({ b: 'text.format-weg', gr: 's', taste: 'E' })

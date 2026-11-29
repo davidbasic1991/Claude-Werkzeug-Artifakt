@@ -109,17 +109,24 @@
 .lw-bo-select[aria-disabled="true"]{opacity:var(--aus);cursor:not-allowed}
 
 .lw-bo-groesse-wrap{display:inline-flex;align-items:center;gap:3px;flex:none}
-.lw-bo-groesse-kombi{position:relative;display:inline-flex;align-items:center;height:28px;border:1px solid var(--feld-linie);border-radius:var(--r-pille);background-color:var(--feld);overflow:hidden}
-.lw-bo-groesse-eingabe{width:40px;height:26px;padding:0 2px 0 8px;border:0;background:transparent;color:var(--text);font-family:var(--schrift);font-size:var(--fs-mini);text-align:center}
-.lw-bo-groesse-eingabe:focus{outline:none}
-.lw-bo-groesse-kombi:focus-within{outline:2px solid var(--fokus);outline-offset:1px}
-.lw-bo-groesse-pfeil{display:inline-flex;align-items:center;justify-content:center;width:22px;height:26px;padding:0;border:0;border-left:1px solid var(--linie-leise);background:transparent;color:var(--text);cursor:pointer}
+/* D5: Drehknopf der Schriftgrösse (40 px, ragt je 5 px über die Zeile, damit die Gruppe 72 px hoch bleibt) */
+.lw-bo-drehknopf{position:relative;flex:none;width:40px;height:40px;margin:-5px 0;border-radius:50%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;background-color:var(--feld);transition:transform var(--dauer-feder) var(--feder)}
+.lw-bo-drehknopf:hover{transform:scale(1.03)}
+.lw-bo-drehknopf:active{cursor:grabbing;transform:scale(.97)}
+.lw-bo-drehknopf:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-bo-dk-svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;overflow:visible}
+.lw-bo-dk-ring{fill:none;stroke:var(--feld-linie);stroke-width:2}
+.lw-bo-dk-strich{stroke:var(--auswahl-strich);stroke-width:3.5;stroke-linecap:round}
+.lw-bo-groesse-eingabe{position:absolute;left:50%;top:50%;width:26px;height:20px;margin:-10px 0 0 -13px;padding:0;border:0;background:transparent;color:var(--text);font-family:var(--schrift);font-size:var(--fs-mini);font-weight:700;text-align:center;pointer-events:none;cursor:inherit}
+.lw-bo-groesse-eingabe:focus{outline:none;pointer-events:auto;cursor:text;background-color:var(--feld);border-radius:var(--r-pille)}
+.lw-bo-drehknopf:focus-within{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-bo-dk-einheit{font-size:var(--fs-mini);color:var(--text);opacity:.8;margin-left:-1px}
+.lw-bo-groesse-pfeil{display:inline-flex;align-items:center;justify-content:center;width:20px;height:28px;padding:0;border:0;border-radius:var(--r-pille);background:transparent;color:var(--text);cursor:pointer}
 .lw-bo-groesse-pfeil:hover{background-color:var(--flaeche-erhoeht)}
-.lw-bo-groesse-eingabe[aria-disabled="true"],.lw-bo-groesse-pfeil[aria-disabled="true"]{opacity:var(--aus);cursor:not-allowed}
-
-/* E12 Drehregler-Popover */
-.lw-bo-dreh-pop{position:fixed;z-index:var(--z-menue);padding:10px 14px 12px;border-radius:var(--r2);box-shadow:var(--schatten-menue);display:flex;flex-direction:column;align-items:center;gap:8px}
-.lw-bo-dreh-kopf{font-size:var(--fs-mini);font-weight:600;color:var(--text)}
+.lw-bo-drehknopf[aria-disabled="true"],.lw-bo-groesse-pfeil[aria-disabled="true"]{opacity:var(--aus);cursor:not-allowed}
+.lw-bo-drehknopf[aria-disabled="true"]:hover,.lw-bo-drehknopf[aria-disabled="true"]:active{transform:none}
+html.lw-ruhig .lw-bo-drehknopf:hover,html.lw-ruhig .lw-bo-drehknopf:active{transform:none}
+@media (prefers-reduced-motion:reduce){.lw-bo-drehknopf:hover,.lw-bo-drehknopf:active{transform:none}}
 
 /* ===== Zahlenfelder mit Beschriftung (Layout: Einzug / Abstand) ===== */
 .lw-bo-zahlblock{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 4px;height:72px}
