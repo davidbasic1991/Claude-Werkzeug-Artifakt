@@ -8,8 +8,8 @@
   'use strict';
   var LW = window.LW, E = LW.editor, O = LW.objekte, el = LW.ui.el, ui = LW.ui;
   var B = LW.bilder = {};
-  var RAHMEN_BEKANNT = { id: 1, typ: 1, platzhalter: 1, rolle: 1, bloecke: 1, x: 1, y: 1, b: 1, h: 1, drehung: 1, alt: 1, link: 1, fassung: 1, medienId: 1, dekorativ: 1, material: 1, quelle: 1 };
-  var BLOCK_BEKANNT = { id: 1, typ: 1, medienId: 1, alt: 1, dekorativ: 1, b: 1, v: 1, ausrichtung: 1, beschriftung: 1, fassung: 1, material: 1, quelle: 1 };
+  var RAHMEN_BEKANNT = { id: 1, typ: 1, platzhalter: 1, rolle: 1, bloecke: 1, x: 1, y: 1, b: 1, h: 1, drehung: 1, alt: 1, link: 1, fassung: 1, medienId: 1, dekorativ: 1, material: 1, quelle: 1, bildstil: 1 };
+  var BLOCK_BEKANNT = { id: 1, typ: 1, medienId: 1, alt: 1, dekorativ: 1, b: 1, v: 1, ausrichtung: 1, beschriftung: 1, fassung: 1, material: 1, quelle: 1, bildstil: 1 };
   var NICHTS_GEWAEHLT = 'Wähle zuerst ein Bild: Klicke es an. Ein Bild im Text ist gewählt, wenn es einen Rahmen hat.';
 
   /* ---------- Hilfen ---------- */
@@ -47,6 +47,7 @@
   function fehler(e) { (ui.fehler ? ui.fehler('Das hat nicht geklappt', e) : ui.toast('Das hat nicht geklappt.', 'fehler')); return false; }
 
   /* Ändert ein Bild (frei oder im Text) in EINEM Schritt. fn(objekt, rahmen, doc, seite): objekt = Rahmen (frei) oder Block */
+  B.aendere = function (z, titel, fn) { return aendereBild(z, titel, fn); };   // für 60b-bildstil.js (Bildstil: Maske, Rahmenlinie, Schatten, Karte; Feld bildstil)
   function aendereBild(z, titel, fn) {
     if (z.art === 'frei') return O.aendere(titel, function (liste, doc, seite) { if (liste[0]) fn(liste[0], liste[0], doc, seite); }, [z.id]);
     return LW.aendern(titel, function (doc) {

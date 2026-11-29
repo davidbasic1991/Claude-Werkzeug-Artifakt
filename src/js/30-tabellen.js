@@ -3,7 +3,7 @@
   'use strict';
   var LW = window.LW, E = LW.editor, el = LW.ui.el, ui = LW.ui;
   var GRUND_TAB = 'Setze die Schreibmarke zuerst in eine Tabelle.';
-  var GRUND_VERB = 'Diese Tabelle hat verbundene Zellen. Der Befehl würde sie beschädigen.';
+  var GRUND_VERB = 'Diese Tabelle hat verbundene Zellen. Der Befehl würde sie beschädigen. Teile die Zellen zuerst.';
   var MAX_ZEILEN = 100, MAX_SPALTEN = 12;
   var merk = null;   // zuletzt bekannte Stelle in einer Tabelle (falls ein Menü oder Dialog die Auswahl wegnimmt)
 
@@ -23,11 +23,36 @@
     var f = p && LW.block(p.blockId);
     return !!(f && f.block.typ === 'tabelle' && f.block.zeilen && f.block.zeilen[p.zeile] && p.spalte < f.block.zeilen[p.zeile].length);
   }
+  /* Der DOM kennt nur die sichtbaren Zellen (cellIndex); das Modell ist ein volles Gitter mit verdeckten Zellen {weg:true}.
+     gitterPos: DOM-Stelle { blockId, zeile, spalte } -> Gitterstelle; domSpalte: Gitterstelle -> Index in tr.cells; karte: je Gitterfeld die Stelle der Hauptzelle. */
+  function gitterSpalte(b, r, k) {
+    var z = b.zeilen[r], n = -1;
+    if (!z) return -1;
+    for (var c = 0; c < z.length; c++) if (!(z[c] && z[c].weg) && ++n === k) return c;
+    return -1;
+  }
+  function gitterPos(t) {
+    var f = t && LW.block(t.blockId), c = f && f.block.typ === 'tabelle' ? gitterSpalte(f.block, t.zeile, t.spalte) : -1;
+    return c < 0 ? null : { blockId: t.blockId, zeile: t.zeile, spalte: c };
+  }
+  function karte(b) {
+    var m = [], r, c, dr, dc;
+    for (r = 0; r < b.zeilen.length; r++) m[r] = [];
+    for (r = 0; r < b.zeilen.length; r++) for (c = 0; c < b.zeilen[r].length; c++) {
+      var z = b.zeilen[r][c];
+      if (z && z.weg) continue;
+      var cs = Math.max(1, (z && z.cs) || 1), rs = Math.max(1, (z && z.rs) || 1);
+      for (dr = 0; dr < rs && r + dr < b.zeilen.length; dr++) for (dc = 0; dc < cs && c + dc < b.zeilen[r].length; dc++) m[r + dr][c + dc] = [r, c];
+    }
+    return m;
+  }
+  function hauptzelle(b, r, c) { var m = karte(b)[r]; return (m && m[c]) || [r, c]; }
+  function spanne(b, r, c) { var z = b.zeilen[r][c]; return { cs: Math.max(1, (z && z.cs) || 1), rs: Math.max(1, (z && z.rs) || 1) }; }
   function position() {
     var a = E.auswahl();
     if (a.inTabelle) {
-      var p = { blockId: a.inTabelle.blockId, zeile: a.inTabelle.zeile, spalte: a.inTabelle.spalte };
-      if (gueltig(p)) { merk = p; return p; }
+      var p = gitterPos(a.inTabelle);
+      if (p && gueltig(p)) { merk = p; return p; }
     }
     if (a.rahmenId) return null;                 // Schreibmarke steht woanders im Text
     return merk && gueltig(merk) ? merk : null;  // Auswahl weg (Menü, Dialog): letzte Stelle
@@ -48,6 +73,12 @@
   function neueZeile(n) { var z = []; for (var i = 0; i < n; i++) z.push(neueZelle()); return z; }
   function spaltenZahl(b) { return b.zeilen.length ? b.zeilen[0].length : b.spalten.length; }
   function setzeInZelle(blockId, r, c) {
+    var f = LW.block(blockId);
+    if (f && f.block.typ === 'tabelle' && f.block.zeilen[r]) {
+      var h = hauptzelle(f.block, r, c), n = 0, z = f.block.zeilen[h[0]];
+      for (var i = 0; i < h[1]; i++) if (!(z[i] && z[i].weg)) n++;
+      r = h[0]; c = n;
+    }
     var o = { block: blockId, zelle: [r, c], pos: 0 };
     E.setzeAuswahl({ a: o, b: o });
   }
@@ -145,18 +176,57 @@
   });
 
   /* ---------- Zeilen und Spalten ---------- */
+  /* Zeile vor Index i einfügen (0..n). Verbundene Zellen, die über die Einfügestelle reichen, werden um eine Zeile höher. */
+  function zeileEinfuegenAn(b, i) {
+    var km = karte(b), n = spaltenZahl(b), neu = [], c;
+    for (c = 0; c < n; c++) {
+      var m = i < b.zeilen.length ? km[i][c] : null, h = m && m[0] < i ? b.zeilen[m[0]][m[1]] : null;
+      if (h) { if (c === m[1]) h.rs = spanne(b, m[0], m[1]).rs + 1; neu.push({ weg: true }); }
+      else neu.push(neueZelle());
+    }
+    b.zeilen.splice(i, 0, neu);
+  }
+  /* Zeile r entfernen: von oben hereinreichende Zellen werden kürzer, in der Zeile beginnende reichen ab der nächsten Zeile weiter. */
+  function zeileEntfernenAn(b, r) {
+    var km = karte(b), n = spaltenZahl(b), c;
+    for (c = 0; c < n; c++) {
+      var m = km[r][c]; if (!m) continue;
+      var h = b.zeilen[m[0]][m[1]], sp = spanne(b, m[0], m[1]);
+      if (m[0] < r) { if (c === m[1]) h.rs = sp.rs - 1; }
+      else if (c === m[1] && sp.rs > 1) { var k = JSON.parse(JSON.stringify(h)); k.rs = sp.rs - 1; b.zeilen[r + 1][c] = k; }
+    }
+    b.zeilen.splice(r, 1);
+  }
+  /* Spalte vor Index i einfügen (0..n) und Spalte c entfernen: gleich, in der anderen Richtung. */
+  function spalteEinfuegenAn(b, i) {
+    var km = karte(b), n = spaltenZahl(b), r;
+    for (r = 0; r < b.zeilen.length; r++) {
+      var m = i < n ? km[r][i] : null, h = m && m[1] < i ? b.zeilen[m[0]][m[1]] : null;
+      if (h) { if (r === m[0]) h.cs = spanne(b, m[0], m[1]).cs + 1; b.zeilen[r].splice(i, 0, { weg: true }); }
+      else b.zeilen[r].splice(i, 0, neueZelle());
+    }
+  }
+  function spalteEntfernenAn(b, c) {
+    var km = karte(b), r;
+    for (r = 0; r < b.zeilen.length; r++) {
+      var m = km[r][c]; if (!m) continue;
+      var h = b.zeilen[m[0]][m[1]], sp = spanne(b, m[0], m[1]);
+      if (m[1] < c) { if (r === m[0]) h.cs = sp.cs - 1; }
+      else if (r === m[0] && sp.cs > 1) { var k = JSON.parse(JSON.stringify(h)); k.cs = sp.cs - 1; b.zeilen[r][c + 1] = k; }
+    }
+    b.zeilen.forEach(function (z) { z.splice(c, 1); });
+  }
   function zeileBefehl(id, titel, unten) {
     LW.befehl(id, {
-      titel: titel, aktiv: ohneVerbundene,
+      titel: titel, aktiv: imTabelle,
       ausfuehren: function () {
         var pos = position(); if (!pos) { ui.toast(GRUND_TAB, 'hinweis'); return false; }
         return lauf(titel, pos, function (b, p) {
-          if (nichtMitVerbundenen(b)) return GRUND_VERB;
           if (!unten && p.zeile < (b.kopfzeilen || 0)) return 'Über der Kopfzeile kann keine Zeile stehen. Füge sie darunter ein.';
           return null;
         }, function (b, g, p) {
-          var i = unten ? p.zeile + 1 : p.zeile;
-          b.zeilen.splice(i, 0, neueZeile(spaltenZahl(b)));
+          var i = unten ? p.zeile + spanne(b, p.zeile, p.spalte).rs : p.zeile;
+          zeileEinfuegenAn(b, i);
           return { zeile: i, spalte: p.spalte };
         });
       }
@@ -166,14 +236,13 @@
   zeileBefehl('tabelle.zeile-unten', 'Zeile darunter einfügen', true);
 
   LW.befehl('tabelle.zeile-loeschen', {
-    titel: 'Zeile löschen', aktiv: ohneVerbundene,
+    titel: 'Zeile löschen', aktiv: imTabelle,
     ausfuehren: function () {
       var pos = position(); if (!pos) { ui.toast(GRUND_TAB, 'hinweis'); return false; }
       var okZ = lauf('Zeile löschen', pos, function (b) {
-        if (nichtMitVerbundenen(b)) return GRUND_VERB;
         return b.zeilen.length < 2 ? 'Das ist die letzte Zeile. Lösche stattdessen die ganze Tabelle.' : null;
       }, function (b, g, p) {
-        b.zeilen.splice(p.zeile, 1);
+        zeileEntfernenAn(b, p.zeile);
         if (p.zeile < (b.kopfzeilen || 0)) b.kopfzeilen = Math.max(0, b.kopfzeilen - 1);
         if (b.kopfzeilen > b.zeilen.length) b.kopfzeilen = b.zeilen.length;
         return { zeile: Math.min(p.zeile, b.zeilen.length - 1), spalte: p.spalte };
@@ -183,14 +252,13 @@
     }
   });
   LW.befehl('tabelle.spalte-loeschen', {
-    titel: 'Spalte löschen', aktiv: ohneVerbundene,
+    titel: 'Spalte löschen', aktiv: imTabelle,
     ausfuehren: function () {
       var pos = position(); if (!pos) { ui.toast(GRUND_TAB, 'hinweis'); return false; }
       var okS = lauf('Spalte löschen', pos, function (b) {
-        if (nichtMitVerbundenen(b)) return GRUND_VERB;
         return spaltenZahl(b) < 2 ? 'Das ist die letzte Spalte. Lösche stattdessen die ganze Tabelle.' : null;
       }, function (b, g, p) {
-        b.zeilen.forEach(function (z) { z.splice(p.spalte, 1); });
+        spalteEntfernenAn(b, p.spalte);
         b.spalten.splice(p.spalte, 1);
         return { zeile: p.zeile, spalte: Math.min(p.spalte, spaltenZahl(b) - 1) };
       });
@@ -287,14 +355,14 @@
   /* Spalten einfügen */
   function spalteEinfuegenBefehl(id, titel, rechts) {
     LW.befehl(id, {
-      titel: titel, aktiv: ohneVerbundene,
+      titel: titel, aktiv: imTabelle,
       ausfuehren: function () {
         var pos = position(); if (!pos) { ui.toast(GRUND_TAB, 'hinweis'); return false; }
-        return lauf(titel, pos, nichtMitVerbundenen, function (b, g, p) {
-          var i = rechts ? p.spalte + 1 : p.spalte;
+        return lauf(titel, pos, null, function (b, g, p) {
+          var i = rechts ? p.spalte + spanne(b, p.zeile, p.spalte).cs : p.spalte;
           var summe = b.spalten.reduce(function (x, y) { return x + y; }, 0);
           var mittel = b.spalten.length && summe > 0 ? summe / b.spalten.length : 1;
-          b.zeilen.forEach(function (z) { z.splice(i, 0, neueZelle()); });
+          spalteEinfuegenAn(b, i);
           b.spalten.splice(i, 0, mittel);
           return { zeile: p.zeile, spalte: i };
         });
@@ -304,16 +372,100 @@
   spalteEinfuegenBefehl('tabelle.spalte-links', 'Spalte links einfügen', false);
   spalteEinfuegenBefehl('tabelle.spalte-rechts', 'Spalte rechts einfügen', true);
 
+  /* ---------- Zellen verbinden und teilen ---------- */
+  /* Markierte Zellen als Gitter-Rechteck { blockId, r1, c1, r2, c2 }: aus der Auswahl über mehrere Zellen (Anfangs- und Endzelle spannen es auf)
+     oder aus arg { zeile, spalte, zeile2, spalte2 } (Gitterstellen, optional blockId). Verbundene Zellen am Rand werden ganz eingeschlossen. */
+  function zelleDom(k) { k = k && k.nodeType === 3 ? k.parentNode : k; return k && k.closest ? k.closest('td,th') : null; }
+  function markierung(arg) {
+    var pos = position(), a = E.auswahl(), o;
+    if (arg && typeof arg === 'object' && arg.zeile != null) {
+      var bid = arg.blockId || (pos && pos.blockId); if (!bid) return null;
+      o = { blockId: bid, ra: +arg.zeile, ca: +arg.spalte, rb: arg.zeile2 != null ? +arg.zeile2 : +arg.zeile, cb: arg.spalte2 != null ? +arg.spalte2 : +arg.spalte };
+    } else {
+      if (!pos || !a.range) return null;
+      var z1 = zelleDom(a.range.startContainer), z2 = zelleDom(a.range.endContainer);
+      if (!z1 || !z2 || z1.closest('table') !== z2.closest('table')) return null;
+      var p1 = gitterPos({ blockId: pos.blockId, zeile: z1.parentNode.rowIndex, spalte: z1.cellIndex }), p2 = gitterPos({ blockId: pos.blockId, zeile: z2.parentNode.rowIndex, spalte: z2.cellIndex });
+      if (!p1 || !p2) return null;
+      o = { blockId: pos.blockId, ra: p1.zeile, ca: p1.spalte, rb: p2.zeile, cb: p2.spalte };
+    }
+    var f = LW.block(o.blockId); if (!f || f.block.typ !== 'tabelle') return null;
+    var b = f.block, km = karte(b), n = spaltenZahl(b);
+    var R = { blockId: o.blockId, r1: Math.min(o.ra, o.rb), r2: Math.max(o.ra, o.rb), c1: Math.min(o.ca, o.cb), c2: Math.max(o.ca, o.cb) };
+    if (R.r1 < 0 || R.c1 < 0 || R.r2 >= b.zeilen.length || R.c2 >= n) return null;
+    var wachs = true, r, c;
+    while (wachs) {
+      wachs = false;
+      for (r = R.r1; r <= R.r2; r++) for (c = R.c1; c <= R.c2; c++) {
+        var m = km[r][c]; if (!m) continue;
+        var sp = spanne(b, m[0], m[1]);
+        if (m[0] < R.r1) { R.r1 = m[0]; wachs = true; }
+        if (m[1] < R.c1) { R.c1 = m[1]; wachs = true; }
+        if (m[0] + sp.rs - 1 > R.r2) { R.r2 = m[0] + sp.rs - 1; wachs = true; }
+        if (m[1] + sp.cs - 1 > R.c2) { R.c2 = m[1] + sp.cs - 1; wachs = true; }
+      }
+    }
+    return R;
+  }
+  function inhaltLeer(h) { return !h || LW.textAus(h).replace(/[\s ]/g, '') === '' && !/<img|<svg|<video|<audio/i.test(h); }
+  function verbindenGrund(R) {
+    if (!R) return 'Markiere zuerst mehrere Zellen, die ein Rechteck bilden.';
+    if (R.r1 === R.r2 && R.c1 === R.c2) return 'Markiere zuerst mehrere Zellen, die ein Rechteck bilden.';
+    var f = LW.block(R.blockId), kopf = f.block.kopfzeilen || 0;
+    if (R.r1 < kopf && R.r2 >= kopf) return 'Kopfzeile und Inhalt lassen sich nicht verbinden. Markiere nur Zellen der Kopfzeile oder nur Zellen darunter.';
+    return null;
+  }
+  LW.befehl('tabelle.zellen-verbinden', {
+    titel: 'Zellen verbinden', aktiv: imTabelle,
+    ausfuehren: function (arg) {
+      E.syncAusDom();
+      var R = markierung(arg), g = verbindenGrund(R);
+      if (g) { ui.toast(g, 'hinweis'); return false; }
+      var pos = { blockId: R.blockId, zeile: R.r1, spalte: R.c1 };
+      return lauf('Zellen verbinden', pos, null, function (b) {
+        var teile = [], r, c;
+        for (r = R.r1; r <= R.r2; r++) for (c = R.c1; c <= R.c2; c++) {
+          var z = b.zeilen[r][c];
+          if (z && !z.weg && !inhaltLeer(z.html)) teile.push(z.html);
+        }
+        var ziel = b.zeilen[R.r1][R.c1] || neueZelle();
+        ziel.html = teile.join('<br>');
+        ziel.cs = R.c2 - R.c1 + 1; ziel.rs = R.r2 - R.r1 + 1;
+        b.zeilen[R.r1][R.c1] = ziel;
+        for (r = R.r1; r <= R.r2; r++) for (c = R.c1; c <= R.c2; c++) if (r !== R.r1 || c !== R.c1) b.zeilen[r][c] = { weg: true };
+        return { zeile: R.r1, spalte: R.c1 };
+      });
+    }
+  });
+  function teilenGrund() {
+    var g = imTabelle(); if (g !== true) return g;
+    var p = position(), f = LW.block(p.blockId), sp = spanne(f.block, p.zeile, p.spalte);
+    return sp.cs > 1 || sp.rs > 1 ? true : 'Diese Zelle ist nicht verbunden. Setze die Schreibmarke in eine verbundene Zelle.';
+  }
+  LW.befehl('tabelle.zelle-teilen', {
+    titel: 'Zelle teilen', aktiv: teilenGrund,
+    ausfuehren: function () {
+      E.syncAusDom();
+      var g = teilenGrund(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+      var pos = position();
+      return lauf('Zelle teilen', pos, null, function (b, gg, p) {
+        var sp = spanne(b, p.zeile, p.spalte), r, c;
+        for (r = p.zeile; r < p.zeile + sp.rs; r++) for (c = p.spalte; c < p.spalte + sp.cs; c++) if (r !== p.zeile || c !== p.spalte) b.zeilen[r][c] = neueZelle();
+        b.zeilen[p.zeile][p.spalte].cs = 1; b.zeilen[p.zeile][p.spalte].rs = 1;
+        return { zeile: p.zeile, spalte: p.spalte };
+      });
+    }
+  });
+
   /* ---------- Teilen mit wiederholter Kopfzeile ---------- */
   LW.befehl('tabelle.teilen', {
-    titel: 'Kopfzeile wiederholen (Tabelle auf neue Seite teilen)', aktiv: ohneVerbundene,
+    titel: 'Kopfzeile wiederholen (Tabelle auf neue Seite teilen)', aktiv: imTabelle,
     ausfuehren: function () {
       var pos = position(); if (!pos) { ui.toast(GRUND_TAB, 'hinweis'); return false; }
       E.syncAusDom();
       var doc = LW.zustand.doc, f = LW.block(pos.blockId);
       if (!f) return false;
       if (doc.art !== 'dokument') { ui.toast('Auf Folien wird nicht geteilt. Verkleinere die Tabelle oder lege sie auf eine eigene Folie.', 'hinweis'); return false; }
-      if (hatVerbundene(f.block)) { ui.toast(GRUND_VERB, 'hinweis'); return false; }
       if (LW.story && LW.story.ist(doc, f.rahmen)) { ui.toast('Diese Tabelle steht in verketteten Textrahmen. Dort lässt sie sich noch nicht auf eine neue Seite teilen.', 'hinweis'); return false; }
       var sEl = E.seiteEl(f.seite.id);
       var rEl = sEl && sEl.querySelector('.lw-rahmen[data-rahmen="' + f.rahmen.id + '"]');
@@ -325,6 +477,10 @@
       }
       if (ab < 0) { ui.toast('Die Tabelle passt auf die Seite. Es gibt nichts zu teilen.', 'hinweis'); return false; }
       if (ab <= kopf) { ui.toast('Schon die erste Zeile nach der Kopfzeile hat auf dieser Seite keinen Platz. Schiebe zuerst die Tabelle auf eine neue Seite.', 'hinweis'); return false; }
+      var km = karte(f.block), quer = false, cc;
+      for (cc = 0; cc < km[ab].length; cc++) if (km[ab][cc] && km[ab][cc][0] < ab) quer = true;
+      for (cc = 0; kopf > 0 && cc < km[kopf - 1].length; cc++) if (km[kopf - 1][cc] && (km[kopf - 1][cc][0] + spanne(f.block, km[kopf - 1][cc][0], km[kopf - 1][cc][1]).rs - 1) >= kopf) quer = true;
+      if (quer) { ui.toast('An dieser Stelle reicht eine verbundene Zelle über die Seitengrenze. Teile die Zelle zuerst.', 'hinweis'); return false; }
       var neuId = null, anzahl = 0;
       var ok = LW.aendern('Tabelle teilen, Kopfzeile wiederholen', function (d) {
         var g = LW.block(pos.blockId), b = g.block, r = g.rahmen, s = g.seite;
@@ -603,6 +759,7 @@
     ['tabelle.zeile-oben', 'Zeile darüber einfügen'], ['tabelle.zeile-unten', 'Zeile darunter einfügen'],
     ['tabelle.spalte-links', 'Spalte links einfügen'], ['tabelle.spalte-rechts', 'Spalte rechts einfügen'], 'trenner',
     ['tabelle.zeile-loeschen', 'Zeile löschen'], ['tabelle.spalte-loeschen', 'Spalte löschen'], 'trenner',
+    ['tabelle.zellen-verbinden', 'Zellen verbinden'], ['tabelle.zelle-teilen', 'Zelle teilen'], 'trenner',
     ['tabelle.kopfzeile', null], ['tabelle.teilen', 'Kopfzeile wiederholen (Tabelle teilen)'], 'trenner',
     ['tabelle.sortieren-auf', 'Sortieren aufsteigend'], ['tabelle.sortieren-ab', 'Sortieren absteigend'],
     ['tabelle.breiten', 'Spaltenbreiten gleichmässig'], ['tabelle.stil', 'Tabellenstil …'], ['tabelle.ampel', 'Ampel der Zeile …'], 'trenner',

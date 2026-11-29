@@ -40,7 +40,9 @@
     if (!LW.objektformate || !LW.objektformate.panelTeil) return aus;
     try {
       var tf = LW.objektformate.panelTeil('tabelle', f.block.id); if (tf) aus.push(tf);
-      if (a.inTabelle) { var zf = LW.objektformate.panelTeil('zelle', { blockId: a.inTabelle.blockId, zeile: a.inTabelle.zeile, spalte: a.inTabelle.spalte }); if (zf) aus.push(zf); }
+      /* 29.11.2026: bei verbundenen Zellen ist die DOM-Spalte nicht die Modellspalte; LW.tabellen.position() liefert die Gitterstelle */
+      var gp = a.inTabelle && LW.tabellen && LW.tabellen.position ? LW.tabellen.position() : null, it = gp || a.inTabelle;
+      if (it) { var zf = LW.objektformate.panelTeil('zelle', { blockId: it.blockId, zeile: it.zeile, spalte: it.spalte }); if (zf) aus.push(zf); }
     } catch (err) { console.error(err); }
     return aus;
   }
@@ -62,6 +64,7 @@
     /* 29.11.2026: Schalter eines Bausteins aus den Dossiers (17g-varianten.js) */
     if (LW.varianten && LW.varianten.panelTeil) { try { var vteil = LW.varianten.panelTeil(); if (vteil) ziel.appendChild(vteil); } catch (ev) { console.error(ev); } }
     var a = E.auswahl(), f = a.rahmenId && a.blockIds[0] ? LW.block(a.blockIds[0]) : null;
+    if (f && f.block.typ === 'bild' && LW.bildstil && LW.bildstil.panelTeil) { try { var bstb = LW.bildstil.panelTeil(f.block); if (bstb) ziel.appendChild(kachel('Bild', [bstb])); } catch (eb) { console.error(eb); } }
     if (f && f.block.typ === 'absatz') {
       var sel = el('select', { class: 'lw-auswahl', id: 'lw-panel-vorlage' }, LW.vorlagenListe().map(function (v) {
         var o = el('option', { value: v.id, text: v.name }); if (v.id === f.block.vorlage) o.selected = true; return o; }));
@@ -113,6 +116,8 @@
       if (gew.length === 1 && (o1.typ === 'text' || o1.typ === 'bild') && LW.rahmenStil && LW.rahmenStil.panelTeil) {
         try { var st = LW.rahmenStil.panelTeil(o1); if (st) teile.push(st); } catch (err) { console.error(err); }
       }
+      /* 29.11.2026 B5: Bildform, Linie, Schatten (60b-bildstil.js) */
+      if (gew.length === 1 && o1.typ === 'bild' && LW.bildstil && LW.bildstil.panelTeil) { try { var bst = LW.bildstil.panelTeil(o1); if (bst) teile.push(bst); } catch (err3) { console.error(err3); } }
       ziel.appendChild(kachel(gew.length > 1 ? gew.length + ' Objekte gewählt' : oname, teile));
     }
     if (s && praes) {

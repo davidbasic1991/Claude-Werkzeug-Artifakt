@@ -17,3 +17,5 @@
 .lw-var-panel-kopf{font-weight:700;font-size:13px}
 .lw-var-zeile{display:grid;grid-template-columns:80px 1fr;align-items:center;gap:6px;font-size:12px}
 .lw-var-wahl{min-width:0}
+.lw-var-karte-breit{grid-column:span 2}
+@media (max-width:640px){.lw-var-karte-breit{grid-column:auto}}

@@ -102,7 +102,8 @@
     linieOben: 1, linieUnten: 1, linieLinks: 1, einzugLinks: 1, einzugRechts: 1, einzugErste: 1, versal: 1, laufweite: 1, unterstrichen: 1, umbruch: 1,
     ecken: 1, linieRechts: 1, kasten: 1, symbol: 1, symbolFarbe: 1 };
   VFELDER.schrift = 1;
-  function vorlageId(def, rolle, s) { return 'bs-' + def.id + '-' + rolle + '-' + schluessel(s).replace(/[^a-z0-9]+/gi, '-'); }
+  /* nr: wievielter Teil derselben Rolle (gleiche Rolle mehrfach mit verschiedenem Aussehen, z. B. zwei Knöpfe) */
+  function vorlageId(def, rolle, s, nr) { return 'bs-' + def.id + '-' + rolle + (nr ? '-' + nr : '') + '-' + schluessel(s).replace(/[^a-z0-9]+/gi, '-'); }
   function legeVorlage(doc, id, name, v) {
     doc.vorlagen = doc.vorlagen || {};
     var schrift = 'Century Gothic';   /* Davids Standardschrift (29.11.2026); eine Vorlage kann eine andere setzen */
@@ -112,10 +113,10 @@
     if (alt && JSON.stringify(alt) === JSON.stringify(neu)) return;
     doc.vorlagen[id] = neu;
   }
-  function blockAusTeil(doc, def, t, s, g, rollenName) {
+  function blockAusTeil(doc, def, t, s, g, rollenName, nr) {
     var mark = { g: g, art: def.id, rolle: t.rolle, s: JSON.parse(JSON.stringify(s)) };
     if (t.absatz) {
-      var id = vorlageId(def, t.rolle, s);
+      var id = vorlageId(def, t.rolle, s, nr);
       legeVorlage(doc, id, def.name + ' · ' + (rollenName || t.rolle), t.absatz.vorlage || {});
       var b = LW.neuerBlock(id, LW.saeubern(t.absatz.html || ''));
       if (t.absatz.liste) b.liste = JSON.parse(JSON.stringify(t.absatz.liste));
@@ -130,7 +131,7 @@
       });
     });
     var tb = { id: LW.neueId('b'), typ: 'tabelle', kopfzeilen: T.kopfzeilen || 0, spalten: (T.spalten || zeilen[0].map(function () { return 1; })).slice(), zeilen: zeilen };
-    if (T.abw) tb.abw = JSON.parse(JSON.stringify(T.abw));
+    if (T.abw) tb.abw = tabAbw(T.abw);
     if (T.stil) tb.stil = T.stil;
     tb.bs = mark; return tb;
   }
@@ -147,6 +148,9 @@
     neu.forEach(function (r) { if (r) r.bs = JSON.parse(JSON.stringify(mark)); });
     return neu;
   }
+
+  /* Tabellenformat: das Dokument kennt die Kopffläche als «kopf» (06c LW.zellFormat); «kopfFuellung» (frühere Brief-Angabe) wird übersetzt */
+  function tabAbw(a) { var o = JSON.parse(JSON.stringify(a)); if (o.kopfFuellung && !o.kopf) o.kopf = o.kopfFuellung; delete o.kopfFuellung; return o; }
 
   /* ---------- Einfügen ---------- */
   function ort() {
@@ -170,7 +174,8 @@
       var alt = LW.rahmenBloecke(rahmen, doc), pos = alt.length, letzter = o.blockIds.length ? o.blockIds[o.blockIds.length - 1] : null;
       alt.forEach(function (b, i) { if (b.id === letzter) pos = i + 1; });
       var alleTeile = bauen(def, s);
-      var neu = alleTeile.filter(function (t) { return !t.objekte; }).map(function (t) { return blockAusTeil(doc, def, t, s, gid, t.name); });
+      var zaehlerE = {};
+      var neu = alleTeile.filter(function (t) { return !t.objekte; }).map(function (t) { var n = zaehlerE[t.rolle] || 0; zaehlerE[t.rolle] = n + 1; return blockAusTeil(doc, def, t, s, gid, t.name, n); });
       alleTeile.forEach(function (t) { if (t.objekte) objekteAnlegen(doc, def, t, s, gid, { seite: seite, rahmen: rahmen, pos: pos }); });
       if (neu.length) {
         var nb = alt.slice();
@@ -208,17 +213,17 @@
       var zaehler = {};
       LW.alleBloecke(function (b) {
         if (!b.bs || b.bs.g !== g) return;
-        var kand = nachRolle[b.bs.rolle] || [], i = zaehler[b.bs.rolle] || 0, t = kand[Math.min(i, kand.length - 1)];
+        var kand = nachRolle[b.bs.rolle] || [], i = zaehler[b.bs.rolle] || 0, ki = Math.min(i, kand.length - 1), t = kand[ki];
         zaehler[b.bs.rolle] = i + 1;
         b.bs.s = JSON.parse(JSON.stringify(s));
         if (!t) return;
         if (t.absatz && b.typ === 'absatz') {
-          var id = vorlageId(def, t.rolle, s);
+          var id = vorlageId(def, t.rolle, s, ki);
           legeVorlage(doc, id, def.name + ' · ' + (t.name || t.rolle), t.absatz.vorlage || {});
           b.vorlage = id;
         } else if (t.tabelle && b.typ === 'tabelle') {
           var T = t.tabelle;
-          if (T.abw) b.abw = JSON.parse(JSON.stringify(T.abw)); else delete b.abw;
+          if (T.abw) b.abw = tabAbw(T.abw); else delete b.abw;
           (b.zeilen || []).forEach(function (z, r) {
             var tz = T.zeilen[Math.min(r, T.zeilen.length - 1)] || [];
             z.forEach(function (c, ci) {
@@ -302,14 +307,20 @@
     if (v.versal === 'gross') c += 'text-transform:uppercase;';
     if (v.laufweite) c += 'letter-spacing:' + v.laufweite + 'pt;';
     if (v.ausrichtung === 'mitte') c += 'text-align:center;';
+    if (v.einzugLinks) c += 'margin-left:' + v.einzugLinks * 0.82 + 'mm;';
+    if (v.einzugRechts) c += 'margin-right:' + v.einzugRechts * 0.82 + 'mm;';
+    if (v.einzugErste) c += 'text-indent:' + v.einzugErste * 0.82 + 'mm;';
     if (v.davor) c += 'margin-top:' + v.davor * 0.82 + 'pt;';
     if (v.danach) c += 'margin-bottom:' + v.danach * 0.82 + 'pt;';
     return c;
   }
   V.vorschau = function (artId, sTeil) {
-    var def = artNach[artId], s = voll(def, sTeil), box = el('div', { class: 'lw-var-vorschau' });
+    var def = artNach[artId], s = voll(def, sTeil);
+    if (def && typeof def.vorschau === 'function') { var eigen = def.vorschau(s, V); if (eigen) return eigen; }   /* eigene Vorschau einer Art (z. B. Objekte) */
+    var box = el('div', { class: 'lw-var-vorschau' });
     var vorher = null;
     bauen(def, s).forEach(function (t) {
+      if (t.objekte) { var ph = document.createElement('p'); ph.textContent = '(' + (t.name || t.rolle) + ')'; ph.setAttribute('style', 'margin:0;font-size:8pt;color:#8A7060'); box.appendChild(ph); vorher = null; return; }
       if (t.absatz) {
         var v = t.absatz.vorlage || {}, p = document.createElement('p');
         p.setAttribute('style', vorlageStil(v)); p.innerHTML = LW.saeubern(t.absatz.html || '') || '&nbsp;';
@@ -318,15 +329,19 @@
         box.appendChild(p); vorher = v;
       } else {
         var T = t.tabelle, tab = document.createElement('table');
-        tab.setAttribute('style', 'width:100%;border-collapse:collapse;font-family:"Century Gothic",sans-serif;font-size:8.5pt;margin:0 0 6pt;' + ((T.abw && T.abw.ecken) ? 'border-radius:' + T.abw.ecken + 'pt;overflow:hidden;' : ''));
+        var sp = T.spalten || [], summe = sp.reduce(function (x, y) { return x + (+y || 1); }, 0) || 1;
+        if (sp.length) { var cg = document.createElement('colgroup'); sp.forEach(function (w) { var c = document.createElement('col'); c.style.width = (100 * (+w || 1) / summe) + '%'; cg.appendChild(c); }); tab.appendChild(cg); }
+        if (sp.length > 3) box.classList.add('lw-var-breit');
+        tab.setAttribute('style', 'width:100%;table-layout:fixed;border-collapse:collapse;font-family:"Century Gothic",sans-serif;font-size:' + (sp.length > 4 ? 6.5 : 7.5) + 'pt;margin:0 0 6pt;' + ((T.abw && T.abw.ecken) ? 'border-radius:' + T.abw.ecken + 'pt;overflow:hidden;' : ''));
         (T.zeilen || []).forEach(function (z, r) {
           var tr = document.createElement('tr');
           z.forEach(function (c) {
             if (c.weg) return;
             var td = document.createElement(r < (T.kopfzeilen || 0) ? 'th' : 'td'), a = c.abw || {}, ta = T.abw || {};
             var lin = a.linie || ta.linie;
-            td.setAttribute('style', 'padding:4pt 6pt;vertical-align:' + (a.senkrecht || 'top') + ';text-align:' + (a.ausrichtung || 'left') + ';' +
-              ((a.fuellung || (r < (T.kopfzeilen || 0) ? ta.kopfFuellung : null)) ? 'background:' + (a.fuellung || ta.kopfFuellung) + ';' : '') +
+            var iv = a.innenV != null ? a.innenV : (ta.innenV != null ? ta.innenV : 3), ih = a.innenH != null ? a.innenH : (ta.innenH != null ? ta.innenH : 5);
+            td.setAttribute('style', 'padding:' + iv + 'pt ' + ih + 'pt;overflow-wrap:anywhere;vertical-align:' + (a.senkrecht || 'top') + ';text-align:' + (a.ausrichtung || 'left') + ';' +
+              ((a.fuellung || (r < (T.kopfzeilen || 0) ? (ta.kopf || ta.kopfFuellung) : null)) ? 'background:' + (a.fuellung || ta.kopf || ta.kopfFuellung) + ';' : '') +
               'color:' + (a.farbe || (r < (T.kopfzeilen || 0) ? ta.kopfText : null) || '#2A1A10') + ';' + (a.fett ? 'font-weight:700;' : 'font-weight:400;') +
               (lin === 'keine' || ta.linienbreite === 0 ? 'border:none;' : 'border:' + (ta.linienbreite || 0.75) + 'pt solid ' + (lin || '#E2D3C3') + ';'));
             if (c.cs > 1) td.colSpan = c.cs; if (c.rs > 1) td.rowSpan = c.rs;
@@ -359,7 +374,8 @@
         flaeche.appendChild(el('h3', { class: 'lw-var-h', text: a.name + (a.beschreibung ? ' · ' + a.beschreibung : '') }));
         var raster = el('div', { class: 'lw-var-raster' });
         (a.varianten && a.varianten.length ? a.varianten : [{ name: 'Standard', s: {} }]).forEach(function (vr) {
-          var karte = el('button', { type: 'button', class: 'lw-var-karte', title: a.name + ': ' + vr.name + ' einfügen' }, [V.vorschau(a.id, vr.s), el('span', { class: 'lw-var-name', text: vr.name })]);
+          var vs = V.vorschau(a.id, vr.s);
+          var karte = el('button', { type: 'button', class: 'lw-var-karte' + (vs.classList.contains('lw-var-breit') ? ' lw-var-karte-breit' : ''), title: a.name + ': ' + vr.name + ' einfügen' }, [vs, el('span', { class: 'lw-var-name', text: vr.name })]);
           karte.addEventListener('click', function () { if (dlg) dlg.schliessen(); V.einfuegen(a.id, vr.s); });
           raster.appendChild(karte);
         });

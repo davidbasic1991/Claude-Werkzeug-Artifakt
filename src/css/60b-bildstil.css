@@ -1,0 +1,9 @@
+/* == 60b-bildstil.css: Bildstil (Katalog B5). Titelbild-Karte und feine Bildunterschrift an Bildern im Text; Panelteil. Braun wie in den Dossiers. == */
+.lw-seite figure.lw-bild[data-bs-karte] figcaption{box-sizing:border-box;margin-top:2.5mm;padding:2.2mm 3.5mm;border:.35mm dashed #C49A6C;border-radius:3.2mm;background:rgba(196,154,108,.12);color:#5B3726;font-size:9.5pt;line-height:1.35}
+.lw-seite figure.lw-bild[data-bs-karte] figcaption .lw-abb-nr{font-weight:700}
+html[data-lw-design] .lw-seite figure.lw-bild[data-bs-karte] figcaption{color:var(--lw-d-text)}
+.lw-seite figure.lw-bild[data-bs-fein] figcaption{font-style:italic;font-size:8.5pt;color:#5B3726;letter-spacing:.01em}
+html[data-lw-design] .lw-seite figure.lw-bild[data-bs-fein] figcaption{color:var(--lw-d-text)}
+.lw-bs-panel{display:flex;flex-direction:column;gap:var(--a2)}
+.lw-bs-titel{font-weight:var(--fett-titel)}
+.lw-bs-panel [hidden]{display:none !important}
