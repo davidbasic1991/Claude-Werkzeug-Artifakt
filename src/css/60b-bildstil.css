@@ -7,3 +7,15 @@ html[data-lw-design] .lw-seite figure.lw-bild[data-bs-fein] figcaption{color:var
 .lw-bs-panel{display:flex;flex-direction:column;gap:var(--a2)}
 .lw-bs-titel{font-weight:var(--fett-titel)}
 .lw-bs-panel [hidden]{display:none !important}
+/* Griffe für Bilder im Text (60-bilder.js): Beigabe auf der Seite, Masse in mm */
+.lw-seite>.lw-bildgriffe{position:absolute;box-sizing:border-box;z-index:5;pointer-events:none}
+.lw-bildgriff{position:absolute;pointer-events:auto;width:9px;height:9px;margin:-5px 0 0 -5px;background:#fff;border:1.5px solid var(--auswahl-strich,#B5651D);border-radius:2px;box-sizing:border-box;touch-action:none}
+.lw-bildgriff[data-griff="nw"]{left:0;top:0;cursor:nwse-resize}.lw-bildgriff[data-griff="n"]{left:50%;top:0;cursor:ns-resize}.lw-bildgriff[data-griff="ne"]{left:100%;top:0;cursor:nesw-resize}
+.lw-bildgriff[data-griff="e"]{left:100%;top:50%;cursor:ew-resize}.lw-bildgriff[data-griff="se"]{left:100%;top:100%;cursor:nwse-resize}.lw-bildgriff[data-griff="s"]{left:50%;top:100%;cursor:ns-resize}
+.lw-bildgriff[data-griff="sw"]{left:0;top:100%;cursor:nesw-resize}.lw-bildgriff[data-griff="w"]{left:0;top:50%;cursor:ew-resize}
+body.lw-bildgriff-zieht,body.lw-bildgriff-zieht *{user-select:none}
+@media print{.lw-bildgriffe{display:none !important}}
+
+/* Bild im Text, an der Seite breiter/schmaler gezogen (Auftrag David 29.11.2026): das Bild füllt sein Feld wie ein freies Bild (.lw-objekt-bild)
+   und wie in Word, statt mit Rändern eingepasst zu werden. Bei unverändertem Seitenverhältnis sieht es gleich aus wie vorher. */
+figure.lw-bild[data-block] img{object-fit:fill}

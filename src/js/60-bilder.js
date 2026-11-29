@@ -8,8 +8,8 @@
   'use strict';
   var LW = window.LW, E = LW.editor, O = LW.objekte, el = LW.ui.el, ui = LW.ui;
   var B = LW.bilder = {};
-  var RAHMEN_BEKANNT = { id: 1, typ: 1, platzhalter: 1, rolle: 1, bloecke: 1, x: 1, y: 1, b: 1, h: 1, drehung: 1, alt: 1, link: 1, fassung: 1, medienId: 1, dekorativ: 1, material: 1, quelle: 1, bildstil: 1 };
-  var BLOCK_BEKANNT = { id: 1, typ: 1, medienId: 1, alt: 1, dekorativ: 1, b: 1, v: 1, ausrichtung: 1, beschriftung: 1, fassung: 1, material: 1, quelle: 1, bildstil: 1 };
+  var RAHMEN_BEKANNT = { id: 1, typ: 1, platzhalter: 1, rolle: 1, bloecke: 1, x: 1, y: 1, b: 1, h: 1, drehung: 1, alt: 1, link: 1, fassung: 1, medienId: 1, dekorativ: 1, material: 1, quelle: 1, bildstil: 1, orig: 1, sperreV: 1 };
+  var BLOCK_BEKANNT = { id: 1, typ: 1, medienId: 1, alt: 1, dekorativ: 1, b: 1, v: 1, ausrichtung: 1, beschriftung: 1, fassung: 1, material: 1, quelle: 1, bildstil: 1, orig: 1, sperreV: 1 };
   var NICHTS_GEWAEHLT = 'Wähle zuerst ein Bild: Klicke es an. Ein Bild im Text ist gewählt, wenn es einen Rahmen hat.';
 
   /* ---------- Hilfen ---------- */
@@ -577,6 +577,157 @@
   LW.an('doc-geaendert', function () { if (zs) zsAbbrechen(true); });
   LW.an('doc-geladen', function () { if (zs) zsAbbrechen(true); });
   LW.an('modus', function () { if (zs) zsAbbrechen(true); });
+
+  /* ---------- Griffe für Bilder im Text (Auftrag David 29.11.2026) ----------
+     Ist ein Bildblock als Ganzes gewählt, stehen acht Griffe um das Bild (Beigabe .lw-bildgriffe auf der Seite, nie im Modell oder Export).
+     Ecke: Fotos behalten das Seitenverhältnis immer; Diagramm, Formel und Mermaid nur mit Umschalt oder bei block.sperreV === true.
+     Seite: nur Breite (links, rechts) oder nur Höhe (oben, unten); das Verhältnis v ändert sich. Alt: wächst von der Mitte (doppelte Änderung).
+     Während des Ziehens nur Vorschau am img; beim Loslassen EIN Schritt «Grösse ändern». Esc bricht ab. Feld orig = Grösse vor der ersten Änderung. */
+  var bg = null;      // { id, el, sEl }
+  var bgZug = null;   // laufender Zug
+  var BG_MIN = 5;     // mm
+  function bgRund(x, st) { var f = Math.pow(10, st); return Math.round(x * f) / f; }
+  function bgRaeume() {
+    if (bgZug) return;
+    if (bg && bg.el && bg.el.parentNode) bg.el.remove();
+    bg = null;
+  }
+  function bgBild(id) {
+    var f = LW.block(id); if (!f || !f.block || f.block.typ !== 'bild') return null;
+    var sEl = E.seiteEl(f.seite.id); if (!sEl) return null;
+    var fig = sEl.querySelector('[data-block="' + id + '"]'), img = fig && fig.querySelector('img');
+    if (!img) return null;
+    return { block: f.block, sEl: sEl, fig: fig, img: img };
+  }
+  function bgLage(info) {
+    var sr = info.sEl.getBoundingClientRect(), doc = LW.zustand.doc, pp = doc && doc.format && doc.format.b ? sr.width / doc.format.b : 0, ir = info.img.getBoundingClientRect();
+    if (!(pp > 0) || !(ir.width > 0 && ir.height > 0)) return null;
+    return { x: (ir.left - sr.left) / pp, y: (ir.top - sr.top) / pp, b: ir.width / pp, h: ir.height / pp, pp: pp };
+  }
+  function bgSetzeLage(lage) {
+    var s = bg.el.style;
+    s.left = lage.x + 'mm'; s.top = lage.y + 'mm'; s.width = lage.b + 'mm'; s.height = lage.h + 'mm';
+  }
+  function bgAktualisiere() {
+    if (bgZug) return;
+    var id = null;
+    if (!zs && LW.zustand.ansicht === 'editor' && LW.zustand.modus === 'bearbeiten' && !LW.gesperrt() && O.grund() === true && !O.gewaehlteRahmen().length) id = E.festGewaehlt();
+    var info = id ? bgBild(id) : null;
+    if (!info) { bgRaeume(); return; }
+    var lage = bgLage(info); if (!lage) { bgRaeume(); return; }
+    if (!bg || bg.id !== id || bg.sEl !== info.sEl || !bg.el.parentNode) {
+      bgRaeume();
+      var box = el('div', { class: 'lw-bildgriffe lw-beigabe', contenteditable: 'false', 'aria-hidden': 'true', data: { block: id } });
+      GRIFFE.forEach(function (g) { box.appendChild(el('span', { class: 'lw-bildgriff', data: { griff: g }, 'aria-hidden': 'true' })); });
+      box.addEventListener('mousedown', bgMausAb);
+      info.sEl.appendChild(box);
+      bg = { id: id, el: box, sEl: info.sEl };
+    }
+    bgSetzeLage(lage);
+  }
+  var bgUhr = 0;
+  function bgPlane() { clearTimeout(bgUhr); bgUhr = setTimeout(bgAktualisiere, 30); }
+  function bgIstFormat(block) { return !!(block.diagramm || block.formel || block.mermaid || block.schaubild); }   // Symbole (block.symbol) und Fotos: immer festes Verhältnis
+  /* Neue Masse aus Zug (dx, dy in mm) */
+  function bgRechne(z, griff, dx, dy, umschalt, alt) {
+    var f = alt ? 2 : 1, sx = griff.indexOf('e') >= 0 ? 1 : griff.indexOf('w') >= 0 ? -1 : 0, sy = griff.indexOf('s') >= 0 ? 1 : griff.indexOf('n') >= 0 ? -1 : 0;
+    var b0 = z.b0, h0 = z.h0, nb = b0, nh = h0;
+    var maxB = Math.max(BG_MIN, z.maxB), festV = false;
+    if (sx && sy) {
+      nb = b0 + sx * dx * f; nh = h0 + sy * dy * f;
+      var fest = !bgIstFormat(z.block) || umschalt || z.block.sperreV === true;
+      if (fest) {
+        var s = Math.max(nb / b0, nh / h0);
+        s = Math.min(s, maxB / b0); s = Math.max(s, BG_MIN / b0, BG_MIN / h0);
+        nb = b0 * s; nh = h0 * s; festV = true;
+      } else {
+        nb = Math.min(maxB, Math.max(BG_MIN, nb)); nh = Math.max(BG_MIN, nh);
+      }
+    } else if (sx) {
+      nb = Math.min(maxB, Math.max(BG_MIN, b0 + sx * dx * f));
+    } else if (sy) {
+      nh = Math.max(BG_MIN, h0 + sy * dy * f);
+    }
+    return { b: nb, h: nh, festV: festV };
+  }
+  function bgMausAb(e) {
+    var g = e.target.closest ? e.target.closest('.lw-bildgriff') : null;
+    if (!g || e.button !== 0 || !bg || bgZug) return;
+    e.preventDefault(); e.stopPropagation();   // die Wahl des Bildes bleibt
+    var id = bg.id, info = bgBild(id); if (!info) return;
+    var lage = bgLage(info); if (!lage) return;
+    var fb = info.fig.getBoundingClientRect().width / lage.pp;
+    var z = bgZug = { id: id, griff: g.getAttribute('data-griff'), block: info.block, img: info.img, pp: lage.pp, b0: info.block.b, h0: info.block.b * info.block.v,
+      maxB: fb > 0 ? fb : 1e4, x0: e.clientX, y0: e.clientY, stil0: info.img.getAttribute('style'), jetzt: null, orig: LW.massSchild ? LW.massSchild.original(info.block) : null };
+    if (!(z.b0 > 0 && z.h0 > 0)) { bgZug = null; return; }
+    document.body.classList.add('lw-bildgriff-zieht');
+    document.addEventListener('mousemove', bgBewegt, true);
+    document.addEventListener('mouseup', bgLos, true);
+    document.addEventListener('keydown', bgTaste, true);
+  }
+  function bgBewegt(e) {
+    var z = bgZug; if (!z) return;
+    e.preventDefault();
+    var m = bgRechne(z, z.griff, (e.clientX - z.x0) / z.pp, (e.clientY - z.y0) / z.pp, e.shiftKey, e.altKey);
+    z.jetzt = m;
+    z.img.style.width = m.b + 'mm'; z.img.style.height = m.h + 'mm';
+    var lage = bgLage({ sEl: bg.sEl, img: z.img }); if (lage) bgSetzeLage(lage);
+    if (LW.massSchild) LW.massSchild.zeige(e.clientX, e.clientY, { b: m.b, h: m.h }, z.orig);
+    LW.melde('objekt-masse', { blockId: z.id, b: bgRund(m.b, 1), h: bgRund(m.h, 1), zieht: true });
+  }
+  function bgEnde() {
+    document.removeEventListener('mousemove', bgBewegt, true);
+    document.removeEventListener('mouseup', bgLos, true);
+    document.removeEventListener('keydown', bgTaste, true);
+    document.body.classList.remove('lw-bildgriff-zieht');
+    if (LW.massSchild) LW.massSchild.weg();
+    var z = bgZug; bgZug = null; return z;
+  }
+  function bgAbbruch() {
+    var z = bgZug; if (!z) return false;
+    if (z.stil0 == null) z.img.removeAttribute('style'); else z.img.setAttribute('style', z.stil0);
+    bgEnde();
+    LW.melde('objekt-masse', { blockId: z.id, abbruch: true });
+    bgAktualisiere();
+    return true;
+  }
+  function bgTaste(e) {
+    if (e.key !== 'Escape' || !bgZug) return;
+    e.preventDefault(); e.stopPropagation(); bgAbbruch();
+  }
+  function bgLos(e) {
+    var z = bgZug; if (!z) return;
+    e.preventDefault();
+    var m = z.jetzt;
+    if (z.stil0 == null) z.img.removeAttribute('style'); else z.img.setAttribute('style', z.stil0);
+    bgEnde();
+    LW.melde('objekt-masse', { blockId: z.id, abbruch: true });
+    if (!m || (Math.abs(m.b - z.b0) < 0.05 && Math.abs(m.h - z.h0) < 0.05)) { bgAktualisiere(); return; }
+    B.setzeBlockGroesse(z.id, m.b, m.h, 'Grösse ändern', m.festV ? z.block.v : null);
+  }
+  /* Öffentlich (auch für den rechten Bereich): Grösse eines Bildes im Text in EINEM Schritt setzen. b, h in mm. Fehlt block.orig, wird die alte Grösse dort gemerkt. */
+  B.setzeBlockGroesse = function (blockId, b, h, titel, vFest) {
+    b = +b; h = +h;
+    if (!(b > 0) || !(h > 0) || !isFinite(b) || !isFinite(h)) return false;
+    var z = ziel({ blockId: blockId });
+    if (!z || z.art !== 'block' || !pruefeBearbeiten()) return false;
+    var info = bgBild(blockId), lg = info ? bgLage(info) : null, maxB = lg && info.fig ? info.fig.getBoundingClientRect().width / lg.pp : 0;
+    if (maxB > 0 && b > maxB + 0.05) { h = h * maxB / b; b = maxB; }   // nicht breiter als die Spalte (wie beim Ziehen); die Höhe folgt, die Form bleibt
+    var nb = bgRund(Math.max(BG_MIN, b), 1), nh = bgRund(Math.max(BG_MIN, h), 1);
+    halte(z);
+    try {
+      aendereBild(z, titel || 'Grösse ändern', function (blk) {
+        if (!blk.orig) blk.orig = { b: blk.b, h: blk.b * blk.v };
+        blk.b = nb; blk.v = vFest > 0 ? vFest : bgRund(nh / nb, 4);
+      });
+    } catch (err) { return fehler(err); }
+    return true;
+  };
+  LW.an('auswahl', bgPlane);
+  LW.an('zoom', bgPlane);
+  LW.an('modus', bgPlane);
+  LW.an('doc-geladen', function () { if (bgZug) bgAbbruch(); bgRaeume(); });
+  LW.an('doc-geaendert', function () { if (bgZug) bgAbbruch(); bgRaeume(); bgPlane(); });
 
   /* ---------- Das Werkzeug «Bilder» ---------- */
   function ersetzenWaehlen(z) {

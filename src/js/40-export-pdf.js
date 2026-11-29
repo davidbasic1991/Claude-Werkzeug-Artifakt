@@ -700,8 +700,8 @@
       var r = img.getBoundingClientRect();
       if (r.width > 0.01 && r.height > 0.01 && !inObjekt(img)) {
         var ics = getComputedStyle(img);
-        // Runde 6: object-fit/-position und Eckenradius des Bildes. «fill» (Vorgabe der Anzeige) bleibt wie bisher «einpassen», damit sich nichts ändert.
-        d.bilder.push(Object.assign(lage(r), { blockId: img.parentNode.getAttribute('data-block'), e: ebene(img), fit: ics.objectFit === 'fill' ? 'contain' : ics.objectFit,
+        // Runde 6: object-fit/-position und Eckenradius des Bildes. 29.11.2026: Bilder im Text füllen ihr Feld (60b-bildstil.css), auch verzerrt, wie im Editor und in Word.
+        d.bilder.push(Object.assign(lage(r), { blockId: img.parentNode.getAttribute('data-block'), e: ebene(img), fit: ics.objectFit,
           pos: positionLesen(ics.objectPosition), rad: eckenRadien(ics, r.width, r.height) }));
       }
     });

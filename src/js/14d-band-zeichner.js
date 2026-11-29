@@ -549,10 +549,78 @@
       oInhalt = el('div', { id: 'lw-band-o-inhalt', class: 'lw-bo-inhalt', role: 'toolbar' });
       band.appendChild(oInhalt);
     }
+    vRegion(oReiter); vRegion(band);
     setzeAttr(oInhalt, 'role', 'toolbar');   // V4/B4: Werkzeugleiste statt tabpanel, ein Tab-Stopp
     rovEinrichten(oInhalt);
     return { band: band, reiter: oReiter, inhalt: oInhalt, klappe: klappe };
   }
+
+  /* ---------- Vorschau beim Darüberfahren (Auftrag David 29.11.2026) ----------
+     Maus auf einem Reiter: nach kurzer Verzögerung zeigt das Band dessen Inhalt (Vorschau). Klick hält ihn fest (wie bisher).
+     Verlässt die Maus Reiter und Band ohne Klick, zeigt das Band wieder den festen Reiter. Ein Klick auf einen Knopf im
+     Band hält die Vorschau nicht fest. Offen bleibt sie, solange die Maus im Band ist, ein Menü daraus offen ist oder der
+     Fokus in einem Feld des Bands liegt. Nur bei echter Maus (pointerType mouse und hover: hover); Tastatur/Touch wie heute. */
+  var V_ZEIGEN = 220, V_WECHSEL = 90, V_ZURUECK = 350;
+  var vorschau = null, vFest = null, vUhr = 0, vZurueckUhr = 0, vDrin = false;
+  function vMaus(e) {
+    if (e && e.pointerType && e.pointerType !== 'mouse') return false;
+    try { if (window.matchMedia && !window.matchMedia('(hover: hover)').matches) return false; } catch (x) { /* egal */ }
+    return true;
+  }
+  function vBandZu() { var b = document.getElementById('lw-band'); return !!(b && b.classList.contains('lw-band--zu')); }
+  function vHaelt() {   // etwas aus dem Band ist noch in Gebrauch
+    var inh = document.getElementById('lw-band-o-inhalt'), f = document.activeElement;
+    if (inh && f && inh.contains(f) && f.matches && f.matches('input, select, textarea, [contenteditable="true"]')) return true;
+    var pops = document.querySelectorAll('.lw-menu, .lw-katalog-galerie, .lw-bo-gruppe-pop, .lw-mat-schwebe, .lw-dialog');
+    for (var i = 0; i < pops.length; i++) if (!pops[i].hidden && pops[i].getClientRects().length && !(inh && inh.contains(pops[i]))) return true;
+    return false;
+  }
+  function vZeige(id) {
+    clearTimeout(vUhr); vUhr = 0;
+    if (id === aktiv || !reiterVon(id)) return;
+    if (vorschau === null) vFest = aktiv;
+    vorschau = id; aktiv = id;
+    zeichneReiter(); zeichneInhalt(true);
+    var z = document.getElementById('lw-band-o-reiter'); if (z) z.classList.add('lw-bo-reiter--vorschau');
+  }
+  function vEnde(zurueckZeigen) {
+    clearTimeout(vUhr); clearTimeout(vZurueckUhr); vUhr = vZurueckUhr = 0;
+    var z = document.getElementById('lw-band-o-reiter'); if (z) z.classList.remove('lw-bo-reiter--vorschau');
+    if (vorschau === null) return;
+    var fest = vFest; vorschau = null; vFest = null;
+    if (zurueckZeigen && fest && fest !== aktiv) {
+      aktiv = reiterVon(fest) ? fest : (reiterVon(zurueck) ? zurueck : aktiv);
+      zeichneReiter(); zeichneInhalt(false);
+    }
+  }
+  function vPlaneZurueck() {
+    clearTimeout(vZurueckUhr);
+    vZurueckUhr = setTimeout(function pruef() {
+      if (vDrin || vorschau === null) return;
+      if (vHaelt()) { vZurueckUhr = setTimeout(pruef, 300); return; }
+      vEnde(true);
+    }, V_ZURUECK);
+  }
+  function vReiterRein(id, e) {
+    if (!vMaus(e) || vBandZu()) return;
+    vDrin = true; clearTimeout(vZurueckUhr); clearTimeout(vUhr);
+    if (id === aktiv && vorschau === null) return;
+    vUhr = setTimeout(function () { vZeige(id); }, vorschau !== null ? V_WECHSEL : V_ZEIGEN);
+  }
+  function vRegion(z) {   // Reiterzeile und Bandinhalt: drin = offen halten
+    if (!z || z.getAttribute('data-vorschau-an')) return;
+    z.setAttribute('data-vorschau-an', '1');
+    z.addEventListener('pointerenter', function (e) { if (!vMaus(e)) return; vDrin = true; clearTimeout(vZurueckUhr); });
+    z.addEventListener('pointerleave', function (e) {
+      if (!vMaus(e)) return;
+      clearTimeout(vUhr); vUhr = 0;
+      var n = e.relatedTarget, r = document.getElementById('lw-band-o-reiter'), b = document.getElementById('lw-band'), t = document.getElementById('lw-tipp');
+      if (n && ((r && r.contains(n)) || (b && b.contains(n)) || (t && t.contains(n)))) return;   // innerhalb der Region gewechselt
+      vDrin = false; vPlaneZurueck();
+    });
+  }
+  LW.bandVorschau = { aktiv: function () { return vorschau; }, fest: function () { return vorschau === null ? aktiv : vFest; },
+    ende: vEnde, zeiten: { zeigen: V_ZEIGEN, wechsel: V_WECHSEL, zurueck: V_ZURUECK } };
 
   /* ---------- Reiterzeile zeichnen ---------- */
   function zeichneReiter() {
@@ -593,6 +661,8 @@
         btn.setAttribute('aria-label', r.name + ' (Kontextreiter zur Auswahl)');
         btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
       }
+      btn.addEventListener('pointerenter', function (e) { vReiterRein(r.id, e); });
+      btn.addEventListener('pointerleave', function () { clearTimeout(vUhr); vUhr = 0; });
       btn.addEventListener('click', function () {
         LW.bandO.reiter(r.id, false);
         if (LW.bandKlappe) LW.bandKlappe(false);
@@ -852,6 +922,7 @@
   LW.bandO = {
     reiter: function (id, fokus) {
       var r = reiterVon(id); if (!r) return;
+      vEnde(false);   // Klick (oder Befehl) hält den Reiter fest
       var neu = aktiv !== id;
       aktiv = id;
       if (!r.kontext) zurueck = id;

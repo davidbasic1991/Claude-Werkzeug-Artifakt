@@ -265,7 +265,12 @@
     function schliesse(warten) {
       clearTimeout(uhr);
       uhr = setTimeout(function () {
-        if (!fix && !zieht && !el.querySelector(':focus-visible') && !(def.offenHalten && def.offenHalten())) { el.classList.remove('lw-offen'); zeichne(); }
+        if (fix || zieht) return;
+        if (def.offenHalten && def.offenHalten()) {   // rechts: Fokus in einem Feld, Menü oder Dialog daraus offen; später nochmals prüfen
+          if (!el.matches(':hover')) schliesse(400);
+          return;
+        }
+        if (!el.querySelector(':focus-visible')) { el.classList.remove('lw-offen'); zeichne(); }
       }, warten == null ? 450 : warten);
     }
     /* Verlässt die Maus die Randzone, ohne die Platte zu betreten, schliesst der Bereich wieder (die Platte hebt die Uhr auf). */
@@ -355,13 +360,17 @@
   /* ---------- Start ---------- */
   LW.an('start', function () {
     if (!doc.body.getAttribute('data-stimmung')) doc.body.setAttribute('data-stimmung', 'Abend');
-    function bereich(name, id, zoneId, richtung, min, max, breitAb) {
+    function bereich(name, id, zoneId, richtung, min, max, breitAb, offenHalten) {
       var el = doc.getElementById(id), zone = doc.getElementById(zoneId);
-      if (el && zone && el.querySelector('.lw-griff')) G.seitenbereich({ name: name, el: el, zone: zone, richtung: richtung, min: min, max: max, breitAb: breitAb });
+      if (el && zone && el.querySelector('.lw-griff')) G.seitenbereich({ name: name, el: el, zone: zone, richtung: richtung, min: min, max: max, breitAb: breitAb, offenHalten: offenHalten });
     }
     bereich('links', 'lw-leiste', 'lw-zone-links', 1, 76, 230, 140);
     bereich('seiten', 'lw-seitenleiste', 'lw-zone-seiten', 1, 190, 360);
-    bereich('rechts', 'lw-panel', 'lw-zone-rechts', -1, 190, 420);   // M19: schmaler (vorher mindestens 230)
+    /* Rechts zugeklappt und per Klick herausgeklappt (Auftrag David 29.11.2026): bleibt offen, solange der Fokus in einem
+       Eingabefeld darin liegt oder ein Menü/Dialog offen ist; die Prüfung liefert 17b-bereiche.js (LW.bereiche.offenHalten). */
+    bereich('rechts', 'lw-panel', 'lw-zone-rechts', -1, 190, 420, undefined, function () {
+      return !!(LW.bereiche && LW.bereiche.offenHalten && LW.bereiche.offenHalten());
+    });   // M19: schmaler (vorher mindestens 230)
     stelleBereicheWieder();
     G.pflege();
     /* Mutationen ausschliesslich innerhalb der Dossierseiten (#lw-seiten) brauchen keine Pflege: Gleitgruppen und Glasplatten gibt es dort nicht. */
