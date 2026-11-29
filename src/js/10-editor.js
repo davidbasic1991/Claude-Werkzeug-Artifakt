@@ -878,6 +878,46 @@
     wendeZoomAn(zoomGrenze(z));
     merkeZoom();
   };
+  /* Zoom um einen Punkt (Trackpad, 10g-trackpad.js): der Inhaltspunkt unter (clientX, clientY) liegt danach wieder dort.
+     Bezugspunkt ist die Seite unter dem Zeiger (oder die nächste): der Seitenbehälter hat Rand, der beim Zoomen nicht mitwächst
+     (padding durch --gz), die Seite selbst wächst genau mit. Gerechnet über getBoundingClientRect vor und nach dem Zoomen.
+     Wird je Bild aufgerufen: gemerkt wird erst nach einer Pause (wie beim Folgen der Breite). */
+  function ankerSeite(b, x, y) {
+    var el = document.elementFromPoint(x, y), s = el && el.closest ? el.closest('.lw-seite') : null;
+    if (s && b.contains(s)) return s;
+    var beste = null, abstand = 1e9, l = b.querySelectorAll('.lw-seite');
+    for (var i = 0; i < l.length; i++) {
+      var r = l[i].getBoundingClientRect(), d = Math.max(r.top - y, y - r.bottom, 0);
+      if (d < abstand) { abstand = d; beste = l[i]; }
+    }
+    return beste || b;
+  }
+  /* anker: Rückgabe des vorigen Aufrufs derselben Geste. So bleibt derselbe Inhaltspunkt gemeint, auch wenn der Browser
+     zwischendurch nicht ganz so weit scrollen kann (Seite schmaler als die Fläche: links lässt sich nichts nachscrollen);
+     sobald es wieder geht, rückt der Punkt von selbst an die Stelle unter dem Zeiger. Rückgabe: Anker oder false. */
+  E.zoomUmPunkt = function (z, clientX, clientY, anker) {
+    var b = seitenBehaelter(), fl = flaeche(); z = zoomGrenze(z);
+    if (!b || !fl) return false;
+    if (z === LW.zustand.zoom) return anker || false;
+    stoppeZoomLauf(); zoomFolgt = false;
+    if (!anker || !anker.el.isConnected) {
+      var a = ankerSeite(b, clientX, clientY), r = a.getBoundingClientRect();
+      anker = { el: a, fx: r.width > 0 ? (clientX - r.left) / r.width : 0.5, fy: r.height > 0 ? (clientY - r.top) / r.height : 0.5 };
+    }
+    LW.zustand.zoom = z;
+    b.style.zoom = z; b.style.setProperty('--gz', String(1 / z));
+    LW.melde('zoom');   // vor dem Messen: Hörer (z. B. Statusleiste, Lineale) dürfen das Mass noch ändern
+    for (var n = 0; n < 3; n++) {   // nachmessen, bis der Punkt sitzt (oder der Browser nicht weiter scrollt)
+      var q = anker.el.getBoundingClientRect();
+      var dx = (q.left + anker.fx * q.width) - clientX, dy = (q.top + anker.fy * q.height) - clientY;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) break;
+      var l0 = fl.scrollLeft, t0 = fl.scrollTop;
+      fl.scrollTo({ left: Math.max(0, l0 + dx), top: Math.max(0, t0 + dy), behavior: 'instant' });
+      if (fl.scrollLeft === l0 && fl.scrollTop === t0) break;
+    }
+    clearTimeout(zoomMerkTimer); zoomMerkTimer = setTimeout(merkeZoom, 300);
+    return anker;
+  };
   /* Wohin der Zoom gerade unterwegs ist (für «einen Schritt weiter», auch während er noch gleitet). */
   E.zoomZiel = function () { return zoomZiel !== null ? zoomZiel : LW.zustand.zoom; };
   E.zoomFolgt = function () { return zoomFolgt && (zoomAuto === null || LW.zustand.zoom === zoomAuto); };
