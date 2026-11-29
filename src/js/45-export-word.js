@@ -180,7 +180,19 @@
         if (ctx && !ctx.inNote) { schliesse(); kinder.push(new D.SimpleField('XE "' + s.xe + '"')); }
         return;
       }
-      var st = s.st, o = Object.assign({}, basis || {}, { text: s.text });
+      var st = s.st;
+      if (symbolVorrat && s.text && s.text.indexOf('\uE000') >= 0) {   // Lernpfad-Symbole: Marken im Text -> Inline-Bild
+        var teile = s.text.split(SYM_MARKE);
+        if (teile.length > 1) {
+          for (var ti = 0; ti < teile.length; ti++) {
+            if (ti % 2 === 0) { if (teile[ti]) stueck({ text: teile[ti], st: st }); continue; }
+            var sy = symbolVorrat[+teile[ti]];
+            if (sy) { kinder.push(new D.ImageRun({ type: sy.art, data: sy.bytes, transformation: { width: sy.b, height: sy.h }, altText: { name: 'Symbol', title: '', description: '' }, decorative: true })); schliesse(); }
+          }
+          return;
+        }
+      }
+      var o = Object.assign({}, basis || {}, { text: s.text });
       if (st.fett) o.bold = true;
       if (st.kursiv) o.italics = true;
       if (st.zv && ctx && ctx.zids && ctx.zids[st.zv]) zeichenLauf(o, st, ctx, basis, vorl);
@@ -219,6 +231,99 @@
       var werkzeug = st[f[2]] ? true : (zw[f[0]] ? !absatz : false);          // was der Editor zeigt (direkt innerhalb der Zeichenvorlage: gewinnt; sonst ihre Regel)
       var word = direkt ? true : (absatz !== zw[f[0]]);                     // was Word aus den Stilen macht
       if (werkzeug !== word) o[f[1]] = werkzeug;
+    });
+  }
+
+  /* ---------- Lernpfad-Symbole (59-lp-export.js lässt sie weg: «Symbol: kein Text») ----------
+     Modell: Symbol { quelle, name, asset } (asset = Schlüssel in doc.lernpfad.medien, SVG oder Bild), im Text als Lauf { symbol: Symbol, klasse },
+     in den Props eines Bausteins als props.symbole.* oder props.<teil>.symbol. Vor flach() wird eine Kopie des Dokuments bearbeitet: jedes Symbol wird zu
+     einem Textlauf mit Marke (Privatbereich U+E000 Nummer U+E001), Symbole der Props stehen vor dem Text des nächsten Teils mit Text. laeufe() macht aus
+     der Marke ein Inline-Bild (PNG, Höhe wie angezeigt, 1.15 em). */
+  var SYM_MARKE = /(\d+)/g, SYM_HOEHE_PX = 18, symbolVorrat = null;
+  function lpIstSym(o) { return !!o && typeof o === 'object' && !Array.isArray(o) && typeof o.asset === 'string' && typeof o.name === 'string' && typeof o.quelle === 'string'; }
+  function lpIstText(w) { return !!w && typeof w === 'object' && Array.isArray(w.absaetze); }
+  function symbolRaster(m) {
+    var typ = String(m.typ || '');
+    if (/svg/i.test(typ)) {
+      var svg = new TextDecoder('utf-8').decode(m.bytes()).replace(/currentColor/gi, '#2A1A10');
+      if (!/<svg[^>]*\sxmlns=/i.test(svg)) svg = svg.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+      var vb = /viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(svg), a = vb && +vb[2] > 0 ? +vb[1] / +vb[2] : 1;
+      var w = Math.max(1, Math.round(SYM_HOEHE_PX * a)), S = 4;
+      return LW.objekte.svgZuPng(svg, w * S, SYM_HOEHE_PX * S).then(function (q) { return { bytes: q.bytes, art: 'png', b: w, h: SYM_HOEHE_PX }; });
+    }
+    var art = /jpe?g/i.test(typ) ? 'jpg' : /png/i.test(typ) ? 'png' : null;
+    if (!art) return Promise.reject(new Error('Bildtyp'));
+    var a2 = m.bpx > 0 && m.hpx > 0 ? m.bpx / m.hpx : 1;
+    return Promise.resolve({ bytes: m.bytes(), art: art, b: Math.max(1, Math.round(SYM_HOEHE_PX * a2)), h: SYM_HOEHE_PX });
+  }
+  /* -> Promise { doc: Kopie mit Marken, tabelle: [ { bytes, art, b, h } | null ], verloren: Zahl } */
+  function lpSymbole(doc) {
+    var d = LW.story && LW.story.kopie ? LW.story.kopie(doc) : JSON.parse(JSON.stringify(doc));
+    var med = (d.lernpfad && d.lernpfad.medien) || {}, tab = [], nr = {}, verloren = 0;
+    function marke(sym) {
+      var mid = med[sym.asset]; if (!mid) { verloren++; return null; }
+      if (nr[sym.asset] == null) { nr[sym.asset] = tab.length; tab.push({ mid: mid }); }
+      return '' + nr[sym.asset] + '';
+    }
+    function besitzer(kette) {
+      for (var i = kette.length - 1; i >= 0; i--) {
+        if (kette[i].key === 'symbole') continue;
+        var o = kette[i].o, hit = null;
+        ['titel', 'ueber', 'text', 'lead', 'kopf'].concat(Object.keys(o)).forEach(function (k) { if (!hit && lpIstText(o[k])) hit = o[k]; });
+        if (hit) return hit;
+      }
+      return null;
+    }
+    function geh(node, kette, key) {
+      if (Array.isArray(node)) { node.forEach(function (x) { geh(x, kette, key); }); return; }
+      if (!node || typeof node !== 'object') return;
+      if (lpIstText(node)) {
+        node.absaetze.forEach(function (a) {
+          a.laeufe = (a.laeufe || []).map(function (l) { if (!l || !lpIstSym(l.symbol)) return l; var m = marke(l.symbol); return m ? { text: m } : l; });
+        });
+        return;
+      }
+      var k2 = kette.concat([{ o: node, key: key }]);
+      Object.keys(node).forEach(function (k) {
+        var v = node[k];
+        if (lpIstSym(v)) {
+          var m = marke(v); if (!m) return;
+          var ziel = besitzer(k2);
+          if (!ziel) { verloren++; return; }
+          if (!ziel.absaetze.length) ziel.absaetze.push({ laeufe: [] });
+          ziel.absaetze[0].laeufe = [{ text: m }].concat(ziel.absaetze[0].laeufe || []);
+        } else geh(v, k2, k);
+      });
+    }
+    (d.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (b && b.typ === 'lp' && b.props) geh(b.props, [], ''); }); }); });
+    return Promise.all(tab.map(function (t) {
+      return Promise.resolve(LW.medien.hole(t.mid)).then(symbolRaster).then(function (x) { return x; }, function () { return null; });
+    })).then(function (liste) { liste.forEach(function (x) { if (!x) verloren++; }); return { doc: d, tabelle: liste, verloren: verloren }; });
+  }
+
+  /* Symbol einer Formatvorlage (v.symbol = Name im Sprite, v.symbolFarbe; im Editor ein ::before, 17g-varianten.js symbolUrl): Bild vor dem Text der Absätze
+     mit dieser Vorlage. Wie lpSymbole: Marke im Text der Kopie, laeufe() setzt das Inline-Bild. tab: Tabelle der Bilder (wird erweitert). */
+  function vorlagenSymbole(doc, tab) {
+    var vs = doc.vorlagen || {}, spriteOk = typeof document !== 'undefined' && document.getElementById;
+    var ids = spriteOk && LW.objekte && LW.objekte.svgZuPng ? Object.keys(vs).filter(function (id) { var v = vs[id]; return v && typeof v.symbol === 'string' && v.symbol && document.getElementById('s-' + v.symbol); }) : [];
+    if (!ids.length) return Promise.resolve(doc);
+    var d = LW.story && LW.story.kopie ? LW.story.kopie(doc) : JSON.parse(JSON.stringify(doc)), marken = {}, jobs = [];
+    var benutzt = {};
+    function pruefe(b) { if (b && (b.typ === 'absatz' || !b.typ) && b.vorlage && ids.indexOf(b.vorlage) >= 0) benutzt[b.vorlage] = true; }
+    LW.dossier.jederBlock(d, pruefe);
+    Object.keys(d.stories || {}).forEach(function (sid) { ((d.stories[sid] || {}).bloecke || []).forEach(pruefe); });
+    Object.keys(benutzt).forEach(function (id) {
+      var v = vs[id], sy = document.getElementById('s-' + v.symbol), fb = /^#[0-9a-f]{6}$/i.test(v.symbolFarbe || '') ? v.symbolFarbe : (/^#[0-9a-f]{6}$/i.test(v.farbe || '') ? v.farbe : '#2A1A10');
+      var h = Math.max(8, Math.round(1.15 * (+v.groesse || 11) * 96 / 72));
+      var vb = sy.getAttribute('viewBox') || '0 0 16 16', q = vb.split(/[\s,]+/).map(parseFloat), a = q.length === 4 && q[3] > 0 ? q[2] / q[3] : 1, w = Math.max(1, Math.round(h * a));
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '" fill="none" stroke="' + fb + '" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + sy.innerHTML + '</svg>';
+      jobs.push(LW.objekte.svgZuPng(svg, w * 4, h * 4).then(function (png) { marken[id] = '' + tab.length + ''; tab.push({ bytes: png.bytes, art: 'png', b: w, h: h }); }, function () { /* ohne Symbol */ }));
+    });
+    return Promise.all(jobs).then(function () {
+      function setze(b) { var m = b && marken[b.vorlage]; if (m && (b.typ === 'absatz' || !b.typ) && String(b.html || '').indexOf(m) !== 0) b.html = m + (b.html || ''); }
+      LW.dossier.jederBlock(d, setze);
+      Object.keys(d.stories || {}).forEach(function (sid) { ((d.stories[sid] || {}).bloecke || []).forEach(setze); });
+      return d;
     });
   }
   /* Kinder eines Absatzes in eine Textmarke legen, wenn der Block ein Ziel ist */
@@ -363,11 +468,11 @@
     var lw = zahl(v.laufweite); if (lw) r.characterSpacing = Math.round(lw * 20);
     if (v.unterstrichen === true) r.underline = {};
   }
-  /* Überschriften-Nummerierung (Feld «nummer»: '1' | '1.1' | '1.1.1'): eine gemeinsame Word-Liste, Ebene aus der Tiefe der Angabe */
-  var NUMMER_EBENE = { '1': 0, '1.1': 1, '1.1.1': 2 };
+  /* Überschriften-Nummerierung (Feld «nummer»: '1' | '1.1' | '1.1.1' | '1.1.1.1'): eine gemeinsame Word-Liste, Ebene aus der Tiefe der Angabe */
+  var NUMMER_EBENE = { '1': 0, '1.1': 1, '1.1.1': 2, '1.1.1.1': 3 };
   function nummerListe(D, doc) {
-    var lv = [0, 1, 2].map(function (e) {
-      return { level: e, format: D.LevelFormat.DECIMAL, text: ['%1', '%1.%2', '%1.%2.%3'][e], alignment: D.AlignmentType.LEFT, suffix: D.LevelSuffix ? D.LevelSuffix.SPACE : undefined,
+    var lv = [0, 1, 2, 3].map(function (e) {
+      return { level: e, format: D.LevelFormat.DECIMAL, text: ['%1', '%1.%2', '%1.%2.%3', '%1.%2.%3.%4'][e], alignment: D.AlignmentType.LEFT, suffix: D.LevelSuffix ? D.LevelSuffix.SPACE : undefined,
         style: { paragraph: { indent: { left: 0, hanging: 0 } } } };
     });
     // Einzug der Überschrift (hängend) gilt auch für die Nummer: dann Tabulator statt Leerzeichen nach der Nummer
@@ -379,7 +484,7 @@
     });
     return { reference: 'lw-ueberschrift', levels: lv };
   }
-  var FEST = { titel: ['Title', 'Title'], u1: ['Heading1', 'heading 1'], u2: ['Heading2', 'heading 2'], u3: ['Heading3', 'heading 3'] };
+  var FEST = { titel: ['Title', 'Title'], u1: ['Heading1', 'heading 1'], u2: ['Heading2', 'heading 2'], u3: ['Heading3', 'heading 3'], u4: ['Heading4', 'heading 4'] };
   function vorlagenIds(doc) {
     var ids = {};
     Object.keys(doc.vorlagen || {}).forEach(function (id) {
@@ -901,6 +1006,8 @@
       var alt = block.dekorativ ? '' : String(block.alt || '');
       o.altText = { name: block.dekorativ ? '' : (m.name || 'Bild'), title: alt ? alt : '', description: alt };
       if (block.dekorativ) o.decorative = true;
+      var tok = bildFormToken(block, bMm, bMm * v);
+      if (tok) { o.altText.name = '\uE002' + tok + '\uE003' + o.altText.name; ctx.rundBilder = (ctx.rundBilder || 0) + 1; }
       var cap = beschriftung(D, ctx, block);
       var p = { style: ctx.ids.standard, children: [new D.ImageRun(o)], keepNext: !!cap };
       if (!cap) p.children = mitMarke(D, ctx, block.id, p.children);
@@ -1353,6 +1460,10 @@
       var o = { type: typ, data: p.bytes, transformation: { width: px(bMm), height: px(hMm) },
         altText: { name: (opt.marke || '') + objName(r), title: alt, description: alt } };
       var rot = drehWinkel(r); if (rot) o.transformation.rotation = rot;
+      if (r.typ === 'bild') {   // Bildstil (60b-bildstil.js) und Eckenradius (rahmen.stil.radius): Form im pic:spPr, nachgezogen in rundDatei()
+        var tok = bildFormToken(r, bMm, hMm);
+        if (tok) { o.altText.name = '\uE002' + tok + '\uE003' + o.altText.name; ctx.rundBilder = (ctx.rundBilder || 0) + 1; }
+      }
       if ((r.typ === 'bild' || r.typ === 'form') && !p.gespiegelt && (r.spiegelH || r.spiegelV)) o.transformation.flip = { horizontal: !!r.spiegelH, vertical: !!r.spiegelV };
       if (r.dekorativ) o.decorative = true;
       var link = objektLink(ctx, r, si); if (link) o.link = link;
@@ -1607,6 +1718,58 @@
     edits.forEach(function (ed) { out = out.slice(0, ed.von) + ed.text + out.slice(ed.bis); });
     res.xml = out.replace(/name="LWG\d+~/g, 'name="');
     return res;
+  }
+  /* Form eines Bildes -> Marke für rundDatei(): bildstil (60b-bildstil.js: maske 'rund' + ecken mm, 'kreis', 'bogen'; linie) und rahmen.stil.radius
+     (13c-rahmenstil.js, mm; eine Zahl oder vier Werte oben links, oben rechts, unten rechts, unten links; bei verschiedenen Werten der Mittelwert).
+     Marke: r<adj> = roundRect (adj = Radius / kürzere Seite × 100000, höchstens 50000), e = ellipse, b = Bogen oben (round2SameRect), dazu optional
+     |<Breite in EMU>,<Farbe>,<Strich> für die Rahmenlinie. Schatten und Karte des Bildstils gibt es in Word-Bildern so nicht (entfallen). */
+  function bildFormToken(r, bMm, hMm) {
+    var kurz = Math.min(bMm, hMm), bs = r && r.bildstil && typeof r.bildstil === 'object' ? r.bildstil : null, form = '';
+    if (bs && bs.maske === 'kreis') form = 'e';
+    else if (bs && bs.maske === 'bogen') form = 'b';
+    else if (bs && bs.maske === 'rund' && kurz > 0) { var ec = Math.max(0, Math.min(20, parseFloat(String(bs.ecken).replace(',', '.')))); if (isFinite(ec) && ec > 0) form = 'r' + Math.max(1, Math.min(50000, Math.round(ec / kurz * 100000))); }
+    else if (bs && bs.maske === 'rund' && bs.ecken == null && kurz > 0) form = 'r' + Math.min(50000, Math.round(4 / kurz * 100000));
+    if (!form) {
+      var st = r && r.stil && typeof r.stil === 'object' ? r.stil : null, rad = st ? st.radius : 0;
+      var l = (Array.isArray(rad) ? rad : [rad]).map(function (x) { return Math.max(0, +x || 0); });
+      if (l.some(function (x) { return x > 0; }) && kurz > 0) form = 'r' + Math.max(1, Math.min(50000, Math.round(l.reduce(function (a, b) { return a + b; }, 0) / l.length / kurz * 100000)));
+    }
+    var li = bs && bs.linie && typeof bs.linie === 'object' && +bs.linie.breite > 0 ? bs.linie : null, lt = '';
+    if (li) lt = '|' + Math.round(Math.max(0.25, Math.min(6, +li.breite)) * 12700) + ',' + (/^#[0-9a-f]{6}$/i.test(li.farbe || '') ? li.farbe.slice(1).toUpperCase() : '5B3726') + ',' + (li.stil === 'gestrichelt' ? 'dash' : li.stil === 'gepunktet' ? 'sysDot' : 'solid');
+    return form || lt ? (form || 'x') + lt : '';
+  }
+  /* Nachziehen in word/document.xml: Marke im Namen des Bildes (wp:docPr; U+E002 Marke U+E003) -> Form und Linie im pic:spPr; übrig gebliebene Symbolmarken (U+E000 nr U+E001) fallen weg */
+  function rundXml(xml) {
+    var n = 0;
+    var out = xml.replace(/<w:drawing>[\s\S]*?<\/w:drawing>/g, function (blk) {
+      var m = /([^]*)/.exec(blk); if (!m) return blk;
+      var t = m[1].split('|'), f = t[0], geo = null, ln = '';
+      if (f.charAt(0) === 'r') geo = '<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ' + (+f.slice(1) || 0) + '"/></a:avLst></a:prstGeom>';
+      else if (f === 'e') geo = '<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>';
+      else if (f === 'b') geo = '<a:prstGeom prst="round2SameRect"><a:avLst><a:gd name="adj1" fmla="val 50000"/><a:gd name="adj2" fmla="val 0"/></a:avLst></a:prstGeom>';
+      if (t[1]) { var q = t[1].split(','); ln = '<a:ln w="' + (+q[0] || 12700) + '"><a:solidFill><a:srgbClr val="' + q[1] + '"/></a:solidFill><a:prstDash val="' + q[2] + '"/></a:ln>'; }
+      var neu = blk.replace(/<a:prstGeom prst="rect">\s*<a:avLst\s*\/>\s*<\/a:prstGeom>|<a:prstGeom prst="rect"\s*\/>/, function () { return (geo || '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>') + ln; });
+      if (neu !== blk) n++;
+      return neu;
+    });
+    out = out.replace(/[^]*/g, '').replace(/\d+/g, '');
+    return { xml: out, runde: n };
+  }
+  function rundDatei(ctx, blob) {
+    if (!ctx.rundBilder && !symbolVorrat) return Promise.resolve(blob);
+    var jz = window.JSZip ? Promise.resolve() : LW.ladeSkript('lib/jszip.min.js');
+    return jz.then(function () { return window.JSZip.loadAsync(blob); }).then(function (zip) {
+      return zip.file('word/document.xml').async('string').then(function (x) {
+        var r = rundXml(x);
+        if (ctx.rundBilder && r.runde < ctx.rundBilder) ctx.meldungen.push('Bei ' + (ctx.rundBilder - r.runde) + ' Bild(ern) mit runden Ecken blieben die Ecken in Word eckig.');
+        LW.docxExport.rundeBilder = r.runde;
+        zipText(zip, 'word/document.xml', r.xml);
+        return zip.generateAsync({ type: 'blob', mimeType: blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+      });
+    }).catch(function (e) {
+      if (window.console) console.warn('LW Word runde Ecken', e);
+      return blob;
+    });
   }
   function gruppenDatei(ctx, blob) {
     if (!ctx.gruppenMarken.length) return Promise.resolve(blob);
@@ -2126,6 +2289,8 @@
     var m = {};
     ix.ueberschriften.forEach(function (u) { m[u.blockId] = true; });
     ix.abbildungen.forEach(function (a) { m[a.blockId] = true; });
+    // Tabellenbeschriftungen (53-verzeichnis.js): Ziel der Sprunglinks im Tabellenverzeichnis
+    if (LW.verzeichnis && LW.verzeichnis.tabellenEintraege) { try { LW.verzeichnis.tabellenEintraege(doc).forEach(function (t) { m[t.blockId] = true; }); } catch (e) { /* ohne Tabellenziele */ } }
     LW.dossier.jederBlock(doc, function (b) {
       LW.dossier.htmlStellen(b).forEach(function (st) {
         var re = /(?:data-lw-ref="|href="#)([^"]+)"/g, t;
@@ -2340,7 +2505,7 @@
           numbering: { config: ctx.numbering.konfig.length ? ctx.numbering.konfig : [{ reference: 'lw-leer', levels: listenEbenen(D, 'punkt') }] },
           sections: abschnitte
         });
-        return D.Packer.toBlob(d).then(function (blob) { return gruppenDatei(ctx, blob); }).then(function (blob) { return ketteDatei(ctx, blob); }).then(function (blob) { return stilDatei(ctx, blob); }).then(function (blob) { return spiegelDatei(ctx, doc, blob); }).then(function (blob) {
+        return D.Packer.toBlob(d).then(function (blob) { return gruppenDatei(ctx, blob); }).then(function (blob) { return ketteDatei(ctx, blob); }).then(function (blob) { return stilDatei(ctx, blob); }).then(function (blob) { return spiegelDatei(ctx, doc, blob); }).then(function (blob) { return rundDatei(ctx, blob); }).then(function (blob) {
           var m = [];
           ctx.meldungen.forEach(function (t) { m.push(t); });
           var u = Object.keys(ctx.uebersprungen).map(function (k) { return k + (ctx.uebersprungen[k] > 1 ? ' (' + ctx.uebersprungen[k] + ' mal)' : ''); });
@@ -2390,8 +2555,23 @@
   LW.docxExport.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
     if (!doc) return Promise.reject(new Error('Es ist kein Dokument offen.'));
-    if (doc.lernpfad && LW.lpExport) doc = LW.lpExport.flach(doc);   // Lernpfad-Bausteine als Werkzeug-Blöcke (59-lp-export.js)
-    return bauen(doc).catch(function (e) {
+    var vorlauf = doc.lernpfad && LW.lpExport && LW.medien && LW.objekte && LW.objekte.svgZuPng
+      ? lpSymbole(doc).catch(function (e) { if (window.console) console.warn('LW Word Symbole', e); return null; }) : Promise.resolve(null);
+    var tab = [], sv0 = null;
+    return vorlauf.then(function (sv) {
+      sv0 = sv; if (sv) { tab = sv.tabelle; doc = sv.doc; }
+      if (doc.lernpfad && LW.lpExport) doc = LW.lpExport.flach(doc);   // Lernpfad-Bausteine als Werkzeug-Blöcke (59-lp-export.js)
+      return vorlagenSymbole(doc, tab).catch(function (e) { if (window.console) console.warn('LW Word Vorlagen-Symbole', e); return doc; });
+    }).then(function (d2) {
+      doc = d2; symbolVorrat = tab.length ? tab : null;
+      return erzeugeAus(doc, sv0);
+    }).then(function (b) { symbolVorrat = null; return b; }, function (e) { symbolVorrat = null; throw e; });
+  };
+  function erzeugeAus(doc, sv) {
+    return bauen(doc).then(function (blob) {
+      if (sv && sv.verloren) LW.docxExport.meldungen.push(sv.verloren === 1 ? 'Ein Symbol eines Lernpfad-Bausteins fehlt in der Word-Datei.' : sv.verloren + ' Symbole von Lernpfad-Bausteinen fehlen in der Word-Datei.');
+      return blob;
+    }).catch(function (e) {
       if (!(e && e.ketteRueckfall)) throw e;
       // X-01b: die Verkettung liess sich nicht schreiben: ganze Datei noch einmal mit Fragmenten (Weg B)
       if (window.console) console.warn('LW Word Ketten', e);
@@ -2402,7 +2582,7 @@
         return blob;
       }, function (e2) { ketteStopp = false; throw e2; });
     });
-  };
+  }
 
   LW.befehl('export.docx', {
     titel: 'Als Word-Datei speichern',
