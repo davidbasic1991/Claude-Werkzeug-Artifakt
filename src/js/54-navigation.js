@@ -1,6 +1,6 @@
 /* == 54-navigation.js: Gliederung im Seitenbereich (W24, O-09): nur Überschriften, Suche, Sprung, Abschnitte verschieben. Besitzer: Paket Seiten ==
-   Das Element #lw-nav steht im Gerüst (hidden). Es ist der Inhalt des Reiters «Gliederung»; den Umschalter Seiten / Gliederung / Suchen / Ziele
-   führt 11-seiten.js (LW.seitenReiter, Ereignis 'sl-reiter'). Der Befehl navigation.zeigen schaltet zwischen «Gliederung» und «Seiten».
+   Das Element #lw-nav steht im Gerüst (hidden). Es ist die Ansicht «Gliederung» des Reiters «Seiten» (Schalter «Miniaturen | Gliederung», D8); den Umschalter Seiten / Suchen / Ziele
+   führt 11-seiten.js (LW.seitenReiter, Ereignis 'sl-reiter'). Der Befehl navigation.zeigen schaltet zwischen den Ansichten «Gliederung» und «Miniaturen».
    Rechnen: LW.dossier (Überschriften); Sprung: LW.editor.springeZu. Geht für Dokumente und Präsentationen
    (Folientitel sind Ebene 1) und im Modus «Lernende» (dort mit der Lernendenfassung). */
 (function () {
@@ -62,7 +62,7 @@
   }
 
   /* ---------- Ein- und Ausblenden ---------- */
-  /* an = true: Reiter «Gliederung»; an = false: zurück zum Reiter «Seiten». Den Wechsel selbst macht der Umschalter (11-seiten.js). */
+  /* an = true: Reiter «Seiten» in der Ansicht «Gliederung»; an = false: zurück zu «Seiten» in der Ansicht «Miniaturen». Den Wechsel selbst macht der Umschalter (11-seiten.js). */
   function setze(an, ohneMerken) {
     if (!nav || !LW.seitenReiter) return false;
     LW.seitenReiter.zeige(an ? 'gliederung' : 'seiten', { ohneMerken: !!ohneMerken });

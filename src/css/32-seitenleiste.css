@@ -6,7 +6,7 @@
 #lw-seitenleiste{display:flex;flex-direction:column;gap:0;align-items:stretch;container-type:inline-size}
 #lw-seitenleiste[hidden]{display:none}
 
-/* ===== Umschalter in Pillenform: schmal nur Symbole (4 Reiter passen ab 190 px), ab 300 px mit Wort ===== */
+/* ===== Umschalter in Pillenform: schmal nur Symbole (3 Reiter passen ab 190 px), ab 300 px mit Wort ===== */
 #lw-sl-reiter{display:flex;flex:none;gap:2px;margin:4px 7px 2px;padding:2px;border-radius:var(--r-pille);background-color:var(--tief);border:1px solid var(--feld-rand);
   box-shadow:inset 0 2px 5px rgba(0,0,0,.28),inset 0 -1px 0 rgba(255,255,255,.12)}
 #lw-sl-reiter>button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;min-width:26px;min-height:28px;padding:4px 2px;border-radius:var(--r-pille);
@@ -21,7 +21,12 @@
   #lw-sl-reiter .lw-sl-reiter-wort{position:static;width:auto;height:auto;overflow:visible;clip:auto}
 }
 
-/* ===== Die vier Inhalte: einer ist sichtbar, #lw-sl-rolle scrollt ===== */
+/* ===== D8: Schalter «Miniaturen | Gliederung» unter den Reitern (nur im Reiter «Seiten»); Optik von .lw-segment ===== */
+#lw-sl-ansicht{display:flex;flex:none;margin:2px 7px 4px}
+#lw-sl-ansicht[hidden]{display:none}
+#lw-sl-ansicht>button{flex:1 1 0;min-width:0;padding:0 6px;font-size:var(--fs-mini,12px);line-height:16px}
+
+/* ===== Die vier Inhalte (Seiten, Gliederung, Suchen, Ziele): einer ist sichtbar, #lw-sl-rolle scrollt ===== */
 #lw-sl-rolle{display:flex;flex-direction:column}
 #lw-seitenliste,#lw-ziele{flex:none}
 #lw-seitenliste[hidden],#lw-ziele[hidden],#lw-nav[hidden],#lw-suchen[hidden]{display:none}
