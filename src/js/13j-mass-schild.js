@@ -101,11 +101,7 @@
     }
     aus(fb.input, function (z) { var b = z * 10; anwenden(b, sperr.checked ? b * v() : jetzt.h); });
     aus(fh.input, function (z) { var h = z * 10; anwenden(sperr.checked ? h / v() : jetzt.b, h); });
-    aus(fp.input, function (z) {   // % gegenüber dem Original; mit gesperrtem Verhältnis vom Original, sonst die aktuelle Form skaliert
-      var f = z / 100;
-      if (sperr.checked || gleich) anwenden(o.b * f, o.h * f);
-      else { var aktuell = werte(jetzt, o).prozent / 100 || 1; anwenden(jetzt.b * f / aktuell, jetzt.h * f / aktuell); }
-    });
+    aus(fp.input, function (z) { var f = z / 100; anwenden(o.b * f, o.h * f); });   // % gegenüber dem Original, in der Form des Originals (100 % = Original)
     sperr.addEventListener('change', function () { if (q.sperre) q.sperre(sperr.checked); });
     zur.addEventListener('click', function () { q.setze(o.b, o.h, 'Auf Originalgrösse zurücksetzen'); });
     var teil = el('div', { class: 'lw-mass-teil', id: 'lw-mass-teil', data: { objekt: q.id } }, [fb.el, fh.el, fp.el, sperrEl, zur]);

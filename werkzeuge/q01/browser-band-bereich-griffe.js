@@ -233,6 +233,12 @@ async function teil3(page) {
   await page.fill('#lw-mass-prozent', '100'); await page.press('#lw-mass-prozent', 'Enter'); await warte(page, 500);
   const r9 = await page.evaluate(id => { const r = LW.objekte.finde(id).rahmen; return { b: r.b, h: r.h, o: r.orig }; }, rid);
   pruefe('Grösse 100 %: Originalgrösse', r9.b === r9.o.b && r9.h === r9.o.h, r9);
+  // Befund Prüfdurchgang: 100 % nach Verzerren = Original (auch ohne Sperre)
+  await page.uncheck('#lw-mass-sperre'); await warte(page, 400);
+  await page.fill('#lw-mass-breite', '9'); await page.press('#lw-mass-breite', 'Enter'); await warte(page, 400);
+  await page.fill('#lw-mass-prozent', '100'); await page.press('#lw-mass-prozent', 'Enter'); await warte(page, 500);
+  const r9b = await page.evaluate(id => { const r = LW.objekte.finde(id).rahmen; return { b: r.b, h: r.h, o: r.orig }; }, rid);
+  pruefe('Grösse 100 % nach Verzerren ohne Sperre: Original', r9b.b === r9b.o.b && r9b.h === r9b.o.h, r9b);
   await page.fill('#lw-mass-breite', '12,5'); await page.press('#lw-mass-breite', 'Enter'); await warte(page, 400);
   await page.click('#lw-mass-original'); await warte(page, 500);
   const r10 = await page.evaluate(id => { const r = LW.objekte.finde(id).rahmen; return { b: r.b, h: r.h, o: r.orig }; }, rid);
@@ -288,6 +294,11 @@ async function teil3(page) {
     pruefe('Bild im Text: Feld Breite zog mit', live && live !== '6,0', live);
     await page.evaluate(() => LW.rueckgaengig()); await warte(page, 300);
     pruefe('Bild im Text: ⌘Z', await page.evaluate(id => LW.block(id).block.b, tid) === 60);
+    // Befund Prüfdurchgang: eingetippte Breite nicht breiter als die Spalte, Form bleibt
+    await page.locator('[data-block="' + tid + '"] img').click(); await warte(page, 500);
+    await page.fill('#lw-mass-breite', '60'); await page.press('#lw-mass-breite', 'Enter'); await warte(page, 600);
+    const t2 = await page.evaluate(id => { const b = LW.block(id).block, f = document.querySelector('[data-block="' + id + '"]'); return { b: b.b, v: b.v, fig: f.getBoundingClientRect().width, img: f.querySelector('img').getBoundingClientRect() }; }, tid);
+    pruefe('Bild im Text: Breite 60 cm auf die Spalte begrenzt, Seitenverhältnis bleibt, nicht verzerrt', t2.b < 200 && Math.abs(t2.v - 2 / 3) < 0.01 && Math.abs(t2.img.width / t2.img.height - 1.5) < 0.03, t2);
   } else pruefe('Bild im Text eingefügt', false);
 }
 

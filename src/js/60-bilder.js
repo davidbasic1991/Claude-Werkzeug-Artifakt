@@ -711,6 +711,8 @@
     if (!(b > 0) || !(h > 0) || !isFinite(b) || !isFinite(h)) return false;
     var z = ziel({ blockId: blockId });
     if (!z || z.art !== 'block' || !pruefeBearbeiten()) return false;
+    var info = bgBild(blockId), lg = info ? bgLage(info) : null, maxB = lg && info.fig ? info.fig.getBoundingClientRect().width / lg.pp : 0;
+    if (maxB > 0 && b > maxB + 0.05) { h = h * maxB / b; b = maxB; }   // nicht breiter als die Spalte (wie beim Ziehen); die Höhe folgt, die Form bleibt
     var nb = bgRund(Math.max(BG_MIN, b), 1), nh = bgRund(Math.max(BG_MIN, h), 1);
     halte(z);
     try {
