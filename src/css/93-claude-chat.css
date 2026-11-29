@@ -1,0 +1,20 @@
+/* 93-claude-chat.css: Claude-Chat im Bereich «Claude-Hilfen» (D9). Farben nur über die Werte aus 00-werte.css. */
+.lw-hilfe-p-titel{margin:6px 3px 0;font-size:12px;line-height:16px;font-weight:700}
+.lw-chat{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lw-chat-wahl{display:flex;gap:6px;min-width:0}
+.lw-chat-wahl .lw-auswahl{flex:1 1 0;min-width:0;width:auto}
+.lw-chat-sieht{margin:0;font-size:12px;line-height:16px}
+.lw-chat-grund{display:flex;align-items:flex-start;gap:7px;margin:0;font-size:12px;line-height:16px}
+.lw-chat-grund>.lw-sym{flex:none;width:14px;height:14px;margin-top:1px}
+.lw-chat-verlauf{display:flex;flex-direction:column;gap:8px;min-height:80px;max-height:340px;overflow-y:auto;padding:2px}
+.lw-chat-leer{margin:0;font-size:12px;line-height:16px}
+.lw-chat-nachricht{display:flex;flex-direction:column;gap:6px;max-width:92%;padding:8px 10px;border-radius:var(--r2);overflow-wrap:anywhere}
+.lw-chat-nachricht--ich{align-self:flex-end;background-color:var(--auswahl);color:var(--text);border:1px solid var(--auswahl-strich)}
+.lw-chat-nachricht--claude{align-self:flex-start;background-color:var(--flaeche-erhoeht);color:var(--text)}
+.lw-chat-text{white-space:pre-wrap;font-size:13px;line-height:18px}
+.lw-chat-knoepfe{display:flex;flex-wrap:wrap;gap:6px}
+.lw-chat-fehler{margin:0;font-size:12px;line-height:16px}
+.lw-chat-zeile{display:flex;align-items:flex-end;gap:6px}
+.lw-chat-eingabe{flex:1 1 auto;min-height:44px;max-height:140px;resize:vertical}
+.lw-chat-senden{flex:none}
+.lw-chat--aus .lw-chat-verlauf,.lw-chat--aus .lw-chat-zeile,.lw-chat--aus .lw-chat-wahl{opacity:var(--aus,.5)}

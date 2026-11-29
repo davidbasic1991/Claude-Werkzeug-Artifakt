@@ -57,6 +57,14 @@
   /* Schweizer Rechtschreibung erzwingen: Auch wenn Claude ein «ß» schreibt, kommt «ss» an. */
   H.zuSchweiz = function (text) { return String(text == null ? '' : text).replace(/ß/g, 'ss').replace(/ẞ/g, 'SS'); };
 
+  /* Neue Blöcke in einen Textrahmen einfügen (nur innerhalb von LW.aendern); Story-sicher: Kopie ändern, dann zurückschreiben.
+     index = Platz des ersten neuen Blocks. Gemeinsam für den Chat (93) und «Alle darunter einfügen» (92), damit es nur eine solche Stelle gibt. */
+  H.fuegeBloeckeEin = function (rahmen, doc, index, neue) {
+    var rb = LW.rahmenBloecke(rahmen, doc).slice();
+    Array.prototype.splice.apply(rb, [index, 0].concat(neue));
+    rahmen.bloecke = rb;
+  };
+
   /* ---------- Fehler von Claude in klare Sätze übersetzen ---------- */
   var DAUERHAFT = { not_granted: 1, sampling_disabled: 1, not_declared: 1, capability_disabled: 1, capability_removed: 1 };
   function meldung(code, e) {
@@ -69,6 +77,7 @@
       case 'refused': return 'Claude hat diese Anfrage abgelehnt.';
       case 'empty_completion': return 'Claude hat keine Antwort gegeben.';
       case 'prompt_too_large': case 'zu_lang': return 'Der Text ist zu lang. Markiere einen kürzeren Teil.';
+      case 'modell_abgelehnt': return 'Dieses Modell ist hier nicht verfügbar.';
       case 'cancelled': return 'Abgebrochen.';
       case 'invalid_json': return 'Die Antwort von Claude war nicht lesbar. Versuch es noch einmal.';
       case 'gekuerzt': return 'Die Antwort von Claude wurde abgeschnitten. Markiere einen kürzeren Teil.';
@@ -98,6 +107,17 @@
     var o = { modelTier: opt.stufe === 'schnell' ? 'quick' : 'default' };
     if (opt.signal) o.signal = opt.signal;
     if (opt.neu) o.cache = false;
+    /* D9 (Chat): gewähltes Modell und Effort an die Laufzeit; ohne opt.modell bleibt es bei modelTier (Automatisch). Bestehende Aufrufer setzen nichts davon. */
+    if (typeof opt.modell === 'string' && opt.modell) o.model = opt.modell;
+    if (typeof opt.effort === 'string' && opt.effort) o.effort = opt.effort;
+    if (typeof opt.onText === 'function') {   // Strom: die Laufzeit meldet Textstücke (vermutet: einzeln oder gesamt); wir melden dem Aufrufer immer den ganzen bisherigen Text
+      var bisher = '';
+      o.onText = function (stueck) {
+        stueck = String(stueck == null ? '' : stueck);
+        bisher = stueck.length > bisher.length && stueck.indexOf(bisher) === 0 ? stueck : bisher + stueck;
+        try { opt.onText(opt.schweiz !== false ? H.zuSchweiz(bisher) : bisher); } catch (e) { /* Anzeige darf die Anfrage nicht stören */ }
+      };
+    }
     H.anfragen += 1;
     return Promise.resolve().then(function () { return quelle(auftrag, o); }).then(function (r) {
       var text = String(r && r.text || '');
@@ -111,11 +131,20 @@
       return out;
     }, function (e) {
       var code = e && typeof e.code === 'string' ? e.code : 'upstream_error';
+      /* Modell abgelehnt (vermutet: Code der Laufzeit enthält «model», z. B. invalid_model, model_not_allowed): nur sagen, wenn eines gewählt war */
+      if (o.model && /model/i.test(code) && code !== 'modelTier') code = 'modell_abgelehnt';
       var f = fehler(code, null, e);
       if (f.dauerhaft) { gesperrt = f.meldung; LW.melde('hilfe', { da: false }); }
       throw f;
     });
   }
+
+  /* D9: Anfrage, deren Bestätigung die Oberfläche schon eingeholt hat (Chat in 93-claude-chat.js: einmal vor der ersten Nachricht).
+     def: { auftrag, modell?, effort?, onText?, signal?, schweiz?, stufe? } -> Promise<{ text, gekuerzt }>; Fehler wie bei H.senden. Nie ein zweiter Versuch von selbst. */
+  H.fragen = function (def) {
+    def = def || {};
+    return frage(def.auftrag, { stufe: def.stufe, schweiz: def.schweiz, modell: def.modell, effort: def.effort, onText: def.onText, signal: def.signal });
+  };
 
   /* ---------- Anfrage mit Anzeige vor dem Senden ----------
      def: { titel, wozu: 'die Grammatik prüft', text: Text der Nutzerin (wird gezeigt), auftrag: ganze Anfrage,

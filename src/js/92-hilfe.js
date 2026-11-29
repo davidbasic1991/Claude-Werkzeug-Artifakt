@@ -310,7 +310,7 @@
               nb.liste = f.block.liste ? JSON.parse(JSON.stringify(f.block.liste)) : null;
               nb.ausrichtung = f.block.ausrichtung || null;
               if (f.block.zeilenhoehe) nb.zeilenhoehe = f.block.zeilenhoehe;
-              var rb = f.rahmen.bloecke.slice(); rb.splice(f.index + 1, 0, nb); f.rahmen.bloecke = rb;   // Story-sicher
+              H.fuegeBloeckeEin(f.rahmen, doc, f.index + 1, [nb]);   // Story-sicher
             });
           }, { seiten: seitenVon(abs) });
           if (!ok) return false;
@@ -516,6 +516,11 @@
     'hilfe.uebersetzen': 'Übersetzt die markierten Absätze oder das ganze Dokument.'
   };
   LW.hilfePanel = function (ziel) {
+    /* D9: oben der freie Chat (93-claude-chat.js), darunter unverändert die festen Aufträge */
+    if (LW.claudeChat) {
+      LW.claudeChat.zeichne(ziel);
+      ziel.appendChild(el('h3', { class: 'lw-hilfe-p-titel', text: 'Feste Aufträge' }));
+    }
     var stand = KACHELN.map(function (k) { var a = LW.befehlAktiv(k.id); return a === true ? '' : (typeof a === 'string' ? a : 'Das geht gerade nicht.'); });
     var gemeinsam = stand[0] && stand.every(function (g) { return g === stand[0]; }) ? stand[0] : '';
     if (gemeinsam) ziel.appendChild(el('p', { class: 'lw-kachel lw-hilfe-p-grund', data: { hilfe: 'grund' } }, [ui.sym('sperre'), el('span', { text: gemeinsam })]));
