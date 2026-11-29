@@ -186,6 +186,9 @@
           } else { ox = (m.b - E.b) / 2; oy = Math.max(ra.o, (m.h - E.h) / 2); }
           teile.forEach(function (r) { r.x = rund(r.x + ox); r.y = rund(r.y + oy); });
           textUebernehmen(teile, ort.ersetzen);
+          // Wie ein eingefügtes Bild: Fliesstext läuft über und unter dem Schaubild weiter (Umfluss «Oben und unten»); beim Schalterwechsel bleibt die Wahl des alten Schaubilds
+          var uf = ort.ersetzen && ort.ersetzen.length ? ort.ersetzen[0].umfluss : (pa ? null : 'oben-unten');
+          if (uf) teile.forEach(function (r) { r.umfluss = uf; if (r.typ === 'text') r.umflussIgnorieren = true; });
           teile.forEach(function (r) { seite.rahmen.push(r); });
           LW.objekte.logik.gruppieren(teile, LW.neueId('g'), seite);
           return teile;

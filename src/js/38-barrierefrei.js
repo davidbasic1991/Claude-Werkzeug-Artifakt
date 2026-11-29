@@ -121,6 +121,26 @@
       return i + '\u0001' + letzteEbene + '\u0001' + Object.keys(kontrastGemeldet).join('\u0002') + '\u0001' + Object.keys(schriftGemeldet).join('\u0002') + (pres ? '\u0001' + JSON.stringify(titelSeen) : '');
     }
 
+    /* Hintergrund eines Absatzes: Fläche der Formatvorlage, sonst Füllung des eigenen Rahmens oder des obersten darunterliegenden Rahmens/Objekts, das die Mitte des Rahmens deckt; sonst Weiss */
+    function fuellungVon(q) {
+      var w = q && (q.typ === 'form' ? q.fuellung : (q.stil && q.stil.fuellung));
+      return w ? LW.farbe(doc, w, null) : null;
+    }
+    function hintergrundVon(r, v, rahmenListe) {
+      var fl = v && v.flaeche ? LW.farbe(doc, v.flaeche, null) : null;
+      if (fl) return fl;
+      var e = fuellungVon(r); if (e) return e;
+      var ix = rahmenListe.indexOf(r);
+      if (ix > 0 && isFinite(+r.x + +r.y + +r.b + +r.h)) {
+        var cx = +r.x + +r.b / 2, cy = +r.y + +r.h / 2;
+        for (var j = ix - 1; j >= 0; j--) {
+          var q = rahmenListe[j], c = fuellungVon(q);
+          if (c && q.typ !== 'bild' && cx >= +q.x && cx <= +q.x + +q.b && cy >= +q.y && cy <= +q.y + +q.h) return c;
+        }
+      }
+      return '#FFFFFF';
+    }
+
     seiten.forEach(function (s, i) {
       aufz = null;
       if (zwS) {
@@ -208,20 +228,21 @@
                 melde('schrift-klein', 'sollte', s, i, 'Die Formatvorlage «' + v.name + '» hat nur ' + v.groesse + ' pt.', (pres ? 'Auf Folien sollte Text mindestens 18 pt haben' : 'Im Dokument sollte Text mindestens 9 pt haben') + ', damit man ihn gut liest.', b, AKTION_VORL, b.vorlage);
               }
               /* Regel 7: Kontrast der Textfarbe */
-              var k1 = 'v-' + b.vorlage;
-              var kr = B.kontrast(v.farbe, '#FFFFFF'), grenze = gross(v) ? 3 : 4.5;
+              var hg = hintergrundVon(r, v, rahmen), hgText = hg === '#FFFFFF' ? 'auf Weiss' : 'auf dem Hintergrund ' + hg;
+              var k1 = 'v-' + b.vorlage + (hg === '#FFFFFF' ? '' : '@' + hg);
+              var kr = B.kontrast(v.farbe, hg), grenze = gross(v) ? 3 : 4.5;
               if (kr != null && kr < grenze && !kontrastGemeldet[k1]) {
                 merkeKontrast(k1);
-                melde('kontrast-text', 'muss', s, i, 'Die Textfarbe der Formatvorlage «' + v.name + '» hat auf Weiss nur den Kontrast ' + zahl(kr) + ':1 (nötig: ' + (grenze === 3 ? '3' : '4.5') + ':1).', 'Wähle eine dunklere Textfarbe für diese Formatvorlage.', b, AKTION_VORL, b.vorlage);
+                melde('kontrast-text', 'muss', s, i, 'Die Textfarbe der Formatvorlage «' + v.name + '» hat ' + hgText + ' nur den Kontrast ' + zahl(kr) + ':1 (nötig: ' + (grenze === 3 ? '3' : '4.5') + ':1).', 'Wähle eine dunklere Textfarbe für diese Formatvorlage.', b, AKTION_VORL, b.vorlage);
               }
               /* Farbe einzelner Textstellen */
               var re = /data-tf="(#?[0-9a-fA-F]{3,6})"/g, m;
               while ((m = re.exec(String(b.html || '')))) {
-                var farbe = m[1].charAt(0) === '#' ? m[1] : '#' + m[1], k2 = 'tf-' + farbe.toLowerCase() + '-' + (gross(v) ? 'g' : 'k');
-                var kr2 = B.kontrast(farbe, '#FFFFFF');
+                var farbe = m[1].charAt(0) === '#' ? m[1] : '#' + m[1], k2 = 'tf-' + farbe.toLowerCase() + '-' + (gross(v) ? 'g' : 'k') + (hg === '#FFFFFF' ? '' : '@' + hg);
+                var kr2 = B.kontrast(farbe, hg);
                 if (kr2 != null && kr2 < grenze && !kontrastGemeldet[k2]) {
                   merkeKontrast(k2);
-                  melde('kontrast-text', 'muss', s, i, 'Eine Textstelle in der Farbe ' + farbe.toUpperCase() + ' hat auf Weiss nur den Kontrast ' + zahl(kr2) + ':1 (nötig: ' + (grenze === 3 ? '3' : '4.5') + ':1).', 'Wähle für diese Textstelle eine dunklere Farbe.', b, null, k2);
+                  melde('kontrast-text', 'muss', s, i, 'Eine Textstelle in der Farbe ' + farbe.toUpperCase() + ' hat ' + hgText + ' nur den Kontrast ' + zahl(kr2) + ':1 (nötig: ' + (grenze === 3 ? '3' : '4.5') + ':1).', 'Wähle für diese Textstelle eine dunklere Farbe.', b, null, k2);
                 }
               }
               /* Textmarker */
