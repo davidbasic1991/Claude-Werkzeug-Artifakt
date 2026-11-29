@@ -265,12 +265,12 @@
     function hier(x) { return (x.ab || 0) === abN; }
     if (art === 'stichwort') return ix.stichworte.filter(hier).map(function (s) { return { text: s.begriff, ebene: 1, seiten: s.seiten.slice(), blockId: s.ziele[0].blockId }; });
     if (art === 'abbildungen') return ix.abbildungen.filter(hier).map(function (a) { return { text: 'Abbildung ' + a.nr + ': ' + a.text, ebene: 1, seiten: [a.seite], blockId: a.blockId }; });
-    var max = Math.max(1, Math.min(3, +(block && block.ebenen) || 3));
+    var max = Math.max(1, Math.min(4, +(block && block.ebenen) || 3));
     return ix.ueberschriften.filter(function (u) { return u.ebene <= max && hier(u); }).map(function (u) { return { text: u.text, ebene: u.ebene, seiten: [u.seite], blockId: u.blockId }; });
   };
   D.neuesVerzeichnis = function (art, titel, ebenen) {
     art = D.VERZEICHNISSE[art] ? art : 'inhalt';
-    return { id: LW.neueId('b'), typ: 'verzeichnis', art: art, titel: titel == null ? D.VERZEICHNISSE[art] : String(titel), ebenen: Math.max(1, Math.min(3, +ebenen || 3)) };
+    return { id: LW.neueId('b'), typ: 'verzeichnis', art: art, titel: titel == null ? D.VERZEICHNISSE[art] : String(titel), ebenen: Math.max(1, Math.min(4, +ebenen || 3)) };
   };
   function fuelleVerzeichnis(huelle, block, doc) {
     huelle.textContent = '';

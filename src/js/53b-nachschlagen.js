@@ -10,7 +10,7 @@
   var LW = window.LW, E = LW.editor, D = LW.dossier, el = LW.ui.el, ui = LW.ui;
 
   /* ---------- Farben (Hex aus dem Katalog der Originale, Abschnitt 1) ---------- */
-  var PAL = LW.varianten && LW.varianten.palette ? null : {
+  var PAL = {   /* eigene Katalogwerte; die Rollen von LW.varianten.palette heissen anders und passen hier nicht */
     braunA: '#5a3d29', braunDunkelA: '#391809', braunB: '#7d4b33', braunDunkelB: '#5b3726', braunC: '#5b3a29', braunC2: '#80523a',
     sandHell: '#f7f1ea', sand: '#efe4d2', creme: '#fbf5e9', linieA: '#d8ccbe', linieB: '#e5d7c7', linieV: '#efe4d2',
     orange: '#eca204', wissen: '#8b4303', blau: '#2e4a66', dunkel: '#2c261e', weiss: '#ffffff', text: '#222222', textHell: '#332822',
@@ -200,6 +200,48 @@
   GRUPPEN.forEach(function (gr) {
     LW.befehl(gr.befehl, { titel: gr.name + ' einfügen', aktiv: grund, ausfuehren: function (id) { return typeof id === 'string' && finde(id) ? einfuegen(id) : galerie(gr.id); } });
   });
+
+  /* ---------- Neue Tabellenzeilen übernehmen die Zellfarben der Zeile darüber ----------
+     «Zeile darüber/darunter einfügen» und Tab in der letzten Zelle (30-tabellen.js) legen leere Zellen an. Hier wird LW.aendern für genau diese
+     drei Schritte umhüllt: im selben Schritt (ein Rückgängig) erhält die neue Zeile abw/format der Nachbarzeile. Kopfzeilen dienen nie als Vorlage. */
+  (function () {
+    var vorher = LW.aendern;
+    if (typeof vorher !== 'function' || vorher.vzErbe) return;
+    function kopie(o) { try { return JSON.parse(JSON.stringify(o)); } catch (e) { return o; } }
+    function erbe(b, i, quelle) {
+      var q = b.zeilen[quelle], n = b.zeilen[i];
+      if (!q || !n || q.length !== n.length) return;
+      for (var c = 0; c < n.length; c++) {
+        var qc = q[c], nc = n[c];
+        if (!qc || !nc) continue;
+        if (qc.abw && !nc.abw) nc.abw = kopie(qc.abw);
+        if (qc.format && !nc.format) nc.format = qc.format;
+      }
+    }
+    LW.aendern = function (titel, fn) {
+      var unten = titel === 'Zeile darunter einfügen', oben = titel === 'Zeile darüber einfügen', ende = titel === 'Zeile anhängen';
+      if (!(unten || oben || ende) || typeof fn !== 'function') return vorher.apply(this, arguments);
+      var a = null, args = Array.prototype.slice.call(arguments);
+      try { a = E.auswahl().inTabelle || null; } catch (e) { a = null; }
+      var blockId = a && a.blockId, zeile = a ? a.zeile : -1;
+      args[1] = function () {
+        var g0 = blockId && LW.block(blockId), n0 = g0 && g0.block.zeilen ? g0.block.zeilen.length : -1;
+        var r = fn.apply(this, arguments);
+        try {
+          var g = blockId && LW.block(blockId), b = g && g.block;
+          if (b && b.typ === 'tabelle' && b.zeilen.length === n0 + 1) {
+            var i = ende ? b.zeilen.length - 1 : unten ? zeile + 1 : zeile, kopf = b.kopfzeilen || 0;
+            var quelle = oben ? i + 1 : i - 1;
+            if (quelle < kopf) quelle = i + 1 < b.zeilen.length && i + 1 >= kopf ? i + 1 : -1;
+            if (quelle >= 0 && quelle < b.zeilen.length && quelle !== i) erbe(b, i, quelle);
+          }
+        } catch (e) { /* Übernahme ist nur Zugabe */ }
+        return r;
+      };
+      return vorher.apply(this, args);
+    };
+    LW.aendern.vzErbe = true;
+  })();
 
   LW.nachschlagen = { KATALOG: KATALOG, GRUPPEN: GRUPPEN, bauen: bauen, einfuegen: einfuegen, galerie: galerie, menue: menue, finde: finde, PALETTE: P };
 })();

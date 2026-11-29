@@ -933,13 +933,13 @@
   /* Verzeichnis-Block. Inhaltsverzeichnis: echtes Word-Feld TOC mit vorbelegten Einträgen (Text, Seitenzahl, Link auf die Textmarke),
      damit es in jedem Programm ohne «Felder aktualisieren» sichtbar ist. Stichwort- und Abbildungsverzeichnis: feste Einträge. */
   function verzeichnis(D, ctx, block) {
-    var art = block.art === 'stichwort' || block.art === 'abbildungen' ? block.art : 'inhalt';
+    var art = block.art === 'stichwort' || block.art === 'abbildungen' || block.art === 'tabellen' ? block.art : 'inhalt';
     var liste = LW.dossier.verzeichnis(ctx.doc, block), out = [];
     var titel = String(block.titel == null ? '' : block.titel).trim();
     if (titel) out.push(new D.Paragraph({ style: 'TOCHeading', keepNext: true, children: mitMarke(D, ctx, block.id, [new D.TextRun({ text: titel })]) }));
     ctx.verzeichnisse[art] = (ctx.verzeichnisse[art] || 0) + 1;
     if (art === 'inhalt') {
-      var eb = Math.max(1, Math.min(3, +block.ebenen || 3));
+      var eb = Math.max(1, Math.min(4, +block.ebenen || 3));
       if (!liste.length) {
         out.push(new D.Paragraph({ style: ctx.ids.standard, children: [new D.TextRun({ text: 'Noch keine Überschriften im Dokument.', italics: true })] }));
         return out;
@@ -947,7 +947,7 @@
       out.push(new D.TableOfContents('Inhaltsverzeichnis', {
         hyperlink: true, headingStyleRange: '1-' + eb, useAppliedParagraphOutlineLevel: true,
         cachedEntries: liste.map(function (e) {
-          var o = { title: e.text, level: Math.max(1, Math.min(3, e.ebene || 1)), page: e.seiten && e.seiten.length ? e.seiten[0] : '' };
+          var o = { title: e.text, level: Math.max(1, Math.min(4, e.ebene || 1)), page: e.seiten && e.seiten.length ? e.seiten[0] : '' };
           if (ctx.marken[e.blockId]) o.href = marke(e.blockId);
           return o;
         })
@@ -955,12 +955,12 @@
       return out;
     }
     if (!liste.length) {
-      out.push(new D.Paragraph({ style: ctx.ids.standard, children: [new D.TextRun({ text: art === 'stichwort' ? 'Noch keine Stichworte markiert.' : 'Noch keine beschrifteten Abbildungen.', italics: true })] }));
+      out.push(new D.Paragraph({ style: ctx.ids.standard, children: [new D.TextRun({ text: art === 'stichwort' ? 'Noch keine Stichworte markiert.' : art === 'tabellen' ? 'Noch keine beschrifteten Tabellen.' : 'Noch keine beschrifteten Abbildungen.', italics: true })] }));
       return out;
     }
     liste.forEach(function (e) {
       var kids = [new D.TextRun({ text: e.text }), new D.TextRun({ children: [new D.Tab()] }), new D.TextRun({ text: (e.seiten || []).join(', ') })];
-      if (art === 'abbildungen' && ctx.marken[e.blockId]) kids = [new D.InternalHyperlink({ anchor: marke(e.blockId), children: kids })];
+      if ((art === 'abbildungen' || art === 'tabellen') && ctx.marken[e.blockId]) kids = [new D.InternalHyperlink({ anchor: marke(e.blockId), children: kids })];
       out.push(new D.Paragraph({ style: ctx.ids.standard, spacing: { before: 0, after: 60 },
         tabStops: [{ type: D.TabStopType.RIGHT, position: ctx.textBreite, leader: D.LeaderType.DOT }], children: kids }));
     });

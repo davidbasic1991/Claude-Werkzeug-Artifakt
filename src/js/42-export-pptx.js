@@ -533,13 +533,13 @@
       pt += 17.5 + 8;
     }
     if (!liste.length) {
-      laeufe.push({ text: b.art === 'stichwort' ? 'Noch keine Stichworte markiert.' : b.art === 'abbildungen' ? 'Noch keine beschrifteten Abbildungen.' : 'Noch keine Überschriften im Dokument.', options: { lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: 10, color: '8A6F63', italic: true, breakLine: true } });
+      laeufe.push({ text: b.art === 'stichwort' ? 'Noch keine Stichworte markiert.' : b.art === 'abbildungen' ? 'Noch keine beschrifteten Abbildungen.' : b.art === 'tabellen' ? 'Noch keine beschrifteten Tabellen.' : 'Noch keine Überschriften im Dokument.', options: { lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: 10, color: '8A6F63', italic: true, breakLine: true } });
       pt += 14;
     }
     liste.forEach(function (e) {
       var gr = e.ebene === 3 ? 10 : 11, einzug = new Array(Math.max(0, e.ebene - 1) * 2 + 1).join('\u2003');
       laeufe.push({ text: einzug + e.text + '\t' + e.seiten.join(', '), options: {
-        lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: gr, color: farbe, bold: b.art !== 'stichwort' && b.art !== 'abbildungen' && e.ebene === 1, breakLine: true,
+        lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: gr, color: farbe, bold: b.art !== 'stichwort' && b.art !== 'abbildungen' && b.art !== 'tabellen' && e.ebene === 1, breakLine: true,
         lineSpacing: Math.round(gr * 1.5 * 10) / 10, tabStops: [{ position: Math.max(0.5, breiteIn - 0.02), alignment: 'r' }]
       } });
       pt += gr * 1.5 * Math.max(1, Math.ceil((e.text.length + einzug.length + 4) / Math.max(1, breiteIn * 72 / (gr * 0.5))));
