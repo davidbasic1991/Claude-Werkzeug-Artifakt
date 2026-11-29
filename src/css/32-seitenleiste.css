@@ -104,3 +104,6 @@ html.lw-ruhig #lw-seitenliste .lw-sl-mehr{transition:none}
 #lw-seitenleiste-fuss .lw-knopf{flex:1 1 auto;height:30px;min-width:0;padding:0 6px;gap:4px;border-radius:var(--r-pille);font-size:12px}
 #lw-seitenleiste-fuss .lw-knopf[hidden]{display:none}
 #lw-seitenleiste-fuss .lw-knopf .lw-sym{width:14px;height:14px;flex:none}
+/* Wunsch David 29.11.2026: Ist der Seitenbereich eingeklappt, steht links die Lasche «Seiten» (#lw-zone-seiten, 28 px).
+   Die Werkzeugleiste rückt dann so weit nach rechts, dass sich die beiden nicht überdecken. */
+.lw-ed-koerper:has(> #lw-zone-seiten.lw-an) #lw-werkzeugleiste{left:36px}
