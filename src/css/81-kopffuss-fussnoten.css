@@ -23,3 +23,19 @@
 .lw-fnl-leer { margin: 0; font-weight: 600; }
 .lw-fnl-tabelle { width: 100%; }
 .lw-fnl-aktionen { display: flex; gap: var(--a1); justify-content: flex-end; white-space: nowrap; }
+
+/* ===== Kopf- und Fusszeile direkt auf der Seite (Auftrag 29.11.2026, 51-kopffuss.js LW.kopffussDirekt) =====
+   Textkörper blass, gestrichelte Grenze mit Namen, drei Felder zum Schreiben, Felder ({seite} …) als graue Marke. */
+#lw-seiten.lw-kf-modus .lw-seite>.lw-rahmen,#lw-seiten.lw-kf-modus .lw-seite>.lw-objekt,#lw-seiten.lw-kf-modus .lw-seite>[data-rahmen]{opacity:.4;transition:opacity var(--t-schnell,.15s)}
+#lw-seiten .lw-seite[data-kf-edit="kopf"]>.lw-kopfzeile:not(.lw-kf-edit),#lw-seiten .lw-seite[data-kf-edit="fuss"]>.lw-fusszeile:not(.lw-kf-edit){visibility:hidden}
+.lw-kf-grenze{position:absolute;left:0;right:0;height:0;border-top:1px dashed #9A6A3A;pointer-events:none;z-index:6}
+.lw-kf-grenze-name{position:absolute;left:4mm;padding:1px 6px;border-radius:0 0 4px 4px;background:#9A6A3A;color:#fff;font:600 10px/14px var(--schrift,Inter,sans-serif);white-space:nowrap}
+.lw-kf-grenze--kopf .lw-kf-grenze-name{top:0}
+.lw-kf-grenze--fuss .lw-kf-grenze-name{bottom:0;border-radius:4px 4px 0 0}
+.lw-kf-edit{position:absolute;z-index:7;display:flex;align-items:flex-start;gap:2mm;min-height:5mm;font-size:9pt;line-height:5mm;color:#2C100E}
+.lw-kf-edit .lw-kf-zelle{flex:1 1 0;min-width:8mm;min-height:5mm;padding:0 1mm;border-radius:2px;outline:1px dotted rgba(154,106,58,.55);white-space:nowrap;overflow:hidden;cursor:text;caret-color:#2C100E}
+.lw-kf-edit .lw-kf-zelle:focus{outline:1.5px solid #9A6A3A;background:rgba(236,162,4,.08)}
+.lw-kf-edit .lw-kf-mitte{text-align:center}
+.lw-kf-edit .lw-kf-rechts{text-align:right}
+.lw-kf-feld{display:inline-block;padding:0 2px;border-radius:2px;background:rgba(120,110,100,.18);color:inherit;user-select:all;-webkit-user-select:all}
+@media print{.lw-kf-grenze{display:none!important}}

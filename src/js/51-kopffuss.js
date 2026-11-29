@@ -613,6 +613,8 @@
   LW.funktionEcht('W22', 'kopffuss.zeigen');
   LW.an('kopffuss-doppelklick', function (d) {
     if (LW.zustand.modus !== 'bearbeiten') return;
+    /* Auftrag 29.11.2026: Doppelklick bearbeitet die Zeile direkt auf der Seite (unten, LW.kopffussDirekt); der Dialog bleibt über den Befehl */
+    if (LW.kopffussDirekt) { setTimeout(function () { if (!LW.kopffussDirekt.offen()) LW.kopffussDirekt.starten(null, d && d.teil); }, 0); return; }   // die Seite kennt der Doppelklick-Hörer unten; dies ist der Rückfall
     LW.fuehreAus('kopffuss.zeigen', d && d.teil);
   });
 
@@ -662,4 +664,448 @@
   }
   function wordGestalt(doc, teil) { return { zahl: zahlEinst(doc), deko: dekoVon(doc, teil) || {} }; }
   LW.kopffuss = { wordZahl: wordZahl, wordPlatz: wordPlatz, wordGestalt: wordGestalt, dialog: dialog, hinweise: hinweise, VORLAGEN: VORLAGEN, FORMATE: FORMATE, DARST: DARST, formatZahl: formatZahl, zusatzAufraeumen: zusatzAufraeumen, fuelleZelle: fuelleZelle };
+})();
+
+/* ===== Kopf- und Fusszeile direkt auf der Seite (Auftrag 29.11.2026, wie Word) =====
+   Doppelklick in den oberen bzw. unteren Seitenrand (oder auf eine Kopf-/Fusszeile) öffnet die Zeile zum Schreiben auf der Seite:
+   drei Felder (links, Mitte, rechts) mit der Schreibmarke, der Textkörper wird blass, gestrichelte Linien mit «Kopfzeile» / «Fusszeile».
+   Beenden: Doppelklick in den Textkörper, Esc oder «Schliessen». Gespeichert wird beim Beenden als ein Schritt (Rückgängig).
+   Daten wie bisher: doc.kopfzeile / doc.fusszeile (Abschnitt 1), angaben.kopf / .fuss / .kopfErste / .fussErste (ab Abschnitt 2, 07b-abschnitte.js);
+   ein erbender Abschnitt («Wie vorheriger») schreibt in die Zeile, von der er erbt (wie verknüpfte Kopfzeilen in Word), nur «Erste Seite» bleibt eigen.
+   Felder {seite} {seiten} {titel} {kapitel} {datum} erscheinen als graue Feldmarke mit dem Wert dieser Seite und bleiben im Modell Platzhalter.
+   Kontextreiter «Kopf- und Fusszeile» über LW.BAND_O.kontext (wennDa, 14e-band-kontext.js); das Band wird beim Ein- und Ausschalten neu gezeichnet.
+   Befehle: kopffuss.bearbeiten {seite, teil}, kopffuss.schliessen, kopffuss.seitenzahl {lage, format}, kopffuss.zahlformat {format}, kopffuss.feld {ph},
+   kopffuss.erste-anders, kopffuss.gerade-anders, kopffuss.abstand {teil, mm}. Der Dialog bleibt (kopffuss.zeigen). */
+(function () {
+  'use strict';
+  var LW = window.LW, D = LW.dossier, ui = LW.ui, el = ui.el, KF = LW.kopffuss;
+  var FELD = 'kopfzeile', TEILNAME = { kopf: 'Kopfzeile', fuss: 'Fusszeile' };
+  var PH = ['{seite}', '{seiten}', '{titel}', '{kapitel}', '{datum}'];
+  var PH_NAME = { '{seite}': 'Seitenzahl', '{seiten}': 'Anzahl Seiten', '{titel}': 'Titel', '{kapitel}': 'Kapitel', '{datum}': 'Datum' };
+  var FORMATE = [['zahl', '1', '{seite}'], ['seite', 'Seite 1', 'Seite {seite}'], ['von', 'Seite 1 von 3', 'Seite {seite} von {seiten}'], ['strich', '– 1 –', '– {seite} –'], ['roemisch', 'i, ii, iii', '{seite}']];
+  var LAGEN = [['oben-links', 'Oben links'], ['oben-mitte', 'Oben Mitte'], ['oben-rechts', 'Oben rechts'], ['unten-links', 'Unten links'], ['unten-mitte', 'Unten Mitte'], ['unten-rechts', 'Unten rechts']];
+  var K = null;        // laufende Bearbeitung
+  var NUR_ZAHL = /^(?:\{seite\}|Seite \{seite\}|Seite \{seite\} von \{seiten\}|– \{seite\} –)$/;   // ein Feld, das nur eine Seitenzahl eines der fünf Formate enthält
+  var format = LW.ablage && LW.ablage.gemerkt ? LW.ablage.gemerkt('kf-zahlformat', 'zahl') : 'zahl';
+  if (!FORMATE.some(function (f) { return f[0] === format; })) format = 'zahl';
+
+  function feldVon(teil) { return teil === 'fuss' ? 'fusszeile' : FELD; }
+  function drei(z) { z = z || {}; return { links: String(z.links || ''), mitte: String(z.mitte || ''), rechts: String(z.rechts || '') }; }
+  function grund() {
+    var doc = LW.zustand.doc;
+    if (!doc) return 'Öffne zuerst ein Dokument.';
+    if (doc.art !== 'dokument') return 'Kopf- und Fusszeile gibt es nur in Dokumenten.';
+    if (LW.zustand.modus !== 'bearbeiten') return 'Kopf- und Fusszeile lassen sich nur im Modus «Bearbeiten» ändern.';
+    if (LW.gesperrt && LW.gesperrt()) return LW.gesperrt();
+    return true;
+  }
+  function seiteIndex(doc, id) { for (var i = 0; i < doc.seiten.length; i++) if (doc.seiten[i].id === id) return i; return -1; }
+  function seiteEl(id) { return LW.editor && LW.editor.seiteEl ? LW.editor.seiteEl(id) : document.querySelector('#lw-seiten .lw-seite[data-seite="' + id + '"]'); }
+  function abschnittListe(doc) { return LW.abschnitte ? LW.abschnitte(doc) : []; }
+  /* Welche Zeile gilt auf der Seite si für teil: { ab, zeile, variante: 'haupt'|'erste'|'gerade', roh: {links,mitte,rechts} } */
+  function lage(doc, si, teil) {
+    var ix = D.index(doc), ab = ix.ab[si] || 0, nr = ix.nr[si] || si + 1, liste = ab > 0 ? abschnittListe(doc) : null;
+    var z = D.abschnittZeile(doc, liste, ab, teil) || {};
+    var v = z.ersteAnders && nr === 1 ? 'erste' : z.geradeAnders && nr % 2 === 0 ? 'gerade' : 'haupt';
+    return { ab: ab, nr: nr, zeile: z, variante: v, roh: drei(v === 'haupt' ? z : z[v]) };
+  }
+  /* Ändert die Zeile, die im Abschnitt ab für teil gilt (in LW.aendern aufrufen). fn(z) bekommt ein Zeilenobjekt zum Ändern. ersteEigen: nur «erste Seite». */
+  function zeileAendern(d, ab, teil, fn, ersteEigen) {
+    var f = feldVon(teil);
+    function speichern(z, halter, schluessel, leerWeg) {
+      var o = drei(z); if (z.ersteAnders) { o.ersteAnders = true; if (z.erste && (z.erste.links || z.erste.mitte || z.erste.rechts)) o.erste = drei(z.erste); }
+      if (z.geradeAnders) { o.geradeAnders = true; o.gerade = drei(z.gerade); }
+      if (leerWeg && D.zeileLeer(o) && !o.ersteAnders && !o.geradeAnders) delete halter[schluessel]; else halter[schluessel] = o;
+    }
+    if (ab === 0) { var z0 = JSON.parse(JSON.stringify(d[f] || {})); fn(z0); speichern(z0, d, f, true); return true; }
+    var l = abschnittListe(d), a = l[ab];
+    if (!a || !a.imText || !a.angaben) return false;
+    var an = a.angaben;
+    if (an[teil] && typeof an[teil] === 'object') { var z1 = JSON.parse(JSON.stringify(an[teil])); fn(z1); speichern(z1, an, teil, false); return true; }
+    if (ersteEigen) {   // erbender Abschnitt: «erste Seite anders» ist eigen (kopfErste / fussErste)
+      var e = an[teil + 'Erste'] && typeof an[teil + 'Erste'] === 'object' ? JSON.parse(JSON.stringify(an[teil + 'Erste'])) : {};
+      var ze = { ersteAnders: !!e.ersteAnders, erste: drei(e.erste) }; fn(ze);
+      if (ze.ersteAnders) an[teil + 'Erste'] = { ersteAnders: true, erste: drei(ze.erste) }; else delete an[teil + 'Erste'];
+      return true;
+    }
+    for (var k = ab - 1; k > 0; k--) {   // erbt: in die Quelle schreiben (verknüpft wie in Word)
+      var ak = l[k] && l[k].angaben;
+      if (ak && ak[teil] && typeof ak[teil] === 'object') { if (!l[k].imText) return false; var z2 = JSON.parse(JSON.stringify(ak[teil])); fn(z2); speichern(z2, ak, teil, false); return true; }
+    }
+    var z3 = JSON.parse(JSON.stringify(d[f] || {})); fn(z3); speichern(z3, d, f, true); return true;
+  }
+  function setzeVariante(z, variante, werte) {
+    if (variante === 'haupt') { z.links = werte.links; z.mitte = werte.mitte; z.rechts = werte.rechts; }
+    else if (variante === 'erste') { z.ersteAnders = true; z.erste = drei(werte); }
+    else { z.geradeAnders = true; z.gerade = drei(werte); }
+  }
+
+  /* ---------- Felder darstellen und zurücklesen ---------- */
+  function feldWert(doc, si, ph) {
+    var ix = D.index(doc);
+    var r = String(ph);
+    if (ph === '{seite}') r = String(ix.nr[si] || si + 1);
+    if (ph === '{seiten}') r = String(ix.anzahl[si] || doc.seiten.length);
+    if (ph === '{titel}') r = doc.titel || '';
+    if (ph === '{kapitel}') r = ix.kapitel[si] || '';
+    if (ph === '{datum}') { var dt = new Date(); r = dt.getDate() + '.' + (dt.getMonth() + 1) + '.' + dt.getFullYear(); }
+    if ((ph === '{seite}' || ph === '{seiten}') && KF && KF.wordZahl && KF.formatZahl) {
+      var w = KF.wordZahl(doc, ix.ab[si] || 0), n = +r + w.start - 1;
+      r = KF.formatZahl(n, w.format);
+    }
+    return r || PH_NAME[ph];
+  }
+  function chip(doc, si, ph) {
+    return el('span', { class: 'lw-kf-feld', contenteditable: 'false', 'data-ph': ph, title: 'Feld: ' + PH_NAME[ph], text: feldWert(doc, si, ph) });
+  }
+  function fuelle(zelle, text, doc, si) {
+    zelle.textContent = '';
+    var re = /\{seite\}|\{seiten\}|\{titel\}|\{kapitel\}|\{datum\}/g, m, i = 0, t = String(text || '');
+    while ((m = re.exec(t))) { if (m.index > i) zelle.appendChild(document.createTextNode(t.slice(i, m.index))); zelle.appendChild(chip(doc, si, m[0])); i = m.index + m[0].length; }
+    if (i < t.length) zelle.appendChild(document.createTextNode(t.slice(i)));
+  }
+  function lies(zelle) {
+    var s = '';
+    Array.prototype.forEach.call(zelle.childNodes, function (n) {
+      if (n.nodeType === 3) s += n.nodeValue;
+      else if (n.nodeType === 1 && n.getAttribute('data-ph')) s += n.getAttribute('data-ph');
+      else if (n.nodeType === 1 && n.nodeName !== 'BR') s += lies(n);
+    });
+    return s.replace(/​/g, '').replace(/[\r\n\t]+/g, ' ').replace(/ /g, ' ');
+  }
+  function werte() { var o = {}; if (!K || !K.zellen) return o; ['links', 'mitte', 'rechts'].forEach(function (k) { o[k] = lies(K.zellen[k]).replace(/^ +| +$/g, function (x) { return x; }); }); return o; }
+
+  /* ---------- Anzeigen ---------- */
+  function raenderVon(doc, si) { var rd = D.seitenRaender(doc, si); if (LW.bogenRaender) rd = LW.bogenRaender(doc, si, rd); return rd; }
+  function baueEdit() {
+    var doc = LW.zustand.doc, si = seiteIndex(doc, K.seite), sEl = seiteEl(K.seite);
+    if (si < 0 || !sEl) return false;
+    var rd = raenderVon(doc, si), pf = D.seitenFormat(doc, si), lg = lage(doc, si, K.teil);
+    K.ab = lg.ab; K.variante = lg.variante;
+    var puffer = K.puffer || lg.roh;
+    if (!K.start) K.start = JSON.stringify(lg.roh);
+    var top = K.teil === 'kopf' ? D.kopfOben(doc, rd) : D.fussOben(doc, rd, pf);
+    var e = el('div', { class: 'lw-kf-edit ' + (K.teil === 'kopf' ? 'lw-kopfzeile' : 'lw-fusszeile'), 'data-kf-edit': K.teil, role: 'group', 'aria-label': TEILNAME[K.teil] + ' bearbeiten' });
+    e.style.left = rd.l + 'mm'; e.style.width = (pf.b - rd.l - rd.r) + 'mm'; e.style.top = top + 'mm';
+    var zellen = {};
+    [['links', 'links'], ['mitte', 'in der Mitte'], ['rechts', 'rechts']].forEach(function (k) {
+      var z = el('span', { class: 'lw-kf-zelle lw-kf-' + k[0], contenteditable: 'true', spellcheck: 'true', role: 'textbox', 'aria-label': TEILNAME[K.teil] + ' ' + k[1], 'data-lage': k[0] });
+      fuelle(z, puffer[k[0]], doc, si); zellen[k[0]] = z; e.appendChild(z);
+    });
+    ['keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'paste', 'cut', 'copy', 'compositionstart', 'compositionend', 'mousedown', 'mouseup', 'click', 'dblclick'].forEach(function (typ) {
+      e.addEventListener(typ, function (ev) { ev.stopPropagation(); if (typ === 'input' || typ === 'compositionend') K && (K.puffer = werte()); }, false);
+    });
+    e.addEventListener('keydown', taste);
+    e.addEventListener('paste', function (ev) {
+      ev.preventDefault();
+      var t = (ev.clipboardData && ev.clipboardData.getData('text/plain')) || '';
+      document.execCommand('insertText', false, t.replace(/[\r\n\t]+/g, ' '));
+    });
+    if (K.el && K.el.parentNode) K.el.remove();
+    sEl.appendChild(e); sEl.setAttribute('data-kf-edit', K.teil);
+    K.el = e; K.zellen = zellen;
+    return true;
+  }
+  function grenzen() {
+    var doc = LW.zustand.doc; if (!K || !doc) return;
+    Array.prototype.forEach.call(document.querySelectorAll('#lw-seiten .lw-kf-grenze'), function (g) { g.remove(); });
+    doc.seiten.forEach(function (s, si) {
+      var sEl = seiteEl(s.id); if (!sEl) return;
+      var rd = raenderVon(doc, si), pf = D.seitenFormat(doc, si);
+      [['kopf', D.kopfOben(doc, rd) + D.KF_HOEHE + 1.5], ['fuss', D.fussOben(doc, rd, pf) - 1.5]].forEach(function (t) {
+        var lg = lage(doc, si, t[0]), zusatz = lg.variante === 'erste' ? ' – erste Seite' : lg.variante === 'gerade' ? ' – gerade Seite' : '';
+        if (lg.ab > 0) zusatz += ' – Abschnitt ' + (lg.ab + 1);
+        var g = el('div', { class: 'lw-kf-grenze lw-kf-grenze--' + t[0], 'aria-hidden': 'true' }, [el('span', { class: 'lw-kf-grenze-name', text: TEILNAME[t[0]] + zusatz })]);
+        g.style.top = t[1] + 'mm';
+        sEl.appendChild(g);
+      });
+    });
+  }
+  function auffrischen() {
+    if (!K) return;
+    var doc = LW.zustand.doc;
+    if (!doc || seiteIndex(doc, K.seite) < 0 || LW.zustand.ansicht !== 'editor' || LW.zustand.modus !== 'bearbeiten') { beenden(true); return; }
+    var aktiv = document.activeElement, lageAlt = aktiv && K.el && K.el.contains(aktiv) ? aktiv.getAttribute('data-lage') : null;
+    if (!K.el || !document.contains(K.el)) { baueEdit(); if (lageAlt) fokus(lageAlt, true); }
+    document.getElementById('lw-seiten') && document.getElementById('lw-seiten').classList.add('lw-kf-modus');
+    grenzen();
+  }
+  function fokus(lageName, ende) {
+    if (!K || !K.zellen) return;
+    var z = K.zellen[lageName] || K.zellen.links;
+    try { z.focus({ preventScroll: true }); } catch (e) { z.focus(); }
+    var r = document.createRange(); r.selectNodeContents(z); r.collapse(!ende ? true : false);
+    var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r);
+  }
+
+  /* ---------- Band ---------- */
+  function bandNeu(auf) {
+    var B = LW.bandO; if (!B || !B.neuZeichnen) return;
+    try {
+      if (auf) B.setzeAktivOhneFokus('k-kopffuss');
+      else if (B.aktiv && B.aktiv() === 'k-kopffuss') { var z = B.zurueck ? B.zurueck() : 'start'; B.setzeAktivOhneFokus(z && z !== 'k-kopffuss' ? z : 'start'); }
+      B.neuZeichnen(true);
+    } catch (e) { console.error('LW Kopf/Fuss Band', e); }
+  }
+
+  /* ---------- Starten / Beenden ---------- */
+  function starten(seiteId, teil, x) {
+    var g = grund(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+    var doc = LW.zustand.doc;
+    seiteId = seiteId || LW.zustand.seitenId || (doc.seiten[0] && doc.seiten[0].id);
+    teil = teil === 'fuss' ? 'fuss' : 'kopf';
+    if (K && K.seite === seiteId && K.teil === teil) { fokus(K.letzte || 'links', true); return true; }
+    if (K) beenden(false, true);
+    if (LW.editor && LW.editor.syncAusDom) LW.editor.syncAusDom();
+    K = { seite: seiteId, teil: teil, start: null, puffer: null };
+    if (!baueEdit()) { K = null; return false; }
+    document.getElementById('lw-seiten').classList.add('lw-kf-modus');
+    document.body.setAttribute('data-lw-kf', teil);
+    grenzen();
+    var lg = 'links';
+    if (x != null && K.el) { var r = K.el.getBoundingClientRect(), q = (x - r.left) / Math.max(1, r.width); lg = q < 1 / 3 ? 'links' : q < 2 / 3 ? 'mitte' : 'rechts'; }
+    fokus(lg, true); K.letzte = lg;
+    bandNeu(true);
+    LW.melde('kopffuss-bearbeiten', { an: true, teil: teil });
+    return true;
+  }
+  /* speichert, was in den drei Feldern steht (ein Schritt), ohne die Bearbeitung zu beenden. true, wenn etwas gespeichert wurde. */
+  function speichern() {
+    if (!K || !K.zellen) return false;
+    var w = werte(), neu = JSON.stringify(w);
+    if (neu === K.start) return false;
+    var ab = K.ab, teil = K.teil, variante = K.variante, ok = false;
+    LW.aendern(TEILNAME[teil] + ' bearbeiten', function (d) {
+      ok = zeileAendern(d, ab, teil, function (z) { setzeVariante(z, variante, w); }, variante === 'erste');
+    });
+    if (K) { K.start = neu; K.puffer = null; }
+    return ok;
+  }
+  function beenden(verwerfen, still) {
+    if (!K) return false;
+    if (!verwerfen) speichern();
+    var s = K; K = null;
+    if (s.el && s.el.parentNode) s.el.remove();
+    Array.prototype.forEach.call(document.querySelectorAll('#lw-seiten .lw-kf-grenze'), function (g) { g.remove(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#lw-seiten .lw-seite[data-kf-edit]'), function (e) { e.removeAttribute('data-kf-edit'); });
+    var sp = document.getElementById('lw-seiten'); if (sp) sp.classList.remove('lw-kf-modus');
+    document.body.removeAttribute('data-lw-kf');
+    if (!still) bandNeu(false);
+    LW.melde('kopffuss-bearbeiten', { an: false });
+    if (!still) { var r = document.querySelector('#lw-seiten .lw-seite[data-seite="' + s.seite + '"] .lw-rahmen[data-rolle="haupt"]'); if (r) { try { r.focus({ preventScroll: true }); } catch (e) { /* egal */ } } }
+    return true;
+  }
+  /* Eine Änderung am Modell während der Bearbeitung: erst das Getippte sichern, dann ändern, dann die Felder neu aufbauen */
+  function mitBearbeitung(titel, fn) {
+    var g = grund(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
+    var lageAlt = K ? (document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-lage')) || K.letzte || 'links' : null;
+    if (K) speichern();
+    var ok = LW.aendern(titel, fn);
+    if (K) { K.start = null; K.puffer = null; if (K.el) K.el.remove(); K.el = null; auffrischen(); fokus(lageAlt, true); }
+    return ok;
+  }
+  function taste(ev) {
+    if (!K) return;
+    var z = ev.target && ev.target.getAttribute ? ev.target.getAttribute('data-lage') : null; if (z) K.letzte = z;
+    if (ev.key === 'Escape') { ev.preventDefault(); beenden(false); return; }
+    if (ev.key === 'Enter') { ev.preventDefault(); return; }   // eine Zeile je Feld
+    if (ev.key === 'Tab') {
+      ev.preventDefault();
+      var reihe = ['links', 'mitte', 'rechts'], i = reihe.indexOf(z) + (ev.shiftKey ? -1 : 1);
+      if (i >= 0 && i < 3) { fokus(reihe[i], true); K.letzte = reihe[i]; }
+      return;
+    }
+    if ((ev.metaKey || ev.ctrlKey) && /^[sp]$/i.test(ev.key)) { speichern(); }   // Speichern/Drucken: erst übernehmen, dann wie gewohnt
+  }
+
+  /* ---------- Doppelklick auf der Seite ---------- */
+  LW.an('start', function () {
+    var b = document.getElementById('lw-seiten'); if (!b) return;
+    b.addEventListener('dblclick', function (e) {
+      if (!LW.zustand.doc || LW.zustand.doc.art !== 'dokument' || LW.zustand.modus !== 'bearbeiten') return;
+      var t = e.target && e.target.closest ? e.target : e.target && e.target.parentNode;
+      if (!t || !t.closest || t.closest('.lw-kf-edit')) return;
+      var sEl = t.closest('.lw-seite'); if (!sEl) return;
+      var kfz = t.closest('.lw-kopfzeile, .lw-fusszeile');
+      if (kfz) { e.preventDefault(); starten(sEl.getAttribute('data-seite'), kfz.classList.contains('lw-kopfzeile') ? 'kopf' : 'fuss', e.clientX); return; }
+      var doc = LW.zustand.doc, si = seiteIndex(doc, sEl.getAttribute('data-seite')); if (si < 0) return;
+      var r = sEl.getBoundingClientRect(), pf = D.seitenFormat(doc, si), mm = (e.clientY - r.top) / (r.height / pf.h), rd = raenderVon(doc, si);
+      var imKoerper = !!t.closest('.lw-rahmen, .lw-objekt, [data-rahmen]');
+      if (K) {
+        if (mm > rd.o && mm < pf.h - rd.u || imKoerper) { e.preventDefault(); beenden(false); }
+        else { e.preventDefault(); starten(sEl.getAttribute('data-seite'), mm <= rd.o ? 'kopf' : 'fuss', e.clientX); }
+        return;
+      }
+      if (imKoerper) return;
+      if (mm <= rd.o) { e.preventDefault(); starten(sEl.getAttribute('data-seite'), 'kopf', e.clientX); }
+      else if (mm >= pf.h - rd.u) { e.preventDefault(); starten(sEl.getAttribute('data-seite'), 'fuss', e.clientX); }
+    });
+    /* Während der Bearbeitung: ein einfacher Klick in den Textkörper setzt keine Schreibmarke dorthin (wie Word); Doppelklick beendet */
+    b.addEventListener('mousedown', function (e) {
+      if (!K) return;
+      var t = e.target && e.target.closest ? e.target : null;
+      if (!t || t.closest('.lw-kf-edit')) return;
+      if (t.closest('.lw-seite')) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+  });
+  ['doc-geaendert', 'doc-geladen', 'ansicht', 'modus', 'zoom'].forEach(function (ev) {
+    LW.an(ev, function () { if (K) setTimeout(function () { if (K) auffrischen(); }, 0); });
+  });
+  LW.an('doc-geladen', function () { if (K && seiteIndex(LW.zustand.doc || { seiten: [] }, K.seite) < 0) beenden(true); });
+
+  /* ---------- Befehle ---------- */
+  function imModus() { var g = grund(); if (g !== true) return g; return K ? true : 'Doppelklicke zuerst in den oberen oder unteren Seitenrand.'; }
+  LW.befehl('kopffuss.bearbeiten', { titel: 'Kopfzeile auf der Seite bearbeiten', aktiv: grund, ausfuehren: function (a) {
+    a = a || {}; return starten(a.seite, typeof a === 'string' ? a : a.teil);
+  } });
+  LW.befehl('fusszeile.bearbeiten', { titel: 'Fusszeile auf der Seite bearbeiten', aktiv: grund, ausfuehren: function (a) { return starten(a && a.seite, 'fuss'); } });
+  LW.befehl('kopffuss.schliessen', { titel: 'Kopf- und Fusszeile schliessen', aktiv: function () { return K ? true : 'Es ist keine Kopf- oder Fusszeile offen.'; }, ausfuehren: function () { return beenden(false); } });
+  function lageTeile(l) { var p = String(l || 'unten-mitte').split('-'); return { teil: p[0] === 'oben' ? 'kopf' : 'fuss', pos: ['links', 'mitte', 'rechts'].indexOf(p[1]) >= 0 ? p[1] : 'mitte' }; }
+  function formatSetzen(d, ab, fmt) {
+    var k = d.kopffuss && typeof d.kopffuss === 'object' ? d.kopffuss : (d.kopffuss = {});
+    k.zahl = k.zahl && typeof k.zahl === 'object' ? k.zahl : {};
+    if (k.zahl.darst === 'seite' || k.zahl.darst === 'von') delete k.zahl.darst;   // die Wahl schreibt den Text selbst («Seite 1 von 3»)
+    k.zahl.abschnitt = k.zahl.abschnitt && typeof k.zahl.abschnitt === 'object' ? k.zahl.abschnitt : {};
+    var a = k.zahl.abschnitt[ab] && typeof k.zahl.abschnitt[ab] === 'object' ? k.zahl.abschnitt[ab] : {};
+    var istRoem = a.format === 'roemisch' || (!a.format && k.zahl.format === 'roemisch');
+    if (fmt === 'roemisch') a.format = 'roemisch';
+    else if (istRoem) a.format = 'arabisch';
+    if (Object.keys(a).length) k.zahl.abschnitt[ab] = a; else delete k.zahl.abschnitt[ab];
+    var sauber = KF && KF.zusatzAufraeumen ? KF.zusatzAufraeumen(k) : k;
+    if (sauber) d.kopffuss = sauber; else delete d.kopffuss;
+  }
+  function fmtText(f) { for (var i = 0; i < FORMATE.length; i++) if (FORMATE[i][0] === f) return FORMATE[i][2]; return '{seite}'; }
+  LW.befehl('kopffuss.seitenzahl', { titel: 'Seitenzahl einfügen', aktiv: grund, ausfuehren: function (a) {
+    a = a || {}; var lt = lageTeile(a.lage), fmt = FORMATE.some(function (f) { return f[0] === a.format; }) ? a.format : format;
+    var doc = LW.zustand.doc, si = seiteIndex(doc, K ? K.seite : LW.zustand.seitenId); if (si < 0) si = 0;
+    var lg = lage(doc, si, lt.teil), variante = K && K.teil === lt.teil ? K.variante : 'haupt';
+    if (variante === 'erste' && !(K && K.teil === lt.teil)) variante = 'haupt';
+    var ok = mitBearbeitung('Seitenzahl einfügen', function (d) {
+      zeileAendern(d, lg.ab, lt.teil, function (z) {
+        var w = drei(variante === 'haupt' ? z : z[variante]);
+        ['links', 'mitte', 'rechts'].forEach(function (k) { if (k !== lt.pos && NUR_ZAHL.test(String(w[k] || '').trim())) w[k] = ''; });   // eine Seitenzahl je Zeile: die alte an anderer Stelle weg
+        w[lt.pos] = fmtText(fmt);
+        setzeVariante(z, variante, w);
+      }, variante === 'erste');
+      formatSetzen(d, lg.ab, fmt);
+    });
+    if (ok !== false) { format = fmt; if (LW.ablage && LW.ablage.merke) LW.ablage.merke('kf-zahlformat', fmt); }
+    if (!K) ui.toast('Seitenzahl eingefügt (' + LAGEN.filter(function (l) { return l[0] === (a.lage || 'unten-mitte'); }).map(function (l) { return l[1]; })[0] + ', «' + FORMATE.filter(function (f) { return f[0] === fmt; })[0][1] + '»).', 'ok');
+    return ok;
+  } });
+  LW.befehl('kopffuss.zahlformat', { titel: 'Format der Seitenzahl', aktiv: grund, gedrueckt: function () { return false; }, ausfuehren: function (a) {
+    var fmt = a && (a.format || a); if (!FORMATE.some(function (f) { return f[0] === fmt; })) return false;
+    format = fmt; if (LW.ablage && LW.ablage.merke) LW.ablage.merke('kf-zahlformat', fmt);
+    /* vorhandene Seitenzahlen der Zeilen dieses Abschnitts umschreiben */
+    var doc = LW.zustand.doc, si = seiteIndex(doc, K ? K.seite : LW.zustand.seitenId); if (si < 0) si = 0;
+    var ab = lage(doc, si, 'kopf').ab;
+    return mitBearbeitung('Format der Seitenzahl', function (d) {
+      ['kopf', 'fuss'].forEach(function (teil) {
+        zeileAendern(d, ab, teil, function (z) {
+          [z, z.erste, z.gerade].forEach(function (w) { if (!w) return; ['links', 'mitte', 'rechts'].forEach(function (k) { if (NUR_ZAHL.test(String(w[k] || '').trim())) w[k] = fmtText(fmt); }); });
+        });
+      });
+      formatSetzen(d, ab, fmt);
+    });
+  } });
+  LW.befehl('kopffuss.feld', { titel: 'Seitenzahl an der Schreibmarke', aktiv: imModus, ausfuehren: function (a) {
+    var ph = (a && (a.ph || a)) || '{seite}'; if (PH.indexOf(ph) < 0) ph = '{seite}';
+    if (!K) return false;
+    var sl = window.getSelection(), r = sl && sl.rangeCount ? sl.getRangeAt(0) : null, zelle = r && r.startContainer && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode);
+    zelle = zelle && zelle.closest ? zelle.closest('.lw-kf-zelle') : null;
+    if (!zelle || !K.el.contains(zelle)) { zelle = K.zellen[K.letzte || 'links']; r = document.createRange(); r.selectNodeContents(zelle); r.collapse(false); }
+    var doc = LW.zustand.doc, c = chip(doc, seiteIndex(doc, K.seite), ph);
+    r.deleteContents(); r.insertNode(c);
+    var nach = document.createTextNode('​'); c.parentNode.insertBefore(nach, c.nextSibling);
+    var r2 = document.createRange(); r2.setStart(nach, 1); r2.collapse(true); sl.removeAllRanges(); sl.addRange(r2);
+    try { zelle.focus({ preventScroll: true }); } catch (e) { /* egal */ }
+    K.puffer = werte();
+    return true;
+  } });
+  function schalter(id, titel, feld) {
+    LW.befehl(id, { titel: titel, aktiv: grund,
+      gedrueckt: function () { var doc = LW.zustand.doc; if (!doc || doc.art !== 'dokument') return false; var si = seiteIndex(doc, K ? K.seite : LW.zustand.seitenId); if (si < 0) si = 0; return !!lage(doc, si, K ? K.teil : 'kopf').zeile[feld]; },
+      ausfuehren: function () {
+        var doc = LW.zustand.doc, si = seiteIndex(doc, K ? K.seite : LW.zustand.seitenId); if (si < 0) si = 0;
+        var lg = lage(doc, si, K ? K.teil : 'kopf'), an = !lg.zeile[feld];
+        return mitBearbeitung(titel, function (d) {
+          ['kopf', 'fuss'].forEach(function (teil) {
+            zeileAendern(d, lg.ab, teil, function (z) {
+              if (feld === 'ersteAnders') { z.ersteAnders = an; if (!an) delete z.erste; else z.erste = drei(z.erste); }
+              else { z.geradeAnders = an; if (!an) delete z.gerade; else z.gerade = drei(z.gerade || z); }   // wie Word: die geraden Seiten beginnen mit dem bisherigen Inhalt
+            }, feld === 'ersteAnders');
+          });
+        });
+      } });
+  }
+  schalter('kopffuss.erste-anders', 'Erste Seite anders', 'ersteAnders');
+  schalter('kopffuss.gerade-anders', 'Gerade und ungerade Seiten anders', 'geradeAnders');
+  LW.befehl('kopffuss.abstand', { titel: 'Abstand der Kopf- oder Fusszeile vom Seitenrand', versteckt: true, aktiv: grund, ausfuehren: function (a) {
+    if (!a || (a.teil !== 'kopf' && a.teil !== 'fuss')) return false;
+    var mm = Math.round(+a.mm * 10) / 10; if (!(mm >= 3 && mm <= 60)) { ui.toast('Der Abstand muss zwischen 0,3 und 6 cm liegen.', 'hinweis'); return false; }
+    return mitBearbeitung(a.teil === 'kopf' ? 'Abstand der Kopfzeile' : 'Abstand der Fusszeile', function (d) {
+      var k = d.kopffuss && typeof d.kopffuss === 'object' ? d.kopffuss : (d.kopffuss = {});
+      k.abstand = k.abstand && typeof k.abstand === 'object' ? k.abstand : {};
+      k.abstand[a.teil] = mm;
+    });
+  } });
+  function abstandJetzt(teil) {
+    var doc = LW.zustand.doc; if (!doc || doc.art !== 'dokument') return 0;
+    var si = seiteIndex(doc, K ? K.seite : LW.zustand.seitenId); if (si < 0) si = 0;
+    var rd = D.seitenRaender(doc, si), pf = D.seitenFormat(doc, si);
+    var mm = teil === 'kopf' ? D.kopfOben(doc, rd) : pf.h - D.fussOben(doc, rd, pf) - D.KF_HOEHE;
+    return Math.round(mm) / 10;
+  }
+
+  /* ---------- Kontextreiter «Kopf- und Fusszeile» ---------- */
+  function menuSeitenzahl() {
+    var e = LAGEN.map(function (l) { return { text: l[1] + ' («' + FORMATE.filter(function (f) { return f[0] === format; })[0][1] + '»)', aktion: function () { LW.fuehreAus('kopffuss.seitenzahl', { lage: l[0], format: format }); } }; });
+    e.push('trenner');
+    e.push({ text: 'Seitenzahl an der Schreibmarke', aktion: function () { LW.fuehreAus('kopffuss.feld', { ph: '{seite}' }); } });
+    return e;
+  }
+  function menuFormat() {
+    return FORMATE.map(function (f) { return { text: (f[0] === format ? '✓ ' : '') + f[1], aktion: function () { LW.fuehreAus('kopffuss.zahlformat', { format: f[0] }); } }; });
+  }
+  function menuFeld() {
+    return PH.map(function (ph) { return { text: PH_NAME[ph], aktion: function () { LW.fuehreAus('kopffuss.feld', { ph: ph }); } }; });
+  }
+  function reiter() {
+    var T = LW.bandO_T, G = LW.bandO_G;
+    return { id: 'k-kopffuss', name: 'Kopf- und Fusszeile', kontext: true, taste: 'KF', wennDa: function () { return !!K; }, gruppen: [
+      G('k-kf-zahl', [
+        T({ b: 'kopffuss.seitenzahl', gr: 'g', kurz: 'Seitenzahl', sym: 'liste-nummer', pfeil: true, menu: menuSeitenzahl, tipp: 'Seitenzahl einfügen: oben oder unten, links, Mitte oder rechts', taste: 'SZ' }),
+        { stapel: [
+          T({ b: 'kopffuss.zahlformat', gr: 'k', kurz: 'Format', sym: 'liste-nummer', pfeil: true, menu: menuFormat, tipp: 'Format der Seitenzahl: 1, Seite 1, Seite 1 von 3, – 1 –, i, ii, iii', taste: 'FO' }),
+          T({ b: 'kopffuss.feld', gr: 'k', kurz: 'Feld', sym: 'text', pfeil: true, menu: menuFeld, tipp: 'Feld an der Schreibmarke: Seitenzahl, Anzahl Seiten, Titel, Kapitel, Datum', taste: 'FE' })
+        ] }
+      ], { name: 'Seitenzahl', sym: 'liste-nummer', prio: 2 }),
+      G('k-kf-optionen', [
+        { stapel: [
+          { haken: 'kopffuss.erste-anders', kurz: 'Erste Seite anders', taste: 'ES' },
+          { haken: 'kopffuss.gerade-anders', kurz: 'Gerade und ungerade Seiten anders', taste: 'GU' }
+        ] }
+      ], { name: 'Optionen', sym: 'seite', prio: 3 }),
+      G('k-kf-lage', [
+        { titel: 'Abstand vom Rand', zahlen: [
+          { zahl: 'kf-abstand-kopf', label: 'Kopfzeile oben:', einheit: 'cm', min: 0.3, max: 6, schritt: 0.1, taste: 'KO',
+            lese: function () { return abstandJetzt('kopf'); }, schreibe: function (w) { return LW.fuehreAus('kopffuss.abstand', { teil: 'kopf', mm: w * 10 }); }, tipp: function () { return 'Abstand der Kopfzeile vom oberen Seitenrand'; } },
+          { zahl: 'kf-abstand-fuss', label: 'Fusszeile unten:', einheit: 'cm', min: 0.3, max: 6, schritt: 0.1, taste: 'FU',
+            lese: function () { return abstandJetzt('fuss'); }, schreibe: function (w) { return LW.fuehreAus('kopffuss.abstand', { teil: 'fuss', mm: w * 10 }); }, tipp: function () { return 'Abstand der Fusszeile vom unteren Seitenrand'; } }
+        ] }
+      ], { name: 'Position', sym: 'einzug', prio: 4 }),
+      G('k-kf-mehr', [
+        T({ b: 'kopffuss.zeigen', gr: 'k', kurz: 'Alle Einstellungen …', sym: 'einstellungen', tipp: 'Dialog «Kopf- und Fusszeile»: Vorlagen, Gestaltung, Abschnitte', taste: 'DE' })
+      ], { name: 'Einstellungen', sym: 'einstellungen', prio: 5 }),
+      G('k-kf-schliessen', [
+        T({ b: 'kopffuss.schliessen', gr: 'g', kurz: 'Schliessen', sym: 'schliessen', tipp: 'Kopf- und Fusszeile schliessen (Esc)', taste: 'C' })
+      ], { name: 'Schliessen', sym: 'schliessen', prio: 1, fest: true })
+    ] };
+  }
+  LW.an('start', function () {
+    if (LW.BAND_O && Array.isArray(LW.BAND_O.kontext) && LW.bandO_T && LW.bandO_G && !LW.BAND_O.kontext.some(function (r) { return r.id === 'k-kopffuss'; })) {
+      try { LW.BAND_O.kontext.push(reiter()); } catch (e) { console.error('LW Kopf/Fuss Reiter', e); }
+    }
+  });
+  LW.kopffussDirekt = { starten: starten, beenden: beenden, speichern: speichern, offen: function () { return K ? { seite: K.seite, teil: K.teil, variante: K.variante, ab: K.ab } : null; }, werte: werte, FORMATE: FORMATE };
 })();

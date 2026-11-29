@@ -7,7 +7,7 @@
    - Rechter Einzug (△ rechts, data-lineal="einzug-rechts")
    Einzuege liegen im heutigen Modell an der Formatvorlage (einzugLinks, einzugRechts, einzugErste in mm,
    06-modell.js:418). Der Tipp nennt jeweils die betroffene Formatvorlage.
-   O-05c Tabstopps warten auf Kern (K-05, Modellfeld tabs) und werden noch nicht angezeigt.
+   O-05c Tabstopps (Auftrag 29.11.2026): Wahlknopf, setzen, ziehen, löschen, Doppelklick = Dialog (zeichneTabs, Kern 12-text.js LW.tabs).
    K-10b: Ziehen aus dem waagrechten oder senkrechten Lineal erzeugt eine Hilfslinie (13g-hilfslinien.js).
    Schnittstelle: LW.lineal.an(), setze(bool), messung(), marken(). Befehle: lineal.zeigen, vorlage.einzug. */
 (function () {
@@ -310,6 +310,8 @@
       baueEinzugGriff('lw-lineal-einzug--rechts', em.rechtsMm, 'einzug-rechts', 'Rechter Einzug', em.einzugRechts);
     }
 
+    if (em && LW.tabs) { try { zeichneTabs(m, x0, px); } catch (err) { console.error('LW Lineal Tabs', err); } }
+
     var teile = [(m.art === 'dokument' ? 'Seite ' : 'Folie ') + cm(m.seiteMm) + ' cm breit'];
     if (m.randLinksMm !== null) teile.push('Rand links ' + cm(m.randLinksMm) + ' cm, rechts ' + cm(m.randRechtsMm) + ' cm');
     else if (m.rahmenLinksMm !== null) teile.push('Rahmen: ' + cm(m.rahmenLinksMm) + ' cm vom linken, ' + cm(m.rahmenRechtsMm) + ' cm vom rechten Rand');
@@ -320,6 +322,108 @@
     leiste.appendChild(el('span', { class: 'lw-lineal-info', 'data-lineal': 'info', text: zusammen }));
     zeichneSenkrecht(m);
   }
+
+  /* ---------- Tabstopps im Lineal (Auftrag 29.11.2026; Kern in 12-text.js LW.tabs) ----------
+     Wahlknopf links schaltet die Art weiter (links, zentriert, rechts, dezimal, vertikale Linie). Klick in die untere Hälfte des Lineals über dem
+     Textbereich setzt einen Stopp dieser Art (ziehen nach unten: wie bisher eine Hilfslinie). Marke ziehen verschiebt (Hilfslinie und Mass in cm),
+     aus dem Lineal ziehen löscht, Doppelklick öffnet den Dialog «Tabstopps». Tastatur auf der Marke: ←/→ (Umschalt: 5 mm), Entf löscht, Enter Dialog. */
+  var TAB_SYM = {
+    links: '<path d="M3 1.5v9h7.5"/>', mitte: '<path d="M6 1.5v9M1.5 10.5h9"/>', rechts: '<path d="M9 1.5v9H1.5"/>',
+    dezimal: '<path d="M5 1.5v9M1 10.5h8"/><circle cx="9.5" cy="6.5" r="1.1" fill="currentColor" stroke="none"/>', linie: '<path d="M6 .5v11"/>'
+  };
+  function tabSvg(art) { var d = document.createElement('span'); d.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">' + (TAB_SYM[art] || TAB_SYM.links) + '</svg>'; return d.firstChild; }
+  function tabUrsprung(m) {
+    var a = E.auswahl(), id = a && a.blockIds && a.blockIds[0], pEl = id ? m.seiteEl.querySelector('p.lw-b[data-block="' + id + '"]') || document.querySelector('#lw-seiten p.lw-b[data-block="' + id + '"]') : null;
+    if (!pEl) return null;
+    var u = LW.tabs.ursprung(pEl); if (!u) return null;
+    return { links: (u.links - m.links) / m.pxProMm, rechts: (u.rechts - m.links) / m.pxProMm, pEl: pEl };
+  }
+  function zeichneTabs(m, x0, px) {
+    var T = LW.tabs, ur = tabUrsprung(m);
+    var wahl = T.wahl();
+    var wk = el('button', { type: 'button', class: 'lw-lineal-tabwahl', 'data-lineal': 'tab-wahl', 'data-art': wahl,
+      'aria-label': 'Art des Tabstopps: ' + T.NAMEN[wahl] + '. Klick wechselt zur nächsten Art.', title: 'Tabstopp: ' + T.NAMEN[wahl] + ' (Klick wechselt)' });
+    wk.appendChild(tabSvg(wahl));
+    wk.addEventListener('mousedown', function (ev) { ev.preventDefault(); ev.stopPropagation(); });
+    wk.addEventListener('click', function (ev) { ev.preventDefault(); T.naechsteWahl(); plane(); });
+    leiste.appendChild(wk);
+    if (!ur) return;
+    var a = E.auswahl(), f = a.blockIds.length ? LW.block(a.blockIds[0]) : null, eigen = !!(f && Array.isArray(f.block.tabs));
+    var liste = T.aktuelle(), std = LW.standardTab(LW.zustand.doc);
+    function xVon(mmText) { return x0 + (ur.links + mmText) * px; }
+    function mmVon(clientX, fein) { var lr = leiste.getBoundingClientRect(), z = (clientX - lr.left - x0) / px - ur.links, s = fein ? 0.1 : 0.5; return Math.round(z / s) * s; }
+    var breite = ur.rechts - ur.links;
+    /* Zone zum Setzen */
+    var zone = el('span', { class: 'lw-lineal-tabzone', 'data-lineal': 'tab-zone', title: 'Klicken: Tabstopp «' + T.NAMEN[wahl] + '» setzen · nach unten ziehen: Hilfslinie' });
+    zone.style.left = xVon(0) + 'px'; zone.style.width = Math.max(0, breite * px) + 'px';
+    zone.addEventListener('mousedown', function (ev) {
+      if (ev.button) return;
+      ev.preventDefault(); ev.stopPropagation();
+      var x0e = ev.clientX, y0e = ev.clientY, weiter = false;
+      function mv(e2) { if (!weiter && Math.abs(e2.clientY - y0e) > 5) { weiter = true; aus(); if (LW.hilfslinien) LW.hilfslinien.zieheNeu(e2, 'y'); } }
+      function up(e2) { aus(); if (weiter) return; var mm = mmVon(e2.clientX, e2.altKey); if (mm < 0 || mm > breite + 0.01 || Math.abs(e2.clientX - x0e) > 8) return; LW.fuehreAus('tabs.setzen', { pos: mm, art: T.wahl(), fuell: 'keine' }); }
+      function aus() { document.removeEventListener('mousemove', mv, true); document.removeEventListener('mouseup', up, true); }
+      document.addEventListener('mousemove', mv, true); document.addEventListener('mouseup', up, true);
+    });
+    leiste.appendChild(zone);
+    /* Standardtabstopps nach dem letzten eigenen */
+    var letzte = 0; liste.forEach(function (t) { if (t.art !== 'linie') letzte = Math.max(letzte, t.pos); });
+    for (var sx = (Math.floor(letzte / std) + 1) * std; sx < breite - 0.5; sx += std) {
+      var st = el('span', { class: 'lw-lineal-std', 'data-lineal': 'tab-standard', 'aria-hidden': 'true', 'data-mm': String(Math.round(sx * 100) / 100) }); st.style.left = xVon(sx) + 'px'; leiste.appendChild(st);
+    }
+    /* Marken */
+    liste.forEach(function (t) {
+      var name = T.NAMEN[t.art] + (t.fuell !== 'keine' ? ', Füllzeichen ' + T.FUELL_NAMEN[t.fuell].split(' ')[0] : '');
+      var b = el('button', { type: 'button', class: 'lw-lineal-tab' + (eigen ? '' : ' lw-lineal-tab--vorlage'), 'data-lineal': 'tab', 'data-art': t.art, 'data-mm': String(t.pos),
+        'aria-label': 'Tabstopp ' + name + ' bei ' + cm(t.pos) + ' cm' + (eigen ? '' : ' (aus der Formatvorlage)') + '. Ziehen verschiebt, aus dem Lineal ziehen löscht, Doppelklick öffnet die Tabstopps.',
+        title: 'Tabstopp ' + name + ' · ' + cm(t.pos) + ' cm' });
+      b.appendChild(tabSvg(t.art));
+      b.style.left = xVon(t.pos) + 'px';
+      b.addEventListener('pointerdown', function (ev) { tabZug(ev, t, m, ur, mmVon); });
+      b.addEventListener('dblclick', function (ev) { ev.preventDefault(); ev.stopPropagation(); LW.fuehreAus('tabs.dialog', { pos: t.pos }); });
+      b.addEventListener('keydown', function (ev) {
+        var d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+        if (d) { ev.preventDefault(); LW.fuehreAus('tabs.verschieben', { von: t.pos, nach: Math.max(0, t.pos + d * (ev.shiftKey ? 5 : 1)) }); return; }
+        if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); LW.fuehreAus('tabs.loeschen', { pos: t.pos }); return; }
+        if (ev.key === 'Enter') { ev.preventDefault(); LW.fuehreAus('tabs.dialog', { pos: t.pos }); }
+      });
+      leiste.appendChild(b);
+    });
+  }
+  function tabZug(e, t, m, ur, mmVon) {
+    if (e.button || (LW.gesperrt && LW.gesperrt())) return;
+    e.preventDefault(); e.stopPropagation();
+    var griff = e.currentTarget; try { griff.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+    var x0e = e.clientX, bewegt = false, weg = false, ziel = t.pos;
+    var linie = el('div', { class: 'lw-lineal-hilfslinie', 'aria-hidden': 'true' }), tipp = el('div', { class: 'lw-lineal-ziehtipp', 'aria-hidden': 'true' });
+    var lb = leiste.getBoundingClientRect(), sr = m.seiteEl.getBoundingClientRect();
+    linie.style.top = lb.bottom + 'px'; linie.style.height = Math.max(120, Math.min(window.innerHeight - lb.bottom, sr.height)) + 'px';
+    document.body.appendChild(linie); document.body.appendChild(tipp);
+    function zeige(cx, text) { linie.style.left = Math.round(cx) + 'px'; linie.hidden = weg; tipp.textContent = text; tipp.style.left = Math.max(8, Math.min(window.innerWidth - 220, Math.round(cx + 10))) + 'px'; tipp.style.top = (Math.round(lb.bottom) + 6) + 'px'; }
+    zeige(x0e, 'Tabstopp ' + cm(t.pos) + ' cm · Esc bricht ab');
+    function mv(ev) {
+      if (Math.abs(ev.clientX - x0e) > 2) bewegt = true;
+      var lb2 = leiste.getBoundingClientRect();
+      weg = ev.clientY > lb2.bottom + 28 || ev.clientY < lb2.top - 20;
+      ziel = Math.max(0, Math.min(ur.rechts - ur.links, mmVon(ev.clientX, ev.altKey)));
+      zeige(ev.clientX, weg ? 'Loslassen löscht den Tabstopp' : 'Tabstopp ' + LW.tabs.NAMEN[t.art] + ': ' + cm(ziel) + ' cm');
+    }
+    function ende(abbrechen) {
+      document.removeEventListener('pointermove', mv, true); document.removeEventListener('pointerup', up, true);
+      document.removeEventListener('pointercancel', abbruch, true); document.removeEventListener('keydown', taste, true);
+      linie.remove(); tipp.remove();
+      if (abbrechen) { plane(); return; }
+      if (weg) LW.fuehreAus('tabs.loeschen', { pos: t.pos });
+      else if (bewegt && Math.abs(ziel - t.pos) >= 0.05) LW.fuehreAus('tabs.verschieben', { von: t.pos, nach: ziel });
+      plane();
+    }
+    function up() { ende(false); }
+    function abbruch() { ende(true); }
+    function taste(ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); ende(true); } }
+    document.addEventListener('pointermove', mv, true); document.addEventListener('pointerup', up, true);
+    document.addEventListener('pointercancel', abbruch, true); document.addEventListener('keydown', taste, true);
+  }
+  LW.an('tab-wahl', function () { plane(); });
 
   /* ---------- K-10b: senkrechtes Lineal (fest am linken Rand der Arbeitsfläche, zeigt die Seiten im Sichtfeld in cm von oben) ---------- */
   var senkrecht = null;

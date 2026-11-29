@@ -447,8 +447,14 @@
     return e;
   }
   D.KF_HOEHE = 5;   // mm, eine Zeile 9 pt
-  D.kopfOben = function (doc, r) { r = r || doc.raender; return Math.max(3, r.o - D.KF_HOEHE - 4); };
-  D.fussOben = function (doc, r, pf) { r = r || doc.raender; pf = pf || doc.format; return Math.min(pf.h - D.KF_HOEHE - 3, pf.h - r.u + 4); };   // pf: Seitenformat (K-13d), sonst doc.format
+  /* Abstand vom Seitenrand (Auftrag 29.11.2026, wie Word «Kopfzeile von oben» / «Fusszeile von unten»): doc.kopffuss.abstand = { kopf: mm, fuss: mm },
+     beide freiwillig (3 bis 60 mm). Fehlt der Wert, gilt die Lage wie bisher (am Rand des Satzspiegels). */
+  D.kfAbstand = function (doc, teil) {
+    var a = doc && doc.kopffuss && doc.kopffuss.abstand, w = a && typeof a === 'object' ? +a[teil] : NaN;
+    return isFinite(w) && w >= 3 && w <= 60 ? w : null;
+  };
+  D.kopfOben = function (doc, r) { var a = D.kfAbstand(doc, 'kopf'); if (a != null) return a; r = r || doc.raender; return Math.max(3, r.o - D.KF_HOEHE - 4); };
+  D.fussOben = function (doc, r, pf) { r = r || doc.raender; pf = pf || doc.format; var a = D.kfAbstand(doc, 'fuss'); if (a != null) return pf.h - a - D.KF_HOEHE; return Math.min(pf.h - D.KF_HOEHE - 3, pf.h - r.u + 4); };   // pf: Seitenformat (K-13d), sonst doc.format
   D.schmuecke = function (sEl, seite, opt) {
     opt = opt || {};
     var doc = opt.doc || LW.zustand.doc; if (!doc || !sEl) return;

@@ -542,6 +542,7 @@
     if (trennt) { s.classList.add('lw-pdf-trennt'); try { weicheTrenner(s); } catch (e) { console.error('LW PDF Silbentrennung', e); } }
     kastenErgaenzen(s, blockKarte(doc));
     behaelter.appendChild(s);
+    if (LW.tabs && LW.tabs.layout) { try { LW.tabs.layout(s, doc, { pdf: true }); } catch (e) { console.error('LW PDF Tabs', e); } }   // Tabulatoren (12-text.js): Breiten, Füllzeichen und Balken vor dem Vermessen
     /* K-07 im PDF: rendereSeite setzt die Umfluss-Platzhalter erst nach dem Einhängen (Mikroaufgabe); gemessen wird aber sofort. Darum hier gleich setzen
        (13e-umfluss.js U.setze arbeitet bei eingehängtem Rahmen sofort und ersetzt vorhandene Platzhalter). */
     if (LW.umfluss && LW.umfluss.setze) Array.prototype.forEach.call(s.querySelectorAll(':scope > .lw-rahmen[data-rahmen]'), function (rEl) {

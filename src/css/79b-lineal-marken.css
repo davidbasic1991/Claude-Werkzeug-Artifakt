@@ -37,7 +37,7 @@ span[data-tab].lw-tab--linie{border-bottom:1px solid currentColor}
 .lw-tab-balken{position:absolute;top:0;bottom:0;width:0;border-left:.75px solid currentColor;pointer-events:none}
 
 /* Tabstopps im Lineal: Wahlknopf links, Marken je Art, Standardstopps als feine Striche */
-.lw-lineal-tabwahl{position:absolute;left:2px;top:2px;z-index:4;pointer-events:auto;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background-color:var(--flaeche-erhoeht);color:var(--text);cursor:pointer}
+.lw-lineal-tabwahl{position:absolute;left:3px;top:23px;z-index:4;pointer-events:auto;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background-color:var(--flaeche-erhoeht);color:var(--text);cursor:pointer}
 .lw-lineal-tabwahl:hover{box-shadow:var(--ring)}
 .lw-lineal-tabwahl:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
 .lw-lineal-tabwahl svg,.lw-lineal-tab svg{width:12px;height:12px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:square}
@@ -49,3 +49,15 @@ span[data-tab].lw-tab--linie{border-bottom:1px solid currentColor}
 .lw-lineal-std{position:absolute;top:21px;width:1px;height:3px;background:var(--text-3);pointer-events:none}
 .lw-lineal-tabzone{position:absolute;top:11px;height:13px;z-index:2;pointer-events:auto;cursor:copy}
 @media print{.lw-tab-balken{border-left-color:#000}}
+/* Wahlknopf sitzt unten links (unter der Skala), die Infozeile rückt daneben */
+#lw-lineal .lw-lineal-info{left:30px}
+
+/* Dialog «Tabstopps» */
+.lw-tabs-spalten{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--a6,18px)}
+.lw-tabs-links,.lw-tabs-rechts{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lw-tabs-links label,.lw-tabs-rechts>label,.lw-tabs-titel{font-weight:600;font-size:var(--fs-klein,13px);margin-top:4px}
+.lw-tabs-liste{min-height:132px;width:100%}
+.lw-tabs-knoepfe{display:flex;flex-wrap:wrap;gap:6px}
+.lw-tabs-wahl{display:flex;flex-direction:column;gap:2px}
+.lw-tabs-radio{display:flex;align-items:center;gap:6px;font-weight:400;cursor:pointer}
+@media (max-width:620px){.lw-tabs-spalten{grid-template-columns:1fr}}
