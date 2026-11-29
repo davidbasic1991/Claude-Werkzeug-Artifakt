@@ -230,6 +230,18 @@
     var reiter = document.getElementById('lw-band-o-reiter');
     if (!reiter || !LW.bandO.istOffice() || !reiter.clientWidth) return;
 
+    /* Praesentation: kuerzere Reiterbeschriftungen und schmalere Polsterung (31-band.css); der volle Name bleibt als title/aria-label.
+       Das Dokument-Band behaelt Klasse und Namen unveraendert. */
+    var istPr = !!(LW.zustand && LW.zustand.doc && LW.zustand.doc.art === 'praesentation');
+    reiter.classList.toggle('lw-bo-reiter--praes', istPr);
+    var defs = (istPr && LW.BAND_O && LW.BAND_O.praesentation) || [];
+    var voll = {};
+    defs.forEach(function (d) { if (d.voll) voll[d.id] = d; });
+    Array.prototype.forEach.call(reiter.querySelectorAll(':scope > [role="tab"]'), function (t) {
+      var d = voll[t.getAttribute('data-reiter')];
+      if (d) { t.setAttribute('title', d.voll); t.setAttribute('aria-label', d.name + ' (' + d.voll + ')'); t.setAttribute('data-voll', d.voll); }
+    });
+
     var altMehr = reiter.querySelector(':scope > .lw-bo-reiter-mehr');
     if (altMehr) altMehr.remove();
     reiter.classList.remove('lw-bo-reiter--eng');
@@ -266,7 +278,7 @@
       var r = mehrBtn.getBoundingClientRect();
       var eintraege = versteckt.map(function (t) {
         var id = t.getAttribute('data-reiter');
-        return { text: t.textContent, aktion: function () { LW.bandO.reiter(id, false); } };
+        return { text: t.getAttribute('data-voll') || t.textContent, aktion: function () { LW.bandO.reiter(id, false); } };
       });
       if (LW.bandHilfen && LW.bandHilfen.menuAn) LW.bandHilfen.menuAn(mehrBtn, r.left, r.bottom + 6, eintraege);
       else ui.menu(r.left, r.bottom + 6, eintraege);
