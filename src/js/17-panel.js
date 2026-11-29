@@ -59,6 +59,8 @@
       ziel.appendChild(el('div', { class: 'lw-kachel lw-panel-wahl', id: 'lw-panel-wahl' }, [ui.sym(praes ? 'folie' : 'seite'),
         el('div', {}, [el('b', { text: zeile1 }), el('span', { text: (praes ? 'Präsentation' : 'Dokument') + ' «' + doc.titel + '»' })])]));
     }
+    /* 29.11.2026: Schalter eines Bausteins aus den Dossiers (17g-varianten.js) */
+    if (LW.varianten && LW.varianten.panelTeil) { try { var vteil = LW.varianten.panelTeil(); if (vteil) ziel.appendChild(vteil); } catch (ev) { console.error(ev); } }
     var a = E.auswahl(), f = a.rahmenId && a.blockIds[0] ? LW.block(a.blockIds[0]) : null;
     if (f && f.block.typ === 'absatz') {
       var sel = el('select', { class: 'lw-auswahl', id: 'lw-panel-vorlage' }, LW.vorlagenListe().map(function (v) {

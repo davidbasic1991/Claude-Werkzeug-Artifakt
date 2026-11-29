@@ -1,0 +1,19 @@
+/* 34g-varianten: Galerie «Bausteine aus deinen Dossiers» und Abschnitt «Baustein» in den Eigenschaften (17g-varianten.js).
+   Die Vorschau zeigt Dokumentfarben (Papier weiss), die Hülle folgt dem Programm. */
+.lw-var-dialog .lw-dialog-inhalt{display:flex;flex-direction:column;gap:10px;max-height:min(78vh,820px);overflow:auto}
+.lw-var-hinweis{margin:0;color:var(--t-aus,inherit);font-size:13px}
+.lw-var-reiter{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;z-index:1;padding:4px 0;background:inherit}
+.lw-var-tab{font:inherit;font-size:13px;border-radius:999px;padding:4px 12px;border:1px solid currentColor;background:none;color:inherit;opacity:.75;cursor:pointer}
+.lw-var-tab.an{opacity:1;font-weight:700}
+.lw-var-tab:focus-visible,.lw-var-karte:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.lw-var-h{font-size:14px;margin:10px 0 4px}
+.lw-var-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.lw-var-karte{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:8px;background:none;color:inherit;cursor:pointer;min-width:0}
+.lw-var-karte:hover{border-color:currentColor}
+.lw-var-vorschau{background:#fff;color:#2A1A10;border-radius:6px;padding:8px;min-height:48px;overflow:hidden;pointer-events:none}
+.lw-var-vorschau table{table-layout:fixed}
+.lw-var-name{font-size:12px;opacity:.85}
+.lw-var-panel{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid rgba(128,128,128,.3)}
+.lw-var-panel-kopf{font-weight:700;font-size:13px}
+.lw-var-zeile{display:grid;grid-template-columns:80px 1fr;align-items:center;gap:6px;font-size:12px}
+.lw-var-wahl{min-width:0}
