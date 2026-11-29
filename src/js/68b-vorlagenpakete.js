@@ -16,7 +16,7 @@
   'use strict';
   var LW = window.LW, el = LW.ui.el, ui = LW.ui;
   var VP = LW.vorlagenpakete = LW.vorlagenpakete || {};
-  var STAEMME = [['basix-pro', 'Basix Pro'], ['fabe-arbeitsdossier', 'FaBe Arbeitsdossier'], ['ls101', 'Präsentation LS 1.01'], ['frei', 'Freie Designs']];
+  var STAEMME = [['basix-pro', 'Basix Pro'], ['fabe-arbeitsdossier', 'FaBe Arbeitsdossier'], ['ls101', 'Präsentation LS 1.01'], ['dossier-saetze', 'Dossier-Vorlagensätze'], ['frei', 'Freie Designs']];
   var STAMMNAME = {}; STAEMME.forEach(function (s) { STAMMNAME[s[0]] = s[1]; });
   var HERKUNFT = [['original', 'Original'], ['aehnlich', 'Ähnlich'], ['kontrast', 'Kontrastierend']];
   var HERKUNFTNAME = { original: 'Original', aehnlich: 'Ähnlich', kontrast: 'Kontrastierend' };
@@ -24,7 +24,7 @@
   var ROLLENNAME = { hintergrund: 'Hintergrund', text: 'Text', ueberschrift: 'Überschrift', akzent: 'Akzent', flaeche: 'Fläche', linie: 'Linie' };
   /* Felder einer Formatvorlage: Kern (bisher) und neu (Vertrag 1) */
   var KERNFELDER = ['name', 'schrift', 'groesse', 'fett', 'kursiv', 'farbe', 'zeilenhoehe', 'davor', 'danach', 'ebene'];
-  var ZEICHENFELDER = ['schrift', 'groesse', 'fett', 'kursiv', 'farbe'];   // Vertrag 3, Fassung 2: Felder einer Zeichenvorlage im Paket (dazu name, basis)
+  var ZEICHENFELDER = ['schrift', 'groesse', 'fett', 'kursiv', 'farbe', 'unterstrichen'];   // Vertrag 3, Fassung 2: Felder einer Zeichenvorlage im Paket (dazu name, basis)
   var NEUFELDER = ['ausrichtung', 'linieUnten', 'linieOben', 'linieLinks', 'flaeche', 'innen', 'einzugLinks', 'einzugRechts', 'einzugErste', 'versal', 'laufweite', 'unterstrichen', 'nummer'];
   var MM_PX = 96 / 25.4;
 
@@ -252,7 +252,7 @@
         else v.farbe = istUeberschrift(id, v) ? f.ueberschrift : f.text;
       }
       NEUFELDER.forEach(function (k) { if (q[k] !== undefined && q[k] !== null) v[k] = kopie(q[k]); else delete v[k]; });
-      if (!abgel || v.ebene !== undefined) v.ebene = Math.max(0, Math.min(3, parseInt(v.ebene, 10) || 0));
+      if (!abgel || v.ebene !== undefined) v.ebene = Math.max(0, Math.min(4, parseInt(v.ebene, 10) || 0));
       /* K-05a/b: Das Paket setzt alle Felder selbst. Die Basis-Vorlage ist ausdrücklich «keine» (null), damit das Aussehen genau dem Paket entspricht und eine
          spätere Änderung einer anderen Vorlage (z. B. «Standard») das Paketformat nicht unbemerkt verändert. Die Folgevorlage (Feld «folge») ändert das Paket
          nur bei neu angelegten Formaten: sie selbst, Überschriften «Standard» (wie Word). Vorhandene Formate behalten ihre Folge. */
@@ -272,7 +272,7 @@
       KERNFELDER.forEach(function (k) { if (v[k] === undefined && std[k] !== undefined) v[k] = kopie(std[k]); });
       if (m.q.schrift == null) v.schrift = (ue && p.schriftTitel) ? p.schriftTitel : (p.schrift || v.schrift);
       if (m.q.farbe == null) v.farbe = ue ? f.ueberschrift : f.text;
-      v.ebene = Math.max(0, Math.min(3, parseInt(v.ebene, 10) || 0));
+      v.ebene = Math.max(0, Math.min(4, parseInt(v.ebene, 10) || 0));
       df[m.id] = v.farbe;
     });
     /* 2. Übrige Vorlagen: Schrift des Pakets; Farbe wie im Dialog «Designs» (nur, wenn sie nicht von Hand geändert ist) */

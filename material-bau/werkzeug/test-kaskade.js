@@ -28,7 +28,7 @@ var zeile = (css.split('\n').filter(function (z) { return z.indexOf('[data-vorla
 pruefe('u1b: Zeile im CSS vorhanden', zeile !== '');
 pruefe('u1b: Grösse 18pt geerbt', zeile.indexOf('font-size:18pt') >= 0);
 pruefe('K-12a: Grösse und Abstand mit Faktor --lw-fs', /font-size:calc\(18pt \* var\(--lw-fs,1\)\)/.test(LW.vorlagenCss(d)) && /margin-top:calc\(12pt \* var\(--lw-fs,1\)\)/.test(LW.vorlagenCss(d)));
-pruefe('u1b: Schrift Inter geerbt', zeile.indexOf('font-family:"Inter"') >= 0);
+pruefe('u1b: Schrift Inter geerbt', zeile.indexOf('font-family:"Century Gothic"') >= 0);   /* Bau A-fv: Century Gothic ist die Grundschrift neuer Dokumente */
 pruefe('u1b: fett geerbt', zeile.indexOf('font-weight:700') >= 0);
 pruefe('u1b: eigene Farbe gewinnt', zeile.indexOf('color:#FF0000') >= 0);
 pruefe('u1b: Abstand davor geerbt (12pt)', zeile.indexOf('margin-top:12pt') >= 0);
@@ -60,7 +60,7 @@ if (LW.vorlageWerte) {
   pruefe('unbekannte Vorlage: null', LW.vorlageWerte(d, 'nix') === null);
   /* Vorlage ohne basis: gleiche Werte (Kopie, Original unverändert) */
   var s = LW.vorlageWerte(d, 'standard');
-  pruefe('ohne basis: Werte gleich', s.groesse === d.vorlagen.standard.groesse && s.schrift === 'Inter' && s.basis === null);
+  pruefe('ohne basis: Werte gleich', s.groesse === d.vorlagen.standard.groesse && s.schrift === 'Century Gothic' && s.basis === null);
   pruefe('Original nicht verändert', d.vorlagen.u1b.basis === 'u1' && d.vorlagen.standard.basis === undefined);
 }
 pruefe('vorlageWerte vorhanden', typeof LW.vorlageWerte === 'function');
@@ -83,7 +83,7 @@ pruefe('vorlageBasisMoeglich vorhanden', typeof LW.vorlageBasisMoeglich === 'fun
 /* --- 4. Bestehende Dokumente: CSS unverändert (Vergleichswert vor K-05a gemessen: 8262 Zeichen) --- */
 var aus = [];
 ['dokument', 'praesentation'].forEach(function (a) { var x = LW.neuesDokument('T', a); aus.push(LW.vorlagenCss(x)); aus.push(LW.vorlagenCss(x, '.x')); });
-var t = ohneFs(aus.join('\n----\n')).split('\n').filter(function (z) { return z.indexOf('[data-zv=') < 0 && z.indexOf('[data-rl=') < 0; }).join('\n');   /* K-05c: Zeichenvorlagen-Zeilen kommen dazu, alles andere bleibt; D6: ebenso die Rahmenlinien-Zeile [data-rl=] */
+var t = ohneFs(aus.join('\n----\n')).split('\n').filter(function (z) { return z.indexOf('[data-zv=') < 0 && z.indexOf('[data-rl=') < 0 && z.indexOf('[data-vorlage="u4"]') < 0; }).join('\n').split('"Century Gothic","TeX Gyre Adventor",system-ui').join('"Inter",system-ui');   /* Bau A-fv: Grundschrift Century Gothic und Überschrift 4 sind neu; der Rest muss gleich bleiben (Vergleich mit Inter, ohne u4) */   /* K-05c: Zeichenvorlagen-Zeilen kommen dazu, alles andere bleibt; D6: ebenso die Rahmenlinien-Zeile [data-rl=] */
 pruefe('CSS Standardvorlagen unverändert (Länge ' + t.length + ')', t.length === 8262);
 pruefe('CSS Standardvorlagen unverändert (sha256)', crypto.createHash('sha256').update(t).digest('hex') === 'f2bae0342cb591e1f067fa2fafba6b81a5598a9014f773d4962dcca856abee03');
 
