@@ -97,6 +97,7 @@ pruefe('jede Art wählbar (Lineal)', ['mitte', 'rechts', 'dezimal', 'linie', 'li
 pruefe('Format übertragen nimmt tabs mit (nach dem Abgleich, an denselben Schritt angehängt)', /tabs: Array\.isArray\(f\.block\.tabs\)/.test(t12) && /f\.block\.tabs = JSON\.parse\(JSON\.stringify\(p\.tabs\)\)/.test(t12) && /anhaengen: true/.test(t12) && t12.indexOf("E.syncAusDom('Format übertragen');") < t12.indexOf('var tabIds'));
 pruefe('Tab-Breite als Klasse, kein style-Attribut (10-editor.js unsauber)', /function setzeBreite/.test(t12) && !/sp\.style\.width/.test(t12));
 pruefe('PDF setzt Tabulatoren vor dem Vermessen', /LW\.tabs\.layout\(s, doc, \{ pdf: true \}\)/.test(quelle('js/40-export-pdf.js')));
+pruefe('Tabs in Tabellenzellen werden gesetzt (Ursprung = Zellrand, Standardabstand)', /querySelectorAll\('table\.lw-tabelle td, table\.lw-tabelle th'\)/.test(t12) && /var par = istZelle\(pEl\) \? pEl : pEl\.parentNode/.test(t12));
 pruefe('Tab-Taste: Listen und Tabellen ausgenommen', /data-liste'\) \|\| k\.closest\('td, th, table, \.lw-kf-edit'\)/.test(t12));
 var l79 = quelle('js/79-lineal.js');
 pruefe('Lineal: Wahlknopf, Zone, Marken, Ziehen, Doppelklick', ['tab-wahl', 'tab-zone', "'data-lineal': 'tab'", 'tabs.verschieben', 'tabs.loeschen', "LW.fuehreAus('tabs.dialog'"].every(function (s) { return l79.indexOf(s) >= 0; }));

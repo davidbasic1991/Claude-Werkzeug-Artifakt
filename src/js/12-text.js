@@ -725,11 +725,12 @@
   function massstab(e) { var s = e.closest('.lw-seite') || e, w = s.offsetWidth; return w > 0 ? s.getBoundingClientRect().width / w : 1; }   // Bildschirm-px je CSS-px (Zoom)
   /* Linker und rechter Rand des Textbereichs eines Absatzes in Bildschirm-px: Inhaltskante des umgebenden Rahmens (bzw. der Zelle) */
   T.ursprung = function (pEl) {
-    var par = pEl.parentNode; if (!par || !par.getBoundingClientRect) return null;
+    var par = istZelle(pEl) ? pEl : pEl.parentNode; if (!par || !par.getBoundingClientRect) return null;   // Tabellenzelle: Text steht direkt im td
     var r = par.getBoundingClientRect(), cs = getComputedStyle(par), k = massstab(pEl);
     return { links: r.left + ((parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.paddingLeft) || 0)) * k,
       rechts: r.right - ((parseFloat(cs.borderRightWidth) || 0) + (parseFloat(cs.paddingRight) || 0)) * k, pxProMm: MM_CSS * k, k: k };
   };
+  function istZelle(e) { return !!e && (e.tagName === 'TD' || e.tagName === 'TH'); }
   function blockIn(doc, id) {
     if (!id) return null;
     if (doc === LW.zustand.doc) { var f = LW.block(id); return f ? f.block : null; }
@@ -773,7 +774,8 @@
   }
   function layoutAbsatz(pEl, doc, opt, cache) {
     var spans = pEl.querySelectorAll('span[data-tab]');
-    var block = blockIn(doc, pEl.getAttribute('data-block'));
+    /* Tabellenzelle (Text direkt im td/th, ohne Absatz-Element): keine eigenen Stopps im Modell, es gelten die Standardtabstopps ab dem Zellrand (wie Word) */
+    var block = istZelle(pEl) ? null : blockIn(doc, pEl.getAttribute('data-block'));
     var stopps = [];
     if (block) {
       if (Array.isArray(block.tabs)) stopps = LW.absatzTabs(doc, block);
@@ -839,6 +841,10 @@
     doc = doc || LW.zustand.doc; wurzel = wurzel || document.getElementById('lw-seiten');
     if (!doc || !wurzel) return 0;
     var cache = {}, n = 0, mitTabs = !!(doc.vorlagen && Object.keys(doc.vorlagen).some(function (k) { return doc.vorlagen[k] && Array.isArray(doc.vorlagen[k].tabs) && doc.vorlagen[k].tabs.length; }));
+    Array.prototype.forEach.call(wurzel.querySelectorAll('table.lw-tabelle td, table.lw-tabelle th'), function (z) {   // Tabs in Zellen (z. B. aus Word)
+      if (!z.querySelector('span[data-tab]')) return;
+      try { layoutAbsatz(z, doc, opt, cache); n++; } catch (e) { console.error('LW Tabs', e); }
+    });
     Array.prototype.forEach.call(wurzel.querySelectorAll('p.lw-b'), function (p) {
       if (!mitTabs && !p.querySelector('span[data-tab]') && !p.classList.contains('lw-tab-balken-an')) {
         var b = blockIn(doc, p.getAttribute('data-block'));

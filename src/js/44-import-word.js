@@ -451,6 +451,9 @@
       var b = zahlAtt(sz, 'w'), h = zahlAtt(sz, 'h'), o = { raender: null, quer: false, typ: ty ? wv(ty) : 'nextPage', start: nr && att(nr, 'start') !== null ? zahlAtt(nr, 'start') : null, b: b ? twipMm(b) : null, h: h ? twipMm(h) : null };
       if (mar) {
         var r = { o: zahlAtt(mar, 'top'), r: zahlAtt(mar, 'right'), u: zahlAtt(mar, 'bottom'), l: zahlAtt(mar, 'left') };
+        var kt = zahlAtt(mar, 'header'), ft = zahlAtt(mar, 'footer');   // Abstand Kopf-/Fusszeile vom Seitenrand (Twips)
+        if (kt !== null && kt >= 0) o.kopfAbst = twipMm(kt);
+        if (ft !== null && ft >= 0) o.fussAbst = twipMm(ft);
         if (['o', 'r', 'u', 'l'].every(function (k) { return r[k] !== null && r[k] >= 0 && r[k] / 56.693 <= 100; })) o.raender = { o: twipMm(r.o), r: twipMm(r.r), u: twipMm(r.u), l: twipMm(r.l) };
       }
       if (b && h) o.quer = b > h; else if (sz && att(sz, 'orient') === 'landscape') o.quer = true;
@@ -1458,6 +1461,19 @@
     return n;
   }
   /* Letzter Schritt im neuen Weg: Vorlagen, Umbruchregeln, Hauptstory, Speichern, Öffnen, Textfelder */
+  /* Abstand der Kopf-/Fusszeile vom Seitenrand (pgMar header/footer, Gegenstück zu 45-export-word.js) -> d.kopffuss.abstand { kopf, fuss } in mm.
+     Nur bei importierter Zeile (zip.kopfzeile / zip.fusszeile), im Bereich 3 bis 60 mm und wenn der Wert um mehr als 0,5 mm von der alten Lage abweicht
+     (07-dossier.js: kopf = max(3, Rand oben - 9); fuss = max(3, Rand unten - 9), der Export schreibt mindestens 5). Ein vorhandenes d.kopffuss bleibt, nur abstand wird ergänzt. */
+  function kfAbstandUebernehmen(d, s0, zip) {
+    if (!s0 || !d.raender) return;
+    [['kopf', s0.kopfAbst, zip.kopfzeile, [Math.max(3, d.raender.o - 9)]], ['fuss', s0.fussAbst, zip.fusszeile, [Math.max(3, d.raender.u - 9), Math.max(5, d.raender.u - 9)]]].forEach(function (x) {
+      if (!x[2] || x[1] === undefined || x[1] < 3 || x[1] > 60) return;
+      if (x[3].some(function (alt) { return Math.abs(x[1] - alt) <= 0.5; })) return;
+      if (!d.kopffuss || typeof d.kopffuss !== 'object') d.kopffuss = {};
+      if (!d.kopffuss.abstand || typeof d.kopffuss.abstand !== 'object') d.kopffuss.abstand = {};
+      d.kopffuss.abstand[x[0]] = x[1];
+    });
+  }
   function neuAbschluss(d, fertig, zip, ctx, mm, opt) {
     var benutztP = {}, plan = zip.plan, rahmen = plan ? plan.rahmen.filter(function (r) { return r.ok; }) : [], bilder = plan && plan.bilder ? plan.bilder.filter(function (b) { return b.medium; }) : [];
     fertig.forEach(function (b) { if (b.typ === 'absatz') benutztP[b.vorlage] = 1; });
@@ -1490,6 +1506,7 @@
       else if (s0.raender) hinweisSeite.push('Die Seitenränder des ersten Abschnitts sind ungewöhnlich gross: Es bleiben die Standardränder.');
       if (s0.b && s0.h && Math.abs(Math.min(s0.b, s0.h) - 210) > 3 || s0.b && s0.h && Math.abs(Math.max(s0.b, s0.h) - 297) > 3) hinweisSeite.push('Die Seitengrösse in Word ist nicht A4 (' + Math.round(s0.b) + ' × ' + Math.round(s0.h) + ' mm): Das Dokument hier ist A4.');
       if (LW.raenderAnwenden) LW.raenderAnwenden(d);
+      kfAbstandUebernehmen(d, s0, zip);
       if (adoptR || s0.quer) erster = 'Seitenränder' + (adoptR ? ' (oben ' + d.raender.o + ', rechts ' + d.raender.r + ', unten ' + d.raender.u + ', links ' + d.raender.l + ' mm)' : '') + (s0.quer ? ' und Querformat' : '') + ' des ersten Abschnitts übernommen.';
     }
     if (Object.keys(ctx.nrDefs).length) {   // Teil 2 (M2-E): Listen-Definitionen aus numbering.xml
@@ -1621,7 +1638,7 @@
     });
   };
 
-  W._t = { dokumentPlan: dokumentPlan, stileLesen: stileLesen, absatzHtml: absatzHtml, tabsLesen: tabsLesen, tabsKette: tabsKette, absatzLeer: absatzLeer, nummerierungLesen: nummerierungLesen, listenPlanen: listenPlanen, formatAus: formatAus, ebeneAus: ebeneAus, istStandardListe: istStandardListe, slug: slug, stileZuordnen: stileZuordnen, vorlagenBauen: vorlagenBauen, seitenSchaetzung: seitenSchaetzung, relsLesen: relsLesen, bildPfad: bildPfad, bildMedienAnlegen: bildMedienAnlegen, bilderSetzen: bilderSetzen };   // für material-bau/werkzeug/test-word-import.js
+  W._t = { kfAbstandUebernehmen: kfAbstandUebernehmen, dokumentPlan: dokumentPlan, stileLesen: stileLesen, absatzHtml: absatzHtml, tabsLesen: tabsLesen, tabsKette: tabsKette, absatzLeer: absatzLeer, nummerierungLesen: nummerierungLesen, listenPlanen: listenPlanen, formatAus: formatAus, ebeneAus: ebeneAus, istStandardListe: istStandardListe, slug: slug, stileZuordnen: stileZuordnen, vorlagenBauen: vorlagenBauen, seitenSchaetzung: seitenSchaetzung, relsLesen: relsLesen, bildPfad: bildPfad, bildMedienAnlegen: bildMedienAnlegen, bilderSetzen: bilderSetzen };   // für material-bau/werkzeug/test-word-import.js
 
   /* ---------- 7. Oberfläche ---------- */
   function zeigeBericht(r, name) {
