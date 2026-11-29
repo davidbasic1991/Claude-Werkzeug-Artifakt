@@ -783,6 +783,8 @@
       F.dossierPfeile(f).forEach(function (p) {
         var e = { form: p.form, b: p.o.b, h: p.o.h }, v = vorschauBild(e, 34);
         v.style.color = p.o.fuellung || p.o.linie || p.o.textfarbe;
+        if (!p.o.fuellung && !p.o.linie && p.o.text) v = el('span', { class: 'lw-ic-pf-zeichen', style: { color: p.o.textfarbe }, text: p.o.text, 'aria-hidden': 'true' });   // Trennzeichen: das Zeichen selbst zeigen
+        else Array.prototype.forEach.call(v.querySelectorAll('path'), function (q) { if (q.getAttribute('data-art') === 'form') q.setAttribute('fill-opacity', '1'); });   // Dossier-Pfeile in ihrer Farbe
         var b = el('button', { type: 'button', class: 'lw-formen-knopf lw-w lw-wahlkarte lw-ic-pf', title: p.name, 'aria-label': p.name, data: { pfeil: p.id }, on: { click: function () { dlg.schliessen(); dossierEinfuegen(p.form, p.o); } } }, [v, el('span', { class: 'lw-ic-pf-name', text: p.name })]);
         pfRaster.appendChild(b);
       });

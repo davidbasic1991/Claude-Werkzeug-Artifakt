@@ -805,6 +805,8 @@
     if (rot) o.rotate = rot;
     spiegelSetzen(o, r);
     o.line = lw > 0 ? { color: hexOhne(strich, '2C100E'), width: lw } : { type: 'none' };
+    if (lw > 0 && (r.strichart === 'gestrichelt' || r.strichart === 'gepunktet')) o.line.dashType = r.strichart === 'gepunktet' ? 'sysDot' : 'dash';   // <a:prstDash>
+    if (r.schatten === true) o.shadow = { type: 'outer', angle: 45, offset: 2.5, blur: 1.5, color: '000000', opacity: 0.3 };   // einfacher <a:outerShdw>
     if (fuell) o.fill = { color: hexOhne(fuell, 'FFFFFF') };
     if (lin) {   // von links Mitte nach rechts Mitte; die Drehung um die Mitte bleibt gleich
       o.y = y + h / 2; o.h = 0;
