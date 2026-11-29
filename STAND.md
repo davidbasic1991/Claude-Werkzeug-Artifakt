@@ -1248,3 +1248,7 @@ Zweig `ma-analyse-b`. Bericht: `aenderungen/analyse-b/BERICHT.md`, Belege in `ae
 - **Tests:** `material-bau/werkzeug/test-mass-schild.js` (in alle-tests.sh), Browser-Test `werkzeuge/q01/browser-band-bereich-griffe.js <port>` (58 Prüfungen, braucht Testserver).
 - **Befund für Besitzer 93-claude-chat.js (auf main schon vorher so, gemessen):** Nach Tippen im Claude-Feld, Klick ins Dokument und erneutem Öffnen schliesst sich das Menü «⋯» sofort wieder nach dem Öffnen.
 - **Offen:** Tabelle, Kasten und Lernpfad-Bausteine im Textfluss haben keine acht Griffe (Grösse folgt Spalte und Inhalt; bräuchte Modell- und Exportänderung).
+
+## Opus A, 29.11.2026 spät: Tabelle, Kasten, Lernpfad-Baustein im Text skalierbar (Zweig `ma-block-griffe`)
+- **Belegt:** neu `src/js/13k-block-masse.js`, `src/css/13k-block-masse.css`; `10-editor.js` (nur `zeichneBlock`, Haken für `masse`), `17-panel.js` (nur Eigenschaften, Grösse), `13j-mass-schild.js`, Tests.
+- **Vertrag (für Opus B, Word-Export):** freiwilliges Feld `masse: { b, h }` in mm an Blöcken `tabelle`, `kasten`, `lp`. `b` = Breite (höchstens Spaltenbreite, mindestens 30 mm; Block links ausgerichtet), `h` = Mindesthöhe (Inhalt wird nie abgeschnitten; Tabelle: alle Zeilen gleichmässig höher). Fehlt `masse`, bleibt alles wie bisher. Word-Export macht Opus B (45-export-word.js).
