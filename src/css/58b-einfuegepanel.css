@@ -30,3 +30,7 @@
 .lw-sp-reiter-knopf{font:inherit;cursor:pointer;padding:var(--a1) var(--a2);border:1px solid var(--linie,currentColor);border-radius:var(--r2,6px);background:transparent;color:inherit}
 .lw-sp-reiter--an{font-weight:var(--fett-titel);background:var(--auswahl-fuell,rgba(127,127,127,.18))}
 .lw-sp tbody tr[hidden]{display:none}
+
+/* Titel- und Trennseiten (17k, Vorschau ist schon eine verkleinerte Seite von 150 px): nicht nochmals verkleinern, höhere Kachel */
+.lw-ep-kachel[data-id^="var:sv-"] .lw-ep-bild{height:196px;display:grid;place-items:start center;background:#e9e4de}
+.lw-ep-kachel[data-id^="var:sv-"] .lw-ep-bild .lw-var-vorschau{transform:none;position:static;padding:0;max-width:100%;box-shadow:0 1px 4px rgba(0,0,0,.25)}
