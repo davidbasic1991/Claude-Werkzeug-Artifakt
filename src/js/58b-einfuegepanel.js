@@ -87,6 +87,7 @@
     var gs = LW.gesperrt && LW.gesperrt(); if (gs && e.kat !== 'eigene') { ui.toast(gs, 'hinweis'); return; }
     var r; try { r = e.einfuegen(); } catch (er) { console.error('Einfüge-Panel', e.id, er); ui.toast('Das liess sich nicht einfügen.', 'fehler'); return; }
     zaehlen(e.id);
+    if (panel && panel.kat) schliesseKat();   /* wie in Word: nach der Wahl klappt die Galerie zu, damit das Eingefügte nicht darunter liegt; Stufe 1 bleibt */
     if (panel && panel.haeufigEl) setTimeout(function () { if (panel) zeichneHaeufig(); }, 50);
     return r;
   }
@@ -237,7 +238,7 @@
   }
   function schliesseKat() {
     if (!panel) return;
-    panel.kat = null; panel.flyout.hidden = true; panel.flyRolle.textContent = ''; markiereZeilen();
+    panel.kat = null; panel.el.classList.remove('lw-ep-zieht'); panel.flyout.hidden = true; panel.flyRolle.textContent = ''; markiereZeilen();
   }
   function fokusErste() { var t = panel && panel.flyRolle.querySelector('.lw-ep-kachel'); if (t) t.focus(); }
   function zurueckZuStufe1() {
