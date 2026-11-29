@@ -283,13 +283,60 @@
     if (imFly && k === 'ArrowLeft') { zurueckZuStufe1(); return; }
     if (k === 'ArrowUp' && !imFly) panel.suche.focus();
   }
+  /* ---------- Breite: ein Griff am äusseren Rand (Wunsch David 29.11.2026) ----------
+     Ziehen macht Liste und Galerie gemeinsam schmaler oder breiter; Schrift, Symbole und Kacheln werden im selben Mass kleiner
+     oder grösser (CSS zoom über --ep-s), die Anzahl Kacheln pro Zeile bleibt. Doppelklick = Standardgrösse. Das Mass wird gemerkt. */
+  var MASS_KEY = 'lw-einfuegen-massstab', BASIS_P = 340, BASIS_F = 470, S_MIN = 0.6, S_MAX = 1.5;
+  function massLesen() { var v = 1; try { v = +(localStorage.getItem(MASS_KEY) || 1); } catch (e) { v = 1; } return v >= S_MIN && v <= S_MAX ? v : 1; }
+  var massstab = massLesen();
+  P.massstab = function () { return massstab; };
+  function setzeMass(s, merken) {
+    s = Math.round(Math.max(S_MIN, Math.min(S_MAX, +s || 1)) * 100) / 100;
+    massstab = s;
+    if (panel) {
+      panel.el.style.setProperty('--ep-s', String(s)); lage();
+      panel.griffe.forEach(function (g) { g.setAttribute('aria-valuenow', String(Math.round(s * 100))); });
+    }
+    if (merken) { try { localStorage.setItem(MASS_KEY, String(s)); } catch (e) { /* ohne Speicher nicht gemerkt */ } }
+    return s;
+  }
+  P.setzeMassstab = function (s) { return setzeMass(s, true); };
+  function griff() {
+    var g = el('div', { class: 'lw-ep-griff', role: 'separator', tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': 'Breite des Einfüge-Panels',
+      'aria-valuemin': String(S_MIN * 100), 'aria-valuemax': String(S_MAX * 100), 'aria-valuenow': String(Math.round(massstab * 100)),
+      title: 'Ziehen: schmaler oder breiter. Doppelklick: Standardgrösse' });
+    g.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0 || !panel) return;
+      ev.preventDefault(); ev.stopPropagation(); clearTimeout(hoverUhr);
+      try { g.setPointerCapture(ev.pointerId); } catch (e) { /* ohne Capture geht es auch */ }
+      var links = panel.el.getBoundingClientRect().left, offen = !panel.flyout.hidden;
+      document.documentElement.classList.add('lw-ep-breite-zieht');
+      function bewege(e) { var w = e.clientX - links; setzeMass(offen ? (w - 6) / (BASIS_P + BASIS_F) : w / BASIS_P, false); }
+      function los() {
+        g.removeEventListener('pointermove', bewege); g.removeEventListener('pointerup', los); g.removeEventListener('pointercancel', los);
+        document.documentElement.classList.remove('lw-ep-breite-zieht'); setzeMass(massstab, true); fuelleBald();
+      }
+      g.addEventListener('pointermove', bewege); g.addEventListener('pointerup', los); g.addEventListener('pointercancel', los);
+    });
+    g.addEventListener('dblclick', function (ev) { ev.preventDefault(); setzeMass(1, true); fuelleBald(); });
+    g.addEventListener('keydown', function (ev) {
+      var k = ev.key, s = null;
+      if (k === 'ArrowLeft' || k === 'ArrowDown') s = massstab - 0.05; else if (k === 'ArrowRight' || k === 'ArrowUp') s = massstab + 0.05;
+      else if (k === 'Home') s = S_MIN; else if (k === 'End') s = S_MAX; else if (k === 'Enter') s = 1;
+      if (s === null) return;
+      ev.preventDefault(); ev.stopPropagation(); setzeMass(s, true); fuelleBald();
+    });
+    return g;
+  }
   function lage() {
     if (!panel) return;
     var wl = document.getElementById('lw-werkzeugleiste'), r = wl ? wl.getBoundingClientRect() : { right: 60, top: 120, bottom: window.innerHeight - 40 };
     var top = Math.max(8, r.top), h = Math.max(260, window.innerHeight - top - 48), links = Math.round(r.right + 6);
     panel.el.style.left = links + 'px'; panel.el.style.top = Math.round(top) + 'px'; panel.el.style.height = Math.round(h) + 'px';
-    var frei = window.innerWidth - (links + panel.el.offsetWidth + 6) - 12;
-    panel.flyout.style.width = Math.max(240, Math.min(480, frei)) + 'px';
+    var pw = Math.max(200, Math.min(Math.round(BASIS_P * massstab), window.innerWidth - links - 12));
+    panel.el.style.width = pw + 'px';
+    var frei = window.innerWidth - (links + pw + 6) - 12;
+    panel.flyout.style.width = Math.max(200, Math.min(Math.round(BASIS_F * massstab), frei)) + 'px';
   }
   P.offen = function () { return !!panel; };
   P.zu = function () {
@@ -320,14 +367,16 @@
     var flyKopfName = el('span', { class: 'lw-ep-flyname' });
     var zurueck = el('button', { type: 'button', class: 'lw-ep-zurueck', 'aria-label': 'Zurück zu den Kategorien', title: 'Zurück zu den Kategorien (Esc)' }, [ui.sym('pfeil-links'), el('span', { text: 'Zurück' })]);
     var flyRolle = el('div', { class: 'lw-ep-flyrolle lw-ep-scroll', role: 'menu' });
-    var flyout = el('div', { class: 'lw-ep-flyout lw-glas lw-glas--vorn', hidden: 'hidden', role: 'group' }, [el('div', { class: 'lw-ep-flykopf' }, [zurueck, flyKopfName]), flyRolle]);
+    var griffP = griff(), griffF = griff();
+    var flyout = el('div', { class: 'lw-ep-flyout lw-glas lw-glas--vorn', hidden: 'hidden', role: 'group' }, [el('div', { class: 'lw-ep-flykopf' }, [zurueck, flyKopfName]), flyRolle, griffF]);
     var d = el('aside', { class: 'lw-einfuegepanel lw-glas lw-glas--vorn', role: 'complementary', 'aria-label': 'Einfügen', id: 'lw-einfuegepanel' }, [
       el('div', { class: 'lw-ep-kopf' }, [el('h2', { text: 'Einfügen' }), zu]), suche, stufe1, suchRolle,
-      el('p', { class: 'lw-ep-tipp', text: 'Klicken fügt an der Schreibmarke ein. Ziehen fügt dort ein, wo du loslässt.' }), flyout]);
+      el('p', { class: 'lw-ep-tipp', text: 'Klicken fügt an der Schreibmarke ein. Ziehen fügt dort ein, wo du loslässt.' }), flyout, griffP]);
+    d.style.setProperty('--ep-s', String(massstab));
     /* unter der Dialog-Ebene (#lw-dialoge z 50), über der Arbeitsfläche: offene Dialoge liegen damit über dem Panel */
     document.body.appendChild(d);
     panel = { el: d, suche: suche, katListe: katListe, stufe1: stufe1, suchRolle: suchRolle, haeufigEl: haeufigEl, haeufigBox: haeufigBox, lage: lage,
-      flyout: flyout, flyRolle: flyRolle, flyKopfName: flyKopfName, kat: null };
+      flyout: flyout, flyRolle: flyRolle, flyKopfName: flyKopfName, kat: null, griffe: [griffP, griffF] };
     [stufe1, suchRolle, flyRolle].forEach(function (r) { r.addEventListener('scroll', fuelleBald, { passive: true }); });
     zurueck.addEventListener('click', function () { zurueckZuStufe1(); });
     suche.addEventListener('input', zeichneSpaeter);
@@ -337,8 +386,14 @@
       if (b && t.matches('.lw-ep-kachel, .lw-ep-zeile')) rove(b, t);
     });
     d.addEventListener('keydown', onTaste);
-    /* Klick ausserhalb (auf die Seite) klappt nur die Galerie zu; das Panel bleibt */
-    panel.aussen = function (ev) { if (panel && panel.kat && !panel.el.contains(ev.target)) schliesseKat(); };
+    /* Klick ins Dokument (Arbeitsfläche, ohne Zoomleiste) schliesst Galerie UND Liste (Wunsch David 29.11.2026);
+       Klick anderswo ausserhalb (Band, Leisten) klappt nur die Galerie zu, damit die Knöpfe zum Öffnen/Schliessen weiter umschalten */
+    panel.aussen = function (ev) {
+      if (!panel || panel.el.contains(ev.target)) return;
+      var t = ev.target && ev.target.closest ? ev.target : null;
+      if (t && t.closest('#lw-arbeitsflaeche') && !t.closest('#lw-zoomleiste')) { P.zu(); return; }
+      if (panel.kat) schliesseKat();
+    };
     document.addEventListener('pointerdown', panel.aussen, true);
     panel.ueber = function (ev) { if (ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], 'text/x-lw-einfuegen') >= 0 && ev.target.closest && ev.target.closest('#lw-seiten')) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; } };
     panel.fallen = function (ev) {

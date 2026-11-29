@@ -53,6 +53,15 @@
 .lw-ep-name{font-size:11px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .lw-ep-leer,.lw-ep-tipp{margin:0;font-size:11px;opacity:.75}
 @media (prefers-reduced-motion:reduce){.lw-ep-scroll{scroll-behavior:auto}}
+/* Breite ziehen (58b lage/griff): Liste und Galerie zusammen; der Inhalt wird im selben Mass kleiner oder grösser (--ep-s) */
+.lw-einfuegepanel{--ep-s:1}
+.lw-einfuegepanel>:not(.lw-ep-flyout):not(.lw-ep-griff),.lw-ep-flyout>:not(.lw-ep-griff){zoom:var(--ep-s)}
+.lw-ep-griff{position:absolute;top:14px;bottom:14px;right:-6px;width:12px;z-index:3;cursor:ew-resize;touch-action:none;border-radius:6px}
+.lw-ep-griff::after{content:"";position:absolute;left:5px;top:50%;width:2px;height:40px;margin-top:-20px;border-radius:1px;background:currentColor;opacity:.28;transition:opacity .15s}
+.lw-ep-griff:hover::after,.lw-ep-griff:focus-visible::after,html.lw-ep-breite-zieht .lw-ep-griff::after{opacity:.7}
+.lw-ep-griff:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.lw-einfuegepanel:has(>.lw-ep-flyout:not([hidden]))>.lw-ep-griff{display:none}
+html.lw-ep-breite-zieht,html.lw-ep-breite-zieht *{cursor:ew-resize!important;user-select:none}
 
 /* Übersicht «Links, Sprünge und Verweise» (55-verweise.js / 61-spruenge.js, 29.11.2026): Reiter Alle/Links/Sprünge/Querverweise */
 .lw-sp-reiter{display:flex;flex-wrap:wrap;gap:var(--a1)}
