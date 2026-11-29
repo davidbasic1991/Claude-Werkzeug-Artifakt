@@ -1,4 +1,4 @@
-/* test-d8-gliederung.js (D8): Seitenleiste mit drei Reitern (Seiten, Suchen, Ziele); «Gliederung» ist die zweite Ansicht von «Seiten»
+/* test-d8-gliederung.js (D8): Seitenleiste mit zwei Reitern (Seiten, Ziele; Suchen im Suchfeld oben); «Gliederung» ist die zweite Ansicht von «Seiten»
    (Schalter «Miniaturen | Gliederung»). Alle Wege zur Gliederung laufen weiter über LW.seitenReiter.zeige('gliederung').
    Aufruf: node material-bau/werkzeug/test-d8-gliederung.js
    Zieht den Umschalter-Abschnitt aus src/js/11-seiten.js und lässt ihn auf einem kleinen Schein-DOM laufen (kein Browser). */
@@ -77,9 +77,9 @@ LW.test.baue();
 function tab(id) { return alleEl['lw-sl-reiter-' + id]; }
 var seg = alleEl['lw-sl-ansicht'];
 var tabs = reiter.kinder.filter(function (k) { return k.getAttribute('role') === 'tab'; });
-pruefe('genau drei Reiter', tabs.length === 3);
-pruefe('Reiter: Seiten, Suchen, Ziele (keine Gliederung)', tabs.map(function (t) { return t.getAttribute('data-reiter'); }).join(',') === 'seiten,suchen,ziele' && !tab('gliederung'));
-pruefe('Reiter aria-label ohne «Gliederung»', reiter.getAttribute('aria-label') === 'Seiten, Suchen, Ziele');
+pruefe('genau zwei Reiter (Suchen ist ins Suchfeld oben gewandert)', tabs.length === 2);
+pruefe('Reiter: Seiten, Ziele (keine Gliederung, kein Suchen)', tabs.map(function (t) { return t.getAttribute('data-reiter'); }).join(',') === 'seiten,ziele' && !tab('gliederung') && !tab('suchen'));
+pruefe('Reiter aria-label ohne «Gliederung»', reiter.getAttribute('aria-label') === 'Seiten und Ziele');
 pruefe('Segment vorhanden, Klasse lw-segment, role=group', !!seg && seg.getAttribute('class') === 'lw-segment' && seg.getAttribute('role') === 'group');
 pruefe('Segment steht vor dem Inhalt (#lw-sl-rolle)', aside.kinder.indexOf(seg) === aside.kinder.indexOf(rolle) - 1);
 var kMin = LW.test.ansichtKnopf('seiten'), kGl = LW.test.ansichtKnopf('gliederung');
@@ -116,13 +116,10 @@ pruefe('Klick auf Segment «Gliederung» zeigt Gliederung', zustand().akt === 'g
 kMin.klick();
 pruefe('Klick auf Segment «Miniaturen» zeigt Liste', zustand().akt === 'seiten' && zustand().liste && !zustand().nav);
 
-tab('suchen').klick();
-z = zustand();
-pruefe('Reiter Suchen: Segment verborgen, nur Suchen sichtbar, Reiter Suchen gewählt', z.akt === 'suchen' && z.tab === 'suchen' && !z.segSicht && z.suchen && !z.liste && !z.nav);
 tab('ziele').klick();
 z = zustand();
 pruefe('Reiter Ziele: Segment verborgen, Ziele sichtbar', z.akt === 'ziele' && z.tab === 'ziele' && !z.segSicht && z.ziele && !z.nav);
-kGl.klick(); tab('suchen').klick(); tab('seiten').klick();
+kGl.klick(); tab('ziele').klick(); tab('seiten').klick();
 z = zustand();
 pruefe('Zurück auf Reiter Seiten: letzte Ansicht (Gliederung) bleibt', z.akt === 'gliederung' && z.tab === 'seiten' && z.gl === 'true' && z.nav);
 kMin.klick(); tab('ziele').klick(); tab('seiten').klick();
@@ -136,9 +133,7 @@ pruefe('unbekannter Name fällt auf Seiten zurück', LW.seitenReiter.zeige('gibt
 /* Tastatur: Reiter mit Pfeilen (drei, Umlauf), roving tabindex */
 LW.seitenReiter.zeige('seiten', { ohneMerken: true });
 tab('seiten').taste('ArrowRight');
-pruefe('Pfeil rechts: Seiten → Suchen, Fokus auf Reiter Suchen', zustand().akt === 'suchen' && fokus === tab('suchen'));
-tab('suchen').taste('ArrowRight');
-pruefe('Pfeil rechts: Suchen → Ziele', zustand().akt === 'ziele');
+pruefe('Pfeil rechts: Seiten → Ziele, Fokus auf Reiter Ziele', zustand().akt === 'ziele' && fokus === tab('ziele'));
 tab('ziele').taste('ArrowRight');
 pruefe('Pfeil rechts: Ziele → Seiten (Umlauf)', zustand().akt === 'seiten' && fokus === tab('seiten'));
 tab('seiten').taste('ArrowLeft');
@@ -147,8 +142,8 @@ tab('ziele').taste('End'); pruefe('Ende: letzter Reiter = Ziele', zustand().akt 
 tab('ziele').taste('Home'); pruefe('Pos1: erster Reiter = Seiten', zustand().akt === 'seiten');
 pruefe('roving tabindex: nur der gewählte Reiter hat tabindex 0', tabs.filter(function (t) { return t.getAttribute('tabindex') === '0'; }).length === 1 && tab('seiten').getAttribute('tabindex') === '0');
 kGl.klick(); tab('seiten').taste('ArrowRight');
-pruefe('Pfeil rechts bei Ansicht Gliederung wechselt zu Suchen', zustand().akt === 'suchen');
-tab('suchen').taste('ArrowLeft');
+pruefe('Pfeil rechts bei Ansicht Gliederung wechselt zu Ziele', zustand().akt === 'ziele');
+tab('ziele').taste('ArrowLeft');
 pruefe('Pfeil links zurück zu Seiten zeigt die Ansicht Gliederung', zustand().akt === 'gliederung');
 var e = kGl.taste('ArrowLeft');
 pruefe('Segment: Pfeil links = Miniaturen, Fokus folgt', e.prevented && zustand().akt === 'seiten' && fokus === kMin);

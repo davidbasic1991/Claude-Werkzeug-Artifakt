@@ -483,13 +483,11 @@
      Den Namen nach aussen (aktuell(), zeige(), Ereignis 'sl-reiter', gemerkte Wahl) ändert das nicht. */
   var REITER = [
     { id: 'seiten', text: 'Seiten', symbol: 'seite', feld: 'lw-seitenliste' },
-    { id: 'suchen', text: 'Suchen', symbol: 'suche', feld: 'lw-suchen' },
     { id: 'ziele', text: 'Ziele', symbol: 'ziel', feld: 'lw-ziele' }
   ];
   var FELDER = [
     { id: 'seiten', feld: 'lw-seitenliste', beschriftet: 'lw-sl-reiter-seiten' },
     { id: 'gliederung', feld: 'lw-nav', beschriftet: 'lw-sl-ansicht-gliederung' },
-    { id: 'suchen', feld: 'lw-suchen', beschriftet: 'lw-sl-reiter-suchen' },
     { id: 'ziele', feld: 'lw-ziele', beschriftet: 'lw-sl-reiter-ziele' }
   ];
   var ANSICHTEN = [{ id: 'seiten', text: 'Miniaturen' }, { id: 'gliederung', text: 'Gliederung' }];
@@ -507,7 +505,7 @@
     if (rolleEl && !document.getElementById('lw-suchen')) {
       rolleEl.appendChild(el('div', { id: 'lw-suchen', hidden: '' }));
     }
-    reiterEl.setAttribute('aria-label', 'Seiten, Suchen, Ziele');
+    reiterEl.setAttribute('aria-label', 'Seiten und Ziele');
     REITER.forEach(function (r) {
       var k = el('button', { type: 'button', role: 'tab', id: 'lw-sl-reiter-' + r.id, 'aria-selected': 'false', 'aria-controls': r.feld, tabindex: '-1',
         'data-tipp': r.text, 'aria-label': r.text,
