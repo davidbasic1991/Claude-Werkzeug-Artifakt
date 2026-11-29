@@ -1,0 +1,654 @@
+From 9f31789be5b292f2aa8775902209636958bc8597 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 09:36:17 +0000
+Subject: [PATCH] [Dossier-Bau A-ts] 15 Titelseiten und 12 Trennseiten als
+ Seitenvorlagen (freie Rahmen), Galerie gruppiert mit Vorschau
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01HiHyKNm47TRA6d2czyzomk
+---
+ material-bau/werkzeug/test-dossier-ts.js |  21 ++
+ src/css/69-seitenvorlagen.css            |  17 +
+ src/css/91b-dossier-a.css                |   7 +
+ src/js/69-seitenvorlagen-daten.js        |   3 +-
+ src/js/69-seitenvorlagen.js              |  41 +-
+ src/js/69b-dossier-seiten.js             | 454 ++++++++++++++++++++++-
+ 6 files changed, 530 insertions(+), 13 deletions(-)
+ create mode 100644 material-bau/werkzeug/test-dossier-ts.js
+
+diff --git a/material-bau/werkzeug/test-dossier-ts.js b/material-bau/werkzeug/test-dossier-ts.js
+new file mode 100644
+index 0000000..b680d26
+--- /dev/null
++++ b/material-bau/werkzeug/test-dossier-ts.js
+@@ -0,0 +1,21 @@
++/* Test Titel- und Trennseiten (ts): Datenvollständigkeit, ohne Browser */
++const fs = require('fs'), path = require('path');
++const root = path.join(__dirname, '..', '..');
++global.window = { LW: { ui: { el() { return {}; } } } };
++global.window.LW.neuerBlock = (v, h) => ({ typ: 'absatz', vorlage: v, html: h });
++eval(fs.readFileSync(path.join(root, 'src/js/69b-dossier-seiten.js'), 'utf8'));
++const DS = window.LW.dossierSeiten; let n = 0;
++function ok(c, m) { if (!c) { console.error('FEHLER: ' + m); process.exit(1); } n++; }
++const l = DS.vorlagen();
++const T = l.filter(v => v.gruppe === 'Titelseiten'), K = l.filter(v => v.gruppe === 'Trennseiten');
++ok(T.length >= 12, 'Titelseiten >= 12 (7 Muster + 5): ' + T.length);
++ok(K.length >= 10, 'Trennseiten >= 10 (6 Muster + 4): ' + K.length);
++['A3-01·A', 'A3-01·B', 'A3-01·C', 'A3-02·C', 'A2-V4', 'A2-V5', 'A2-V6', 'B2-05·A', 'B2-05·B', 'A1-02·C', 'A3-V4', 'A3-V5', 'A3-V6']
++  .forEach(m => ok(l.some(v => v.muster === m), 'Muster ' + m));
++l.forEach(v => {
++  const sp = DS.spez(v.id); ok(sp && sp.teile.length > 3, v.id + ' hat Teile');
++  sp.teile.forEach(t => { if (t.k !== 'h') ok(t.b > 0 && t.h > 0 && t.x >= -0.01 && t.x + t.b <= sp.W + 0.01 && t.y + t.h <= sp.H + 0.01, v.id + ' Mass im Blatt'); });
++  DS.verwendeteStile(sp).forEach(s => ok(DS.stil(s) && DS.stil(s).schrift === 'Century Gothic', v.id + ' Stil ' + s));
++  ok(sp.teile.every(t => t.k !== 'b' || !t.o.fuell), v.id + ' Bild ohne Stil');
++});
++console.log(n + ' Prüfungen bestanden');
+diff --git a/src/css/69-seitenvorlagen.css b/src/css/69-seitenvorlagen.css
+index 12c0034..69d4320 100644
+--- a/src/css/69-seitenvorlagen.css
++++ b/src/css/69-seitenvorlagen.css
+@@ -12,3 +12,20 @@
+ .lw-sv-eintrag input{margin-top:3px}
+ .lw-sv-name{font-weight:600}
+ .lw-sv-text{grid-column:2;font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);color:var(--text-2)}
++
++/* Gruppen der Galerie (Titelseiten, Trennseiten, Seiten) und Vorschaubilder */
++.lw-dialog--vorlagen .lw-sv-gruppen{display:flex;flex-direction:column;gap:var(--a3);max-height:60vh;overflow:auto;padding:3px}
++.lw-sv-gruppen .lw-sv-liste{max-height:none;overflow:visible;padding:0}
++.lw-sv-gruppentitel{margin:0 0 var(--a2);font-size:var(--fs-klein);line-height:var(--lh-klein);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-2)}
++.lw-dialog--vorlagen .lw-sv-liste--bilder{grid-template-columns:repeat(3,minmax(0,1fr))}
++.lw-sv-eintrag--bild{grid-template-columns:1fr;row-gap:var(--a1);align-content:start}
++.lw-sv-eintrag--bild input{position:absolute;opacity:0;pointer-events:none}
++.lw-sv-eintrag--bild{position:relative}
++.lw-sv-eintrag--bild .lw-sv-text{grid-column:1}
++.lw-sv-bild{display:flex;align-items:flex-end;justify-content:center;height:150px;margin-bottom:var(--a1)}
++.lw-sv-bild .lw-ts-seite{height:100%;width:auto}
++.lw-sv-bild--quer{align-items:center}
++.lw-sv-bild--quer .lw-ts-seite{height:auto;width:100%}
++/* leerer Bildrahmen (Platzhalter): grau mit Symbol; Doppelklick öffnet «Bilder» zum Ersetzen */
++img.lw-objekt-bild[data-medium=""]{background-color:rgba(128,128,128,.28);background-repeat:no-repeat;background-position:center;background-size:min(30%,16mm) auto;
++  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.8'/%3E%3Cpath d='M3 17l5-5 4 4 3-3 6 6'/%3E%3C/svg%3E")}
+diff --git a/src/css/91b-dossier-a.css b/src/css/91b-dossier-a.css
+index 70531ea..a9f8ed1 100644
+--- a/src/css/91b-dossier-a.css
++++ b/src/css/91b-dossier-a.css
+@@ -1 +1,8 @@
+ /* 91b-dossier-a.css: Dossier-Bauteile Hälfte A (Opus A). Abschnitte je Bereich mit eigenem Präfix. */
++
++/* == ts == Vorschaubilder der Titel- und Trennseiten (Präfix .lw-ts-), gezeichnet aus denselben Teilen wie die Seite */
++.lw-ts-seite{position:relative;container-type:inline-size;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.14);width:100%}
++.lw-ts-seite .lw-ts-teil{position:absolute;box-sizing:border-box;overflow:hidden}
++.lw-ts-seite .lw-ts-b{background:rgba(128,128,128,.32)}
++.lw-ts-seite .lw-ts-absatz{font-family:"Century Gothic","TeX Gyre Adventor",sans-serif;white-space:normal;overflow:hidden}
++.lw-ts-seite .lw-ts-haupt{position:absolute;border-top:1px dotted rgba(0,0,0,.35);background:repeating-linear-gradient(to bottom,transparent 0 5px,rgba(0,0,0,.14) 5px 6px)}
+diff --git a/src/js/69-seitenvorlagen-daten.js b/src/js/69-seitenvorlagen-daten.js
+index b0d7b7c..4c8d835 100644
+--- a/src/js/69-seitenvorlagen-daten.js
++++ b/src/js/69-seitenvorlagen-daten.js
+@@ -9,6 +9,7 @@
+      { typ:'feld', art:'mehrzeilig'|'text'|'ankreuz', beschriftung:'…', zeilen?:4 }
+      { typ:'verzeichnis', art:'inhalt' }
+      { typ:'rahmen', unten:true, hoehe:30, bloecke:[ … ] }   freier Rahmen am unteren Rand des Satzspiegels (Breite des Satzspiegels)
++   Optional je Vorlage: gruppe:'Titelseiten'|'Trennseiten' (Galerie; ohne Angabe «Seiten»). Die Titel- und Trennseiten mit Vorschaubild stehen in 69b-dossier-seiten.js.
+    Ein Absatz am Schluss entsteht automatisch, wenn der letzte Teil kein Absatz ist (Platz zum Weiterschreiben). */
+ (function () {
+   'use strict';
+@@ -21,7 +22,7 @@
+   function e(titel, text) { return { titel: titel, text: text || '' }; }
+ 
+   LW.seitenvorlagenDaten = { v: 1, vorlagen: [
+-    { id: 'titelseite', name: 'Titel', beschreibung: 'Titel, Untertitel und unten ein Feld für Name, Klasse und Datum.', aufbau: [
++    { id: 'titelseite', name: 'Titel', gruppe: 'Titelseiten', beschreibung: 'Titel, Untertitel und unten ein Feld für Name, Klasse und Datum.', aufbau: [
+       p('Titel des Dokuments', 'titel'), p('Untertitel oder Lernsituation', 'hinweis'),
+       { typ: 'rahmen', unten: true, hoehe: 30, bloecke: [p('Name:'), p('Klasse:'), p('Datum:')] }] },
+     { id: 'landkarte', name: 'Landkarte', beschreibung: 'Überblick über die Lernsituation: Teile, Inhalt und Seite in einer Tabelle.', aufbau: [
+diff --git a/src/js/69-seitenvorlagen.js b/src/js/69-seitenvorlagen.js
+index a151051..a5c5600 100644
+--- a/src/js/69-seitenvorlagen.js
++++ b/src/js/69-seitenvorlagen.js
+@@ -3,7 +3,7 @@
+    (die 16 Seitenvorlagen und ihre Namen), web/daten/formatvorlagen.json (Schriftname Century Gothic); Davids eigener Code, angepasst:
+    kein ES-Modul, kein Studio-Datenmodell. Der Aufbau jeder Vorlage ist eigene Arbeit (Daten in 69-seitenvorlagen-daten.js).
+    Befehle:
+-     seitenvorlage.zeigen   Dialog mit der Liste der 16 Vorlagen: «Neue Seite» (nach der aktuellen) oder «Seite zurücksetzen» (ersetzt den Inhalt
++     seitenvorlage.zeigen   Dialog mit den Vorlagen, gruppiert in «Titelseiten», «Trennseiten» (beide mit Vorschaubild, aus 69b-dossier-seiten.js) und «Seiten» (die 16 Vorlagen): «Neue Seite» (nach der aktuellen) oder «Seite zurücksetzen» (ersetzt den Inhalt
+                             der aktuellen Seite; die Notizen der Lehrperson bleiben). Je ein Rückgängig-Schritt.
+      seite.quer             Dokument zwischen Hochformat und Querformat drehen (Argument 'quer' oder 'hoch' setzt gezielt). Ein Rückgängig-Schritt.
+    Querformat gilt für das ganze Dokument (doc.format { b, h } tauscht), nicht je Seite: Editor, Vorschau und alle Exporte lesen nur doc.format.
+@@ -17,8 +17,14 @@
+   var LW = window.LW, E = LW.editor, el = LW.ui.el, ui = LW.ui;
+   var SV = LW.seitenvorlagen = {};
+ 
+-  function daten() { return (LW.seitenvorlagenDaten && LW.seitenvorlagenDaten.vorlagen) || []; }
+-  SV.liste = function () { return daten().map(function (v) { return { id: v.id, name: v.name, beschreibung: v.beschreibung }; }); };
++  /* Die 16 Seitenvorlagen (Daten) und die Titel- und Trennseiten aus 69b-dossier-seiten.js (LW.dossierSeiten, Vorlagen mit dossier:true) */
++  function daten() {
++    var l = (LW.seitenvorlagenDaten && LW.seitenvorlagenDaten.vorlagen) || [];
++    return LW.dossierSeiten ? l.concat(LW.dossierSeiten.vorlagen()) : l;
++  }
++  SV.gruppen = ['Titelseiten', 'Trennseiten', 'Seiten'];
++  function gruppeVon(v) { return v.gruppe || 'Seiten'; }
++  SV.liste = function () { return daten().map(function (v) { return { id: v.id, name: v.name, beschreibung: v.beschreibung, gruppe: gruppeVon(v) }; }); };
+   SV.vorlage = function (id) { var l = daten(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; };
+ 
+   function grundDokument() {
+@@ -57,6 +63,7 @@
+   /* Neue Seite im Format des Dokuments mit dem Aufbau der Vorlage; die Feldnamen sind im Dokument eindeutig (einmalig pro Aufruf). */
+   SV.baue = function (doc, id) {
+     var v = SV.vorlage(id); if (!v) throw new Error('Diese Seitenvorlage gibt es nicht.');
++    if (v.dossier) return LW.dossierSeiten.baue(doc, id);   // Titel- und Trennseiten: freie Rahmen (69b-dossier-seiten.js)
+     var s = LW.neueSeite(doc, 'text'), haupt = s.rahmen[0], extra = [], rest = [];
+     haupt.bloecke = [];
+     if (v.fassung) s.fassung = v.fassung;   // z. B. die Vorlage «Lösung»: nur für die Lehrperson
+@@ -97,6 +104,8 @@
+     });
+     if (!ok || !zielId) return null;
+     E.zeige(zielId);
++    var vq = SV.vorlage(id), dq = LW.zustand.doc;
++    if (vq && vq.quer && dq && dq.format.b < dq.format.h) ui.toast('Diese Vorlage ist für das Querformat gemacht. Mit «Seite drehen» stellst du das Dokument ins Querformat.', 'hinweis');
+     return zielId;
+   };
+ 
+@@ -104,22 +113,32 @@
+   LW.befehl('seitenvorlage.zeigen', { titel: 'Seitenvorlage wählen', kuerzel: null,
+     aktiv: function () { if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.'; return grundDokument(); },
+     ausfuehren: function () {
+-      var gewaehlt = daten()[0].id, name = 'lw-sv-' + LW.neueId('g');
+-      var box = el('div', { class: 'lw-sv-liste', role: 'radiogroup', 'aria-label': 'Seitenvorlagen' });
+-      daten().forEach(function (v, i) {
++      var gewaehlt = daten()[0].id, name = 'lw-sv-' + LW.neueId('g'), box = el('div', { class: 'lw-sv-gruppen' });
++      function eintrag(v, i, raster) {
+         var r = el('input', { type: 'radio', name: name, value: v.id, id: name + '-' + v.id, data: { vorlage: v.id } });
+-        if (i === 0) r.checked = true;
+         r.addEventListener('change', function () { gewaehlt = v.id; });
+-        box.appendChild(el('label', { class: 'lw-sv-eintrag', for: name + '-' + v.id }, [r,
+-          el('span', { class: 'lw-sv-name', text: v.name }), el('span', { class: 'lw-sv-text lw-text-leise', text: v.beschreibung })]));
++        var vs = v.dossier && LW.dossierSeiten ? LW.dossierSeiten.vorschau(v.id) : null;
++        var kinder = [r];
++        if (vs) kinder.push(el('span', { class: 'lw-sv-bild' + (v.quer ? ' lw-sv-bild--quer' : '') }, [vs]));
++        kinder.push(el('span', { class: 'lw-sv-name', text: v.name }), el('span', { class: 'lw-sv-text lw-text-leise', text: v.beschreibung }));
++        raster.appendChild(el('label', { class: 'lw-sv-eintrag' + (vs ? ' lw-sv-eintrag--bild' : ''), for: name + '-' + v.id }, kinder));
++        return r;
++      }
++      SV.gruppen.forEach(function (g) {
++        var liste = daten().filter(function (v) { return gruppeVon(v) === g; });
++        if (!liste.length) return;
++        var mitBild = liste.some(function (v) { return v.dossier; });
++        var raster = el('div', { class: 'lw-sv-liste' + (mitBild ? ' lw-sv-liste--bilder' : ''), role: 'radiogroup', 'aria-label': g });
++        liste.forEach(function (v, i) { var r = eintrag(v, i, raster); if (v.id === gewaehlt) r.checked = true; });
++        box.appendChild(el('section', { class: 'lw-sv-gruppe' }, [el('h3', { class: 'lw-sv-gruppentitel', text: g }), raster]));
+       });
+       var seiteNr = LW.seitenNr(LW.zustand.seitenId) + 1;
+-      var dlg = ui.dialog({ titel: 'Seitenvorlage', breite: 560, klasse: 'lw-dialog--vorlagen',
++      var dlg = ui.dialog({ titel: 'Seitenvorlage', breite: 760, klasse: 'lw-dialog--vorlagen',
+         inhalt: el('div', {}, [el('p', { text: 'Wähle eine Vorlage. Sie legt eine neue Seite nach Seite ' + seiteNr + ' an, oder sie ersetzt den Inhalt von Seite ' + seiteNr + '. Beides kannst du rückgängig machen.' }), box]),
+         knoepfe: [{ text: 'Abbrechen', art: 'ghost' },
+           { text: 'Seite ' + seiteNr + ' zurücksetzen', art: 'ghost', id: 'zuruecksetzen', aktion: function () { SV.anwenden(gewaehlt, 'zuruecksetzen'); } },
+           { text: 'Neue Seite', art: 'haupt', id: 'neu', aktion: function () { SV.anwenden(gewaehlt, 'neu'); } }] });
+-      var erste = dlg && dlg.el && dlg.el.querySelector('input[type=radio]'); if (erste) erste.focus();
++      var ersteEl = dlg && dlg.el && dlg.el.querySelector('input[type=radio]:checked'); if (ersteEl) ersteEl.focus();
+       return true;
+     } });
+ 
+diff --git a/src/js/69b-dossier-seiten.js b/src/js/69b-dossier-seiten.js
+index 14ad34a..cb38f49 100644
+--- a/src/js/69b-dossier-seiten.js
++++ b/src/js/69b-dossier-seiten.js
+@@ -1 +1,453 @@
+-/* == js/69b-dossier-seiten.js: Dossier-Bauteile Hälfte A (Platzhalter, Opus A) == */
++/* == js/69b-dossier-seiten.js: Titelseiten und Trennseiten (Wegweiser-Köpfe) als Seitenvorlagen. Dossier-Bauteile Hälfte A, Kürzel ts ==
++   Vorbild: Muster a1.html, Abschnitte 2 und 3; Katalog A3-01, A3-02, B5-02 (Titelseiten), B2-05, A1-02 (Kapitel-Trennseiten), Abwandlungen A2-V4/V5/V6, A3-V4/V5/V6.
++   Alles besteht aus normalen, bearbeitbaren Teilen (G1: nichts gesperrt, nichts als Bild):
++     Fläche   = Textrahmen ohne Text mit Füllung/Kontur/Radius (rahmen.stil), Name «Fläche …»
++     Text     = Textrahmen mit Absätzen in eigenen Formatvorlagen «ts-…» (Century Gothic, Farbe, Grösse änderbar wie jede Formatvorlage)
++     Bild     = Bildrahmen ohne Bild (Platzhalter, grau mit Symbol); Doppelklick öffnet «Bilder» -> «Ersetzen» (60-bilder.js)
++     Feld     = Ausfüllfeld (Block «feld») für Name, Klasse, Datum
++     Form     = Rahmentyp «form» (Kreis)
++   Aufbau jeder Vorlage: eine Funktion zeichne(z) in Millimetern auf dem Entwurfsformat (A4 hoch 210 x 297 oder quer 297 x 210).
++   Sie füllt eine Liste von Teilen (z.f Fläche, z.t Text, z.b Bild, z.o Form, z.n Feld, z.haupt Haupttext-Rahmen). Aus derselben Liste entstehen
++   die Seite (DS.baue) und das Vorschaubild in der Galerie (DS.vorschau): was man sieht, ist was eingefügt wird.
++   Passt das Dokument nicht auf das Entwurfsformat, wird die Lage im Verhältnis umgerechnet (Schriftgrössen bleiben).
++   Farben: eigene Konstanten PAL (Hex-Werte aus KATALOG Abschnitt 1 und Muster a1). Gibt es LW.varianten.palette (Opus B), ist DS.palette(fam) der Haken dafür.
++   Datenformat der Vorlage (wie 69-seitenvorlagen-daten.js, plus): { id, name, beschreibung, gruppe:'Titelseiten'|'Trennseiten', dossier:true, muster, familie, quer }.
++   Besitzer: ts. ES5. */
++(function () {
++  'use strict';
++  var LW = window.LW; if (!LW) return;
++  var DS = LW.dossierSeiten = {};
++  var SCHRIFT = 'Century Gothic';
++
++  /* ---------- Farben ---------- */
++  var PAL = {
++    A: { dunkel: '#391809', akzent: '#8b4303', sand: '#b99268', gelb: '#eca204', creme: '#fbf5e9', beige: '#efe4d2', band: '#e8ded6', linie: '#bf9c76',
++         streifen: '#e6ddd6', kbalken: '#70330d', kchip: '#fdd194', karte: '#fffdf8', pille: '#5c3a28', punkt: '#eca204' },
++    B: { dunkel: '#5b3726', akzent: '#a4502c', orange: '#c8673f', oliv: '#6e7347', pille: '#6a493a', creme: '#f6ece3', linie: '#c8967a', karte: '#fffdf8',
++         olivhell: '#f2f0e4', olivtext: '#4b4f2e', sand: '#b98a5e' },
++    C: { dunkel: '#5b3a29', akzent: '#976b3f', ocker: '#a27341', sand: '#c49a6c', beige: '#f3ebe2', kasten: '#f7f1ea', tag: '#eadfd2', text: '#6f4833',
++         fliess: '#332822', karte: '#fcf8f2' },
++    nacht: { grund: '#2a1d16', hell: '#f3e9d8', gelb: '#eca204', feld: '#4a3a30', linie: '#8a7664', sand: '#c9b8a2', titel2: '#f0d9b0' },
++    petrol: { dunkel: '#1f4f4c', mittel: '#1f6f6b', orange: '#c9822b', grau: '#e0e3e2' },
++    pflaume: { dunkel: '#7a3c6b', hell: '#dcc0d3', rosa: '#b0527a' }
++  };
++  DS.palette = function (fam) {
++    var p = LW.varianten && typeof LW.varianten.palette === 'function' ? LW.varianten.palette(fam) : null;
++    return Object.assign({}, PAL[fam] || {}, p || {});   // Rollen von Opus B ergänzen/überschreiben nur gleichnamige Rollen
++  };
++  var W_ = '#FFFFFF';
++
++  /* ---------- Formatvorlagen (nur Daten; sie kommen ins Dokument, wenn eine Vorlage eingefügt wird) ---------- */
++  var STILE = {};
++  /* S(rolle, welt, name, pt, farbe, extra) -> Id der Formatvorlage. Gleiche Id = gleiche Vorlage (Zahlen müssen dann gleich sein). */
++  function S(rolle, welt, name, pt, farbe, extra) {
++    var id = 'ts-' + rolle + '-' + welt;
++    if (!STILE[id]) {
++      var v = { id: id, name: name, art: 'absatz', schrift: SCHRIFT, groesse: pt, fett: false, kursiv: false, farbe: farbe, zeilenhoehe: 1.25, davor: 0, danach: 0, ebene: 0, fest: false };
++      Object.keys(extra || {}).forEach(function (k) { v[k] = extra[k]; });
++      STILE[id] = v;
++    }
++    return id;
++  }
++  DS.stil = function (id) { return STILE[id] || null; };
++
++  /* ---------- Zeichner: sammelt die Teile einer Vorlage ---------- */
++  function Z(w, h) { this.W = w; this.H = h; this.teile = []; }
++  Z.prototype.f = function (x, y, b, h, o) { this.teile.push({ k: 'f', x: x, y: y, b: b, h: h, o: o || {} }); return this; };
++  Z.prototype.t = function (x, y, b, h, absaetze, o) { this.teile.push({ k: 't', x: x, y: y, b: b, h: h, a: absaetze, o: o || {} }); return this; };
++  Z.prototype.b = function (x, y, b, h, o) { this.teile.push({ k: 'b', x: x, y: y, b: b, h: h, o: o || {} }); return this; };
++  Z.prototype.o = function (form, x, y, b, h, o) { this.teile.push({ k: 'o', form: form, x: x, y: y, b: b, h: h, o: o || {} }); return this; };
++  Z.prototype.n = function (x, y, b, h, text, o) { this.teile.push({ k: 'n', x: x, y: y, b: b, h: h, text: text, o: o || {} }); return this; };
++  Z.prototype.haupt = function (y) { this.teile.push({ k: 'h', y: y }); return this; };
++  /* Name, Klasse, Datum in einer Zeile */
++  Z.prototype.felder = function (x, y, b, h) {
++    var g = 4, w1 = (b - 2 * g) * 0.5, w2 = (b - 2 * g) * 0.25;
++    return this.n(x, y, w1, h, 'Name').n(x + w1 + g, y, w2, h, 'Klasse').n(x + w1 + w2 + 2 * g, y, w2, h, 'Datum');
++  };
++
++  /* ================= Titelseiten ================= */
++  var TXT = { kicker: 'Arbeitsdossier · Lernsituation 1.05', titel: 'Lebensmittel haltbar machen', sub: 'Verfahren vergleichen und begründet auswählen' };
++
++  /* Titelbild-Karte (A3-01, B5-02): Bild über die ganze Seite, unten Karte mit gestricheltem Innenrand */
++  function karte(z, o) {
++    var P = o.P, w = o.welt, x = o.streifen ? 24 : 14, b = 210 - x - 14, h = o.pillen ? 96 : 84, y = 283 - h, ix = x + 9, ib = b - 18;
++    if (o.grund) z.f(0, 0, 210, 297, { fuell: o.grund, name: 'Seitenhintergrund' });
++    if (o.bild !== false) z.b(0, 0, 210, 297, { name: 'Titelbild' });
++    if (o.streifen) z.f(0, 0, 15, 297, { fuell: P.streifen, name: 'Fläche Streifen' });
++    z.f(x, y, b, h, { fuell: o.karte || P.karte, radius: o.radius || 2, name: 'Fläche Karte' });
++    z.f(x + 3.5, y + 3.5, b - 7, h - 7, { kontur: o.dash, kw: o.dw || 0.75, art: 'gestrichelt', radius: (o.radius || 2) - 0.6, name: 'Fläche Rand gestrichelt' });
++    z.t(ix, y + 9, ib, 6, [[S('kick', w, 'Titelseite Kicker', 8, o.kick, { fett: true, versal: 'gross', laufweite: 1.2 }), o.kicker || TXT.kicker]], { name: 'Kicker' });
++    z.t(ix, y + 17, ib, 27, [[S('titel', w, 'Titelseite Titel', 26, o.titel, { fett: true, zeilenhoehe: 1.1 }), o.t || TXT.titel]], { name: 'Titel' });
++    z.t(ix, y + 45, ib, 11, [[S('sub', w, 'Titelseite Untertitel', 13, o.text || o.titel), o.sub || TXT.sub]], { name: 'Untertitel' });
++    var py = y + 59;
++    if (o.pillen) {
++      var pw = o.pillenBreite || 15, px = ix;
++      o.pillen.forEach(function (t) {
++        z.t(px, py, pw, 6, [[S('pille', w, 'Titelseite Pille', 7, W_, { fett: true, versal: 'gross', laufweite: 0.6, ausrichtung: 'mitte' }), t]],
++          { fuell: o.pille, radius: 99, vertikal: 'mitte', name: 'Pille' });
++        px += pw + 2;
++      });
++    }
++    z.felder(ix, y + h - 9 - 14, ib, 14);
++    return z;
++  }
++
++  /* Titelseite Zusammenfassung (A3-02): beige Seite, grosser gestrichelter Rahmen */
++  function deckblatt(z, o) {
++    var P = o.P, w = o.welt;
++    z.f(0, 0, 210, 297, { fuell: o.grund, name: 'Seitenhintergrund' });
++    z.f(0, 0, 210, 0.4, { fuell: P.dunkel, name: 'Fläche Linie oben' });
++    z.f(23, 24, 164, 128, { kontur: P.sand, kw: 3, art: 'gestrichelt', name: 'Fläche Rahmen gestrichelt' });
++    z.t(33, 44, 144, 40, [[S('zt', w, 'Zusammenfassung Titel', 24, P.dunkel, { fett: true, versal: 'gross', zeilenhoehe: 1.1 }), 'Fachliche Zusammenfassung']], { name: 'Titel', vertikal: 'unten' });
++    z.t(33, 90, 144, 10, [[S('zl', w, 'Zusammenfassung Lernsituation', 16, P.akzent, { fett: true, versal: 'gross', laufweite: 2 }), 'Lernsituation 2.05']], { name: 'Kicker' });
++    z.f(33, 106, 42, 0.7, { fuell: P.sand, name: 'Fläche Strich' });
++    z.t(33, 112, 144, 20, [[S('zs', w, 'Zusammenfassung Untertitel', 13, P.fliess), 'Lebensmittel haltbar machen']], { name: 'Untertitel' });
++    z.felder(23, 252, 164, 14);
++    return z;
++  }
++
++  /* Nachtbraun, Balken Petrol, Bild oben (A2-V4/V5/V6) und Abwandlungen: gleiche Bestandteile LS-Marke, Titel, Untertitel, Bild, Felder */
++  function nacht(z, o) {
++    var P = PAL.nacht, w = 'nacht';
++    z.f(0, 0, 210, 297, { fuell: P.grund, name: 'Seitenhintergrund' });
++    z.t(19, 19, 36, 9, [[S('ls', w, 'Titelseite Marke Nacht', 12, P.grund, { fett: true, ausrichtung: 'mitte' }), 'LS 1.05']], { fuell: P.gelb, radius: 2, vertikal: 'mitte', name: 'Marke' });
++    z.t(19, o.bild ? 36 : 96, 172, 42, [[S('titel', w, 'Titelseite Titel Nacht', 34, P.hell, { fett: true, zeilenhoehe: 1.1 }), TXT.titel]], { name: 'Titel' });
++    z.t(19, o.bild ? 80 : 142, 172, 14, [[S('sub', w, 'Titelseite Untertitel Nacht', 14, P.hell), TXT.sub]], { name: 'Untertitel' });
++    if (o.bild) { z.f(19, 100, 172, 130, { fuell: P.feld, radius: 3, name: 'Fläche Bildgrund' }); z.b(19, 100, 172, 130, { name: 'Titelbild' }); }
++    else z.f(19, 190, 60, 1.2, { fuell: P.gelb, name: 'Fläche Strich' });
++    z.felder(19, 246, 172, 14);
++    return z;
++  }
++  function balken(z, o) {
++    var P = PAL.petrol, w = 'petrol';
++    z.f(0, 0, 19, 297, { fuell: P.mittel, name: 'Fläche Balken' });
++    z.t(29, 22, 160, 36, [[S('ls', w, 'Titelseite Nummer Petrol', 54, P.mittel, { fett: true, zeilenhoehe: 1, laufweite: -1 }), 'LS 1.05']], { name: 'Marke' });
++    z.t(29, 64, 160, 42, [[S('titel', w, 'Titelseite Titel Petrol', 32, P.dunkel, { fett: true, zeilenhoehe: 1.1 }), TXT.titel]], { name: 'Titel' });
++    z.t(29, 108, 160, 14, [[S('sub', w, 'Titelseite Untertitel Petrol', 14, '#222222'), TXT.sub]], { name: 'Untertitel' });
++    if (o.bild) z.b(29, 130, 160, 100, { name: 'Titelbild' }); else z.f(29, 140, 30, 1.2, { fuell: P.mittel, name: 'Fläche Strich' });
++    z.felder(29, 246, 160, 14);
++    return z;
++  }
++  function bildkopf(z, o) {
++    var w = 'gelb';
++    z.b(0, 0, 210, 107, { name: 'Titelbild' });
++    z.t(19, 107, 36, 9, [[S('ls', w, 'Titelseite Marke Gelb', 12, '#222222', { fett: true, ausrichtung: 'mitte' }), 'LS 1.05']], { fuell: '#eca204', radius: 2, vertikal: 'mitte', name: 'Marke' });
++    z.t(19, 126, 172, 42, [[S('titel', w, 'Titelseite Titel Gelb', 32, '#222222', { fett: true, zeilenhoehe: 1.1 }), TXT.titel]], { name: 'Titel' });
++    z.t(19, 170, 172, 14, [[S('sub', w, 'Titelseite Untertitel Gelb', 14, '#222222'), TXT.sub]], { name: 'Untertitel' });
++    if (o.kreis) z.o('kreis', 150, 80, 40, 40, { fuell: '#eca204', linie: null, name: 'Form Kreis' });
++    z.felder(19, 246, 172, 14);
++    return z;
++  }
++
++  /* ================= Trennseiten ================= */
++  var LZ = [['K2', '<b>Nennen</b> Sie drei Verfahren.'], ['K2', '<b>Erklären</b> Sie die Wirkung.'], ['K3', '<b>Wählen</b> Sie ein Verfahren aus.']];
++  /* Lernziel-Zeilen: Balken (Fläche), Marke (K2/LZ), Text */
++  function lernziele(z, o) {
++    var y = o.y, w = o.welt, x = o.x || 19, b = o.b || 172;
++    LZ.forEach(function (r, i) {
++      var yy = y + i * 17.5;
++      z.f(x, yy, b, 14, { fuell: o.balken, radius: o.radius, name: 'Fläche Lernziel ' + (i + 1) });
++      z.t(x + 3.5, yy + 3.8, 9, 6.4, [[S('chip', w, 'Trennseite Lernziel-Marke', 7, o.chipText, { fett: true, ausrichtung: 'mitte' }), o.marke || r[0]]],
++        { fuell: o.chip, radius: o.chipRadius == null ? 1 : o.chipRadius, vertikal: 'mitte', name: 'Marke ' + (i + 1) });
++      z.t(x + 16, yy, b - 19, 14, [[S('lz', w, 'Trennseite Lernziel', 10.5, o.text), r[1]]], { vertikal: 'mitte', name: 'Lernziel ' + (i + 1) });
++    });
++  }
++  function wegweiser(z, o) {   // B2-05 A und B (Kicker, Zahl, Titel, Linie, Lernziele)
++    var P = o.P, w = o.welt;
++    if (o.grund) z.f(0, 0, 210, 297, { fuell: o.grund, name: 'Seitenhintergrund' });
++    z.t(19, 19, 120, 6, [[S('kick', w, 'Trennseite Kicker', 8, o.kick, { fett: true, versal: 'gross', laufweite: 1.2 }), 'Wegweiser · Teil 3']], { name: 'Kicker' });
++    if (o.datum) z.t(120, 19, 71, 6, [[S('datum', w, 'Trennseite Datum', 8, P.dunkel, { ausrichtung: 'rechts' }), 'Dienstag, 01.12.2026']], { name: 'Datum' });
++    z.t(19, 27, 80, 34, [[S('zahl', w, 'Trennseite Zahl', 72, o.kick, { zeilenhoehe: 1 }), '3']], { name: 'Zahl' });
++    z.t(19, 66, 172, 26, [[S('ttitel', w, 'Trennseite Titel', 26, P.dunkel, { zeilenhoehe: 1.1 }), 'Verfahren zum <b>Haltbarmachen</b>']], { vertikal: 'unten', name: 'Titel' });
++    z.f(19, 95, 172, o.dicke || 0.35, { fuell: o.linie, name: 'Fläche Linie' });
++    z.f(19, 108, 0.9, 6, { fuell: o.akzentBalken, name: 'Fläche Balken' });
++    z.t(23, 108, 168, 6, [[S('lzk', w, 'Trennseite Lernziele-Kopf', 11, P.dunkel, { fett: true }), 'Heutige Lernziele: Ich kann …']], { vertikal: 'mitte', name: 'Lernziele-Kopf' });
++    lernziele(z, { y: 122, welt: w, balken: o.balken, radius: o.radius, chip: o.chip, chipText: o.chipText, text: '#ffffff', marke: o.marke });
++    return z;
++  }
++
++  /* ================= Vorlagen ================= */
++  var VORLAGEN = [];
++  function def(id, gruppe, name, beschreibung, muster, fam, quer, zeichne) {
++    VORLAGEN.push({ id: id, gruppe: gruppe, name: name, beschreibung: beschreibung, muster: muster, familie: fam, quer: !!quer, zeichne: zeichne });
++  }
++  var T = 'Titelseiten', K = 'Trennseiten';
++  function A() { return DS.palette('A'); } function Bp() { return DS.palette('B'); } function C() { return DS.palette('C'); }
++
++  /* --- 7 Muster Titelseiten --- */
++  def('ts-karte-a', T, 'Titelbild-Karte A', 'Bild, links beiger Streifen, Karte mit Kicker, Titel, Teil-Pillen und Feldern (Familie A, Muster A3-01·A).', 'A3-01·A', 'A', false, function (z) {
++    var P = A(); return karte(z, { P: P, welt: 'a', streifen: true, dash: P.sand, kick: P.akzent, titel: P.dunkel, pille: P.pille, pillen: ['Teil 1', 'Teil 2', 'Teil 3', 'Teil 4', 'Teil 5'] }); });
++  def('ts-karte-b', T, 'Titelbild-Karte B', 'Bild, runde Karte mit orangem gestricheltem Rand und Datums-Pillen (Familie B, Muster A3-01·B).', 'A3-01·B', 'B', false, function (z) {
++    var P = Bp(); return karte(z, { P: P, welt: 'b', radius: 3, dash: P.orange, dw: 1, kick: P.akzent, titel: P.dunkel, pille: P.pille, pillenBreite: 38,
++      pillen: ['Teil 1 · Di, 24.11.2026', 'Teil 2 · Di, 01.12.2026'], kicker: 'Arbeitsdossier · Lernsituation 2.06' }); });
++  def('ts-karte-c', T, 'Titelbild-Karte C', 'Bild, eckige Karte mit gestricheltem Rand, ohne Pillen (Familie C, Muster A3-01·C).', 'A3-01·C', 'C', false, function (z) {
++    var P = C(); return karte(z, { P: P, welt: 'c', radius: 1.5, dash: P.ocker, dw: 1.1, kick: P.akzent, titel: P.dunkel, text: P.fliess, kicker: 'Arbeitsdossier · Lernsituation 2.05' }); });
++  def('ts-deckblatt-c', T, 'Deckblatt Zusammenfassung', 'Beige Seite mit grossem gestricheltem Rahmen: «Fachliche Zusammenfassung» (Familie C, Muster A3-02·C).', 'A3-02·C', 'C', false, function (z) {
++    var P = C(); return deckblatt(z, { P: P, welt: 'c', grund: P.beige }); });
++  def('ts-nacht', T, 'Titelseite Nachtbraun', 'Dunkle Seite mit gelber Marke, Titel, Bild und Feldern (Muster A2-V4).', 'A2-V4', 'A', false, function (z) { return nacht(z, { bild: true }); });
++  def('ts-balken-petrol', T, 'Titelseite Balken Petrol', 'Petrolfarbener Balken links, grosse Nummer, Titel und Bild (Muster A2-V5).', 'A2-V5', 'frei', false, function (z) { return balken(z, { bild: true }); });
++  def('ts-bild-oben', T, 'Titelseite Bild oben', 'Bild über der oberen Seitenhälfte, gelbe Marke, Titel und Felder (Muster A2-V6).', 'A2-V6', 'frei', false, function (z) { return bildkopf(z, {}); });
++
++  /* --- abgeleitete Titelseiten --- */
++  def('ts-karte-a-hell', T, 'Titelkarte A, ohne Bild', 'Cremefarbene Seite mit beigem Kopf und der Karte aus Familie A, ohne Bildfläche.', 'abgeleitet A3-01·A', 'A', false, function (z) {
++    var P = A(); z.f(0, 0, 210, 297, { fuell: P.creme, name: 'Seitenhintergrund' }); z.f(0, 0, 210, 90, { fuell: P.beige, name: 'Fläche Kopf' });
++    return karte(z, { P: P, welt: 'a', bild: false, dash: P.sand, kick: P.akzent, titel: P.dunkel, pille: P.pille, pillen: ['Teil 1', 'Teil 2', 'Teil 3', 'Teil 4', 'Teil 5'] }); });
++  def('ts-karte-b-dunkel', T, 'Titelkarte B, dunkle Karte', 'Bild mit dunkelbrauner Karte, hellem Text und rostroten Pillen (Familie B).', 'abgeleitet A3-01·B', 'B', false, function (z) {
++    var P = Bp(); return karte(z, { P: P, welt: 'bd', radius: 3, karte: P.dunkel, dash: P.orange, dw: 1, kick: '#f1c3a8', titel: '#ffffff', text: P.creme, pille: P.akzent, pillenBreite: 38,
++      pillen: ['Teil 1 · Di, 24.11.2026', 'Teil 2 · Di, 01.12.2026'], kicker: 'Arbeitsdossier · Lernsituation 2.06' }); });
++  def('ts-linie-c', T, 'Titelblock C, ohne Bild', 'Heller Titelblock mit dicker Linie, Kicker, Titel und Feldern; ohne Karte und Bild (Familie C).', 'abgeleitet A3-01·C', 'C', false, function (z) {
++    var P = C();
++    z.f(0, 0, 210, 6, { fuell: P.sand, name: 'Fläche Linie oben' });
++    z.t(25, 60, 160, 6, [[S('kick', 'cl', 'Titelseite Kicker C', 9, P.akzent, { fett: true, versal: 'gross', laufweite: 1.4 }), 'Arbeitsdossier · Lernsituation 2.05']], { name: 'Kicker' });
++    z.f(25, 68, 160, 1.1, { fuell: P.sand, name: 'Fläche Linie' });
++    z.t(25, 74, 160, 56, [[S('titel', 'cl', 'Titelseite Titel C', 36, P.text, { zeilenhoehe: 1.1 }), TXT.titel]], { name: 'Titel' });
++    z.t(25, 134, 160, 16, [[S('sub', 'cl', 'Titelseite Untertitel C', 14, P.fliess), TXT.sub]], { name: 'Untertitel' });
++    return z.felder(25, 246, 160, 14); });
++  def('ts-quer-bild-links', T, 'Titel quer, Bild links', 'Querformat: Bild füllt die linke Hälfte, rechts Kicker, Titel, Pillen und Felder (Familie A). Gedacht für ein Dokument im Querformat.', 'abgeleitet A3-01', 'A', true, function (z) {
++    var P = A();
++    z.b(0, 0, 148, 210, { name: 'Titelbild' }); z.f(148, 0, 4, 210, { fuell: P.gelb, name: 'Fläche Streifen' });
++    z.t(165, 26, 115, 6, [[S('kick', 'a', 'Titelseite Kicker', 8, P.akzent, { fett: true, versal: 'gross', laufweite: 1.2 }), TXT.kicker]], { name: 'Kicker' });
++    z.t(165, 36, 115, 50, [[S('titel', 'aq', 'Titelseite Titel gross', 30, P.dunkel, { fett: true, zeilenhoehe: 1.1 }), TXT.titel]], { name: 'Titel' });
++    z.t(165, 90, 115, 18, [[S('sub', 'a', 'Titelseite Untertitel', 13, P.dunkel), TXT.sub]], { name: 'Untertitel' });
++    ['Teil 1', 'Teil 2', 'Teil 3'].forEach(function (t, i) {
++      z.t(165 + i * 17, 114, 15, 6, [[S('pille', 'a', 'Titelseite Pille', 7, W_, { fett: true, versal: 'gross', laufweite: 0.6, ausrichtung: 'mitte' }), t]], { fuell: P.pille, radius: 99, vertikal: 'mitte', name: 'Pille' });
++    });
++    return z.n(165, 150, 115, 14, 'Name').n(165, 168, 55, 14, 'Klasse').n(225, 168, 55, 14, 'Datum'); });
++  def('ts-quer-nacht', T, 'Titel quer, Nachtbraun', 'Querformat, dunkel: gelber Balken links, Titel gross, Bild als Streifen rechts (Familie Nachtbraun). Gedacht für ein Dokument im Querformat.', 'abgeleitet A2-V4', 'frei', true, function (z) {
++    var P = PAL.nacht;
++    z.f(0, 0, 297, 210, { fuell: P.grund, name: 'Seitenhintergrund' }); z.f(0, 0, 8, 210, { fuell: P.gelb, name: 'Fläche Balken' });
++    z.b(190, 0, 107, 210, { name: 'Titelbild' });
++    z.t(24, 22, 36, 9, [[S('ls', 'nacht', 'Titelseite Marke Nacht', 12, P.grund, { fett: true, ausrichtung: 'mitte' }), 'LS 1.05']], { fuell: P.gelb, radius: 2, vertikal: 'mitte', name: 'Marke' });
++    z.t(24, 62, 150, 56, [[S('titel', 'nachtq', 'Titelseite Titel Nacht gross', 36, P.hell, { fett: true, zeilenhoehe: 1.1 }), TXT.titel]], { name: 'Titel' });
++    z.t(24, 122, 150, 16, [[S('sub', 'nacht', 'Titelseite Untertitel Nacht', 14, P.hell), TXT.sub]], { name: 'Untertitel' });
++    return z.n(24, 168, 85, 14, 'Name').n(113, 168, 30, 14, 'Klasse').n(147, 168, 30, 14, 'Datum'); });
++  def('ts-nacht-schlicht', T, 'Titelseite Nachtbraun, ohne Bild', 'Dunkle Seite ohne Bild: gelbe Marke, grosser Titel, gelber Strich und Felder (Muster A2-V4, ohne Bild).', 'abgeleitet A2-V4', 'frei', false, function (z) { return nacht(z, { bild: false }); });
++  def('ts-balken-hell', T, 'Titelseite Balken Petrol, ohne Bild', 'Petrolbalken links, grosse Nummer, Titel und Strich; ohne Bild (Muster A2-V5, ohne Bild).', 'abgeleitet A2-V5', 'frei', false, function (z) { return balken(z, { bild: false }); });
++  def('ts-bild-oben-kreis', T, 'Titelseite Bild oben mit Kreis', 'Bild oben wie A2-V6, dazu ein gelber Kreis als Schmuck: frei verschiebbar, lösch- und umfärbbar.', 'abgeleitet A2-V6', 'frei', false, function (z) { return bildkopf(z, { kreis: true }); });
++  def('ts-pflaume', T, 'Titelseite Farbblock Pflaume', 'Farbfläche oben mit grossem Titel in Weiss, Bild darunter, umrandete Felder (Farbwelt Pflaume).', 'abgeleitet A2-V6', 'frei', false, function (z) {
++    var P = PAL.pflaume;
++    z.f(0, 0, 210, 120, { fuell: P.dunkel, name: 'Fläche Farbblock' });
++    z.t(19, 19, 40, 9, [[S('ls', 'pf', 'Titelseite Marke Pflaume', 12, P.dunkel, { fett: true, ausrichtung: 'mitte' }), 'LS 1.05']], { fuell: W_, radius: 2, vertikal: 'mitte', name: 'Marke' });
++    z.t(19, 60, 172, 50, [[S('titel', 'pf', 'Titelseite Titel Pflaume', 34, W_, { fett: true, zeilenhoehe: 1.1 }), TXT.titel]], { vertikal: 'unten', name: 'Titel' });
++    z.t(19, 128, 172, 14, [[S('sub', 'pf', 'Titelseite Untertitel Pflaume', 14, P.dunkel), TXT.sub]], { name: 'Untertitel' });
++    z.b(19, 148, 172, 82, { name: 'Titelbild' });
++    return z.felder(19, 246, 172, 14); });
++
++  /* --- 6 Muster Trennseiten --- */
++  def('ts-wegweiser-a', K, 'Wegweiser-Kopf A', 'Cremefarbene Seite: Kicker, grosse Zahl, Titel mit Linie, Lernziele als dunkle Balken mit K-Marke (Muster B2-05·A).', 'B2-05·A', 'A', false, function (z) {
++    var P = A(); return wegweiser(z, { P: P, welt: 'a', grund: P.creme, kick: P.akzent, linie: P.linie, akzentBalken: P.akzent, balken: P.kbalken, radius: 1.6, chip: P.kchip, chipText: P.dunkel }); });
++  def('ts-wegweiser-b', K, 'Wegweiser-Kopf B', 'Weisse Seite mit Datum rechts, rostrotem Kicker und braunen LZ-Balken (Muster B2-05·B).', 'B2-05·B', 'B', false, function (z) {
++    var P = Bp(); return wegweiser(z, { P: P, welt: 'b', kick: P.akzent, datum: true, linie: P.linie, akzentBalken: P.orange, balken: P.dunkel, radius: 2.4, chip: P.akzent, chipText: W_, marke: 'LZ' }); });
++  def('ts-teil-c', K, 'Teil-Titelblock C', 'Kicker mit Lernsituation, «Teil 3 | Titel», dicke Linie, Lernziele auf beigen Flächen (Muster A1-02·C).', 'A1-02·C', 'C', false, function (z) {
++    var P = C();
++    z.f(19, 19, 172, 0.35, { fuell: P.sand, name: 'Fläche Linie oben' });
++    z.t(19, 22, 172, 6, [[S('kick', 'c', 'Trennseite Kicker', 8, P.akzent, { fett: true, versal: 'gross', laufweite: 1.2 }), 'LS 2.05: Lebensmittel haltbar machen']], { name: 'Kicker' });
++    z.t(19, 36, 172, 36, [[S('ttitel', 'c', 'Trennseite Titel', 22, P.text, { zeilenhoehe: 1.15 }), '<b>Teil 3</b> | Verfahren zum Haltbarmachen']], { vertikal: 'unten', name: 'Titel' });
++    z.f(19, 75, 172, 1.1, { fuell: P.sand, name: 'Fläche Linie' });
++    z.t(19, 86, 172, 8, [[S('lzk', 'c', 'Trennseite Lernziele-Kopf', 13, P.text), 'Lernziele: Ich kann …']], { vertikal: 'mitte', name: 'Lernziele-Kopf' });
++    z.f(19, 95, 172, 0.35, { fuell: P.sand, name: 'Fläche Linie unten' });
++    lernziele(z, { y: 104, welt: 'c', balken: P.kasten, radius: 0, chip: P.tag, chipText: P.dunkel, chipRadius: 0.5, text: P.fliess });
++    return z; });
++  def('ts-trenn-nacht', K, 'Trennseite Nachtbraun', 'Dunkle Seite, grosse gelbe Zahl, Titel und Lernziele mit Pfeilen (Muster A3-V4).', 'A3-V4', 'A', false, function (z) {
++    var P = PAL.nacht, w = 'nacht';
++    z.f(0, 0, 210, 297, { fuell: P.grund, name: 'Seitenhintergrund' });
++    z.t(19, 19, 100, 90, [[S('zahl', w, 'Trennseite Zahl Nacht', 150, P.gelb, { fett: true, zeilenhoehe: 1 }), '3']], { name: 'Zahl' });
++    z.t(19, 118, 172, 46, [[S('ttitel', w, 'Trennseite Titel Nacht', 34, P.hell, { fett: true, zeilenhoehe: 1.1 }), 'Verfahren zum Haltbarmachen']], { name: 'Titel' });
++    z.t(19, 196, 172, 6, [[S('kick', w, 'Trennseite Kicker Nacht', 9, P.gelb, { fett: true, versal: 'gross', laufweite: 1.4 }), 'Lernziele']], { name: 'Kicker' });
++    z.t(19, 206, 172, 40, [[S('liste', w, 'Trennseite Liste Nacht', 12, P.hell, { zeilenhoehe: 1.5, danach: 6 }), '→ Ich kann drei Verfahren nennen.'],
++      [S('liste', w), '→ Ich kann die Wirkung erklären.'], [S('liste', w), '→ Ich kann ein Verfahren auswählen.']], { name: 'Lernziele' });
++    return z; });
++  def('ts-trenn-balken', K, 'Trennseite Balken Petrol', 'Petrolbalken links, Zahl, Titel mit Linie, Lernziele mit Balken (Muster A3-V5).', 'A3-V5', 'frei', false, function (z) {
++    var P = PAL.petrol, w = 'petrol';
++    z.f(0, 0, 19, 297, { fuell: P.mittel, name: 'Fläche Balken' });
++    z.t(29, 19, 120, 60, [[S('zahl', w, 'Trennseite Zahl Petrol', 100, P.mittel, { fett: true, zeilenhoehe: 1 }), '3']], { name: 'Zahl' });
++    z.t(29, 84, 162, 30, [[S('ttitel', w, 'Trennseite Titel Petrol', 28, P.dunkel, { fett: true, zeilenhoehe: 1.1 }), 'Verfahren zum Haltbarmachen']], { vertikal: 'unten', name: 'Titel' });
++    z.f(29, 118, 162, 1, { fuell: P.mittel, name: 'Fläche Linie' });
++    z.t(29, 196, 162, 6, [[S('kick', w, 'Trennseite Kicker Petrol', 9, P.mittel, { fett: true, versal: 'gross', laufweite: 1.4 }), 'Lernziele']], { name: 'Kicker' });
++    ['Ich kann drei Verfahren nennen.', 'Ich kann die Wirkung erklären.', 'Ich kann ein Verfahren auswählen.'].forEach(function (t, i) {
++      z.f(29, 206 + i * 12, 0.9, 8, { fuell: P.mittel, name: 'Fläche Balken ' + (i + 1) });
++      z.t(33, 206 + i * 12, 158, 8, [[S('lz', w, 'Trennseite Lernziel Petrol', 11, '#222222'), t]], { vertikal: 'mitte', name: 'Lernziel ' + (i + 1) });
++    });
++    return z; });
++  def('ts-trenn-farbblock', K, 'Trennseite Farbblock Pflaume', 'Pflaumenfarbener Block oben mit weisser Zahl, Titel und umrandete Lernziele (Muster A3-V6).', 'A3-V6', 'frei', false, function (z) {
++    var P = PAL.pflaume, w = 'pf';
++    z.f(0, 0, 210, 137, { fuell: P.dunkel, name: 'Fläche Farbblock' });
++    z.t(19, 36, 100, 90, [[S('zahl', w, 'Trennseite Zahl Pflaume', 150, W_, { fett: true, zeilenhoehe: 1 }), '3']], { vertikal: 'unten', name: 'Zahl' });
++    z.t(19, 148, 172, 36, [[S('ttitel', w, 'Trennseite Titel Pflaume', 28, P.dunkel, { fett: true, zeilenhoehe: 1.1 }), 'Verfahren zum Haltbarmachen']], { name: 'Titel' });
++    z.t(19, 192, 172, 6, [[S('kick', w, 'Trennseite Kicker Pflaume', 9, P.dunkel, { fett: true, versal: 'gross', laufweite: 1.4 }), 'Lernziele']], { name: 'Kicker' });
++    ['Ich kann drei Verfahren nennen.', 'Ich kann die Wirkung erklären.', 'Ich kann ein Verfahren auswählen.'].forEach(function (t, i) {
++      z.t(19, 202 + i * 15, 172, 12, [[S('lz', w, 'Trennseite Lernziel Pflaume', 11, '#222222'), t]],
++        { kontur: P.hell, kw: 1, radius: 3, innen: [0, 4, 0, 4], vertikal: 'mitte', name: 'Lernziel ' + (i + 1) });
++    });
++    return z; });
++
++  /* --- abgeleitete Trennseiten --- */
++  def('ts-trenn-kreis-a', K, 'Trennseite Kreis A', 'Zahl in einem beigen Kreis, Titel, Lernziele in einer cremefarbenen Karte mit gelben Punkten (Familie A).', 'abgeleitet B2-05·A', 'A', false, function (z) {
++    var P = A();
++    z.o('kreis', 19, 22, 46, 46, { fuell: P.beige, linie: null, name: 'Form Kreis' });
++    z.t(19, 22, 46, 46, [[S('zahl', 'ak', 'Trennseite Zahl im Kreis', 54, P.dunkel, { fett: true, zeilenhoehe: 1, ausrichtung: 'mitte' }), '3']], { vertikal: 'mitte', name: 'Zahl' });
++    z.t(19, 80, 172, 40, [[S('kick', 'a', 'Trennseite Kicker', 8, P.akzent, { fett: true, versal: 'gross', laufweite: 1.2 }), 'Wegweiser · Teil 3'],
++      [S('titel', 'ak', 'Trennseite Titel Kreis', 28, P.dunkel, { fett: true, zeilenhoehe: 1.1, davor: 4 }), 'Verfahren zum Haltbarmachen']], { name: 'Titel' });
++    z.f(19, 150, 172, 70, { fuell: P.creme, radius: 5, name: 'Fläche Karte' });
++    z.t(27, 158, 156, 6, [[S('kick', 'a', 'Trennseite Kicker', 8, P.akzent, { fett: true, versal: 'gross', laufweite: 1.2 }), 'Lernziele']], { name: 'Kicker' });
++    ['Ich kann drei Verfahren nennen.', 'Ich kann die Wirkung erklären.', 'Ich kann ein Verfahren auswählen.'].forEach(function (t, i) {
++      z.o('kreis', 27, 173 + i * 14 + 1.6, 3.6, 3.6, { fuell: P.punkt, linie: null, name: 'Form Punkt ' + (i + 1) });
++      z.t(35, 173 + i * 14, 148, 7, [[S('lz', 'ak', 'Trennseite Lernziel Kreis', 11, P.dunkel), t]], { vertikal: 'mitte', name: 'Lernziel ' + (i + 1) });
++    });
++    return z; });
++  def('ts-trenn-pille-b', K, 'Trennseite Pille B', 'Zahl in einer braunen Pille, Titel, Lernziele als olivfarbene Pillen (Familie B).', 'abgeleitet B2-05·B', 'B', false, function (z) {
++    var P = Bp();
++    z.t(19, 24, 56, 28, [[S('zahl', 'bp', 'Trennseite Zahl Pille', 40, W_, { fett: true, zeilenhoehe: 1, ausrichtung: 'mitte' }), 'Teil 3']], { fuell: P.dunkel, radius: 99, vertikal: 'mitte', name: 'Zahl-Pille' });
++    z.t(19, 66, 172, 40, [[S('titel', 'bp', 'Trennseite Titel Pille', 28, P.dunkel, { fett: true, zeilenhoehe: 1.1 }), 'Verfahren zum Haltbarmachen']], { vertikal: 'unten', name: 'Titel' });
++    z.t(19, 116, 172, 6, [[S('kick', 'bp', 'Trennseite Kicker Pille', 8, P.oliv, { fett: true, versal: 'gross', laufweite: 1.2 }), 'Heutige Lernziele: Ich kann …']], { name: 'Kicker' });
++    ['Verfahren nennen', 'Wirkung erklären', 'Verfahren auswählen'].forEach(function (t, i) {
++      z.t(19, 128 + i * 13, 120, 9, [[S('lz', 'bp', 'Trennseite Lernziel Pille', 11, P.olivtext, { ausrichtung: 'mitte' }), t]], { fuell: P.olivhell, radius: 99, vertikal: 'mitte', name: 'Lernziel ' + (i + 1) });
++    });
++    return z; });
++  def('ts-trenn-linie-c', K, 'Trennseite Linie C', 'Dicke braune Linie oben, grosse helle Zahl, Titel, Lernziele zwischen dünnen Linien (Familie C).', 'abgeleitet A1-02·C', 'C', false, function (z) {
++    var P = C();
++    z.f(0, 0, 210, 9, { fuell: P.dunkel, name: 'Fläche Linie oben' });
++    z.t(19, 24, 120, 70, [[S('zahl', 'cl', 'Trennseite Zahl hell', 110, P.sand, { zeilenhoehe: 1 }), '3']], { name: 'Zahl' });
++    z.t(19, 100, 172, 40, [[S('titel', 'cl', 'Trennseite Titel C gross', 28, P.text, { zeilenhoehe: 1.1 }), '<b>Teil 3</b> | Verfahren zum Haltbarmachen']], { vertikal: 'unten', name: 'Titel' });
++    ['Ich kann drei Verfahren nennen.', 'Ich kann die Wirkung erklären.', 'Ich kann ein Verfahren auswählen.'].forEach(function (t, i) {
++      z.f(19, 158 + i * 14, 172, 0.35, { fuell: P.dunkel, name: 'Fläche Linie ' + (i + 1) });
++      z.t(19, 160 + i * 14, 172, 10, [[S('lz', 'cl', 'Trennseite Lernziel C', 11, P.fliess), t]], { vertikal: 'mitte', name: 'Lernziel ' + (i + 1) });
++    });
++    return z; });
++  def('ts-trenn-quer', K, 'Trennseite quer, Farbfeld links', 'Querformat: dunkles Farbfeld mit grosser Zahl links, rechts Kicker, Titel und Lernziele (Familie A). Gedacht für ein Dokument im Querformat.', 'abgeleitet B2-05·A', 'A', true, function (z) {
++    var P = A();
++    z.f(0, 0, 100, 210, { fuell: P.dunkel, name: 'Fläche Farbfeld' });
++    z.t(10, 40, 80, 100, [[S('zahl', 'aq', 'Trennseite Zahl hell', 120, P.kchip, { fett: true, zeilenhoehe: 1, ausrichtung: 'mitte' }), '3']], { vertikal: 'mitte', name: 'Zahl' });
++    z.t(116, 28, 160, 6, [[S('kick', 'a', 'Trennseite Kicker', 8, P.akzent, { fett: true, versal: 'gross', laufweite: 1.2 }), 'Wegweiser · Teil 3']], { name: 'Kicker' });
++    z.t(116, 38, 160, 40, [[S('titel', 'aq2', 'Trennseite Titel quer', 28, P.dunkel, { zeilenhoehe: 1.1 }), 'Verfahren zum <b>Haltbarmachen</b>']], { name: 'Titel' });
++    z.f(116, 82, 160, 0.35, { fuell: P.linie, name: 'Fläche Linie' });
++    lernziele(z, { y: 98, welt: 'a', x: 116, b: 160, balken: P.kbalken, radius: 1.6, chip: P.kchip, chipText: P.dunkel, text: '#ffffff' });
++    return z; });
++  def('ts-trenn-bild', K, 'Trennseite mit Bild', 'Bild über der oberen Seitenhälfte, darunter Kicker, Zahl, Titel und eine Zeile Lernziel (Familie A).', 'abgeleitet B2-05·A', 'A', false, function (z) {
++    var P = A();
++    z.f(0, 0, 210, 297, { fuell: P.creme, name: 'Seitenhintergrund' });
++    z.b(0, 0, 210, 130, { name: 'Kapitelbild' });
++    z.t(19, 142, 172, 6, [[S('kick', 'a', 'Trennseite Kicker', 8, P.akzent, { fett: true, versal: 'gross', laufweite: 1.2 }), 'Wegweiser · Teil 3']], { name: 'Kicker' });
++    z.t(19, 152, 172, 52, [[S('titel', 'ab', 'Trennseite Titel gross', 30, P.dunkel, { fett: true, zeilenhoehe: 1.1 }), 'Verfahren zum Haltbarmachen']], { name: 'Titel' });
++    z.f(19, 208, 42, 0.7, { fuell: P.linie, name: 'Fläche Strich' });
++    z.t(19, 214, 172, 14, [[S('sub', 'ab', 'Trennseite Untertitel', 12, P.dunkel), 'Heutige Lernziele: Ich kann drei Verfahren nennen, ihre Wirkung erklären und eines auswählen.']], { name: 'Lernziele' });
++    return z; });
++  def('ts-wegweiser-kopf-a', K, 'Wegweiser-Kopf A mit Textfläche', 'Kopf wie Wegweiser A, aber kompakt oben: darunter bleibt die Textfläche der Seite zum Weiterschreiben (Familie A).', 'abgeleitet B2-05·A', 'A', false, function (z) {
++    var P = A();
++    z.f(0, 0, 210, 74, { fuell: P.creme, name: 'Fläche Kopf' });
++    z.t(19, 14, 120, 6, [[S('kick', 'a', 'Trennseite Kicker', 8, P.akzent, { fett: true, versal: 'gross', laufweite: 1.2 }), 'Wegweiser · Teil 3']], { name: 'Kicker' });
++    z.t(19, 22, 30, 24, [[S('zahl', 'wk', 'Wegweiser-Kopf Zahl', 48, P.akzent, { zeilenhoehe: 1 }), '3']], { name: 'Zahl' });
++    z.t(52, 22, 139, 24, [[S('titel', 'wk', 'Wegweiser-Kopf Titel', 20, P.dunkel, { zeilenhoehe: 1.1 }), 'Verfahren zum <b>Haltbarmachen</b>']], { vertikal: 'mitte', name: 'Titel' });
++    z.f(19, 52, 172, 0.35, { fuell: P.linie, name: 'Fläche Linie' });
++    z.f(19, 58, 0.9, 6, { fuell: P.akzent, name: 'Fläche Balken' });
++    z.t(23, 58, 168, 6, [[S('lzk', 'wk', 'Wegweiser-Kopf Lernziel', 10, P.dunkel, { fett: true }), 'Heute: Ich kann Verfahren nennen, erklären und auswählen.']], { vertikal: 'mitte', name: 'Lernziel' });
++    return z.haupt(82); });
++
++  /* ---------- Zugriff ---------- */
++  var spezCache = {};
++  function finde(id) { for (var i = 0; i < VORLAGEN.length; i++) if (VORLAGEN[i].id === id) return VORLAGEN[i]; return null; }
++  /* Liste für die Galerie (Daten wie die 16 Seitenvorlagen, plus gruppe, dossier, muster, quer) */
++  DS.vorlagen = function () {
++    return VORLAGEN.map(function (v) {
++      return { id: v.id, name: v.name, beschreibung: v.beschreibung, gruppe: v.gruppe, dossier: true, muster: v.muster, familie: v.familie, quer: v.quer };
++    });
++  };
++  DS.hat = function (id) { return !!finde(id); };
++  /* Teile der Vorlage: { W, H, teile } (frisch gezeichnet, damit Palette-Änderungen gelten) */
++  DS.spez = function (id) {
++    var v = finde(id); if (!v) return null;
++    var z = new Z(v.quer ? 297 : 210, v.quer ? 210 : 297), r = v.zeichne(z) || z;
++    return { W: r.W, H: r.H, teile: r.teile, quer: v.quer };
++  };
++  DS.verwendeteStile = function (spez) {
++    var ids = {};
++    spez.teile.forEach(function (t) { (t.a || []).forEach(function (a) { ids[a[0]] = 1; }); });
++    return Object.keys(ids);
++  };
++
++  /* ---------- Seite bauen (nur innerhalb von LW.aendern aufrufen) ---------- */
++  function rund(z) { return Math.round(z * 100) / 100; }
++  function stilVon(o, innenStandard) {
++    var s = {};
++    if (o.fuell) s.fuellung = o.fuell;
++    if (o.kontur) s.kontur = { farbe: o.kontur, breite: o.kw || 1, art: o.art === 'gestrichelt' ? 'gestrichelt' : 'durchgezogen' };
++    if (o.radius) s.radius = o.radius;
++    if (o.innen != null) s.innen = o.innen; else if (innenStandard != null) s.innen = innenStandard;
++    if (o.vertikal) s.vertikal = o.vertikal;
++    return Object.keys(s).length ? s : null;
++  }
++  DS.baue = function (doc, id) {
++    var sp = DS.spez(id), v = finde(id); if (!sp) throw new Error('Diese Seitenvorlage gibt es nicht.');
++    if (!doc.vorlagen) doc.vorlagen = {};
++    DS.verwendeteStile(sp).forEach(function (sid) { if (!doc.vorlagen[sid] && STILE[sid]) doc.vorlagen[sid] = JSON.parse(JSON.stringify(STILE[sid])); });
++    var s = LW.neueSeite(doc, 'text'), haupt = s.rahmen[0], sx = doc.format.b / sp.W, sy = doc.format.h / sp.H;
++    s.rahmen = [];
++    var hilf = { seiten: doc.seiten.concat([s]) }; Object.keys(doc).forEach(function (k) { if (!(k in hilf)) hilf[k] = doc[k]; });
++    function mass(t) { return [rund(t.x * sx), rund(t.y * sy), rund(t.b * sx), rund(t.h * sy)]; }
++    function fertig(r, name, st) { if (name) r.name = name; if (st) r.stil = st; s.rahmen.push(r); return r; }
++    sp.teile.forEach(function (t) {
++      var m, o = t.o || {}, r;
++      if (t.k === 'f') { m = mass(t); fertig(LW.neuerRahmen(m[0], m[1], m[2], m[3], [LW.neuerBlock('standard')]), o.name || 'Fläche', stilVon(o) || { deckkraft: 1 }); }
++      else if (t.k === 't') {
++        m = mass(t);
++        var bl = t.a.map(function (a) { return LW.neuerBlock(a[0], a[1]); });
++        fertig(LW.neuerRahmen(m[0], m[1], m[2], m[3], bl), o.name || 'Text', stilVon(o));
++      } else if (t.k === 'b') {
++        m = mass(t);
++        r = { id: LW.neueId('r'), typ: 'bild', platzhalter: null, rolle: 'frei', bloecke: [], x: m[0], y: m[1], b: m[2], h: m[3], medienId: null, alt: '', dekorativ: true };
++        s.rahmen.push(r);   // ohne stil und name: sonst gilt das Bild als «mit Zusatzdaten» und lässt sich nicht ersetzen (60-bilder.js B.fremd)
++      } else if (t.k === 'o') {
++        m = mass(t);
++        r = { id: LW.neueId('r'), typ: 'form', platzhalter: null, rolle: 'frei', bloecke: [], x: m[0], y: m[1], b: m[2], h: m[3], form: t.form,
++          fuellung: o.fuell || null, linie: o.linie || null, linienbreite: 1, text: '', textfarbe: '#FFFFFF', textgroesse: 14, fett: false };
++        fertig(r, o.name || 'Form', null);
++      } else if (t.k === 'n') {
++        m = mass(t);
++        fertig(LW.neuerRahmen(m[0], m[1], m[2], m[3], [LW.neuesFeld('text', t.text, hilf)]), 'Feld ' + t.text, null);
++      } else if (t.k === 'h') {
++        var ra = doc.raender;
++        haupt.x = ra.l; haupt.y = rund(t.y * sy); haupt.b = rund(doc.format.b - ra.l - ra.r); haupt.h = rund(doc.format.h - ra.u - haupt.y);
++        s.rahmen.push(haupt);
++      }
++    });
++    return s;
++  };
++
++  /* ---------- Vorschaubild für die Galerie (aus denselben Teilen) ---------- */
++  function klartext(html) { return String(html || '').replace(/<[^>]*>/g, ''); }
++  DS.vorschau = function (id) {
++    var sp = DS.spez(id), el = LW.ui.el; if (!sp) return null;
++    var seite = el('div', { class: 'lw-ts-seite', 'aria-hidden': 'true' });
++    seite.style.aspectRatio = sp.W + ' / ' + sp.H;
++    function pos(e, t) { e.style.left = (t.x / sp.W * 100) + '%'; e.style.top = (t.y / sp.H * 100) + '%'; e.style.width = (t.b / sp.W * 100) + '%'; e.style.height = (t.h / sp.H * 100) + '%'; }
++    function deko(e, o) {
++      if (o.fuell) e.style.backgroundColor = o.fuell;
++      if (o.kontur) e.style.border = Math.max(1, Math.round((o.kw || 1) * 0.6)) + 'px ' + (o.art === 'gestrichelt' ? 'dashed' : 'solid') + ' ' + o.kontur;
++      if (o.radius) e.style.borderRadius = o.radius >= 50 ? '999px' : (o.radius / sp.W * 100) + 'cqw';
++    }
++    sp.teile.forEach(function (t) {
++      var o = t.o || {}, e;
++      if (t.k === 'h') {
++        e = el('div', { class: 'lw-ts-haupt' }); pos(e, { x: 8, y: t.y, b: sp.W - 16, h: sp.H - t.y - 10 }); seite.appendChild(e); return;
++      }
++      e = el('div', { class: 'lw-ts-teil lw-ts-' + t.k }); pos(e, t); deko(e, o);
++      if (t.k === 'o') e.style.borderRadius = '50%';
++      if (t.k === 't') {
++        e.style.display = 'flex'; e.style.flexDirection = 'column';
++        e.style.justifyContent = o.vertikal === 'mitte' ? 'center' : o.vertikal === 'unten' ? 'flex-end' : 'flex-start';
++        t.a.forEach(function (a) {
++          var st = STILE[a[0]] || {}, p = el('div', { class: 'lw-ts-absatz', text: klartext(a[1]) });
++          p.style.fontSize = (st.groesse * 0.3528 / sp.W * 100) + 'cqw'; p.style.color = st.farbe || '#222';
++          p.style.fontWeight = st.fett ? '700' : '400';
++          p.style.textAlign = st.ausrichtung === 'mitte' ? 'center' : st.ausrichtung === 'rechts' ? 'right' : 'left';
++          if (st.versal === 'gross') p.style.textTransform = 'uppercase';
++          p.style.lineHeight = String(st.zeilenhoehe || 1.25);
++          e.appendChild(p);
++        });
++      }
++      if (t.k === 'n') e.style.borderBottom = '1px solid #9a9a9a';
++      seite.appendChild(e);
++    });
++    return seite;
++  };
++})();
+-- 
+2.43.0
+
