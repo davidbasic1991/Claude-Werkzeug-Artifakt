@@ -1,6 +1,7 @@
 /* B15 Stimmung «Warmgrau» (Muster 11c, angeglichen auf einen Braunton #8C5832, Wunsch David): normale Knöpfe nur heller Rand, Cognac beim Überfahren und wenn gewählt (mit Kupferring), Hauptknopf ebenfalls #8C5832 (Wunsch David: alle Knöpfe in diesem Ton); gewählt mit hellem Ring, Fokusring bleibt Kupfer. Nur unter body[data-stimmung="Warmgrau"]. */
 /* Werte aus Muster 11c: Cognac #8C5832 (Rand #D39A68, Schrift #F6EBDD), Kupfer #E8A27A (Schrift #2A1810), Rostbraun #8A3F14 mit Kupferring 2px */
-body[data-stimmung="Warmgrau"]{--wg-k:#8C5832;--wg-k-hover:#7A4A29;--wg-k-rand:#D39A68;--wg-k-text:#F6EBDD;--wg-h:#8C5832;--wg-h-hover:#7A4A29;--wg-h-text:#F6EBDD;--wg-a:#8C5832;--wg-a-hover:#7A4A29;--wg-a-text:#F6EBDD;--wg-a-ring:inset 0 0 0 2px rgba(246,235,221,.75)}
+/* D10 (S7): ein einziges Braun #321E06 für alles; weil es auf Schwarz kaum absticht (1,1:1), tragen braune Knöpfe einen hellen Rand (Ring). Überfahren: gleiches Braun, Rand voll hell. */
+body[data-stimmung="Warmgrau"]{--wg-k:#321E06;--wg-k-hover:#321E06;--wg-k-rand:rgba(250,247,242,.80);--wg-k-text:#FAF7F2;--wg-h:#321E06;--wg-h-hover:#321E06;--wg-h-text:#FAF7F2;--wg-a:#321E06;--wg-a-hover:#321E06;--wg-a-text:#FAF7F2;--wg-a-ring:inset 0 0 0 1.5px rgba(250,247,242,.78)}
 
 /* 1) Normale Knöpfe mit Text: Cognac mit hellem Rand. Reine Symbolknöpfe (Werkzeugleiste, Statusleiste, kompaktes Band, Dialog-Schliessen) bleiben ruhig und werden erst beim Darüberfahren Cognac. */
 body[data-stimmung="Warmgrau"] :is(.lw-knopf:not(.lw-knopf--leise,.lw-knopf--haupt,.lw-knopf--sperre),.lw-bo-knopf--g,.lw-bo-knopf--k):not([aria-pressed="true"],[aria-selected="true"],[aria-disabled="true"],:disabled){background-color:transparent;color:var(--text);border-color:var(--linie)}
@@ -35,3 +36,26 @@ body[data-stimmung="Warmgrau"] #lw-werkzeugleiste .lw-wl-knopf:hover:not([aria-p
 body[data-stimmung="Warmgrau"] :is(.lw-knopf,.lw-bo-knopf--g,.lw-bo-knopf--k):focus-visible:not([aria-pressed="true"],.lw-knopf--haupt){border-color:var(--wg-k)}
 /* Ruhiger (Wunsch David «zu viele Brauntöne»): grosse Band-Knöpfe ohne Cognac-Fläche und ohne hellen Rand; Cognac erst beim Überfahren, Rostbraun wenn gewählt. Normale Text-Knöpfe ausserhalb des Bands bleiben Cognac. */
 body[data-stimmung="Warmgrau"] #lw-band :is(.lw-bo-knopf--g,.lw-bo-knopf--k):not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],:hover,:focus-visible){background-color:transparent;border-color:transparent;box-shadow:none;color:var(--text)}
+
+/* D10 (S7): braune Knöpfe ausserhalb des Bands mit hellem Rand, damit sie auf Schwarz erkennbar sind (Rand gegen Schwarz > 3:1) */
+body[data-stimmung="Warmgrau"] :is(.lw-knopf--haupt,#lw-kopf #lw-kopf-aktion .lw-knopf--haupt):not([aria-disabled="true"],:disabled){border-color:rgba(250,247,242,.80)}
+body[data-stimmung="Warmgrau"] :is(.lw-knopf--haupt,#lw-kopf #lw-kopf-aktion .lw-knopf--haupt):hover:not([aria-disabled="true"],:disabled){border-color:#FFFFFF;box-shadow:inset 0 0 0 1px #FFFFFF}
+body[data-stimmung="Warmgrau"] :is(.lw-knopf:not(.lw-knopf--haupt,.lw-knopf--sperre),.lw-bo-knopf--g,.lw-bo-knopf--k,.lw-segment button,.lw-symbolknopf,.lw-wl-knopf,.lw-st-btn,.lw-bo-knopf--s,.lw-knopf--leise):hover:not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-disabled="true"],:disabled){box-shadow:inset 0 0 0 1.5px rgba(250,247,242,.78)}
+
+/* D10 (S7): Band als durchgehender Balken im selben Braun; die Reiterzeile steht (seit D7 von Opus A) im Kopf auf Schwarz */
+body[data-stimmung="Warmgrau"] #lw-band{background-color:transparent;background-image:none;box-shadow:none;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-stimmung="Warmgrau"] #lw-band-o-inhalt{background-color:#321E06;border-radius:18px;padding:4px 8px;margin:0 2px 2px;
+  --text:#FAF7F2; --text-2:#FAF7F2; --text-3:#FAF7F2;
+  --linie:rgba(250,247,242,.78); --fokus:#FFFFFF; --fokus-rahmen:#FFFFFF;
+  --feld:rgba(0,0,0,.35); --feld-rand:rgba(250,247,242,.62); --feld-linie:rgba(250,247,242,.78); --kachel:rgba(0,0,0,.22);
+  --trennstrich:linear-gradient(transparent,rgba(250,247,242,.55),transparent);
+  --wg-k:rgba(255,255,255,.14); --wg-k-hover:rgba(255,255,255,.14); --wg-k-text:#FAF7F2;
+  --wg-a:#FAF7F2; --wg-a-hover:#FFFFFF; --wg-a-text:#321E06; --wg-a-ring:none;   /* gewählt/gedrückt im Band: helle Fläche, braune Schrift */
+  --auf-sand:#321E06; --aus:.62}
+body[data-stimmung="Warmgrau"] #lw-band-o-inhalt :is(.lw-bo-knopf,.lw-knopf,.lw-segment button,.lw-symbolknopf):hover:not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-disabled="true"],:disabled){box-shadow:none}
+body[data-stimmung="Warmgrau"] #lw-band-o-inhalt :is(.lw-bo-knopf,.lw-knopf,.lw-segment button)[aria-pressed="true"]:focus-visible{outline:none;box-shadow:0 0 0 2px #321E06,0 0 0 4px #FFFFFF}
+body[data-stimmung="Warmgrau"] #lw-band-o-reiter>.lw-bo-tab[aria-selected="true"]::after{background:transparent}
+body[data-stimmung="Warmgrau"] .lw-fv-eintrag.ist-aktiv{border-color:rgba(250,247,242,.80);box-shadow:inset 3px 0 0 rgba(250,247,242,.80),var(--schatten-karte)}
+body[data-stimmung="Warmgrau"] .lw-hell:not(.lw-seite){--akzent:#321E06;--akzent-hover:#321E06}   /* helle Inseln der Oberfläche (Galerie, Vorschauen) im selben Braun; die Seiten selbst bleiben */
+body[data-stimmung="Warmgrau"] .lw-toast:not(.lw-glas){border-color:rgba(250,247,242,.80)}
+body[data-stimmung="Warmgrau"] .lw-sprung{background-color:#321E06;color:#FAF7F2;border-color:rgba(250,247,242,.80)}
