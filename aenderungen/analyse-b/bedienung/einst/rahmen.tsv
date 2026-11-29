@@ -1,0 +1,93 @@
+bereich	name	arten
+lw-kopf-suche	Suchen: Befehle und Text im Dokument	bibliothek,dokument,praesentation,lernpfad
+lw-kopf-hilfe	Hilfe und Optionen	bibliothek,dokument,praesentation,lernpfad
+lw-neu-kopf	Neues Dokument	bibliothek
+lw-kopf-aktion	Datei übernehmen	bibliothek
+lw-pdfwerkstatt-kopf	PDF-Werkstatt	bibliothek
+lw-kopf	Speichern	dokument,praesentation,lernpfad
+lw-kopf	Rückgängig	dokument,praesentation,lernpfad
+lw-kopf	Rückgängig-Verlauf öffnen	dokument,praesentation,lernpfad
+lw-kopf	Wiederholen	dokument,praesentation,lernpfad
+lw-kopf	Drucken	dokument,praesentation,lernpfad
+lw-kopf	Schnellzugriffsleiste anpassen	dokument,praesentation,lernpfad
+lw-band-o-reiter	Start	dokument,praesentation,lernpfad
+lw-band-o-reiter	Einfügen	dokument,praesentation,lernpfad
+lw-band-o-reiter	Entwurf	dokument,praesentation,lernpfad
+lw-band-o-reiter	Layout	dokument,lernpfad
+lw-band-o-reiter	Referenzen	dokument,lernpfad
+lw-band-o-reiter	Überprüfen	dokument,praesentation,lernpfad
+lw-band-o-reiter	Ansicht	dokument,praesentation,lernpfad
+lw-kopf	Bearbeiten	dokument,praesentation,lernpfad
+lw-kopf	Vorschau Lernende	dokument,praesentation,lernpfad
+lw-kopf-verlauf	Verlauf	dokument,praesentation,lernpfad
+lw-band-klappe	Werkzeugzeile ein- oder ausklappen	dokument,praesentation,lernpfad
+lw-kopf-export	Exportieren	dokument,praesentation,lernpfad
+lw-seitenleiste	Seiten	dokument,lernpfad
+lw-seitenleiste	Ziele	dokument,praesentation,lernpfad
+lw-seitenleiste	Vaults	dokument,praesentation,lernpfad
+lw-seitenleiste	Seitenbereich fixieren	dokument,praesentation,lernpfad
+lw-seitenleiste	Seitenbereich zuklappen	dokument,praesentation,lernpfad
+lw-seitenleiste	Miniaturen	dokument,praesentation,lernpfad
+lw-seitenleiste	Gliederung	dokument,praesentation,lernpfad
+lw-seitenleiste	Seite 1, Textseite	dokument
+lw-seitenleiste	Aktionen für Seite 1	dokument,lernpfad
+lw-seitenleiste-fuss	Neue Seite	dokument,lernpfad
+lw-seitenleiste-fuss	Aus Vorlage	dokument,lernpfad
+lw-seitenleiste-fuss	Sortieren	dokument,praesentation,lernpfad
+lw-werkzeugleiste	Auswahl (V)	dokument,praesentation,lernpfad
+lw-werkzeugleiste	Text bearbeiten (T) · Gedrückt halten für Untermenü	dokument,praesentation,lernpfad
+lw-werkzeugleiste	Form zeichnen: Rechteck · Gedrückt halten für Untermenü	dokument,praesentation,lernpfad
+lw-werkzeugleiste	Stift: Vorführung mit Stift starten	dokument,praesentation,lernpfad
+lw-werkzeugleiste	Bilder: Eigenes Bild oder Material wie Fotos und Icons	dokument,praesentation,lernpfad
+lw-werkzeugleiste	Leere Seite einfügen: Umschalt öffnet die Seitenvorlagen	dokument,lernpfad
+lw-werkzeugleiste	Format übertragen	dokument,praesentation,lernpfad
+lw-werkzeugleiste	Lupe (Z): Klick vergrössert, Alt-Klick verkleinert · Gedrückt halten f	dokument,praesentation,lernpfad
+lw-panel-reiter-eigenschaften	Eigenschaften	dokument,praesentation,lernpfad
+lw-panel-reiter-claude	Claude-Hilfen	dokument,praesentation,lernpfad
+lw-panel-reiter-hinweise	Hinweise	dokument,praesentation,lernpfad
+lw-panel	Rechten Bereich fixieren	dokument,praesentation,lernpfad
+lw-panel	Rechten Bereich zuklappen	dokument,praesentation,lernpfad
+lw-panel-vorlage	TitelÜberschrift 1Überschrift 2Überschrift 3StandardHinweisZitatFolien	dokument,praesentation
+lw-panel-inhalt	Keine	dokument,praesentation
+lw-panel-inhalt	Punkte	dokument,praesentation
+lw-panel-inhalt	Nummern	dokument,praesentation
+lw-panel-inhalt	Links	dokument,praesentation
+lw-panel-inhalt	Mitte	dokument,praesentation
+lw-panel-inhalt	Rechts	dokument,praesentation
+lw-panel-titel	Probe Dok	dokument
+lw-panel-inhalt	20	dokument
+lw-panel-inhalt	35	dokument
+lw-status	Bibliothek	dokument,praesentation,lernpfad
+lw-status	Dokument «Probe Dok»	dokument
+lw-status-zaehler	Wörter und Zeichen genauer anzeigen	dokument,praesentation,lernpfad
+lw-status-pruef	Prüfsprache einstellen	dokument,praesentation,lernpfad
+lw-status-pruef	Barrierefreiheit prüfen	dokument,praesentation,lernpfad
+lw-status-ansicht	Seitenansicht (Bearbeiten)	dokument,lernpfad
+lw-status-ansicht	Seiten sortieren	dokument,lernpfad
+lw-status-ansicht	Navigationsbereich	dokument,lernpfad
+lw-status-zoom	Verkleinern	dokument,praesentation,lernpfad
+lw-status-zoom	Zoom in Prozent	dokument,praesentation,lernpfad
+lw-status-zoom	Vergrössern	dokument,praesentation,lernpfad
+lw-status-zoom-wert	Zoom in Prozent	dokument,praesentation,lernpfad
+lw-status-zoom	Zoom auf 100 % setzen	dokument,praesentation,lernpfad
+lw-status-zoom	Seite einpassen	dokument,praesentation,lernpfad
+lw-status-zoom	Hintergrundstimmung wechseln, jetzt Warmgrau	dokument,praesentation,lernpfad
+lw-band-o-reiter	Übergänge	praesentation
+lw-band-o-reiter	Animationen	praesentation
+lw-band-o-reiter	Bildschirmpräsentation	praesentation
+lw-seitenleiste	Folien	praesentation
+lw-seitenleiste	Folie 1, Titelfolie, mit Hinweis	praesentation
+lw-seitenleiste	Aktionen für Folie 1	praesentation
+lw-seitenleiste-fuss	Neue Folie	praesentation
+lw-werkzeugleiste	Leere Folie einfügen	praesentation
+lw-panel-layout	TitelfolieTitel und InhaltNur TitelZwei InhalteAbschnittstitelLeer	praesentation
+lw-panel-titel	Probe Pres	praesentation
+lw-status	Dokument «Probe Pres»	praesentation
+lw-status-ansicht	Normalansicht	praesentation
+lw-status-ansicht	Foliensortierung	praesentation
+lw-status-ansicht	Bildschirmpräsentation starten	praesentation
+lw-band-o-reiter	Lernpfad (Kontextreiter zur Auswahl)	lernpfad
+lw-seitenleiste	Seite 1: Start, Start	lernpfad
+lw-panel-titel	Probe LP	lernpfad
+lw-panel-inhalt	0	lernpfad
+lw-status	Dokument «Probe LP»	lernpfad

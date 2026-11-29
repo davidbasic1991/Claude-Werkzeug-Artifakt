@@ -1,0 +1,234 @@
+reiter	name	arten
+start	Einfügen aus der Zwischenablage	dokument,praesentation,lernpfad
+start	Einfügen aus der Zwischenablage (Optionen)	dokument,praesentation,lernpfad
+start	Ausschneiden	dokument,praesentation,lernpfad
+start	Kopieren	dokument,praesentation,lernpfad
+start	Format übertragen	dokument,praesentation,lernpfad
+start	Schriftart	dokument,praesentation,lernpfad
+start	Schriftgrösse in Punkt	dokument,praesentation,lernpfad
+start	Schriftgrösse in Punkt eintippen	dokument,praesentation,lernpfad
+start	Schriftgrösse aus Liste wählen	dokument,praesentation,lernpfad
+start	Gross-/Kleinschreibung	dokument,praesentation,lernpfad
+start	Formatierung löschen	dokument,praesentation,lernpfad
+start	Fett	dokument,praesentation,lernpfad
+start	Kursiv	dokument,praesentation,lernpfad
+start	Unterstrichen	dokument,praesentation,lernpfad
+start	Durchgestrichen	dokument,praesentation,lernpfad
+start	Tiefgestellt	dokument,praesentation,lernpfad
+start	Hochgestellt	dokument,praesentation,lernpfad
+start	Textmarker	dokument,praesentation,lernpfad
+start	Schriftfarbe	dokument,praesentation,lernpfad
+start	Aufzählung	dokument,praesentation,lernpfad
+start	Nummerierung	dokument,praesentation,lernpfad
+start	Nummerierung (Optionen)	dokument,praesentation,lernpfad
+start	Listen	dokument,praesentation,lernpfad
+start	Einzug verkleinern	dokument,praesentation,lernpfad
+start	Einzug vergrössern	dokument,praesentation,lernpfad
+start	Absatzmarken	dokument,praesentation,lernpfad
+start	Linksbündig	dokument,praesentation,lernpfad
+start	Zentriert	dokument,praesentation,lernpfad
+start	Rechtsbündig	dokument,praesentation,lernpfad
+start	Blocksatz	dokument,praesentation,lernpfad
+start	Zeilenabstand	dokument,praesentation,lernpfad
+start	Rahmenlinien	dokument,praesentation,lernpfad
+start	Rahmenlinien (Optionen)	dokument,praesentation,lernpfad
+start	AaBbCcTitel	dokument,lernpfad
+start	AaBbCcÜberschrift 1	dokument,lernpfad
+start	AaBbCcÜberschrift 2	dokument,lernpfad
+start	AaBbCcÜberschrift 3	dokument,lernpfad
+start	AaBbCcStandard	dokument,lernpfad
+start	Alle Formatvorlagen anzeigen	dokument,lernpfad
+start	Formatvorlagen	dokument,lernpfad
+start	Zeichenvorlage	dokument,lernpfad
+start	Suchen	dokument,praesentation,lernpfad
+einfuegen	Aus Vorlage	dokument,lernpfad
+einfuegen	Neue Seite einfügen	dokument,lernpfad
+einfuegen	Tabelle	dokument,praesentation,lernpfad
+einfuegen	Medien	dokument,lernpfad
+einfuegen	Links	dokument,praesentation,lernpfad
+einfuegen	Links (Optionen)	dokument,lernpfad
+einfuegen	Link einfügen	dokument,lernpfad
+einfuegen	Querverweis	dokument,lernpfad
+einfuegen	Alle Verweise	dokument,lernpfad
+einfuegen	Kommentar	dokument,praesentation,lernpfad
+einfuegen	Kopf- und Fusszeile	dokument,lernpfad
+einfuegen	Textfeld	dokument,praesentation,lernpfad
+einfuegen	Bausteine	dokument,praesentation,lernpfad
+einfuegen	Kasten	dokument,praesentation,lernpfad
+einfuegen	Textbaustein	dokument,praesentation,lernpfad
+einfuegen	Verwalten	dokument,praesentation,lernpfad
+einfuegen	Ausfüllfelder	dokument,praesentation,lernpfad
+einfuegen	Ausfüllfelder (Optionen)	dokument,lernpfad
+einfuegen	Seriendruck	dokument,lernpfad
+einfuegen	Vault	dokument,praesentation,lernpfad
+einfuegen	Formel	dokument,praesentation,lernpfad
+einfuegen	Sonderzeichen	dokument,praesentation,lernpfad
+entwurf	Vorlagen	dokument,praesentation,lernpfad
+entwurf	TitelAaBbKupfer hell	dokument,praesentation,lernpfad
+entwurf	TitelAaBbSand	dokument,praesentation,lernpfad
+entwurf	TitelAaBbWeiss klassisch	dokument,praesentation,lernpfad
+entwurf	TitelAaBbLehmbraun	dokument,praesentation,lernpfad
+entwurf	TitelAaBbWalnuss	dokument,praesentation,lernpfad
+entwurf	TitelAaBbRahmen dunkel	dokument,praesentation,lernpfad
+entwurf	TitelAaBbNacht	dokument,praesentation,lernpfad
+entwurf	Alle Designs anzeigen	dokument,praesentation,lernpfad
+entwurf	Farben und Design	dokument,lernpfad
+entwurf	Formatvorlagen	dokument,praesentation,lernpfad
+entwurf	Seitenfarbe	dokument,lernpfad
+entwurf	Wasserzeichen	dokument,lernpfad
+layout	Ausrichtung	dokument,lernpfad
+layout	Doppelseiten	dokument,lernpfad
+layout	Silbentrennung	dokument,lernpfad
+layout	Links (cm)	dokument,lernpfad
+layout	Erhöhen	dokument,lernpfad
+layout	Verringern	dokument,lernpfad
+layout	Rechts (cm)	dokument,lernpfad
+layout	Davor (Pt.)	dokument,lernpfad
+layout	Danach (Pt.)	dokument,lernpfad
+layout	Seitenumbruch davor	dokument,lernpfad
+layout	Abschnitt davor	dokument,lernpfad
+layout	Nicht vom nächsten Absatz trennen	dokument,lernpfad
+layout	Textfluss ein	dokument,lernpfad
+layout	Textfluss aus	dokument,lernpfad
+layout	Seiten verbinden	dokument,lernpfad
+layout	Ganz nach vorn	dokument,lernpfad
+layout	Ganz nach vorn (Optionen)	dokument,lernpfad
+layout	Ganz nach hinten	dokument,lernpfad
+layout	Ganz nach hinten (Optionen)	dokument,lernpfad
+layout	Ausrichten	dokument,lernpfad
+layout	Gruppieren	dokument,lernpfad
+layout	Aufheben	dokument,lernpfad
+layout	Auswahlbereich	dokument,lernpfad
+layout	Drehen	dokument,lernpfad
+layout	Drehen (Optionen)	dokument,lernpfad
+layout	Verankern	dokument,lernpfad
+layout	Verankern (Optionen)	dokument,lernpfad
+layout	Objektformat	dokument,lernpfad
+layout	Objektformat (Optionen)	dokument,lernpfad
+layout	Tabellenformat	dokument,lernpfad
+layout	Tabellenformat (Optionen)	dokument,lernpfad
+layout	Zellenformat	dokument,lernpfad
+layout	Zellenformat (Optionen)	dokument,lernpfad
+referenzen	Inhaltsverzeichnis	dokument,lernpfad
+referenzen	Inhaltsverzeichnis (Optionen)	dokument,lernpfad
+referenzen	Fussnote einfügen	dokument,lernpfad
+referenzen	Fussnote setzen	dokument,lernpfad
+referenzen	Fussnoten anzeigen	dokument,lernpfad
+referenzen	Beschriftung	dokument,lernpfad
+referenzen	Querverweis	dokument,lernpfad
+referenzen	Verweise und Links	dokument,lernpfad
+referenzen	Eintrag markieren	dokument,lernpfad
+referenzen	Stichworte	dokument,lernpfad
+ueberpruefen	Rechtschreibung	dokument,praesentation,lernpfad
+ueberpruefen	Grammatik	dokument,praesentation,lernpfad
+ueberpruefen	Thesaurus	dokument,praesentation,lernpfad
+ueberpruefen	Wörter zählen	dokument,praesentation,lernpfad
+ueberpruefen	Lesbarkeit	dokument,praesentation,lernpfad
+ueberpruefen	Stilsuche	dokument,praesentation,lernpfad
+ueberpruefen	Laut vorlesen	dokument,praesentation,lernpfad
+ueberpruefen	Barrierefreiheit	dokument,praesentation,lernpfad
+ueberpruefen	Übersetzen	dokument,praesentation,lernpfad
+ueberpruefen	Sprache	dokument,praesentation,lernpfad
+ueberpruefen	Autokorrektur	dokument,praesentation,lernpfad
+ueberpruefen	Wellenlinien	dokument,praesentation,lernpfad
+ueberpruefen	Kommentare	dokument,praesentation,lernpfad
+ueberpruefen	Neuer Kommentar	dokument,praesentation,lernpfad
+ueberpruefen	Zurück	dokument,praesentation,lernpfad
+ueberpruefen	Weiter	dokument,praesentation,lernpfad
+ueberpruefen	Anzeigen	dokument,praesentation,lernpfad
+ueberpruefen	Prüfregeln	dokument,praesentation,lernpfad
+ueberpruefen	Zeitbilanz	dokument,praesentation,lernpfad
+ueberpruefen	Lernziele	dokument,praesentation,lernpfad
+ueberpruefen	Vergleichen	dokument,praesentation,lernpfad
+ueberpruefen	Schutz	dokument,praesentation,lernpfad
+ueberpruefen	Fassungen	dokument,praesentation,lernpfad
+ansicht	Seiten sortieren	dokument,lernpfad
+ansicht	Musteransicht	dokument,lernpfad
+ansicht	Doppelseiten	dokument,lernpfad
+ansicht	Doppelseiten-PDF	dokument,lernpfad
+ansicht	PDF-Werkstatt	dokument,praesentation,lernpfad
+ansicht	Lineal	dokument,praesentation,lernpfad
+ansicht	Navigationsbereich	dokument,lernpfad
+ansicht	Intelligente Führungslinien	dokument,praesentation,lernpfad
+ansicht	Hilfslinien	dokument,lernpfad
+ansicht	Hilfslinien sperren	dokument,lernpfad
+ansicht	Raster anzeigen	dokument,lernpfad
+ansicht	Am Raster ausrichten	dokument,lernpfad
+ansicht	Grundlinienraster	dokument,lernpfad
+ansicht	Notizen	dokument,praesentation,lernpfad
+ansicht	Verlauf	dokument,lernpfad
+ansicht	Zoom 100 %	dokument,praesentation,lernpfad
+ansicht	Einpassen	dokument,lernpfad
+ansicht	Zeichnen	dokument,praesentation,lernpfad
+ansicht	Aufzeichnen	dokument,praesentation,lernpfad
+start	Neue Folie einfügen	praesentation
+start	Neue Folie einfügen (Optionen)	praesentation
+start	Layout	praesentation
+start	Zurücksetzen	praesentation
+start	Duplizieren	praesentation
+start	Textfeld	praesentation
+start	Anordnen	praesentation
+start	Rahmenstil	praesentation
+start	Auswahlbereich	praesentation
+einfuegen	Neue Folie einfügen	praesentation
+einfuegen	Neue Folie einfügen (Optionen)	praesentation
+einfuegen	Link	praesentation
+einfuegen	Sprungknopf	praesentation
+einfuegen	Foliennummer	praesentation
+einfuegen	Video & Audio	praesentation
+einfuegen	Audioaufnahme	praesentation
+entwurf	Farben & Design	praesentation
+entwurf	Schriftarten	praesentation
+entwurf	Layout	praesentation
+entwurf	Foliengrösse	praesentation
+uebergaenge	Vorschau	praesentation
+uebergaenge	Ohne	praesentation
+uebergaenge	Überblenden	praesentation
+uebergaenge	Schieben	praesentation
+uebergaenge	Wischen	praesentation
+uebergaenge	Aufdecken	praesentation
+uebergaenge	Teilen	praesentation
+uebergaenge	Zoomen	praesentation
+uebergaenge	Schwarzblende	praesentation
+uebergaenge	Effektoptionen	praesentation
+uebergaenge	Alle Optionen	praesentation
+uebergaenge	Dauer	praesentation
+uebergaenge	Automatisch weiter	praesentation
+uebergaenge	Zeit wählen	praesentation
+uebergaenge	Auf alle anwenden	praesentation
+animationen	Vorschau	praesentation
+animationen	Erscheinen	praesentation
+animationen	Einblenden	praesentation
+animationen	Einfliegen	praesentation
+animationen	Zoomen	praesentation
+animationen	Pulsieren	praesentation
+animationen	Vergrössern	praesentation
+animationen	Ausblenden	praesentation
+animationen	Hinausfliegen	praesentation
+animationen	Alle Effekte	praesentation
+animationen	Animationsbereich	praesentation
+animationen	Start	praesentation
+animationen	Entfernen	praesentation
+schau	Vom Anfang	praesentation
+schau	Ab dieser Folie	praesentation
+schau	Referentenansicht	praesentation
+schau	Einrichten …	praesentation
+schau	Mit Stift vorführen	praesentation
+schau	Aufzeichnen	praesentation
+schau	Aufzeichnen (Optionen)	praesentation
+schau	Video aufnehmen	praesentation
+schau	Handzettel als PDF speichern	praesentation
+ansicht	Foliensortierung	praesentation
+ansicht	Folienmaster	praesentation
+ansicht	Handzettel als PDF speichern	praesentation
+ansicht	Gliederung	praesentation
+ansicht	Auswahlbereich	praesentation
+ansicht	An Fenster anpassen	praesentation
+k-lernpfad	Baustein einfügen	lernpfad
+k-lernpfad	Duplizieren	lernpfad
+k-lernpfad	Nach oben	lernpfad
+k-lernpfad	Nach unten	lernpfad
+k-lernpfad	Löschen	lernpfad
+k-lernpfad	Neue Seite	lernpfad
+k-lernpfad	Eigenschaften	lernpfad
+k-lernpfad	Teile und Zonen	lernpfad
