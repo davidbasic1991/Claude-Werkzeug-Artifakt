@@ -239,23 +239,28 @@
   function dekoVon(doc, v) {
     if (!v) return null;
     var innen = Math.max(0, zahl(v.innen) || 0), fl = v.flaeche ? farbHex(doc, v.flaeche, null) : null;
-    var d = { fl: fl, oben: dekoLinie(doc, v.linieOben, innen), unten: dekoLinie(doc, v.linieUnten, innen), links: dekoLinie(doc, v.linieLinks, innen), innen: innen };
-    return (d.fl || d.oben || d.unten || d.links) ? d : null;
+    var d = { fl: fl, oben: dekoLinie(doc, v.linieOben, innen), unten: dekoLinie(doc, v.linieUnten, innen), links: dekoLinie(doc, v.linieLinks, innen), rechts: dekoLinie(doc, v.linieRechts, innen), innen: innen };
+    // Varianten (17g): Eckenradius (pt) und Symbol (Name im Sprite, Farbe) der Formatvorlage
+    var ec = zahl(v.ecken); if (ec !== null && ec > 0) d.ecken = ec;
+    if (v.symbol && typeof v.symbol === 'string') d.sym = { name: v.symbol, farbe: hexOhne(farbHex(doc, v.symbolFarbe || v.farbe, '2A1A10'), '2A1A10'), gr: zahl(v.groesse) || 11 };
+    return (d.fl || d.oben || d.unten || d.links || d.rechts || d.sym) ? d : null;
   }
   /* Formen hinter dem Text zeichnen. x, w: Kasten zwischen den Einzügen (Zoll); y0: obere Kante; textPt: Höhe des Texts.
      Rückgabe: Polster (pt) oben, unten, links, rechts zwischen Kante und Text. */
   function dekoFormen(folie, d, x, w, y0, textPt) {
     var flP = d.fl ? d.innen : 0;
-    var pad = { o: d.oben ? d.oben.b + d.oben.ab : flP, u: d.unten ? d.unten.b + d.unten.ab : flP, l: d.links ? d.links.b + d.links.ab : flP, r: flP };
+    var pad = { o: d.oben ? d.oben.b + d.oben.ab : flP, u: d.unten ? d.unten.b + d.unten.ab : flP, l: d.links ? d.links.b + d.links.ab : flP, r: d.rechts ? d.rechts.b + d.rechts.ab : flP };
     var hPt = pad.o + textPt + pad.u;
     if (d.fl) {
       var fo = d.oben ? d.oben.b : 0, fu = d.unten ? d.unten.b : 0, fl0 = d.links ? d.links.b : 0;
-      folie.addShape('rect', { x: x + fl0 / 72, y: y0 + fo / 72, w: Math.max(0.01, w - fl0 / 72), h: Math.max(0.01, (hPt - fo - fu) / 72), fill: { color: d.fl }, line: { type: 'none' }, objectName: 'Absatz Fläche' });
+      var fw = Math.max(0.01, w - fl0 / 72 - (d.rechts ? d.rechts.b / 72 : 0)), fh = Math.max(0.01, (hPt - fo - fu) / 72), fo2 = { x: x + fl0 / 72, y: y0 + fo / 72, w: fw, h: fh, fill: { color: d.fl }, line: { type: 'none' }, objectName: 'Absatz Fläche' };
+      if (d.ecken) { fo2.rectRadius = Math.min(d.ecken / 72, Math.min(fw, fh) / 2); folie.addShape('roundRect', fo2); } else folie.addShape('rect', fo2);
     }
     var strich = function (l, o) { o.line = { color: l.farbe, width: l.b, dashType: l.strich }; folie.addShape('line', o); };
     if (d.oben) strich(d.oben, { x: x, y: y0 + d.oben.b / 144, w: w, h: 0, objectName: 'Absatz Linie oben' });
     if (d.unten) strich(d.unten, { x: x, y: y0 + (hPt - d.unten.b / 2) / 72, w: w, h: 0, objectName: 'Absatz Linie unten' });
     if (d.links) strich(d.links, { x: x + d.links.b / 144, y: y0, w: 0, h: hPt / 72, objectName: 'Absatz Linie links' });
+    if (d.rechts) strich(d.rechts, { x: x + w - d.rechts.b / 144, y: y0, w: 0, h: hPt / 72, objectName: 'Absatz Linie rechts' });
     return pad;
   }
   /* Ein Absatz mit Fläche/Linien als eigenes Textfeld. Rückgabe: verbrauchte Höhe (Zoll), inklusive «davor» und «danach». */
@@ -263,10 +268,17 @@
     var v = doc.vorlagen[e.b.vorlage] || doc.vorlagen.standard || {}, d = dekoVon(doc, v);
     var eL = zahl(v.einzugLinks) || 0, eR = zahl(v.einzugRechts) || 0, eE = zahl(v.einzugErste) || 0, l0 = Math.min(eL, eL + eE);
     var bx = x + mmZuIn(l0), bw = Math.max(0.05, w - mmZuIn(l0) - mmZuIn(eR));
-    var flP = d.fl ? d.innen : 0, padL = d.links ? d.links.b + d.links.ab : flP;
-    var a = absatz(doc, e.b, erster, Math.max(10, bw * 72 - padL - flP), e.z, true);
+    var flP = d.fl ? d.innen : 0, padL = d.links ? d.links.b + d.links.ab : flP, padR = d.rechts ? d.rechts.b + d.rechts.ab : flP;
+    // Symbol vor dem Text (Varianten): Bild von 1,15 em, danach 0,45 em Abstand; der Text rückt nach rechts
+    var png = d.sym && symPng[d.sym.name + '|' + d.sym.farbe], sz = d.sym ? d.sym.gr * 1.15 : 0, vor = png ? sz + d.sym.gr * 0.45 : 0;
+    var a = absatz(doc, e.b, erster, Math.max(10, bw * 72 - padL - padR - vor), e.z, true);
     var y0 = y + a.davorPt / 72, pad = dekoFormen(folie, d, bx, bw, y0, a.textPt);
-    var opt = textOpt(bx + pad.l / 72, y0 + pad.o / 72, Math.max(0.05, bw - (pad.l + pad.r) / 72), Math.max(0.05, a.textPt / 72));
+    if (png) {
+      var m1 = objMarke('Symbol', '', true);
+      var lh1 = Math.min(a.textPt, d.sym.gr * (+((doc.vorlagen[e.b.vorlage] || {}).zeilenhoehe) || 1.35));
+      folie.addImage({ data: png, x: bx + pad.l / 72, y: y0 + (pad.o + Math.max(0, (lh1 - sz) / 2)) / 72, w: sz / 72, h: sz / 72, altText: m1, objectName: m1 });
+    }
+    var opt = textOpt(bx + (pad.l + vor) / 72, y0 + pad.o / 72, Math.max(0.05, bw - (pad.l + vor + pad.r) / 72), Math.max(0.05, a.textPt / 72));
     opt.objectName = 'Absatz';
     if (link) feldLink(opt, a.laeufe, link);
     folie.addText(a.laeufe, opt);
@@ -275,6 +287,7 @@
 
   /* Runde 3: Aufzählungszeichen aus doc.stil.liste.zeichen (je Ebene ein Zeichen) als Zeichencode für PptxGenJS */
   var LISTE_ZEICHEN = [], NUMMERN = null;
+  var symPng = {};   // 'Name|FARBE' -> PNG-dataUrl der Symbole aus Formatvorlagen (vorab gezeichnet, holeSymbole)
   function zeichenCode(z) {
     if (typeof z !== 'string' || !z) return null;
     var h = z.codePointAt(0).toString(16).toUpperCase();
@@ -414,6 +427,7 @@
     var m = bilder[b.medienId];
     if (m && m.dataUrl) {
       folie.addImage({ data: m.dataUrl, x: bx, y: y, w: bw, h: bh, altText: altDatei });
+      geomMerken(bildGeomXml(b.bildstil, null, bw * 25.4, bh * 25.4));
     } else {
       meldungen.push('Ein Bild auf Folie ' + nr + ' fehlt in der Ablage und ist als leerer Platzhalter eingesetzt.');
       folie.addShape(pptx.ShapeType.rect, { x: bx, y: y, w: bw, h: bh, fill: { color: 'F3EEE6' }, line: { color: '8F3E2E', width: 1, dashType: 'dash' }, altText: alt || 'Bild fehlt' });
@@ -735,7 +749,18 @@
   var FORMEN = { rechteck: 'rect', 'rund-rechteck': 'roundRect', ellipse: 'ellipse', dreieck: 'triangle', raute: 'diamond', fuenfeck: 'pentagon',
     sechseck: 'hexagon', stern: 'star5', 'pfeil-rechts': 'rightArrow', 'pfeil-links': 'leftArrow', 'pfeil-oben': 'upArrow', 'pfeil-unten': 'downArrow',
     doppelpfeil: 'leftRightArrow', sprechblase: 'wedgeRoundRectCallout', kreuz: 'plus', herz: 'heart', wolke: 'cloud', trapez: 'trapezoid',
-    parallelogramm: 'parallelogram', linie: 'line', 'pfeil-linie': 'line' };
+    parallelogramm: 'parallelogram', linie: 'line', 'pfeil-linie': 'line',
+    /* Schaubild-Teile und weitere Formen (62-formen.js, Runde 2) mit gleichwertiger Vorgabeform in PowerPoint; Rest bleibt Bild (FORM_BENUTZER, FORM_ADJ unten) */
+    quadrat: 'rect', kreis: 'ellipse', 'dreieck-rechtwinklig': 'rtTriangle', achteck: 'octagon', ring: 'donut', rahmen: 'frame', zylinder: 'can', wuerfel: 'cube',
+    mond: 'moon', blitz: 'lightningBolt', chevron: 'chevron', 'fuenfeck-pfeil': 'homePlate', 'pfeil-gestreift': 'stripedRightArrow', kreispfeil: 'circularArrow',
+    wendepfeil: 'uturnArrow', vierfachpfeil: 'quadArrow', 'doppelpfeil-senkrecht': 'upDownArrow', 'sprechblase-rund': 'wedgeEllipseCallout', 'sprechblase-eckig': 'wedgeRectCallout',
+    denkblase: 'cloudCallout', 'stern-4': 'star4', 'stern-6': 'star6', 'stern-8': 'star8', 'stern-12': 'star12', 'siegel-16': 'star16', 'siegel-24': 'star24',
+    plus: 'mathPlus', minus: 'mathMinus', mal: 'mathMultiply', sonne: 'sun', zahnrad: 'gear6', 'start-ende': 'flowChartTerminator', dokument: 'flowChartDocument',
+    datenbank: 'flowChartMagneticDisk', handeingabe: 'flowChartManualInput', verzoegerung: 'flowChartDelay', unterprogramm: 'flowChartPredefinedProcess',
+    'manuelle-operation': 'flowChartManualOperation', 'klammer-geschweift-links': 'leftBrace', 'klammer-geschweift-rechts': 'rightBrace',
+    'klammer-eckig-links': 'leftBracket', 'klammer-eckig-rechts': 'rightBracket', halbkreis: 'custGeom', viertelkreis: 'custGeom' };
+  /* Anpassungswerte (<a:gd>) der Vorgabeformen, damit sie wie in 62-formen.js aussehen (Anteil der kürzeren Seite × 100000) */
+  var FORM_ADJ = { ring: '<a:gd name="adj" fmla="val 20000"/>', rahmen: '<a:gd name="adj1" fmla="val 16000"/>', 'rund-rechteck': '<a:gd name="adj" fmla="val 20000"/>' };
   var FORMNAMEN = { rechteck: 'Rechteck', 'rund-rechteck': 'Abgerundetes Rechteck', ellipse: 'Ellipse', dreieck: 'Dreieck', raute: 'Raute', fuenfeck: 'Fünfeck',
     sechseck: 'Sechseck', stern: 'Stern', 'pfeil-rechts': 'Pfeil nach rechts', 'pfeil-links': 'Pfeil nach links', 'pfeil-oben': 'Pfeil nach oben', 'pfeil-unten': 'Pfeil nach unten',
     doppelpfeil: 'Doppelpfeil', sprechblase: 'Sprechblase', kreuz: 'Kreuz', herz: 'Herz', wolke: 'Wolke', trapez: 'Trapez', parallelogramm: 'Parallelogramm', linie: 'Linie', 'pfeil-linie': 'Linie mit Pfeil' };
@@ -816,7 +841,9 @@
     if (!strich) lw = 0;
     var fuell = lin ? null : LW.farbe(doc, r.fuellung, null);
     var x = mmZuIn(r.x), y = mmZuIn(r.y), w = mmZuIn(r.b), h = mmZuIn(r.h), rot = drehWinkel(r);
-    var o = { x: x, y: y, w: w, h: h, objectName: objMarke(FORMNAMEN[form], r.alt, false) };
+    if (form === 'quadrat' || form === 'kreis') { var sd = Math.min(w, h); x += (w - sd) / 2; y += (h - sd) / 2; w = h = sd; }   // wie 62-formen.js: Quadrat und Kreis nehmen die kürzere Seite, mittig
+    var o = { x: x, y: y, w: w, h: h, objectName: objMarke(FORMNAMEN[form] || (LW.formen && LW.formen.def && LW.formen.def(form) && LW.formen.def(form).name) || 'Form', r.alt, false) };
+    if (FORM_ADJ[form]) objNamen[objNamen.length - 1].adj = FORM_ADJ[form];
     if (rot) o.rotate = rot;
     spiegelSetzen(o, r);
     o.line = lw > 0 ? { color: hexOhne(strich, '2C100E'), width: lw } : { type: 'none' };
@@ -831,6 +858,20 @@
       return;
     }
     var text = String(r.text || '');
+    if (FORMEN[form] === 'custGeom') {   // Halbkreis, Viertelkreis: eigener Pfad mit Bogen (keine Vorgabeform); Text, falls vorhanden, als Textfeld darüber
+      o.points = form === 'halbkreis'
+        ? [{ x: 0, y: h, moveTo: true }, { curve: { type: 'arc', hR: h, wR: w / 2, stAng: 180, swAng: 180 } }, { close: true }]
+        : [{ x: 0, y: h, moveTo: true }, { x: 0, y: 0 }, { curve: { type: 'arc', hR: h, wR: w, stAng: 270, swAng: 90 } }, { close: true }];
+      if (link) o.hyperlink = link;
+      folie.addShape('custGeom', o);
+      if (text.trim()) {
+        var tf = hexOhne(LW.farbe(doc, r.textfarbe, '#2C100E'), '2C100E'), tg = +r.textgroesse; if (!isFinite(tg) || tg < 1) tg = 14;
+        var to = { x: x + w * (form === 'halbkreis' ? 0.2 : 0.04), y: y + h * (form === 'halbkreis' ? 0.3 : 0.38), w: w * (form === 'halbkreis' ? 0.6 : 0.54), h: h * (form === 'halbkreis' ? 0.68 : 0.58),
+          margin: 0, valign: 'middle', align: 'center', fit: 'none', autoFit: false, wrap: true, objectName: 'Formtext' };
+        folie.addText(text.split('\n').map(function (z) { return { text: z, options: { lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: tg, color: tf, bold: !!r.fett, breakLine: true, align: 'center' } }; }), to);
+      }
+      return;
+    }
     if (!text.trim()) { if (link) o.hyperlink = link; folie.addShape(FORMEN[form], o); return; }
     var gr = +r.textgroesse; if (!isFinite(gr) || gr < 1) gr = 14;
     var farbe = hexOhne(LW.farbe(doc, r.textfarbe, '#2C100E'), '2C100E');
@@ -844,6 +885,27 @@
     folie.addText(laeufe, o);
   }
 
+  /* Runde Ecken und Masken von Bildern: bildstil (60b-bildstil.js: maske 'rund' + ecken in mm, 'kreis', 'bogen'; linie, Breite in pt) und rahmen.stil.radius
+     (13c-rahmenstil.js, mm, Zahl oder vier Ecken). Ergebnis: XML für <p:spPr> (Geometrie, bei Rahmenlinie auch <a:ln>) oder '' (rechteckig, wie bisher).
+     adj = Radius / kürzere Seite × 100000, höchstens 50000. Vier verschiedene Ecken: PowerPoint-Vorgabeform kennt das nicht, es gilt der grösste Wert. */
+  function bildGeomXml(bs, stil, bMm, hMm) {
+    var n = LW.bildstil && LW.bildstil.norm ? LW.bildstil.norm(bs) : null, kurz = Math.max(0.1, Math.min(bMm, hMm)), prst = 'rect', av = '', rad = 0;
+    if (n && n.maske === 'kreis') prst = 'ellipse';
+    else if (n && n.maske === 'bogen') { prst = 'round2SameRect'; av = '<a:gd name="adj1" fmla="val 50000"/><a:gd name="adj2" fmla="val 0"/>'; }
+    else {
+      if (n && n.maske === 'rund') rad = n.ecken || 0;
+      else if (stil && stil.radius != null) rad = Array.isArray(stil.radius) ? Math.max.apply(null, stil.radius.map(function (z) { return +z || 0; })) : (+stil.radius || 0);
+      if (rad > 0) { prst = 'roundRect'; av = '<a:gd name="adj" fmla="val ' + Math.min(50000, Math.round(rad / kurz * 100000)) + '"/>'; }
+    }
+    var x = '';
+    if (prst !== 'rect') x = '<a:prstGeom prst="' + prst + '"><a:avLst>' + av + '</a:avLst></a:prstGeom>';
+    if (n && n.linie) x = (x || '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>') + '<a:ln w="' + Math.round(n.linie.breite * 12700) + '"><a:solidFill><a:srgbClr val="' + n.linie.farbe.slice(1) + '"/></a:solidFill>' +
+      (n.linie.stil !== 'voll' ? '<a:prstDash val="' + (n.linie.stil === 'gepunktet' ? 'sysDot' : 'dash') + '"/>' : '') + '</a:ln>';
+    return x;
+  }
+  /* an das zuletzt angelegte Objekt hängen (Marke in objNamen); folieNachziehen setzt es in <p:spPr> des Bildes ein */
+  function geomMerken(xml) { if (xml && objNamen.length) objNamen[objNamen.length - 1].geom = xml; }
+
   /* Freies Bild (typ 'bild'): Lage, Drehung, Alternativtext, dekorativ */
   function bildObjekt(pptx, folie, r, link, wo) {
     var x = mmZuIn(r.x), y = mmZuIn(r.y), w = mmZuIn(r.b), h = mmZuIn(r.h), rot = drehWinkel(r), m = bilder[r.medienId];
@@ -854,6 +916,7 @@
       spiegelSetzen(o, r);
       if (link) o.hyperlink = link;
       folie.addImage(o);
+      geomMerken(bildGeomXml(r.bildstil, r.stil, r.b, r.h));
       return;
     }
     meldungen.push('Ein Bild ' + wo + ' fehlt in der Ablage und ist als leerer Platzhalter eingesetzt.');
@@ -1202,6 +1265,28 @@
     return Promise.all(Object.keys(ids).map(function (id) {
       return Promise.resolve().then(function () { return LW.medien.hole(id); }).then(function (m) { if (m && m.dataUrl) bilder[id] = m; }, function () { /* fehlt: Platzhalter */ });
     }));
+  }
+  /* Symbole der Formatvorlagen (Varianten, v.symbol aus dem Sprite der Seite): SVG von LW.varianten.symbolUrl, auf eine Leinwand gezeichnet (192 px) */
+  function holeSymbole(doc) {
+    symPng = {};
+    var V = LW.varianten, fertig = [];
+    if (!V || !V.symbolUrl) return Promise.resolve();
+    Object.keys(doc.vorlagen || {}).forEach(function (id) {
+      var v = doc.vorlagen[id], d = v && v.symbol ? dekoVon(doc, v) : null, k;
+      if (!d || !d.sym) return;
+      k = d.sym.name + '|' + d.sym.farbe;
+      if (symPng[k] !== undefined) return;
+      symPng[k] = null;
+      var u = /^url\("([^]*)"\)$/.exec(V.symbolUrl(d.sym.name, '#' + d.sym.farbe) || '');
+      if (!u) return;
+      fertig.push(new Promise(function (ja) {
+        var img = new Image();
+        img.onload = function () { try { var c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(img, 0, 0, 192, 192); symPng[k] = c.toDataURL('image/png'); } catch (e) { /* ohne Symbol */ } ja(); };
+        img.onerror = function () { ja(); };
+        img.src = u[1].replace(/%27/g, "'");
+      }));
+    });
+    return Promise.all(fertig);
   }
   function holeObjekte(doc) {
     objPng = {};
@@ -1844,6 +1929,8 @@
       var neu = x[0];
       if (o.audio) neu = neu.replace('<a:videoFile ', '<a:audioFile ');
       if (o.rot && x[1] === 'pic') neu = neu.replace('<a:xfrm>', '<a:xfrm rot="' + Math.round(o.rot * 60000) + '">');
+      if (o.adj && x[1] === 'sp') neu = neu.replace(/(<a:prstGeom prst="\w+">)\s*<a:avLst(?:\s*\/>|>[\s\S]*?<\/a:avLst>)/, function (a, k) { return k + '<a:avLst>' + o.adj + '</a:avLst>'; });
+      if (o.geom && x[1] === 'pic') neu = neu.replace(/<a:prstGeom prst="rect"><a:avLst\/><\/a:prstGeom>(\s*<\/p:spPr>)/, function (a, z) { return o.geom + z; });
       if (x[1] === 'sp' && AUTOFIT[o.rahmen]) neu = autofitNachziehen(neu, AUTOFIT[o.rahmen].modus, AUTOFIT[o.rahmen].f);
       if (neu !== x[0]) tausch.push([x[0], neu]);
     }
@@ -2047,7 +2134,7 @@
     TEXT_SCHRIFT = schriftName((VL.standard || {}).schrift);
     EINZUEGE = [];
     var titelSchrift = schriftName(((doc.art === 'praesentation' ? VL.folientitel : VL.u1) || VL.titel || {}).schrift || (VL.standard || {}).schrift);
-    return Promise.all([ladeBibliothek(), holeBilder(doc), holeObjekte(doc), holeMedien(doc)]).then(function () {
+    return Promise.all([ladeBibliothek(), holeBilder(doc), holeObjekte(doc), holeMedien(doc), holeSymbole(doc)]).then(function () {
       var pptx = new window.PptxGenJS();
       // Runde 3: Themenschriften der Datei (Überschriften / Text) = Schriften der Vorlagen, nur wenn nicht Inter (sonst wie bisher die Vorgabe der Bibliothek)
       if (TEXT_SCHRIFT !== SCHRIFT || titelSchrift !== SCHRIFT) pptx.theme = { headFontFace: titelSchrift, bodyFontFace: TEXT_SCHRIFT };
