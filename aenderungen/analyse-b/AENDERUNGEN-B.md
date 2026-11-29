@@ -299,3 +299,14 @@ Stand: gebaut, im Browser geprüft (werkzeuge/test-d12.js 6/6, test-d1-d3 19/19)
 Dateien: src/js/17b-bereiche.js, src/js/17-panel.js, src/css/34-panel.css, src/rest/20-geruest.html (Kopf rechts), werkzeuge/test-d12.js
 Commits: 39c8712
 STRITTIG: nein
+
+### E1 · NEU · Einstellungen
+Was du merkst: Das Zahnrad im Kopf (statt «?», baut Opus A) öffnet das Fenster «Einstellungen». Gruppen: Farbe der Oberfläche (10 Farben von Opus A), Bewegung und Barrierefreiheit (Ruhiger Modus, Deckende Flächen), Schreiben (Autokorrektur), Speichern und Sicherung, Claude und Hilfe (beide von Opus A). Der Farbknopf ◐ in der Statusleiste ist weg. Alles andere bleibt sichtbar (Entscheid David nach Gegenprüfung).
+Wo ansehen: Zahnrad oben rechts; ⌘K «Einstellungen».
+Vorher / nachher: bedienung/einst/E-vorher.png · bilder/E1-zahnrad-farbe.png (dazu E1-fenster-*.png); Vorschlag: bedienung/einst/VORSCHLAG-EINSTELLUNGEN.md
+Herkunft: Wunsch David 29.11. (Einstellungen, Oberfläche luftiger), Aufteilung mit Opus A
+Hängt ab von: Opus A (Zahnrad D14, LW.farben D13, Gruppen Claude und Hilfe)
+Stand: gebaut (Fenster: Sonnet-Subagent, von Opus B durchgesehen), im Browser geprüft (Zahnrad öffnet, alle Gruppen, Esc, Fokus zurück, Konsole leer; werkzeuge/test-einstellungen.js).
+Dateien: src/js/17f-einstellungen.js (neu), src/css/34f-einstellungen.css (neu), src/REIHENFOLGE.json, src/js/19b-statusleiste.js, werkzeuge/test-einstellungen.js
+Commits: 7e5e152, 695dd45
+STRITTIG: nein
