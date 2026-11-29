@@ -492,7 +492,7 @@
   /* ---------- Überschriften-Nummern (Runde 3, Vertrag 1: vorlage.nummer '1' | '1.1' | '1.1.1') ----------
      Gezählt über das ganze Dokument in der Reihenfolge der Seiten und Rahmen; nur Absätze, deren Vorlage «nummer» hat.
      Die Stufe ergibt sich aus der Länge der Angabe ('1.1' = Stufe 2). Ergebnis: { blockId: '1.2' }. Ohne nummer in keiner Vorlage: {} */
-  LW.NUMMER_STUFE = { '1': 1, '1.1': 2, '1.1.1': 3 };
+  LW.NUMMER_STUFE = { '1': 1, '1.1': 2, '1.1.1': 3, '1.1.1.1': 4 };
   LW.hatNummern = function (doc) {
     var v = doc && doc.vorlagen; if (!v) return false;
     return Object.keys(v).some(function (k) { return v[k] && LW.NUMMER_STUFE[v[k].nummer]; });
@@ -500,7 +500,7 @@
   LW.ueberschriftNummern = function (doc) {
     var aus = {};
     if (!LW.hatNummern(doc)) return aus;
-    var z = [0, 0, 0, 0];
+    var z = [0, 0, 0, 0, 0];
     (doc.seiten || []).forEach(function (s) {
       (s.rahmen || []).forEach(function (r) {
         (r.bloecke || []).forEach(function (b) {

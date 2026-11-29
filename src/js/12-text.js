@@ -484,7 +484,7 @@
         zeichenKinder.push(el('label', { class: 'lw-feld lw-feld--zeile' }, [satz, el('span', { text: 'Satzqualität: ausgewogene Zeilen und Silbentrennung' })]));
         if (+v.ebene >= 1) {
           zeichenKinder.push(el('label', { class: 'lw-feld' }, [el('span', { text: 'Nummerierung der Überschrift' }),
-            auswahlFeld([['', 'Keine'], ['1', '1, 2, 3 (Stufe 1)'], ['1.1', '1.1, 1.2 (Stufe 2)'], ['1.1.1', '1.1.1 (Stufe 3)']], v.nummer || '', function (w) { setze('nummer', w || undefined, 'Nummerierung der Formatvorlage'); }, 'nummer')]));
+            auswahlFeld([['', 'Keine'], ['1', '1, 2, 3 (Stufe 1)'], ['1.1', '1.1, 1.2 (Stufe 2)'], ['1.1.1', '1.1.1 (Stufe 3)'], ['1.1.1.1', '1.1.1.1 (Stufe 4)']], v.nummer || '', function (w) { setze('nummer', w || undefined, 'Nummerierung der Formatvorlage'); }, 'nummer')]));
         }
         form.appendChild(gruppe('Ausrichtung und Schreibweise', !!(v.ausrichtung || v.versal || v.laufweite || v.unterstrichen || v.nummer || v.satzqualitaet), zeichenKinder, 'zeichen'));
         /* Einzüge */
@@ -553,7 +553,7 @@
         kursiv.addEventListener('change', function () { setze('kursiv', kursiv.checked); });
         var farbe = el('input', { type: 'color', class: 'lw-eingabe', value: /^#[0-9a-fA-F]{6}$/.test(v.farbe) ? v.farbe : '#2C100E', data: { feld: 'farbe' } });
         farbe.addEventListener('change', function () { setze('farbe', farbe.value); });
-        var ebeneSel = el('select', { class: 'lw-auswahl', data: { feld: 'ebene' } }, [['0', 'Kein Titel'], ['1', 'Überschrift Stufe 1'], ['2', 'Überschrift Stufe 2'], ['3', 'Überschrift Stufe 3']].map(function (o) {
+        var ebeneSel = el('select', { class: 'lw-auswahl', data: { feld: 'ebene' } }, [['0', 'Kein Titel'], ['1', 'Überschrift Stufe 1'], ['2', 'Überschrift Stufe 2'], ['3', 'Überschrift Stufe 3'], ['4', 'Überschrift Stufe 4']].map(function (o) {
           var op = el('option', { value: o[0], text: o[1] }); if (String(v.ebene || 0) === o[0]) op.selected = true; return op;
         }));
         ebeneSel.addEventListener('change', function () { setze('ebene', parseInt(ebeneSel.value, 10)); });
