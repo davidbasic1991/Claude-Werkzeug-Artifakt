@@ -245,6 +245,16 @@
     if (v.symbol && typeof v.symbol === 'string') d.sym = { name: v.symbol, farbe: hexOhne(farbHex(doc, v.symbolFarbe || v.farbe, '2A1A10'), '2A1A10'), gr: zahl(v.groesse) || 11 };
     return (d.fl || d.oben || d.unten || d.links || d.rechts || d.sym) ? d : null;
   }
+  /* Wie dekoVon, zusätzlich für Absätze mit Lernpfad-Symbol vorn (b.symLead, siehe lpSymbole): sie bekommen ebenfalls ein eigenes Textfeld */
+  function dekoBlock(doc, b) {
+    var d = dekoVon(doc, doc.vorlagen[b.vorlage] || null);
+    if (b && b.symLead && b.symLead.length) {
+      d = d || { fl: null, oben: null, unten: null, links: null, rechts: null, innen: 0 };
+      d.lead = b.symLead;
+      d.sym = d.sym || null;
+    }
+    return d;
+  }
   /* Formen hinter dem Text zeichnen. x, w: Kasten zwischen den Einzügen (Zoll); y0: obere Kante; textPt: Höhe des Texts.
      Rückgabe: Polster (pt) oben, unten, links, rechts zwischen Kante und Text. */
   function dekoFormen(folie, d, x, w, y0, textPt) {
@@ -265,18 +275,29 @@
   }
   /* Ein Absatz mit Fläche/Linien als eigenes Textfeld. Rückgabe: verbrauchte Höhe (Zoll), inklusive «davor» und «danach». */
   function dekoAbsatz(folie, doc, e, x, y, w, erster, link) {
-    var v = doc.vorlagen[e.b.vorlage] || doc.vorlagen.standard || {}, d = dekoVon(doc, v);
+    var v = doc.vorlagen[e.b.vorlage] || doc.vorlagen.standard || {}, d = dekoBlock(doc, e.b);
     var eL = zahl(v.einzugLinks) || 0, eR = zahl(v.einzugRechts) || 0, eE = zahl(v.einzugErste) || 0, l0 = Math.min(eL, eL + eE);
     var bx = x + mmZuIn(l0), bw = Math.max(0.05, w - mmZuIn(l0) - mmZuIn(eR));
     var flP = d.fl ? d.innen : 0, padL = d.links ? d.links.b + d.links.ab : flP, padR = d.rechts ? d.rechts.b + d.rechts.ab : flP;
     // Symbol vor dem Text (Varianten): Bild von 1,15 em, danach 0,45 em Abstand; der Text rückt nach rechts
     var png = d.sym && symPng[d.sym.name + '|' + d.sym.farbe], sz = d.sym ? d.sym.gr * 1.15 : 0, vor = png ? sz + d.sym.gr * 0.45 : 0;
+    var lead = (d.lead || []).map(function (n) { return lpSym && lpSym[n]; }).filter(Boolean), lgr = zahl(v.groesse) || 11, lsz = lgr * 1.15, lw0 = 0;
+    lead.forEach(function (s) { lw0 += lsz * s.b / s.h + lgr * 0.3; });
+    vor += lw0;
     var a = absatz(doc, e.b, erster, Math.max(10, bw * 72 - padL - padR - vor), e.z, true);
     var y0 = y + a.davorPt / 72, pad = dekoFormen(folie, d, bx, bw, y0, a.textPt);
     if (png) {
       var m1 = objMarke('Symbol', '', true);
       var lh1 = Math.min(a.textPt, d.sym.gr * (+((doc.vorlagen[e.b.vorlage] || {}).zeilenhoehe) || 1.35));
       folie.addImage({ data: png, x: bx + pad.l / 72, y: y0 + (pad.o + Math.max(0, (lh1 - sz) / 2)) / 72, w: sz / 72, h: sz / 72, altText: m1, objectName: m1 });
+    }
+    if (lead.length) {
+      var lx = bx + pad.l / 72 + (png ? (sz + d.sym.gr * 0.45) / 72 : 0), lh2 = Math.min(a.textPt, lgr * (+v.zeilenhoehe || 1.35));
+      lead.forEach(function (s) {
+        var mk = objMarke('Symbol', '', true), sw = lsz * s.b / s.h;
+        folie.addImage({ data: s.url, x: lx, y: y0 + (pad.o + Math.max(0, (lh2 - lsz) / 2)) / 72, w: sw / 72, h: lsz / 72, altText: mk, objectName: mk });
+        lx += (sw + lgr * 0.3) / 72;
+      });
     }
     var opt = textOpt(bx + (pad.l + vor) / 72, y0 + pad.o / 72, Math.max(0.05, bw - (pad.l + vor + pad.r) / 72), Math.max(0.05, a.textPt / 72));
     opt.objectName = 'Absatz';
@@ -722,8 +743,14 @@
     plan.ops.forEach(function (o) {
       var oy = y + o.y / 72;
       if (o.art === 'kopf') {
+        var sk = (b.symLead || []).map(function (n) { return lpSym && lpSym[n]; }).filter(Boolean), skx = 0;
+        sk.forEach(function (s) {
+          var ksz = o.gr * 1.15, ksw = ksz * s.b / s.h, mk = objMarke('Symbol', '', true);
+          folie.addImage({ data: s.url, x: x0 + skx / 72, y: oy + Math.max(0, (o.h - ksz) / 2) / 72, w: ksw / 72, h: ksz / 72, altText: mk, objectName: mk });
+          skx += ksw + o.gr * 0.4;
+        });
         folie.addText([{ text: t.titel, options: { lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: o.gr, color: titelFarbe, bold: true } }],
-          { x: x0, y: oy, w: wInnen, h: o.h / 72, margin: 0, valign: 'middle', fit: 'none', wrap: true, autoFit: false, objectName: 'Kasten Kopf' });
+          { x: x0 + skx / 72, y: oy, w: Math.max(0.2, wInnen - skx / 72), h: o.h / 72, margin: 0, valign: 'middle', fit: 'none', wrap: true, autoFit: false, objectName: 'Kasten Kopf' });
       } else if (o.art === 'trenn') {
         folie.addShape('line', { x: x0, y: oy, w: wInnen, h: 0, line: { color: F.rand, width: 0.75, dashType: 'dash' }, objectName: 'Kasten Trennlinie' });
       } else if (o.art === 'kachel') {
@@ -758,9 +785,83 @@
     plus: 'mathPlus', minus: 'mathMinus', mal: 'mathMultiply', sonne: 'sun', zahnrad: 'gear6', 'start-ende': 'flowChartTerminator', dokument: 'flowChartDocument',
     datenbank: 'flowChartMagneticDisk', handeingabe: 'flowChartManualInput', verzoegerung: 'flowChartDelay', unterprogramm: 'flowChartPredefinedProcess',
     'manuelle-operation': 'flowChartManualOperation', 'klammer-geschweift-links': 'leftBrace', 'klammer-geschweift-rechts': 'rightBrace',
-    'klammer-eckig-links': 'leftBracket', 'klammer-eckig-rechts': 'rightBracket', halbkreis: 'custGeom', viertelkreis: 'custGeom' };
+    'klammer-eckig-links': 'leftBracket', 'klammer-eckig-rechts': 'rightBracket' , 'linie-zwei-pfeile': 'line' };
   /* Anpassungswerte (<a:gd>) der Vorgabeformen, damit sie wie in 62-formen.js aussehen (Anteil der kürzeren Seite × 100000) */
   var FORM_ADJ = { ring: '<a:gd name="adj" fmla="val 20000"/>', rahmen: '<a:gd name="adj1" fmla="val 16000"/>', 'rund-rechteck': '<a:gd name="adj" fmla="val 20000"/>' };
+  /* Formen ohne Vorgabeform: der Pfad aus LW.formen.pfad (62-formen.js, SVG-Pfaddaten in mm) wird zu <a:custGeom> (Befehle M L H V C Q A Z; Bögen als Kubik-Béziers). */
+  var CUST_NEIN = {};   // Form -> true: Pfad lässt sich nicht übersetzen (Bild)
+  function pfadBefehle(d) {   // -> [[Buchstabe, Zahlen…]] (absolut) oder null
+    var tok = String(d).match(/[MLHVCQAZ]|-?\d*\.?\d+(?:e[-+]?\d+)?/gi), out = [], i = 0, ar = { M: 2, L: 2, H: 1, V: 1, C: 6, Q: 4, A: 7, Z: 0 };
+    if (!tok) return null;
+    while (i < tok.length) {
+      var c = tok[i]; if (!/^[A-Za-z]$/.test(c) || ar[c.toUpperCase()] == null || c !== c.toUpperCase()) return null;
+      i++;
+      var n = ar[c], a = [c];
+      if (n === 0) { out.push(a); continue; }
+      do {   // Wiederholung ohne neuen Buchstaben (M x y x y = M, L)
+        var k, w = [c]; for (k = 0; k < n; k++) { if (i >= tok.length || /^[A-Za-z]$/.test(tok[i])) return null; w.push(+tok[i++]); }
+        out.push(w); if (c === 'M') c = 'L';
+      } while (i < tok.length && !/^[A-Za-z]$/.test(tok[i]));
+    }
+    return out;
+  }
+  /* Bogen A rx ry rot gross dreh x y von (x0, y0): Kubik-Béziers (je höchstens 90 Grad), nach SVG-Anhang F.6 */
+  function bogenKubik(x0, y0, rx, ry, phiDeg, gross, dreh, x, y) {
+    if (!(rx > 0 && ry > 0) || (x0 === x && y0 === y)) return [['L', x, y]];
+    rx = Math.abs(rx); ry = Math.abs(ry);
+    var phi = phiDeg * Math.PI / 180, cp = Math.cos(phi), sp = Math.sin(phi);
+    var dx = (x0 - x) / 2, dy = (y0 - y) / 2, x1 = cp * dx + sp * dy, y1 = -sp * dx + cp * dy;
+    var lam = x1 * x1 / (rx * rx) + y1 * y1 / (ry * ry); if (lam > 1) { var s = Math.sqrt(lam); rx *= s; ry *= s; }
+    var num = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1, den = rx * rx * y1 * y1 + ry * ry * x1 * x1;
+    var co = Math.sqrt(Math.max(0, num / den)) * (gross === dreh ? -1 : 1), cx1 = co * rx * y1 / ry, cy1 = -co * ry * x1 / rx;
+    var cx = cp * cx1 - sp * cy1 + (x0 + x) / 2, cy = sp * cx1 + cp * cy1 + (y0 + y) / 2;
+    function wk(ux, uy, vx, vy) { var a = Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy); return a; }
+    var th1 = wk(1, 0, (x1 - cx1) / rx, (y1 - cy1) / ry), dth = wk((x1 - cx1) / rx, (y1 - cy1) / ry, (-x1 - cx1) / rx, (-y1 - cy1) / ry);
+    if (!dreh && dth > 0) dth -= 2 * Math.PI; else if (dreh && dth < 0) dth += 2 * Math.PI;
+    var n = Math.max(1, Math.ceil(Math.abs(dth) / (Math.PI / 2) - 1e-9)), dd = dth / n, k = 4 / 3 * Math.tan(dd / 4), out = [], th = th1;
+    for (var i = 0; i < n; i++) {
+      var c1 = Math.cos(th), s1 = Math.sin(th), c2 = Math.cos(th + dd), s2 = Math.sin(th + dd);
+      var p1 = [c1 - k * s1, s1 + k * c1], p2 = [c2 + k * s2, s2 - k * c2], p3 = [c2, s2];
+      var q = [p1, p2, p3].map(function (u) { var ex = u[0] * rx, ey = u[1] * ry; return [cp * ex - sp * ey + cx, sp * ex + cp * ey + cy]; });
+      out.push(['C', q[0][0], q[0][1], q[1][0], q[1][1], q[2][0], q[2][1]]);
+      th += dd;
+    }
+    out[out.length - 1][5] = x; out[out.length - 1][6] = y;
+    return out;
+  }
+  /* -> { xml: '<a:custGeom>…', text: {x,y,b,h} (mm) | null } oder null */
+  function custGeomVon(form, bMm, hMm, lw) {
+    if (CUST_NEIN[form] || !LW.formen || !LW.formen.pfad) return null;
+    var P;
+    try { P = LW.formen.pfad(form, bMm, hMm, lw); } catch (e) { CUST_NEIN[form] = true; return null; }
+    var E = 36000, W = Math.round(bMm * E), H = Math.round(hMm * E), r = function (z) { return Math.round(z * E); }, pfade = '';
+    var ok = (P.teile || []).every(function (teil) {
+      if (teil.art === 'spitze') return false;
+      var bef = pfadBefehle(teil.d); if (!bef) return false;
+      var x0 = 0, y0 = 0, sx = 0, sy = 0, s = '';
+      var pt = function (x, y) { return '<a:pt x="' + r(x) + '" y="' + r(y) + '"/>'; };
+      bef.forEach(function (c) {
+        var k = c[0];
+        if (k === 'M') { s += '<a:moveTo>' + pt(c[1], c[2]) + '</a:moveTo>'; x0 = sx = c[1]; y0 = sy = c[2]; }
+        else if (k === 'L') { s += '<a:lnTo>' + pt(c[1], c[2]) + '</a:lnTo>'; x0 = c[1]; y0 = c[2]; }
+        else if (k === 'H') { s += '<a:lnTo>' + pt(c[1], y0) + '</a:lnTo>'; x0 = c[1]; }
+        else if (k === 'V') { s += '<a:lnTo>' + pt(x0, c[1]) + '</a:lnTo>'; y0 = c[1]; }
+        else if (k === 'C') { s += '<a:cubicBezTo>' + pt(c[1], c[2]) + pt(c[3], c[4]) + pt(c[5], c[6]) + '</a:cubicBezTo>'; x0 = c[5]; y0 = c[6]; }
+        else if (k === 'Q') { s += '<a:quadBezTo>' + pt(c[1], c[2]) + pt(c[3], c[4]) + '</a:quadBezTo>'; x0 = c[3]; y0 = c[4]; }
+        else if (k === 'A') { bogenKubik(x0, y0, c[1], c[2], c[3], c[4], c[5], c[6], c[7]).forEach(function (q) {
+          if (q[0] === 'L') s += '<a:lnTo>' + pt(q[1], q[2]) + '</a:lnTo>';
+          else s += '<a:cubicBezTo>' + pt(q[1], q[2]) + pt(q[3], q[4]) + pt(q[5], q[6]) + '</a:cubicBezTo>';
+        }); x0 = c[6]; y0 = c[7]; }
+        else if (k === 'Z') { s += '<a:close/>'; x0 = sx; y0 = sy; }
+      });
+      pfade += '<a:path w="' + W + '" h="' + H + '"' + (teil.art === 'form' ? '' : ' fill="none"') + '>' + s + '</a:path>';
+      return true;
+    });
+    if (!ok || !pfade) { CUST_NEIN[form] = true; return null; }
+    var tx = P.text, rect = tx ? '<a:rect l="' + r(tx.x) + '" t="' + r(tx.y) + '" r="' + r(tx.x + tx.b) + '" b="' + r(tx.y + tx.h) + '"/>' : '<a:rect l="0" t="0" r="r" b="b"/>';
+    return { xml: '<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/>' + rect + '<a:pathLst>' + pfade + '</a:pathLst></a:custGeom>', text: tx };
+  }
+  function formBekannt(form) { return !!FORMEN[form] || (!!(LW.formen && LW.formen.def && LW.formen.def(form)) && !!custGeomVon(form, 20, 12, 1)); }
   var FORMNAMEN = { rechteck: 'Rechteck', 'rund-rechteck': 'Abgerundetes Rechteck', ellipse: 'Ellipse', dreieck: 'Dreieck', raute: 'Raute', fuenfeck: 'Fünfeck',
     sechseck: 'Sechseck', stern: 'Stern', 'pfeil-rechts': 'Pfeil nach rechts', 'pfeil-links': 'Pfeil nach links', 'pfeil-oben': 'Pfeil nach oben', 'pfeil-unten': 'Pfeil nach unten',
     doppelpfeil: 'Doppelpfeil', sprechblase: 'Sprechblase', kreuz: 'Kreuz', herz: 'Herz', wolke: 'Wolke', trapez: 'Trapez', parallelogramm: 'Parallelogramm', linie: 'Linie', 'pfeil-linie': 'Linie mit Pfeil' };
@@ -833,13 +934,14 @@
   }
   /* Form als echte PowerPoint-Form (Werte wie in 62-formen.js: fehlende Füllung = keine, Linie ohne Breite = keine Linie) */
   function formAufFolie(pptx, folie, doc, r, link, wo) {
-    var form = FORMEN[r.form] ? r.form : 'rechteck', lin = form === 'linie' || form === 'pfeil-linie';
-    if (!FORMEN[r.form]) meldungen.push('Eine Form «' + r.form + '» ' + wo + ' ist unbekannt und als Rechteck übernommen.');
+    var form = formBekannt(r.form) ? r.form : 'rechteck', lin = form === 'linie' || form === 'pfeil-linie' || form === 'linie-zwei-pfeile';
+    var offen = lin || !!(LW.formen && LW.formen.istLinie && LW.formen.istLinie(form));   // Linien, Klammern, Bögen: nur Linie, ohne Füllung und Text
+    if (!formBekannt(r.form)) meldungen.push('Eine Form «' + r.form + '» ' + wo + ' ist unbekannt und als Rechteck übernommen.');
     var lw = +r.linienbreite; if (!isFinite(lw) || lw < 0) lw = 0;
-    var strich = LW.farbe(doc, r.linie, lin ? '#2C100E' : null);
-    if (lin && lw <= 0) lw = 1;
+    var strich = LW.farbe(doc, r.linie, offen ? '#2C100E' : null);
+    if (offen && lw <= 0) lw = 1;
     if (!strich) lw = 0;
-    var fuell = lin ? null : LW.farbe(doc, r.fuellung, null);
+    var fuell = offen ? null : LW.farbe(doc, r.fuellung, null);
     var x = mmZuIn(r.x), y = mmZuIn(r.y), w = mmZuIn(r.b), h = mmZuIn(r.h), rot = drehWinkel(r);
     if (form === 'quadrat' || form === 'kreis') { var sd = Math.min(w, h); x += (w - sd) / 2; y += (h - sd) / 2; w = h = sd; }   // wie 62-formen.js: Quadrat und Kreis nehmen die kürzere Seite, mittig
     var o = { x: x, y: y, w: w, h: h, objectName: objMarke(FORMNAMEN[form] || (LW.formen && LW.formen.def && LW.formen.def(form) && LW.formen.def(form).name) || 'Form', r.alt, false) };
@@ -852,27 +954,17 @@
     if (fuell) o.fill = { color: hexOhne(fuell, 'FFFFFF') };
     if (lin) {   // von links Mitte nach rechts Mitte; die Drehung um die Mitte bleibt gleich
       o.y = y + h / 2; o.h = 0;
-      if (form === 'pfeil-linie') o.line.endArrowType = 'triangle';
+      if (form === 'pfeil-linie' || form === 'linie-zwei-pfeile') o.line.endArrowType = 'triangle';
+      if (form === 'linie-zwei-pfeile') o.line.beginArrowType = 'triangle';
       if (link) o.hyperlink = link;
       folie.addShape('line', o);
       return;
     }
     var text = String(r.text || '');
-    if (FORMEN[form] === 'custGeom') {   // Halbkreis, Viertelkreis: eigener Pfad mit Bogen (keine Vorgabeform); Text, falls vorhanden, als Textfeld darüber
-      o.points = form === 'halbkreis'
-        ? [{ x: 0, y: h, moveTo: true }, { curve: { type: 'arc', hR: h, wR: w / 2, stAng: 180, swAng: 180 } }, { close: true }]
-        : [{ x: 0, y: h, moveTo: true }, { x: 0, y: 0 }, { curve: { type: 'arc', hR: h, wR: w, stAng: 270, swAng: 90 } }, { close: true }];
-      if (link) o.hyperlink = link;
-      folie.addShape('custGeom', o);
-      if (text.trim()) {
-        var tf = hexOhne(LW.farbe(doc, r.textfarbe, '#2C100E'), '2C100E'), tg = +r.textgroesse; if (!isFinite(tg) || tg < 1) tg = 14;
-        var to = { x: x + w * (form === 'halbkreis' ? 0.2 : 0.04), y: y + h * (form === 'halbkreis' ? 0.3 : 0.38), w: w * (form === 'halbkreis' ? 0.6 : 0.54), h: h * (form === 'halbkreis' ? 0.68 : 0.58),
-          margin: 0, valign: 'middle', align: 'center', fit: 'none', autoFit: false, wrap: true, objectName: 'Formtext' };
-        folie.addText(text.split('\n').map(function (z) { return { text: z, options: { lang: SPR, fontFace: TEXT_SCHRIFT, fontSize: tg, color: tf, bold: !!r.fett, breakLine: true, align: 'center' } }; }), to);
-      }
-      return;
-    }
-    if (!text.trim()) { if (link) o.hyperlink = link; folie.addShape(FORMEN[form], o); return; }
+    var cg = !FORMEN[form] ? custGeomVon(form, r.b, r.h, lw) : null, pform = cg ? 'custGeom' : FORMEN[form];
+    if (cg) { objNamen[objNamen.length - 1].cust = cg.xml; o.points = [{ x: 0, y: 0, moveTo: true }, { x: w, y: 0 }, { x: w, y: h }, { close: true }]; }
+    if (offen) text = '';
+    if (!text.trim()) { if (link) o.hyperlink = link; folie.addShape(pform, o); return; }
     var gr = +r.textgroesse; if (!isFinite(gr) || gr < 1) gr = 14;
     var farbe = hexOhne(LW.farbe(doc, r.textfarbe, '#2C100E'), '2C100E');
     var laeufe = text.split('\n').map(function (z) {
@@ -880,7 +972,7 @@
       if (r.fett) lo.bold = true;
       return { text: z, options: lo };
     });
-    o.shape = FORMEN[form]; o.align = 'center'; o.valign = 'middle'; o.margin = 2; o.fit = 'none'; o.autoFit = false; o.wrap = true;
+    o.shape = pform; o.align = 'center'; o.valign = 'middle'; o.margin = 2; o.fit = 'none'; o.autoFit = false; o.wrap = true;
     if (link) feldLink(o, laeufe, link);
     folie.addText(laeufe, o);
   }
@@ -1024,7 +1116,7 @@
     var wo = info.si < 0 ? 'im Folienmaster' : 'auf Folie ' + (info.si + 1);
     var link = r.link ? linkZiel(r.link, info.si, wo) : null;
     if (r.typ === 'medium') return mediumObjekt(pptx, folie, r, link, wo);
-    if (r.typ === 'form') return FORMEN[r.form] ? formAufFolie(pptx, folie, doc, r, link, wo) : pngObjekt(folie, r, link, wo);   // Runde 2: neue Formen ohne PowerPoint-Gegenstück gehen als Bild
+    if (r.typ === 'form') return formBekannt(r.form) ? formAufFolie(pptx, folie, doc, r, link, wo) : pngObjekt(folie, r, link, wo);   // Runde 2: neue Formen ohne PowerPoint-Gegenstück gehen als Bild
     if (r.typ === 'bild' && !(r.bloecke && r.bloecke.length)) return bildObjekt(pptx, folie, r, link, wo);
     if (r.typ !== 'text') return pngObjekt(folie, r, link, wo);
     textRahmen(pptx, folie, doc, r, info, link);
@@ -1052,7 +1144,7 @@
     (seite.rahmen || []).forEach(function (r) {
       if (!r || r === titelRahmen || r.typ !== 'text' || r.rolle !== 'inhalt' || !/^inhalt\d*$/.test(String(r.platzhalter || ''))) return;
       if (drehWinkel(r)) return;
-      if ((LW.rahmenBloecke ? LW.rahmenBloecke(r, doc) : []).some(function (b) { return !b || b.typ !== 'absatz' || dekoVon(doc, doc.vorlagen[b.vorlage]); })) return;   // LW.rahmenBloecke (06b-story.js) liest die Blöcke
+      if ((LW.rahmenBloecke ? LW.rahmenBloecke(r, doc) : []).some(function (b) { return !b || b.typ !== 'absatz' || dekoBlock(doc, b); })) return;   // LW.rahmenBloecke (06b-story.js) liest die Blöcke
       l.push({ r: r, name: l.length ? 'inhalt' + (l.length + 1) : 'inhalt' });
     });
     return l;
@@ -1159,7 +1251,7 @@
       (r.bloecke || []).forEach(function (b, bi) {
         if (!b) return;
         if (b.typ === 'tabelle') { akt = null; segmente.push({ tab: b }); }
-        else if (b.typ === 'absatz' && trennen && dekoVon(doc, doc.vorlagen[b.vorlage])) { akt = null; segmente.push({ deko: { b: b, z: LW.listenZeichen(eintraege, bi) } }); }   // Runde 3
+        else if (b.typ === 'absatz' && trennen && dekoBlock(doc, b)) { akt = null; segmente.push({ deko: { b: b, z: LW.listenZeichen(eintraege, bi) } }); }   // Runde 3
         else if (b.typ === 'absatz') { if (!akt) { akt = { abs: [] }; segmente.push(akt); } akt.abs.push({ b: b, z: LW.listenZeichen(eintraege, bi) }); }
         else if (b.typ === 'bild') { akt = null; segmente.push({ bild: b }); }
         else if (b.typ === 'feld') { akt = null; segmente.push({ feld: b }); }
@@ -1266,6 +1358,119 @@
       return Promise.resolve().then(function () { return LW.medien.hole(id); }).then(function (m) { if (m && m.dataUrl) bilder[id] = m; }, function () { /* fehlt: Platzhalter */ });
     }));
   }
+  /* ---------- Lernpfad-Symbole (59-lp-export.js lässt sie weg; Prinzip wie 45-export-word.js) ----------
+     Symbol { quelle, name, asset } (asset = Schlüssel in doc.lernpfad.medien, SVG oder Bild): im Text als Lauf { symbol }, in den Props als props.symbole.* oder
+     props.<teil>.symbol. Vor flach() wird eine Kopie bearbeitet: jedes Symbol wird zu einem Textlauf mit Marke U+E000 Nummer U+E001, Symbole der Props stehen vor dem
+     Text des nächsten Teils mit Text. Nach flach() zieht symboleAbloesen die Marken aus den Texten: steht eine vorn im Absatz oder im Kasten, wird das Symbol als
+     Bild davor gesetzt (b.symLead), sonst fällt die Marke weg (Meldung). */
+  var lpSym = null;           // Nummer -> { url, b, h } (Bild in Bildpunkten, Seitenverhältnis b : h)
+  var SYM_H = 24;
+  function lpIstSym(o) { return !!o && typeof o === 'object' && !Array.isArray(o) && typeof o.asset === 'string' && typeof o.name === 'string' && typeof o.quelle === 'string'; }
+  function lpIstText(w) { return !!w && typeof w === 'object' && Array.isArray(w.absaetze); }
+  function lpRaster(m) {
+    var typ = String(m.typ || '');
+    var bytes = LW.medien.bytesVon ? Promise.resolve(LW.medien.bytesVon(m.id)) : Promise.reject(new Error('Bytes'));
+    return bytes.then(function (by) {
+      if (/svg/i.test(typ)) {
+        var svg = new TextDecoder('utf-8').decode(by).replace(/currentColor/gi, '#2A1A10');
+        if (!/<svg[^>]*\sxmlns=/i.test(svg)) svg = svg.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+        var vb = /viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(svg), a = vb && +vb[2] > 0 ? +vb[1] / +vb[2] : 1;
+        var w = Math.max(1, Math.round(SYM_H * a)), S = 4;
+        return LW.objekte.svgZuPng(svg, w * S, SYM_H * S).then(function (q) { return { url: q.dataUrl, b: w, h: SYM_H }; });
+      }
+      var art = /jpe?g/i.test(typ) ? 'jpeg' : /png/i.test(typ) ? 'png' : null;
+      if (!art) throw new Error('Bildtyp');
+      var a2 = m.bpx > 0 && m.hpx > 0 ? m.bpx / m.hpx : 1;
+      return { url: 'data:image/' + art + ';base64,' + LW.medien.b64AusBytes(by), b: Math.max(1, Math.round(SYM_H * a2)), h: SYM_H };
+    });
+  }
+  /* -> Promise { doc: Kopie mit Marken, tabelle: [ { url, b, h } | null ], verloren } */
+  function lpSymbole(doc) {
+    var d = LW.story && LW.story.kopie ? LW.story.kopie(doc) : JSON.parse(JSON.stringify(doc));
+    var med = (d.lernpfad && d.lernpfad.medien) || {}, tab = [], nr = {}, verloren = 0;
+    function marke(sym) {
+      var mid = med[sym.asset]; if (!mid) { verloren++; return null; }
+      if (nr[sym.asset] == null) { nr[sym.asset] = tab.length; tab.push({ mid: mid }); }
+      return '\uE000' + nr[sym.asset] + '\uE001';
+    }
+    function besitzer(kette) {
+      for (var i = kette.length - 1; i >= 0; i--) {
+        if (kette[i].key === 'symbole') continue;
+        var o = kette[i].o, hit = null;
+        ['titel', 'ueber', 'text', 'lead', 'kopf'].concat(Object.keys(o)).forEach(function (k) { if (!hit && lpIstText(o[k])) hit = o[k]; });
+        if (hit) return hit;
+      }
+      return null;
+    }
+    function geh(node, kette, key) {
+      if (Array.isArray(node)) { node.forEach(function (x) { geh(x, kette, key); }); return; }
+      if (!node || typeof node !== 'object') return;
+      if (lpIstText(node)) {
+        node.absaetze.forEach(function (a) {
+          a.laeufe = (a.laeufe || []).map(function (l) { if (!l || !lpIstSym(l.symbol)) return l; var m = marke(l.symbol); return m ? { text: m } : l; });
+        });
+        return;
+      }
+      var k2 = kette.concat([{ o: node, key: key }]);
+      Object.keys(node).forEach(function (k) {
+        var v = node[k];
+        if (lpIstSym(v)) {
+          var m = marke(v); if (!m) return;
+          var ziel = besitzer(k2);
+          if (!ziel) { verloren++; return; }
+          if (!ziel.absaetze.length) ziel.absaetze.push({ laeufe: [] });
+          ziel.absaetze[0].laeufe = [{ text: m }].concat(ziel.absaetze[0].laeufe || []);
+        } else geh(v, k2, k);
+      });
+    }
+    (d.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (b && b.typ === 'lp' && b.props) geh(b.props, [], ''); }); }); });
+    return Promise.all(tab.map(function (tt) {
+      return Promise.resolve(LW.medien.hole(tt.mid)).then(lpRaster).then(function (x) { return x; }, function () { return null; });
+    })).then(function (liste) { liste.forEach(function (x) { if (!x) verloren++; }); return { doc: d, tabelle: liste, verloren: verloren }; });
+  }
+  var SYM_RE = /\uE000(\d+)\uE001/g;
+  /* Nach flach(): Marken aus den Texten ziehen. Absatz: vordere Marken -> b.symLead (Liste der Nummern). Kasten: erste Marke vorn in Titel oder Text -> b.symLead. Rest weg. */
+  function symboleAbloesen(doc) {
+    var uebrig = 0;
+    function lies(s, vorn) {   // -> { text, nr: [Nummern vorn] }
+      var nrs = [], m, i = 0, re = /^(?:\uE000(\d+)\uE001)+/;
+      var v = re.exec(s);
+      if (vorn && v) { var r2 = /\uE000(\d+)\uE001/g; while ((m = r2.exec(v[0]))) nrs.push(+m[1]); s = s.slice(v[0].length); }
+      s = s.replace(SYM_RE, function () { uebrig++; return ''; });
+      return { text: s, nr: nrs };
+    }
+    function los(o, schluessel) { var x = lies(o[schluessel], false); o[schluessel] = x.text; }
+    function alles(o) {
+      if (typeof o === 'string') return o.indexOf('\uE000') >= 0 ? lies(o, false).text : o;
+      if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) o[i] = alles(o[i]); return o; }
+      if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { o[k] = alles(o[k]); });
+      return o;
+    }
+    LW.dossier.jederBlock(doc, function (b) {
+      if (!b) return;
+      if (b.typ === 'absatz' && typeof b.html === 'string' && b.html.indexOf('\uE000') >= 0) {
+        var m = /^((?:<[^>]+>)*)((?:\uE000\d+\uE001)+)/.exec(b.html);
+        if (m) { b.symLead = []; m[2].replace(/\uE000(\d+)\uE001/g, function (a, n) { b.symLead.push(+n); return ''; }); b.html = m[1] + b.html.slice(m[0].length); }
+        b.html = lies(b.html, false).text;
+      } else if (b.typ === 'kasten') {
+        var lead = null;
+        ['titel', 'text'].forEach(function (k) {
+          if (typeof b[k] !== 'string' || b[k].indexOf('\uE000') < 0) return;
+          var x = lies(b[k], true); b[k] = x.text; if (!lead && x.nr.length) lead = x.nr;
+        });
+        (b.eintraege || []).forEach(function (e) {
+          if (!e) return;
+          ['titel', 'text'].forEach(function (k) {
+            if (typeof e[k] !== 'string' || e[k].indexOf('\uE000') < 0) return;
+            var x = lies(e[k], true); e[k] = x.text; if (!lead && x.nr.length) lead = x.nr;
+          });
+        });
+        if (b.loesung != null) b.loesung = alles(b.loesung);
+        if (lead) b.symLead = lead;
+      } else if (b.typ === 'tabelle') alles(b.zeilen);
+    });
+    return uebrig;
+  }
   /* Symbole der Formatvorlagen (Varianten, v.symbol aus dem Sprite der Seite): SVG von LW.varianten.symbolUrl, auf eine Leinwand gezeichnet (192 px) */
   function holeSymbole(doc) {
     symPng = {};
@@ -1290,7 +1495,7 @@
   }
   function holeObjekte(doc) {
     objPng = {};
-    var liste = alleRahmen(doc).filter(function (r) { return r.typ !== 'text' && (r.typ !== 'form' || !FORMEN[r.form]) && r.typ !== 'bild' && r.typ !== 'medium'; });
+    var liste = alleRahmen(doc).filter(function (r) { return r.typ !== 'text' && (r.typ !== 'form' || !formBekannt(r.form)) && r.typ !== 'bild' && r.typ !== 'medium'; });
     return Promise.all(liste.map(function (r) {
       return Promise.resolve().then(function () { return LW.objekte.alsPng(r, doc, { ppmm: 12 }); })
         .then(function (p) { if (p && p.dataUrl) objPng[r.id] = p; else throw new Error('leer'); })
@@ -1929,6 +2134,7 @@
       var neu = x[0];
       if (o.audio) neu = neu.replace('<a:videoFile ', '<a:audioFile ');
       if (o.rot && x[1] === 'pic') neu = neu.replace('<a:xfrm>', '<a:xfrm rot="' + Math.round(o.rot * 60000) + '">');
+      if (o.cust && x[1] === 'sp') neu = neu.replace(/<a:custGeom>[\s\S]*?<\/a:custGeom>/, function () { return o.cust; });
       if (o.adj && x[1] === 'sp') neu = neu.replace(/(<a:prstGeom prst="\w+">)\s*<a:avLst(?:\s*\/>|>[\s\S]*?<\/a:avLst>)/, function (a, k) { return k + '<a:avLst>' + o.adj + '</a:avLst>'; });
       if (o.geom && x[1] === 'pic') neu = neu.replace(/<a:prstGeom prst="rect"><a:avLst\/><\/a:prstGeom>(\s*<\/p:spPr>)/, function (a, z) { return o.geom + z; });
       if (x[1] === 'sp' && AUTOFIT[o.rahmen]) neu = autofitNachziehen(neu, AUTOFIT[o.rahmen].modus, AUTOFIT[o.rahmen].f);
@@ -2069,6 +2275,8 @@
   LW.pptx.intern.autofitNichtMeldung = autofitNichtMeldung;
   LW.pptx.intern.autofitNachziehen = autofitNachziehen;   // X-02b, test-pptx-autofit.js
   LW.pptx.intern.spiegelSetzen = spiegelSetzen;   // für test-export-spiegeln.js
+  LW.pptx.intern.lpSymbole = lpSymbole;   // für den Test der Lernpfad-Symbole
+  LW.pptx.intern.symboleAbloesen = symboleAbloesen;
   LW.pptx.meldungen = [];
   /* K1: Was beim PowerPoint-Export verloren geht oder anders wird, aus dem Dokument gelesen (ohne den Export auszuführen). -> Liste von Sätzen.
      Zahlen kommen aus LW.pdf.vorabZahlen (40-export-pdf.js); fehlt es, bleibt die Liste leer. Beleg je Fall im Kommentar. */
@@ -2100,12 +2308,22 @@
   LW.pptx.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
     if (!doc) return Promise.reject(new Error('Es ist kein Dokument offen.'));
+    var sv = doc.lernpfad && LW.lpExport && LW.medien && LW.objekte && LW.objekte.svgZuPng
+      ? lpSymbole(doc).catch(function (e) { if (window.console) console.warn('LW PowerPoint Symbole', e); return null; }) : Promise.resolve(null);
+    return sv.then(function (s) { return erzeuge2(doc, s); });
+  };
+  function erzeuge2(doc, sv) {
+    lpSym = null;
+    if (sv) { doc = sv.doc; lpSym = sv.tabelle; }
     if (doc.lernpfad && LW.lpExport) doc = LW.lpExport.flach(doc);   // Lernpfad-Bausteine als Werkzeug-Blöcke (59-lp-export.js)
+    var symUebrig = lpSym ? symboleAbloesen(doc) : 0;
     // Ziffern der Fussnoten und Texte der Querverweise stehen danach in den spans (Kopie, das Original bleibt)
     doc = LW.dossier.aufloesen(doc);
     INDEX = LW.dossier.index(doc, true);
     SPR = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(String(doc.sprache || '')) ? doc.sprache : 'de-CH';
     meldungen = []; AF_MELDET = false;
+    if (sv && sv.verloren) meldungen.push(sv.verloren === 1 ? 'Ein Symbol eines Lernpfad-Bausteins fehlt in der PowerPoint-Datei.' : sv.verloren + ' Symbole von Lernpfad-Bausteinen fehlen in der PowerPoint-Datei.');
+    if (symUebrig) meldungen.push(symUebrig === 1 ? 'Ein Symbol mitten im Text eines Lernpfad-Bausteins fehlt in der PowerPoint-Datei.' : symUebrig + ' Symbole mitten im Text von Lernpfad-Bausteinen fehlen in der PowerPoint-Datei.');
     // Etappe 6: Kommentare (und der Schutz) gehen nicht in die PowerPoint-Datei. Ein Satz, als erster, damit er in der Meldung nicht abgeschnitten wird.
     if (Array.isArray(doc.kommentare) && doc.kommentare.length) meldungen.push('Kommentare sind in der PowerPoint-Datei nicht enthalten.');
     var fb = doc.format && +doc.format.b > 0 && +doc.format.h > 0 ? doc.format : { b: 338.67, h: 190.5 };
