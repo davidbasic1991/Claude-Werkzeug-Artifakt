@@ -74,7 +74,7 @@ var knopf = finde(wrap, function (k) { return (k.attrs['class'] || '') === 'lw-b
 var inp = finde(wrap, function (k) { return k.tag === 'input'; });
 var pfeil = finde(wrap, function (k) { return (k.attrs['class'] || '') === 'lw-bo-groesse-pfeil'; });
 var einheit = finde(wrap, function (k) { return (k.attrs['class'] || '') === 'lw-bo-dk-einheit'; });
-pruefe('D5 Drehknopf ist ein Schieberegler 6 bis 96', knopf && knopf.attrs.role === 'slider' && knopf.attrs['aria-valuemin'] === '6' && knopf.attrs['aria-valuemax'] === '96');
+pruefe('D5 Drehknopf ist ein Schieberegler 1 bis 96', knopf && knopf.attrs.role === 'slider' && knopf.attrs['aria-valuemin'] === '1' && knopf.attrs['aria-valuemax'] === '96');
 pruefe('D5 «pt» steht rechts neben dem Knopf', einheit && einheit.textContent === 'pt' && wrap.kinder.indexOf(einheit) === wrap.kinder.indexOf(knopf) + 1);
 pruefe('D5 Zahl steht im Knopf (Eingabefeld)', inp && inp.parentNode === knopf && inp.value === '11');
 pruefe('D5 Liste ▾ vorhanden', !!pfeil && pfeil.attrs['aria-haspopup'] === 'menu');
@@ -83,12 +83,12 @@ pruefe('D5 Knopf frei bei markiertem Text', !knopf.hasAttribute('aria-disabled')
 pruefe('D5 Marke zeigt 11 pt', /rotate\(-?[\d.]+ 20 20\)/.test(finde(wrap, function (k) { return k.tag === 'g'; }).attrs.transform));
 
 /* ---------- Rechnen ---------- */
-pruefe('D5 Winkel Minimum -135', DK.winkel(6) === -135);
+pruefe('D5 Winkel Minimum -135', DK.winkel(1) === -135);
 pruefe('D5 Winkel Maximum 135', DK.winkel(96) === 135);
-pruefe('D5 Winkel Mitte 0', DK.winkel(51) === 0);
+pruefe('D5 Winkel Mitte 0', DK.winkel(48.5) === 0);
 pruefe('D5 hoch ziehen = grösser', DK.ausZug(11, 0, -30) === 21);
 pruefe('D5 rechts ziehen = grösser', DK.ausZug(11, 30, 0) === 21);
-pruefe('D5 runter ziehen = kleiner, unten bei 6', DK.ausZug(11, 0, 30) === 6 && DK.ausZug(11, 0, 9) === 8);
+pruefe('D5 runter ziehen = kleiner, unten bei 1', DK.ausZug(11, 0, 30) === 1 && DK.ausZug(11, 0, 9) === 8);
 pruefe('D5 oben bei 96', DK.ausZug(90, 300, 0) === 96 && DK.klemme(200) === 96);
 pruefe('D5 Umschalt = 10er-Schritt', DK.schritt(11, 1, true) === 21 && DK.schritt(11, -1, false) === 10);
 
@@ -110,7 +110,7 @@ ablauf();
 pruefe('D5 Pfeiltasten: eine Gruppe = ein Befehl mit 22', aufrufe.length === 1 && aufrufe[0].arg.wert === 22);
 aufrufe.length = 0;
 knopf.feuere('keydown', { key: 'Home' }); ablauf();
-pruefe('D5 Home = 6', aufrufe.length === 1 && aufrufe[0].arg.wert === 6);
+pruefe('D5 Home = 1', aufrufe.length === 1 && aufrufe[0].arg.wert === 1);
 aufrufe.length = 0;
 knopf.feuere('keydown', { key: 'End' }); ablauf();
 pruefe('D5 End = 96', aufrufe.length === 1 && aufrufe[0].arg.wert === 96);

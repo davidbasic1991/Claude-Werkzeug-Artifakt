@@ -202,7 +202,7 @@
   /* ---------- Eingebaute Sonderarten: feld (Schrift, Groesse + E12 Drehregler), zahl, haken ---------- */
   /* D5: Drehknopf der Schriftgroesse. Bereich wie der Befehl text.groesse (6 bis 96 pt, 47-direktformat.js).
      Marke: -135 Grad (Minimum) bis +135 Grad (Maximum), 0 Grad = oben. Ziehen ist relativ: hoch oder nach rechts = groesser. */
-  var DK = { MIN: 6, MAX: 96, W0: -135, BOGEN: 270, PX_PRO_PT: 3, WARTE: 350, MITTE: 13 };
+  var DK = { MIN: 1, MAX: 96, W0: -135, BOGEN: 270, PX_PRO_PT: 3, WARTE: 350, MITTE: 13 };
   function dkKlemme(v) { v = Math.round(+v); if (isNaN(v)) v = 11; return Math.max(DK.MIN, Math.min(DK.MAX, v)); }
   function dkWinkel(v) { v = Math.max(DK.MIN, Math.min(DK.MAX, +v || DK.MIN)); return DK.W0 + (v - DK.MIN) / (DK.MAX - DK.MIN) * DK.BOGEN; }
   function dkAusZug(start, dx, dy) { return dkKlemme(start + (dx - dy) / DK.PX_PRO_PT); }
