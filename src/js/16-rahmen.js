@@ -181,6 +181,7 @@
     }
   }
   function zeichneKopf() {
+    if (LW.einzeilig) requestAnimationFrame(LW.einzeilig);
     var akt = document.getElementById('lw-kopf-aktion'), modus = document.getElementById('lw-modus');
     var a = LW.zustand.ansicht;
     zeichnePfad();
@@ -728,5 +729,47 @@
     e.preventDefault(); e.returnValue = '';
   });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && ungespeichert) jetztSpeichern(); });
+
+  /* ---------- D7 (Wunsch David 29.11.2026): Kopf und Band in EINER Zeile ----------
+     Im Editor wandern die Bandreiter (#lw-band-o-reiter, gezeichnet von 14d) und der Klapp-Knopf in den Kopf; der Pfad
+     «Bibliothek › Dokument › Seite» wandert in die Statuszeile unten links. Die Knoten werden nur umgehängt (Hörer und
+     IDs bleiben), darum laufen 14d, 14g (Überlauf) und 14h (Tastenhinweise) unverändert. In Bibliothek und Export
+     steht alles wie früher. Verlauf-Knopf: LW.verlaufKnopf() von Opus B (D3), sonst keiner. */
+  var einzeiligGeplant = false;
+  function einzeilig() {
+    var kopf = document.getElementById('lw-kopf'); if (!kopf) return;
+    var an = LW.zustand.ansicht === 'editor';
+    var reiter = document.getElementById('lw-band-o-reiter');
+    var klappe = document.getElementById('lw-band-klappe');
+    var pfad = document.getElementById('lw-pfad');
+    var links = kopf.querySelector('.lw-kopf-links');
+    var bandKopf = document.querySelector('#lw-band .lw-band-kopf');
+    var status = document.querySelector('#lw-status .lw-status-links');
+    var modus = document.getElementById('lw-modus');
+    var w = document.getElementById('lw-kopf-werkzeug');
+    kopf.classList.toggle('lw-kopf--einzeilig', an);
+    document.body.classList.toggle('lw-einzeilig', an);
+    if (an) {
+      if (reiter && reiter.parentNode !== kopf) kopf.insertBefore(reiter, modus);
+      if (klappe && w && klappe.parentNode !== w) w.appendChild(klappe);
+      if (pfad && status && pfad.parentNode !== status) status.insertBefore(pfad, status.firstChild);
+      if (w && typeof LW.verlaufKnopf === 'function' && !document.getElementById('lw-kopf-verlauf')) {
+        try {
+          var vk = LW.verlaufKnopf(); if (vk) { if (!vk.id) vk.id = 'lw-kopf-verlauf'; w.insertBefore(vk, document.getElementById('lw-kopf-suche') || w.firstChild); }
+        } catch (e) { console.error('LW verlaufKnopf', e); }
+      }
+    } else {
+      if (reiter && bandKopf && reiter.parentNode !== bandKopf) bandKopf.insertBefore(reiter, bandKopf.querySelector('#lw-band-klappe'));
+      if (klappe && bandKopf && klappe.parentNode !== bandKopf) bandKopf.appendChild(klappe);
+      if (pfad && links && pfad.parentNode !== links) links.appendChild(pfad);
+    }
+    if (an && !reiter && !einzeiligGeplant) {   // Band noch nicht gezeichnet: gleich nochmals
+      einzeiligGeplant = true;
+      requestAnimationFrame(function () { einzeiligGeplant = false; einzeilig(); });
+    }
+  }
+  LW.einzeilig = einzeilig;
+  LW.an('ansicht', function () { einzeilig(); });
+  LW.an('doc-geladen', function () { requestAnimationFrame(einzeilig); });
   LW.start = start;
 })();
