@@ -388,14 +388,14 @@
       b.folien = doc.seiten.length;
       if (b.autofit) {
         b.hinweise.push('Textanpassung: «Text verkleinern» bzw. «Form an Text» ist bei ' + (b.autofit === 1 ? 'einem Textrahmen' : b.autofit + ' Textrahmen') + ' übernommen. ' +
-          'Wie stark die Schrift verkleinert wird, rechnet das Lernwerkzeug neu; PowerPoint kann es anders gerechnet haben.');
+          'Wie stark die Schrift verkleinert wird, rechnet das Basic Skills Studio neu; PowerPoint kann es anders gerechnet haben.');
       }
       if (b.stil) {
         b.hinweise.push('Füllung und Kontur von ' + (b.stil === 1 ? 'einem Textrahmen' : b.stil + ' Textrahmen') + ' sind übernommen ' +
           '(einfarbige Füllung, Kontur durchgezogen, gestrichelt oder gepunktet; Verläufe, Deckkraft und Schatten fallen weg).');
       }
       if (ausgeblendet.length) b.hinweise.push('Ausgeblendete Folien (' + ausgeblendet.join(', ') + ') sind jetzt sichtbar.');
-      b.allgemein.push('Design, Masterfolien' + (hatLayoutKram ? ' (mit Elementen wie Logos oder Fusszeilen)' : '') + (hatDesign ? ' und Folienhintergründe' : '') + ': Die Folien verwenden die Formatvorlagen des Lernwerkzeugs.');
+      b.allgemein.push('Design, Masterfolien' + (hatLayoutKram ? ' (mit Elementen wie Logos oder Fusszeilen)' : '') + (hatDesign ? ' und Folienhintergründe' : '') + ': Die Folien verwenden die Formatvorlagen des Basic Skills Studio.');
       b.allgemein.push('Schriftgrössen, Schriftarten und Farben einzelner Textstellen: Es gelten die Formatvorlagen. Fett, kursiv, unterstrichen, hochgestellt und Links bleiben.');
       b.format = doc.format;
       return { doc: doc, bericht: b };

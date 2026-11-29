@@ -445,7 +445,7 @@
       if (!ok) { leisteAn = false; return false; }
       var menu = [{ label: 'Werkzeug zeigen', click: function () { if (D.window && D.window.show) D.window.show().catch(function () {}); } }];
       var schau = vorfuehrMenue(); if (schau.length) menu = menu.concat([{ type: 'separator' }], schau);
-      return D.tray.set({ title: 'Lernwerkzeug', toolTip: LW.schau && LW.schau.laeuft() ? 'Vorführung läuft' : 'Lernwerkzeug', menu: menu }).then(function () { leisteAn = true; return true; });
+      return D.tray.set({ title: 'Basic Skills Studio', toolTip: LW.schau && LW.schau.laeuft() ? 'Vorführung läuft' : 'Basic Skills Studio', menu: menu }).then(function () { leisteAn = true; return true; });
     }).catch(function (e) { console.warn('Menüleiste:', msg(e)); leisteAn = false; return false; });
   }
   /* Für das Fenster-Modul (78-schwebe.js, Etappe 5): Zugang zur App-Schnittstelle und zu den Rechten. Kein anderes Modul benutzt das. */
@@ -458,7 +458,7 @@
     var an = !leisteAn; LW.ablage.merke('menueleiste', an);
     return setzeMenueleiste(true).then(function (steht) {
       if (an && !steht) { LW.ablage.merke('menueleiste', true); ui.toast('Der Eintrag in der Menüleiste konnte nicht gesetzt werden. Das Recht «Menüleiste» fehlt. Unter «App und Dateien» kannst du die Rechte verwalten.', 'hinweis'); return false; }
-      ui.toast(steht ? 'Oben rechts in der Menüleiste steht jetzt «Lernwerkzeug». Dort startest du die Vorführung und blätterst.' : 'Der Eintrag in der Menüleiste ist weg.', 'ok'); return steht;
+      ui.toast(steht ? 'Oben rechts in der Menüleiste steht jetzt «Basic Skills Studio». Dort startest du die Vorführung und blätterst.' : 'Der Eintrag in der Menüleiste ist weg.', 'ok'); return steht;
     });
   } });
 

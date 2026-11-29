@@ -1886,7 +1886,7 @@
     if (fragm) {
       var gr = Object.keys(gruende);
       ctx.meldungen.push((fragm === 1 ? 'Eine Kette verknüpfter Textrahmen steht' : fragm + ' Ketten verknüpfter Textrahmen stehen') + ' in Word nicht verkettet: Jedes Textfeld enthält nur seinen Teil des Textes. Wird der Text in Word länger (andere Schrift), ist er im Feld abgeschnitten.' +
-        (teilt ? ' Ein Absatz, den das Lernwerkzeug zwischen zwei Rahmen teilt, steht in Word ganz im Feld, in dem er beginnt.' : '') +
+        (teilt ? ' Ein Absatz, den das Basic Skills Studio zwischen zwei Rahmen teilt, steht in Word ganz im Feld, in dem er beginnt.' : '') +
         (gr.length ? ' Grund, warum die Felder nicht verkettet wurden: ' + gr.join('; ') + '.' : ''));
     }
   }
@@ -1923,7 +1923,7 @@
       return zip.file('word/document.xml').async('string').then(function (x) {
         var r = ketteNachziehen(x, { ketten: ctx.ketteListe });
         zipText(zip, 'word/document.xml', r.xml);
-        ctx.meldungen.push((r.verkettet === 1 ? 'Eine Kette von Textfeldern ist' : r.verkettet + ' Ketten von Textfeldern sind') + ' in Word verkettet (der Text läuft von Feld zu Feld). Word bricht den Text nach eigenen Regeln um, die Absatzgrenzen zwischen den Feldern können darum von denen im Lernwerkzeug abweichen.');
+        ctx.meldungen.push((r.verkettet === 1 ? 'Eine Kette von Textfeldern ist' : r.verkettet + ' Ketten von Textfeldern sind') + ' in Word verkettet (der Text läuft von Feld zu Feld). Word bricht den Text nach eigenen Regeln um, die Absatzgrenzen zwischen den Feldern können darum von denen im Basic Skills Studio abweichen.');
         return zip.generateAsync({ type: 'blob', mimeType: blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
       });
     }).catch(function (e) {
@@ -2399,7 +2399,7 @@
             ctx.meldungen.push((s.length === 1 ? 'Ein am Absatz verankertes Objekt (Seite ' + s[0] + ')' : s.length + ' am Absatz verankerte Objekte (Seiten ' + s.join(', ') + ')') + ' bleibt in Word fest auf der Seite: ' + ANKER_GRUND[g] + '.');
           });
           if (story && (ctx.ankerFremd || []).length) ctx.meldungen.push('Auf ' + (ctx.ankerFremd.length === 1 ? 'Seite ' : 'den Seiten ') + ctx.ankerFremd.join(', ') + ' beginnt kein Absatz (nur die Fortsetzung eines geteilten Absatzes oder eine Seite ohne Text): Die Objekte dieser Seiten hängen in Word am Absatz davor und stehen auf dessen Seite.');
-          if (story) ctx.meldungen.push('Der Haupttext fliesst in Word durch: Word bricht die Seiten nach eigenen Regeln um, die Seitenwechsel können darum von denen im Lernwerkzeug abweichen.' + (ctx.ankerGebunden > 0 && ctx.ohneAnkerObj === 0 ? '' : ' Objekte hängen am ersten Absatz, der auf ihrer Seite beginnt.'));
+          if (story) ctx.meldungen.push('Der Haupttext fliesst in Word durch: Word bricht die Seiten nach eigenen Regeln um, die Seitenwechsel können darum von denen im Basic Skills Studio abweichen.' + (ctx.ankerGebunden > 0 && ctx.ohneAnkerObj === 0 ? '' : ' Objekte hängen am ersten Absatz, der auf ihrer Seite beginnt.'));
           liste.forEach(function (a, k) {
             var kinder = [];
             if (story && k === 0 && story.vorn) kinder.push(story.vorn);
@@ -2485,7 +2485,7 @@
         var d = new D.Document({
           evenAndOddHeaderAndFooters: ctx.evenOdd ? true : undefined,
           background: hg && hg !== '#FFFFFF' ? { color: hexOhne(hg, 'FFFFFF') } : undefined,
-          creator: 'Lernwerkzeug', lastModifiedBy: 'Lernwerkzeug', title: String(doc.titel || ''), description: '',
+          creator: 'Basic Skills Studio', lastModifiedBy: 'Basic Skills Studio', title: String(doc.titel || ''), description: '',
           styles: {
             default: { document: { run: { font: SCHRIFT, size: normal.run.size, language: { value: 'de-CH' }, color: normal.run.color }, paragraph: widowDefault(normal.paragraph.spacing) } },
             paragraphStyles: baueStile(doc, ids, D, ctx.numbering).concat([

@@ -484,7 +484,7 @@
     });
     ctx.n.leereSeiten = leer;
     if (!d.seiten.length) {
-      if (sich.skripte && !sichtbarerText(dom)) throw fehler('Die Datei baut ihren Inhalt erst mit JavaScript auf. Das Lernwerkzeug führt keine Skripte aus und sieht darum keinen Text. Speichere die fertig angezeigte Seite als HTML (im Browser «Seite speichern unter») und versuche es noch einmal.');
+      if (sich.skripte && !sichtbarerText(dom)) throw fehler('Die Datei baut ihren Inhalt erst mit JavaScript auf. Das Basic Skills Studio führt keine Skripte aus und sieht darum keinen Text. Speichere die fertig angezeigte Seite als HTML (im Browser «Seite speichern unter») und versuche es noch einmal.');
       throw fehler('Die Datei enthält weder Text noch Tabellen noch Bilder, die sich übernehmen lassen.');
     }
     loeseVerweiseAuf(d, ctx, zielVonId);
@@ -505,7 +505,7 @@
     var ok = [], nicht = [], hin = [];
     var form = { lernpfad: 'Lernpfad-Dossier (Seiten mit Reitern und Fussleiste)', seiten: 'HTML mit Seiten (section.page)', allgemein: 'allgemeine HTML-Seite ohne Seiteneinteilung' }[a.format];
     ok.push('Format erkannt: ' + form + '.');
-    ok.push(wort(a.html, 'Seite', 'Seiten') + ' im Original' + (a.format === 'allgemein' ? '' : ', ' + wort(a.lwSeiten, 'Seite', 'Seiten') + ' im Lernwerkzeug übernommen') + '.');
+    ok.push(wort(a.html, 'Seite', 'Seiten') + ' im Original' + (a.format === 'allgemein' ? '' : ', ' + wort(a.lwSeiten, 'Seite', 'Seiten') + ' im Basic Skills Studio übernommen') + '.');
     if (z.ueberschriften) ok.push(wort(z.ueberschriften, 'Überschrift', 'Überschriften') + ' (Titelbalken der Seiten, h1 bis h6).');
     if (z.absaetze - z.ueberschriften - z.listenpunkte > 0) ok.push('Text: ' + wort(z.absaetze - z.ueberschriften - z.listenpunkte, 'Absatz', 'Absätze') + (z.listenpunkte ? ' und ' + wort(z.listenpunkte, 'Listenpunkt', 'Listenpunkte') : '') + '. Fett, kursiv, unterstrichen, hoch- und tiefgestellt bleiben.');
     else if (z.listenpunkte) ok.push(wort(z.listenpunkte, 'Listenpunkt', 'Listenpunkte') + '.');
@@ -522,13 +522,13 @@
     if (z.verweiseKasten) hin.push(wort(z.verweiseKasten, 'Seitenverweis', 'Seitenverweise') + ' in einem Baustein: Der Text steht wie im Original, die Seitenzahl ist fest und stimmt nach dem Umbruch vielleicht nicht mehr. Setze den Verweis bei Bedarf neu.');
     if (z.linksExtern) ok.push(wort(z.linksExtern, 'Webadresse', 'Webadressen') + ' (http, https, mailto) als Link.');
     // nicht übernommen
-    if (n.rahmen) nicht.push(wort(n.rahmen, 'Seitenrahmen-Teil', 'Seitenrahmen-Teile') + ' (Daumenregister, Fusszeile mit rotem Faden, Hinweiskasten): Kopf- und Fusszeile des Lernwerkzeugs ersetzen sie.');
+    if (n.rahmen) nicht.push(wort(n.rahmen, 'Seitenrahmen-Teil', 'Seitenrahmen-Teile') + ' (Daumenregister, Fusszeile mit rotem Faden, Hinweiskasten): Kopf- und Fusszeile des Basic Skills Studio ersetzen sie.');
     if (n.pageLabel) nicht.push(wort(n.pageLabel, 'Seitenbeschriftung', 'Seitenbeschriftungen') + ' (z. B. «Wissen», «Auftrag» am Seitenrand): nicht übernommen.');
     if (n.symbole) nicht.push(wort(n.symbole, 'kleines Symbol oder Icon', 'kleine Symbole oder Icons') + ': nicht übernommen.');
     if (n.zeichnungen) nicht.push(wort(n.zeichnungen, 'gezeichnete Grafik (SVG)', 'gezeichnete Grafiken (SVG)') + ': nicht übernommen, der Text daneben ist da.');
-    if (a.format !== 'allgemein') nicht.push('Gestaltung der Seiten: Farben, Raster, Spalten, Kacheln und Schriftarten des Dossiers gehen verloren. Der Inhalt steht untereinander; es gelten die Formatvorlagen des Lernwerkzeugs.');
-    else nicht.push('Gestaltung (CSS): Farben, Spalten, Schriftarten gehen verloren. Es gelten die Formatvorlagen des Lernwerkzeugs.');
-    if (s.skripte) nicht.push(wort(s.skripte, 'Skript', 'Skripte') + ' nicht ausgeführt und nicht übernommen (auch die Speicherung von Eingaben im Browser). Das Lernwerkzeug führt nie Code aus einer fremden Datei aus.');
+    if (a.format !== 'allgemein') nicht.push('Gestaltung der Seiten: Farben, Raster, Spalten, Kacheln und Schriftarten des Dossiers gehen verloren. Der Inhalt steht untereinander; es gelten die Formatvorlagen des Basic Skills Studio.');
+    else nicht.push('Gestaltung (CSS): Farben, Spalten, Schriftarten gehen verloren. Es gelten die Formatvorlagen des Basic Skills Studio.');
+    if (s.skripte) nicht.push(wort(s.skripte, 'Skript', 'Skripte') + ' nicht ausgeführt und nicht übernommen (auch die Speicherung von Eingaben im Browser). Das Basic Skills Studio führt nie Code aus einer fremden Datei aus.');
     if (s.ereignisse) nicht.push(wort(s.ereignisse, 'Ereignis-Attribut', 'Ereignis-Attribute') + ' (z. B. onclick) verworfen.');
     if (s.javascriptLinks) nicht.push(wort(s.javascriptLinks, 'Adresse', 'Adressen') + ' mit «javascript:» verworfen.');
     if (z.bilderOhneAlt) hin.push(wort(z.bilderOhneAlt, 'Bild', 'Bilder') + ' ohne Alternativtext. Ergänze ihn im Dokument.');
@@ -728,7 +728,7 @@
           else if (!kannFrei) knoepfe[2].art = 'haupt';
           if (kannFrei) knoepfe.push({ text: 'Frei gestalten', art: 'haupt', aktion: function () { g = true; ok('frei'); } });
           ui.dialog({ titel: 'Lernpfad-Dossier übernehmen', breite: 560, inhalt: el('div', { class: 'lw-feldgruppe' }, [
-            el('p', { text: 'Wie soll das Dossier ins Lernwerkzeug kommen?' }),
+            el('p', { text: 'Wie soll das Dossier ins Basic Skills Studio kommen?' }),
             kannFrei ? el('p', { class: 'lw-text-leise', text: '«Frei gestalten» (empfohlen): Jedes Element des Dossiers wird ein eigener Rahmen. Du kannst alles einzeln verschieben, vergrössern, umfärben und umschriften, wie in InDesign. Das Übernehmen dauert bei vielen Seiten einen Moment.' }) : null,
             kannBearbeitbar ? el('p', { class: 'lw-text-leise', text: '«Bearbeitbar übernehmen»: Das Dossier sieht aus wie im Original und lässt sich bearbeiten: Text direkt auf der Seite, Seiten und Bausteine, Prüfregeln und Exporte.' }) : null,
             el('p', { class: 'lw-text-leise', text: '«Original 1:1»: Es sieht genau aus wie die Datei. Du kannst Text ändern, speichern und als PDF drucken. Prüfregeln, Formatvorlagen und Word/PowerPoint gibt es dafür nicht.' }),

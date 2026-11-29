@@ -312,7 +312,7 @@
         });
         if (fehlend.length) hinweise.push('Diese Zeichen hat die Schrift Inter nicht; im Handzettel steht dafür ein Fragezeichen: ' + fehlend.join(' '));
         pdf.setTitle((doc.titel || 'Ohne Titel') + ' (Handzettel)', { showInWindowTitleBar: true });
-        pdf.setCreator('Lernwerkzeug'); pdf.setProducer('Lernwerkzeug (pdf-lib)'); pdf.setLanguage(String(doc.sprache || 'de-CH'));
+        pdf.setCreator('Basic Skills Studio'); pdf.setProducer('Basic Skills Studio (pdf-lib)'); pdf.setLanguage(String(doc.sprache || 'de-CH'));
         pdf.setCreationDate(new Date()); pdf.setModificationDate(new Date());
         return pdf.save().then(function (b) { return { bytes: b instanceof Uint8Array ? b : new Uint8Array(b), seiten: summe, hinweise: hinweise }; });
       });

@@ -1785,7 +1785,7 @@
   }
   function metadaten(pdf, titel, doc) {
     pdf.setTitle(titel, { showInWindowTitleBar: true });
-    pdf.setCreator('Lernwerkzeug'); pdf.setProducer('Lernwerkzeug (pdf-lib)');
+    pdf.setCreator('Basic Skills Studio'); pdf.setProducer('Basic Skills Studio (pdf-lib)');
     pdf.setLanguage(String((doc && doc.sprache) || 'de-CH'));
     pdf.setCreationDate(new Date()); pdf.setModificationDate(new Date());
   }

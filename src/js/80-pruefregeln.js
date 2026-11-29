@@ -40,10 +40,10 @@
   /* Seit Stufe 4 wartet keine Regel mehr auf fehlende Struktur. */
   var WARTET = {};
   var NICHT = {
-    'schneller-sicherung-optional': 'Die Regel erzeugt im Studio selbst keinen Befund.',
-    'fassungen-kind-mmb': 'Die Fassungen «Kind» und «MmB» des Studios gibt es im Lernwerkzeug so nicht.',
-    'faelle-erst-ab-version': 'Gilt im Studio nur bis Regelversion 2. Das Lernwerkzeug prüft nach der neuesten Version 4, dort gelten Fälle.',
-    'zeitbudget-teil': 'Gilt im Studio nur bis Regelversion 3. In Version 4 ersetzt sie die Regel «Lernzeit minus Reserve».'
+    'schneller-sicherung-optional': 'Die Regel erzeugt im früheren Studio selbst keinen Befund.',
+    'fassungen-kind-mmb': 'Die Fassungen «Kind» und «MmB» des früheren Studios gibt es hier so nicht.',
+    'faelle-erst-ab-version': 'Gilt im früheren Studio nur bis Regelversion 2. Das Basic Skills Studio prüft nach der neuesten Version 4, dort gelten Fälle.',
+    'zeitbudget-teil': 'Gilt im früheren Studio nur bis Regelversion 3. In Version 4 ersetzt sie die Regel «Lernzeit minus Reserve».'
   };
   function regelDaten(id) { var r = DATEN.regeln, i; for (i = 0; i < r.length; i++) if (r[i].id === id) return r[i]; return null; }
   function S(id) { var r = regelDaten(id); return r ? r.schwellen : {}; }

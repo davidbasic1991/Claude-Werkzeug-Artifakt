@@ -125,7 +125,7 @@
   function entschluesseln(text, kennwort) {
     var o;
     try { o = geschuetzt(text); } catch (e) { return Promise.reject(e); }
-    if (!o) return Promise.reject(satzFehler('Das ist keine verschlüsselte Projektdatei des Lernwerkzeugs.'));
+    if (!o) return Promise.reject(satzFehler('Das ist keine verschlüsselte Projektdatei des Basic Skills Studio.'));
     if (!subtle()) return Promise.reject(satzFehler('Diese Projektdatei ist verschlüsselt. ' + SATZ_OHNE_KRYPTO.replace('Verschlüsseln', 'Entschlüsseln')));
     var salz, iv, daten;
     try { salz = ausB64(o.salz); iv = ausB64(o.iv); daten = ausB64(o.daten); } catch (e) { return Promise.reject(e); }
@@ -223,8 +223,8 @@
   /* ---------- Projektdatei laden ---------- */
   function pruefeProjekt(text) {
     var o;
-    try { o = JSON.parse(text); } catch (e) { throw satzFehler('Das ist keine Projektdatei des Lernwerkzeugs: Der Inhalt lässt sich nicht lesen.'); }
-    if (!o || typeof o !== 'object' || o.format !== 'lernwerkzeug') throw satzFehler('Das ist keine Projektdatei des Lernwerkzeugs.');
+    try { o = JSON.parse(text); } catch (e) { throw satzFehler('Das ist keine Projektdatei des Basic Skills Studio: Der Inhalt lässt sich nicht lesen.'); }
+    if (!o || typeof o !== 'object' || o.format !== 'lernwerkzeug') throw satzFehler('Das ist keine Projektdatei des Basic Skills Studio.');
     if (typeof o.v !== 'number' || o.v > LW.MODELL_V) throw satzFehler('Diese Projektdatei stammt aus einer neueren Fassung des Werkzeugs und kann hier nicht geöffnet werden.');
     var d = o.doc;
     if (!d || typeof d !== 'object' || Array.isArray(d)) throw satzFehler('Die Projektdatei enthält kein Dokument.');

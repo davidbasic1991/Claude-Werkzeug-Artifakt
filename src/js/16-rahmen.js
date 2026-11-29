@@ -112,7 +112,7 @@
       }
     }
     if (hatte) { var wieder = pfad.querySelector('[data-pfad="' + hatte + '"]'); if (wieder) wieder.focus(); }
-    document.title = (doc && a !== 'bibliothek' && a !== 'funktionen' ? doc.titel + ' · ' : '') + 'Lernwerkzeug';
+    document.title = (doc && a !== 'bibliothek' && a !== 'funktionen' ? doc.titel + ' · ' : '') + 'Basic Skills Studio';
     var h1 = document.getElementById('lw-editor-titel');   // C13: die (versteckte) Hauptüberschrift des Editors ist der Dokumenttitel
     if (h1) h1.textContent = doc ? doc.titel : 'Editor';
   }
@@ -200,7 +200,7 @@
         if (LW.befehle['import.docx']) m.push({ text: 'Word-Datei (.docx)', aktion: function () { LW.fuehreAus('import.docx'); } });
         if (LW.befehle['import.pptx']) m.push({ text: 'PowerPoint-Datei (.pptx)', aktion: function () { LW.fuehreAus('import.pptx'); } });
         if (LW.befehle['import.html']) m.push({ text: 'HTML-Dossier (.html)', aktion: function () { LW.fuehreAus('import.html'); } });
-        if (LW.befehle['projekt.laden']) m.push({ text: 'Projektdatei des Lernwerkzeugs', aktion: function () { LW.fuehreAus('projekt.laden'); } });
+        if (LW.befehle['projekt.laden']) m.push({ text: 'Projektdatei des Basic Skills Studio', aktion: function () { LW.fuehreAus('projekt.laden'); } });
         ui.menu(r.left, r.bottom + 4, m);
       }, 'upload');
       ueb.id = 'lw-uebernehmen';

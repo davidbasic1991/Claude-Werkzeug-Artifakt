@@ -1226,7 +1226,7 @@
     });
     var l = [];
     var sk = Object.keys(unbekannteStile);
-    if (sk.length) l.push('Formatvorlagen von Word, die das Lernwerkzeug nicht kennt (als «Standard» übernommen): ' + sk.slice(0, 8).join(', ') + (sk.length > 8 ? ' und ' + (sk.length - 8) + ' weitere' : ''));
+    if (sk.length) l.push('Formatvorlagen von Word, die das Basic Skills Studio nicht kennt (als «Standard» übernommen): ' + sk.slice(0, 8).join(', ') + (sk.length > 8 ? ' und ' + (sk.length - 8) + ' weitere' : ''));
     var ek = Object.keys(elemente);
     if (ek.length) l.push('Nicht erkannte Word-Elemente (weggelassen): ' + ek.slice(0, 8).map(function (k) { return k + (elemente[k] > 1 ? ' (' + elemente[k] + '×)' : ''); }).join(', ') + (ek.length > 8 ? ' und weitere' : ''));
     if (extern) l.push(wort(extern, 'Bild ist', 'Bilder sind') + ' in Word nur verknüpft (Adresse im Netz oder andere Datei) und fehlt hier. Füge es in Word fest ein und übernimm die Datei neu.');
@@ -1278,7 +1278,7 @@
       if (tfRest) nicht.push(wort(tfRest, 'Textfeld', 'Textfelder') + ': nicht als freier Rahmen übernommen (Lage nicht relativ zur Seite, in einer Tabelle oder nicht lesbar), Text darin kann fehlen.');
     } else if (z.textfelder) nicht.push(wort(z.textfelder, 'Textfeld', 'Textfelder') + ': nicht als freier Rahmen übernommen, Text darin kann fehlen.');
     if (z.formfelder) nicht.push(wort(z.formfelder, 'Formularfeld oder Inhaltssteuerelement', 'Formularfelder oder Inhaltssteuerelemente') + ' von Word (Textfeld, Kontrollkästchen, Auswahl): nur der Text darin ist übernommen, das Feld selbst fehlt. Setze es hier neu als Ausfüllfeld.');
-    if (a.linksWeg) nicht.push(wort(a.linksWeg, 'Link', 'Links') + ' mit einer Adresse, die das Lernwerkzeug nicht zulässt (nur http, https und mailto): Der Text ist da, der Link fehlt.');
+    if (a.linksWeg) nicht.push(wort(a.linksWeg, 'Link', 'Links') + ' mit einer Adresse, die das Basic Skills Studio nicht zulässt (nur http, https und mailto): Der Text ist da, der Link fehlt.');
     if (z.aenderungen) nicht.push('Änderungsverfolgung (' + wort(z.aenderungen, 'Eintrag', 'Einträge') + '): übernommen ist der Text mit allen Änderungen angenommen, die Markierungen und gelöschter Text fehlen.');
     if (z.spalten) nicht.push('Mehrere Textspalten: der Text steht in einer Spalte.');
     if (z.formeln) nicht.push(wort(z.formeln, 'Formel', 'Formeln') + ' (Formeleditor) fehlen.');
@@ -1292,10 +1292,10 @@
     uebersetzeMeldungen(a.meldungen, a.stile).forEach(function (t) { nicht.push(t); });
     if (u.bilder && a.bilderOhneAlt) hinweise.push(wort(a.bilderOhneAlt, 'Bild', 'Bilder') + ' ohne Alternativtext in Word. Ergänze ihn im Dokument.');
     if (a.zuVoll.length) hinweise.push('Seite ' + a.zuVoll.map(function (n) { return n + 1; }).join(', ') + ': ein einzelner Block (z. B. eine lange Tabelle) ist höher als eine Seite. Das Werkzeug meldet dort «Seite zu voll». Eine lange Tabelle teilst du im Tabellenmenü mit «Kopfzeile wiederholen (Tabelle teilen)».');
-    var allgemein = 'Immer verloren gehen: Schriftart, Schriftgrösse, Farben, Ausrichtung, Tabellenrahmen und Spaltenbreiten, Seitenränder. Es gelten die Formatvorlagen des Lernwerkzeugs.';
+    var allgemein = 'Immer verloren gehen: Schriftart, Schriftgrösse, Farben, Ausrichtung, Tabellenrahmen und Spaltenbreiten, Seitenränder. Es gelten die Formatvorlagen des Basic Skills Studio.';
     if (N) {
       var vlA = N.vorlagen.absatz, vlZ = N.vorlagen.zeichen;
-      if (vlA.length || vlZ.length) uebernommen.push('Formatvorlagen aus Word (nur die benutzten, samt «basiert auf» und Folgevorlage): ' + [vlA.length ? wort(vlA.length, 'Absatzvorlage', 'Absatzvorlagen') + ' (' + vlA.slice(0, 6).join(', ') + (vlA.length > 6 ? ' …' : '') + ')' : '', vlZ.length ? wort(vlZ.length, 'Zeichenvorlage', 'Zeichenvorlagen') + ' (' + vlZ.slice(0, 6).join(', ') + (vlZ.length > 6 ? ' …' : '') + ')' : ''].filter(Boolean).join(', ') + '. Übernommen sind Grösse, Fett, Kursiv, Farbe, Abstände, Zeilenabstand, Ausrichtung, Einzüge und die Umbruchregeln; die Schriftart bleibt die des Lernwerkzeugs.');
+      if (vlA.length || vlZ.length) uebernommen.push('Formatvorlagen aus Word (nur die benutzten, samt «basiert auf» und Folgevorlage): ' + [vlA.length ? wort(vlA.length, 'Absatzvorlage', 'Absatzvorlagen') + ' (' + vlA.slice(0, 6).join(', ') + (vlA.length > 6 ? ' …' : '') + ')' : '', vlZ.length ? wort(vlZ.length, 'Zeichenvorlage', 'Zeichenvorlagen') + ' (' + vlZ.slice(0, 6).join(', ') + (vlZ.length > 6 ? ' …' : '') + ')' : ''].filter(Boolean).join(', ') + '. Übernommen sind Grösse, Fett, Kursiv, Farbe, Abstände, Zeilenabstand, Ausrichtung, Einzüge und die Umbruchregeln; die Schriftart bleibt die des Basic Skills Studio.');
       if (N.umbrueche) uebernommen.push(wort(N.umbrueche, 'Seitenumbruch', 'Seitenumbrüche') + ' aus Word: als «Seitenumbruch davor» am folgenden Absatz übernommen.');
       if (N.direktAbweichend) uebernommen.push(wort(N.direktAbweichend, 'Absatz', 'Absätze') + ' mit eigener Umbruchregel (zum Beispiel «Nicht vom nächsten Absatz trennen») übernommen.');
       if (N.erster) uebernommen.push(N.erster);
@@ -1303,7 +1303,7 @@
       if (nrIds.length) {
         uebernommen.push('Nummerierungen aus Word: ' + wort(nrIds.length, 'Listendefinition', 'Listendefinitionen') + ' (' + nrIds.slice(0, 5).map(function (i) { return N.nummern[i].name; }).join(', ') + (nrIds.length > 5 ? ' …' : '') + ') mit Zahlenformat, Anfangszahl und Einzügen je Ebene' + (N.nummernNeu ? '; an ' + wort(N.nummernNeu, 'Stelle', 'Stellen') + ' beginnt die Zählung neu («Neu beginnen»)' : '') + '.');
         var ap = pn ? Object.keys(pn.approx) : [];
-        if (ap.length) hinweise.push('Nummernformate, die das Lernwerkzeug nicht kennt, wurden durch das nächste passende ersetzt: ' + ap.slice(0, 4).map(function (w) { return w + ' → «' + pn.approx[w] + '»'; }).join(', ') + (ap.length > 4 ? ' und weitere' : '') + '.');
+        if (ap.length) hinweise.push('Nummernformate, die das Basic Skills Studio nicht kennt, wurden durch das nächste passende ersetzt: ' + ap.slice(0, 4).map(function (w) { return w + ' → «' + pn.approx[w] + '»'; }).join(', ') + (ap.length > 4 ? ' und weitere' : '') + '.');
         if (pn && pn.startAbw) hinweise.push(wort(pn.startAbw, 'Liste beginnt', 'Listen beginnen') + ' in Word bei einer anderen Zahl als der Anfangszahl der Definition: Hier beginnt sie bei der Anfangszahl.');
         if (pn && pn.gekappt) hinweise.push(wort(pn.gekappt, 'Listenpunkt', 'Listenpunkte') + ' tiefer als Ebene 4: als Ebene 4 übernommen.');
       }
@@ -1311,8 +1311,8 @@
       if (N.abschnittUmbrueche) uebernommen.push(wort(N.abschnittUmbrueche, 'Abschnittswechsel', 'Abschnittswechsel') + ' ohne anderes Seitenformat: als Seitenumbruch übernommen (die Seitenzahlen laufen weiter).');
       if (N.abschnittFort) nicht.push(wort(N.abschnittFort, 'fortlaufender Abschnittswechsel', 'fortlaufende Abschnittswechsel') + ': nicht übernommen, der Text läuft weiter.');
       N.hinweisSeite.forEach(function (t) { hinweise.push(t); });
-      hinweise.push('Die Seiten legt das Lernwerkzeug beim Öffnen selbst an (der Text fliesst durch das ganze Dokument). Die Seitenzahl kann darum von Word abweichen.');
-      allgemein = 'Immer verloren gehen: direkte Formatierung (Schriftart, Schriftgrösse, Farben, Ausrichtung am einzelnen Absatz), Tabellenrahmen und Spaltenbreiten, Kopf- und Fusszeilen ab dem zweiten Abschnitt. Es gelten die Formatvorlagen aus Word und die des Lernwerkzeugs.';
+      hinweise.push('Die Seiten legt das Basic Skills Studio beim Öffnen selbst an (der Text fliesst durch das ganze Dokument). Die Seitenzahl kann darum von Word abweichen.');
+      allgemein = 'Immer verloren gehen: direkte Formatierung (Schriftart, Schriftgrösse, Farben, Ausrichtung am einzelnen Absatz), Tabellenrahmen und Spaltenbreiten, Kopf- und Fusszeilen ab dem zweiten Abschnitt. Es gelten die Formatvorlagen aus Word und die des Basic Skills Studio.';
     } else hinweise.push('Die Seiten wurden neu verteilt. Nur Seitenumbrüche, die in Word von Hand gesetzt waren, bleiben an derselben Stelle.');
     return { uebernommen: uebernommen, nichtUebernommen: nicht, hinweise: hinweise, allgemein: allgemein, zahlen: u };
   }

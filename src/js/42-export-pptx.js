@@ -2359,7 +2359,8 @@
       pptx.defineLayout({ name: 'LW_FORMAT', width: mmZuIn(fb.b), height: mmZuIn(fb.h) });
       pptx.layout = 'LW_FORMAT';
       pptx.title = doc.titel || '';
-      pptx.author = '';
+      pptx.author = 'Basic Skills Studio';   // wie Word und PDF: Ersteller = Programm
+      pptx.company = 'Basic Skills Studio';
       LAY = { namen: {}, ohneMaster: [], mitElementen: elemente.length > 0, hg: hg && hg !== '#FFFFFF' ? hexOhne(hg, null) : null, nummer: nummerOptionen(doc), layoutEl: {}, quelle: {}, typen: {}, folieTyp: [] };
       (doc.seiten || []).forEach(function (s, i) { baueFolie(pptx, doc, s, i + 1); });
       nachInfo = { master: !!(elemente.length || LAY.hg || LAY.ohneMaster.length), hg: LAY.hg, ohneMaster: LAY.ohneMaster.slice(), hilfe: 0,
@@ -2383,7 +2384,7 @@
       // K-13d: Abschnitte hoch/quer – eine PowerPoint-Datei hat eine Foliengrösse für alle Folien (die des Dokuments)
       if (doc.art === 'dokument' && LW.dossier && LW.dossier.seitenFormat) {
         var anders = []; (doc.seiten || []).forEach(function (sx, i) { var f = LW.dossier.seitenFormat(doc, i); if (f && (f.b !== fb.b || f.h !== fb.h)) anders.push(i + 1); });
-        if (anders.length) meldungen.push('PowerPoint kennt nur eine Foliengrösse: ' + (anders.length === 1 ? 'Seite ' : 'Die Seiten ') + anders.join(', ') + (anders.length === 1 ? ' steht' : ' stehen') + ' im Lernwerkzeug quer bzw. hoch, in der Datei im Format des Dokuments; der Inhalt kann dort über den Rand ragen.');
+        if (anders.length) meldungen.push('PowerPoint kennt nur eine Foliengrösse: ' + (anders.length === 1 ? 'Seite ' : 'Die Seiten ') + anders.join(', ') + (anders.length === 1 ? ' steht' : ' stehen') + ' im Basic Skills Studio quer bzw. hoch, in der Datei im Format des Dokuments; der Inhalt kann dort über den Rand ragen.');
       }
       // NF-04 (M2-F): Druckbogen – PowerPoint kennt keine Doppelseiten; jede Seite ist eine Folie
       if (LW.bogenAktiv && LW.bogenAktiv(doc)) meldungen.push('Doppelseiten: In PowerPoint ist jede Seite eine eigene Folie. Linke und rechte Seite nebeneinander gibt es im PDF «Als Doppelseiten speichern».');
