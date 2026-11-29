@@ -62,6 +62,7 @@
     /* 29.11.2026: Schalter eines Bausteins aus den Dossiers (17g-varianten.js) */
     if (LW.varianten && LW.varianten.panelTeil) { try { var vteil = LW.varianten.panelTeil(); if (vteil) ziel.appendChild(vteil); } catch (ev) { console.error(ev); } }
     var a = E.auswahl(), f = a.rahmenId && a.blockIds[0] ? LW.block(a.blockIds[0]) : null;
+    if (f && f.block.typ === 'bild' && LW.bildstil && LW.bildstil.panelTeil) { try { var bstb = LW.bildstil.panelTeil(f.block); if (bstb) ziel.appendChild(kachel('Bild', [bstb])); } catch (eb) { console.error(eb); } }
     if (f && f.block.typ === 'absatz') {
       var sel = el('select', { class: 'lw-auswahl', id: 'lw-panel-vorlage' }, LW.vorlagenListe().map(function (v) {
         var o = el('option', { value: v.id, text: v.name }); if (v.id === f.block.vorlage) o.selected = true; return o; }));
@@ -113,6 +114,8 @@
       if (gew.length === 1 && (o1.typ === 'text' || o1.typ === 'bild') && LW.rahmenStil && LW.rahmenStil.panelTeil) {
         try { var st = LW.rahmenStil.panelTeil(o1); if (st) teile.push(st); } catch (err) { console.error(err); }
       }
+      /* 29.11.2026 B5: Bildform, Linie, Schatten (60b-bildstil.js) */
+      if (gew.length === 1 && o1.typ === 'bild' && LW.bildstil && LW.bildstil.panelTeil) { try { var bst = LW.bildstil.panelTeil(o1); if (bst) teile.push(bst); } catch (err3) { console.error(err3); } }
       ziel.appendChild(kachel(gew.length > 1 ? gew.length + ' Objekte gewählt' : oname, teile));
     }
     if (s && praes) {
