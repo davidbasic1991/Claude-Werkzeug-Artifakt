@@ -57,6 +57,7 @@ pruefe('Bild: orig/sperreV gelten nicht als fremd', /RAHMEN_BEKANNT = \{[^}]*ori
 var pan = lies('js/17-panel.js');
 pruefe('Eigenschaften: Masse für Rahmen und Bild im Text', pan.indexOf('LW.massSchild.rahmenQuelle(o1)') > 0 && pan.indexOf('LW.massSchild.blockQuelle(f.block)') > 0);
 var rf = JSON.parse(lies('REIHENFOLGE.json'));
+pruefe('PDF: Bild im Text füllt sein Feld (fill nicht mehr zu contain)', lies('js/40-export-pdf.js').indexOf("fit: ics.objectFit === 'fill' ? 'contain'") < 0 && /figure\.lw-bild\[data-block\] img\{object-fit:fill\}/.test(lies('css/60b-bildstil.css')));
 pruefe('13j-mass-schild.js nach 13-objekte.js in REIHENFOLGE.json', rf.indexOf('js/13j-mass-schild.js') > rf.indexOf('js/13-objekte.js'));
 
 console.log(ok + ' Prüfungen bestanden' + (fehler ? ', ' + fehler + ' FEHLER' : ''));
