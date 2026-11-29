@@ -350,6 +350,7 @@
     });
     if (e.length) e.push('trenner');
     e.push({ text: 'Aktuelle Folie duplizieren', aktion: function () { LW.fuehreAus('seite.duplizieren'); } });
+    if (LW.befehle['einfuegen.panel']) e.push('trenner', { text: 'Titel- und Trennfolien …', aktion: function () { LW.fuehreAus('einfuegen.panel', 'seiten'); } });
     return e;
   }
   function menuLayout() {
@@ -383,14 +384,6 @@
       'trenner',
       { text: 'Auswahlbereich öffnen', aktion: function () { LW.fuehreAus('auswahlbereich.zeigen'); } }
     ];
-  }
-  function menuLinks() {
-    var e = [];
-    if (LW.befehle['link.einfuegen']) e.push({ text: 'Link einfügen …', aktion: function () { LW.fuehreAus('link.einfuegen'); } });
-    if (LW.befehle['sprungknopf.einfuegen']) e.push({ text: 'Sprungknopf einfügen …', aktion: function () { LW.fuehreAus('sprungknopf.einfuegen'); } });
-    if (e.length) e.push('trenner');
-    e.push({ text: 'Links und Sprünge verwalten …', aktion: function () { LW.fuehreAus('spruenge.zeigen'); } });
-    return e;
   }
   function menuFolienformat() {
     var d = LW.zustand.doc;
@@ -484,52 +477,7 @@
 
     /* 2. Einfügen (Vorbild Powerpoint.54, E11 ohne Bild/Form/Pikto/SmartArt/Diagramm, E13 Ausfüllfelder hier) */
     {
-      id: 'einfuegen', name: 'Einfügen', taste: 'N', gruppen: [
-        G('folien-einfuegen', [
-          T({ b: 'seite.neu', gr: 'g', kurz: 'Neue Folie', sym: 'seite-plus', seitenWort: true, geteilt: true, menu: menuNeueFolie, taste: 'NF' })
-        ], { name: 'Folien', sym: 'folie', prio: 2, fest: true }),
-        G('tabelle-pr', [
-          T({ f: 'W20', gr: 'g', kurz: 'Tabelle', taste: 'T' })
-        ], { name: 'Tabelle', sym: 'tabelle', prio: 2 }),
-        G('verknuepfungen-pr', [
-          T({ f: 'P15', gr: 'g', kurz: 'Links', pfeil: true, menu: menuLinks, taste: 'I' }),
-          {
-            stapel: [
-              T({ b: 'link.einfuegen', gr: 'k', kurz: 'Link', sym: 'verbindung', taste: 'LI' }),
-              T({ b: 'sprungknopf.einfuegen', gr: 'k', kurz: 'Sprungknopf', sym: 'pfeil-rechts', taste: 'SK' })
-            ]
-          }
-        ], { name: 'Verknüpfungen', sym: 'verbindung', prio: 6 }),
-        G('kommentar-pr', [
-          T({ b: 'kommentar.neu', gr: 'g', kurz: 'Kommentar', sym: 'sprechblase', taste: 'L' })
-        ], { name: 'Kommentare', sym: 'sprechblase', prio: 7 }),
-        G('text-pr', [
-          T({ b: 'textrahmen.neu', gr: 'g', kurz: 'Textfeld', sym: 'k-rahmen', taste: 'X' }),
-          T({ f: 'P5', gr: 'g', kurz: 'Foliennummer', taste: 'FN' }),
-          T({ f: 'W30', gr: 'g', kurz: 'Bausteine', taste: 'B' }),
-          {
-            stapel: [
-              T({ b: 'kasten.einfuegen', gr: 'k', kurz: 'Kasten', taste: 'K' }),
-              T({ b: 'autotext.einfuegen', gr: 'k', kurz: 'Textbaustein', taste: 'TB' }),
-              T({ b: 'autotext.zeigen', gr: 'k', kurz: 'Verwalten', taste: 'TV' })
-            ]
-          }
-        ], { name: 'Text', sym: 'bausteine', prio: 3 }),
-        G('felder-pr', [
-          T({ f: 'W29', gr: 'g', kurz: 'Ausfüllfelder', taste: 'F' })
-        ], { name: 'Felder', sym: 'feld', prio: 8 }),
-        G('symbole-pr', [
-          T({ f: 'W34', gr: 'g', kurz: 'Formel', taste: 'E' }),
-          T({ b: 'sonderzeichen.zeigen', gr: 'g', kurz: 'Zeichen', name: 'Sonderzeichen', tipp: 'Sonderzeichen einfügen', taste: 'U' })
-        ], { name: 'Symbole', sym: 'omega', prio: 6 }),
-        G('medien-pr', [
-          T({ f: 'P14', gr: 'g', kurz: 'Video & Audio', sym: 'video', taste: 'M' }),
-          T({ f: 'P23', gr: 'g', kurz: 'Audio aufnehmen', name: 'Audioaufnahme', sym: 'mikrofon', taste: 'AA' })
-        ], { name: 'Medien', sym: 'video', prio: 4 }),
-        G('bibliothek-pr', [
-          T({ b: 'vault.suche', gr: 'g', kurz: 'Vault', tipp: 'Im Vault suchen', taste: 'VS' })
-        ], { name: 'Bibliothek', sym: 'suche', prio: 9 })
-      ]
+      id: 'einfuegen', name: 'Einfügen', taste: 'N', gruppen: LW.bandEinfuegenGruppen({ pr: true, menuSeite: menuNeueFolie })
     },
 
     /* 3. Entwurf (Vorbild Powerpoint.03) */
@@ -541,8 +489,8 @@
         ], { name: 'Designs', sym: 'bibliothek', prio: 2, fest: true }),
         G('varianten-pr', [
           T({ f: 'P4', gr: 'g', kurz: 'Farben & Design', tipp: 'Designfarben und Hintergrund anpassen', taste: 'TC' }),
-          T({ f: 'W17', gr: 'g', kurz: 'Schriftarten', tipp: 'Formatvorlagen und Schriften verwalten', taste: 'TF' }),
-          T({ b: 'formatvorlagen.bereich', gr: 'g', kurz: 'Stilbereich', name: 'Formatvorlagen', sym: 'vorlagen', tipp: 'Bereich Formatvorlagen rechts öffnen', taste: 'FV' })
+          T({ f: 'W17', gr: 'g', kurz: 'Formatvorlagen', tipp: 'Formatvorlagen und Schriften verwalten', taste: 'TF' }),
+          T({ b: 'formatvorlagen.bereich', gr: 'g', kurz: 'Stilbereich', name: 'Formatvorlagen-Bereich', sym: 'vorlagen', tipp: 'Bereich Formatvorlagen rechts öffnen', taste: 'FV' })
         ], { name: 'Varianten', sym: 'palette', prio: 4 }),
         G('anpassen-pr', [
           T({ f: 'P3', gr: 'g', kurz: 'Layout', pfeil: true, menu: menuLayout, taste: 'LA' }),
@@ -640,12 +588,10 @@
           T({ f: 'P22', gr: 'g', kurz: 'Mit Stift vorführen', sym: 'stift', taste: 'ST' })
         ], { name: 'Einrichten', sym: 'regler', prio: 4 }),
         G('schau-aufzeichnen', [
-          T({ f: 'P23', gr: 'g', kurz: 'Aufzeichnen', sym: 'mikrofon', geteilt: true, menu: menuAufzeichnen, taste: 'A' }),
-          T({ b: 'aufnahme.video', gr: 'g', kurz: 'Video aufnehmen', sym: 'video', taste: 'V' })
+          /* «Video aufnehmen» ist schon im Menü von «Aufzeichnen» (aufnahme.video) */
+          T({ f: 'P23', gr: 'g', kurz: 'Aufzeichnen', sym: 'mikrofon', geteilt: true, menu: menuAufzeichnen, deckt: ['aufnahme.zeigen', 'aufnahme.video'], taste: 'A' })
         ], { name: 'Aufzeichnen', sym: 'mikrofon', prio: 5 }),
-        G('schau-handzettel', [
-          T({ f: 'P24', gr: 'g', kurz: 'Handzettel', sym: 'pdf', taste: 'H' })
-        ], { name: 'Handzettel', sym: 'pdf', prio: 7 })
+        /* Handzettel (P24) steht nur noch in Ansicht / Masteransichten (Vorschlag Band: ein Ort) */
       ]
     },
 
@@ -677,12 +623,8 @@
         G('zoom-pr', [
           T({ b: 'zoom.100', gr: 'g', kurz: 'Zoom 100 %', sym: 'suche', taste: 'J' }),
           T({ b: 'zoom.einpassen', gr: 'g', kurz: 'An Fenster anpassen', sym: 'einpassen', taste: 'I' })
-        ], { name: 'Zoom', sym: 'zoom-plus', prio: 5 }),
-        /* E13: Kein eigener Reiter «Zeichnen» / «Aufzeichnen» */
-        G('werkzeuge-ansicht-pr', [
-          T({ f: 'P22', gr: 'g', kurz: 'Zeichnen', sym: 'stift', taste: 'Z' }),
-          T({ f: 'P23', gr: 'g', kurz: 'Aufzeichnen', sym: 'mikrofon', taste: 'AZ' })
-        ], { name: 'Zeichnen und Aufzeichnen', sym: 'stift', prio: 7 })
+        ], { name: 'Zoom', sym: 'zoom-plus', prio: 5 })
+        /* Stift (P22) und Aufzeichnen (P23) nur noch in «Bildschirmpräsentation» (Vorschlag Band: ein Ort) */
       ]
     }
   ];

@@ -224,6 +224,20 @@
       akzente: ['auftrag', 'wissen', 'einstieg', 'lerncheck', 'nachschlagen', 'kbalken', 'gruen', 'blau'],
       varianten: [{ name: 'Pille', s: {} }, { name: 'Pille Lernpfad B', s: { stil: 'B', akzent: 'auftrag' } }, { name: 'Pille Dossier C', s: { stil: 'C', akzent: 'auftrag' } }, { name: 'Nur Symbol (Kreis)', s: { groesse: 'kompakt' } },
         { name: 'Umrandet', s: { fuellung: 'rand', akzent: 'auftrag' } }, { name: 'Hell', s: { fuellung: 'hell' } }, { name: 'Eckig', s: { form: 'eckig', fuellung: 'rand', akzent: 'blau' } }],
+      vorschau: function (s, VV) {
+        /* eigene Vorschau: die Absatzvorlage hat einen grossen rechten Einzug (Seitenbreite), der in der Kachel nur einen Strich übrig liess */
+        spriteEinrichten(m.name);
+        var t = this.bau(s)[0].absatz, v = t.vorlage, nurSym = s.groesse === 'kompakt';
+        var d = LW.ui.el('div', { class: 'lw-var-vorschau' }); d.style.cssText = 'display:flex;align-items:center;justify-content:center;padding:14px 8px;min-height:70px;font-family:"Century Gothic","TeX Gyre Adventor",sans-serif';
+        var p = document.createElement('div'), c = 'display:inline-flex;align-items:center;gap:.4em;font-size:34px;font-weight:700;line-height:1.2;white-space:nowrap;box-sizing:border-box;';
+        c += 'padding:' + (nurSym ? '.35em' : '.3em .85em .3em .6em') + ';border-radius:' + (nurSym && s.form !== 'eckig' ? '50%' : (v.ecken ? Math.min(v.ecken, 20) + 'px' : '0')) + ';color:' + (v.farbe || '#2A1A10') + ';';
+        if (v.flaeche) c += 'background:' + v.flaeche + ';';
+        [['linieOben', 'top'], ['linieUnten', 'bottom'], ['linieLinks', 'left'], ['linieRechts', 'right']].forEach(function (x) { var l = v[x[0]]; if (l && l.breite) c += 'border-' + x[1] + ':' + Math.max(2, l.breite * 1.5) + 'px solid ' + l.farbe + ';'; });
+        p.setAttribute('style', c);
+        if (v.symbol && VV.symbolUrl) { var i = document.createElement('span'); i.setAttribute('style', 'display:inline-block;flex:0 0 auto;width:1.3em;height:1.3em;background:' + VV.symbolUrl(v.symbol, v.symbolFarbe || v.farbe || '#2A1A10') + ' center/contain no-repeat'); p.appendChild(i); }
+        var w = String(t.html || '').replace(/&nbsp;/g, ''); if (w) { var sp = document.createElement('span'); sp.textContent = w; p.appendChild(sp); }
+        d.appendChild(p); return d;
+      },
       bau: function (s) {
         spriteEinrichten(m.name);
         var f = V.farbe(s, s.akzent), pal = V.palette(s.stil), nurSymbol = s.groesse === 'kompakt', v = { groesse: 10, fett: true, innen: 3, ecken: nurSymbol && s.form !== 'eckig' ? 20 : V.ecken(s, true), davor: 2, danach: 6 };
