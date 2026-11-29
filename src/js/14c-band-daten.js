@@ -181,6 +181,13 @@
     return [befehlsEintrag('liste.nummer'), 'trenner', befehlsEintrag('nummerierung.neu'), befehlsEintrag('nummerierung.anwenden'),
       befehlsEintrag('nummerierung.neuBeginnen'), befehlsEintrag('nummerierung.bearbeiten')].filter(Boolean);
   }
+  /* D6 Stufe 1 (Wunsch David 29.11.2026): Rahmenlinien am Absatz wie Word; Befehle in 14i-band-befehle.js */
+  function menuRahmenlinien() {
+    var akt = LW.rahmenlinieAktuell ? LW.rahmenlinieAktuell() : '';
+    function e(id, an) { var x = befehlsEintrag(id); if (x && an) x.gewaehlt = true; return x; }
+    return [e('absatz.rahmen-unten', akt.indexOf('u') >= 0), e('absatz.rahmen-oben', akt.indexOf('o') >= 0), e('absatz.rahmen-beide', akt === 'ou'),
+      'trenner', e('absatz.rahmen-kein', false)].filter(Boolean);
+  }
   function menuZeichenvorlagen() {
     var e = (LW.zeichenvorlagenListe ? LW.zeichenvorlagenListe() : []).map(function (v) { return { text: v.name, aktion: function () { LW.fuehreAus('zeichenvorlage.setzen', v.id); } }; });
     var g = LW.befehlAktiv('zeichenvorlage.setzen');
@@ -331,7 +338,8 @@
                 T({ b: 'text.aus-rechts', gr: 's', kurz: 'Rechtsbündig', sym: 'aus-rechts', taste: 'AR' }),
                 T({ b: 'text.aus-block', gr: 's', kurz: 'Blocksatz', glyph: '', glyphKl: 'block', taste: 'AJ' }),
                 { trenner: true },
-                T({ b: 'vorlage.zeilenhoehe', gr: 's', pfeil: true, taste: 'K' })
+                T({ b: 'vorlage.zeilenhoehe', gr: 's', pfeil: true, taste: 'K' }),
+                T({ b: 'absatz.rahmen-unten', gr: 's', kurz: 'Rahmenlinien', tipp: 'Rahmenlinien (Pfeil: untere, obere, beide, kein Rahmen)', sym: 'rahmenlinie', geteilt: true, menu: menuRahmenlinien, taste: 'B' })
               ]
             ]
           }
@@ -503,7 +511,8 @@
           {
             stapel: [
               T({ b: 'objekt.gruppieren', gr: 'k', kurz: 'Gruppieren', sym: 'k-gruppieren', taste: 'AG' }),
-              T({ b: 'objekt.gruppe-aufheben', gr: 'k', kurz: 'Aufheben', sym: 'k-gruppe-auf', taste: 'AU' })
+              T({ b: 'objekt.gruppe-aufheben', gr: 'k', kurz: 'Aufheben', sym: 'k-gruppe-auf', taste: 'AU' }),
+              T({ b: 'auswahlbereich.zeigen', gr: 'k', kurz: 'Auswahlbereich', sym: 'master', tipp: 'Auswahlbereich rechts öffnen (alle Objekte der Seite)', taste: 'AB' })
             ]
           },
           T({ b: 'ausrichten.drehen90', gr: 'g', kurz: 'Drehen', sym: 'k-dreh-rechts', geteilt: true, menu: menuDrehen, taste: 'AY' }),
