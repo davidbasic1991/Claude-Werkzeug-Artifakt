@@ -193,3 +193,56 @@ Stand: gebaut, im Browser angesehen (Kopfleiste, 32 px, Konsole leer).
 Dateien: src/rest/20-geruest.html (Symbol #s-logo), aenderungen/analyse-b/logo/app-icon.svg
 Commits: c4b6b79, eb65e06, dc5c4ba (B); auf ma-analyse-a von Opus A: 47eaf9d, f63bf05, f90a8f6, bc372dc (Favicon in src/rest/00-kopf.html, App-Symbol in src/js/20-app.js, Test material-bau/werkzeug/test-logo.js)
 STRITTIG: nein
+
+### D1 · NEU · Rechte Leiste ohne «Formatvorlagen»
+Was du merkst: Rechts gibt es den Reiter «Formatvorlagen» nicht mehr. Die Formatvorlagen stehen oben im Band; «Abweichungen löschen» und «Neu definieren» stehen im Fuss der Galerie (Opus A, d3c2b85). Wo bisher der Reiter aufging (Band, ⌘K), öffnet sich das Fenster «Formatvorlagen».
+Wo ansehen: rechte Leiste; Band Start › Formatvorlagen.
+Vorher / nachher: bedienung/d/d13-vorher.png · bilder/D1-D3-nachher.png
+Herkunft: Wunsch David 29.11. (D1)
+Hängt ab von: –
+Risiko: klein.
+Stand: gebaut, im Browser geprüft (werkzeuge/test-d1-d3.js grün, Konsole leer), Streichprobe grün.
+Dateien: src/js/17c-bereich-formatvorlagen.js
+Commits: 53534a8
+STRITTIG: nein
+
+### D2 · NEU · «Auswahl» nur bei Aufruf
+Was du merkst: Der Reiter «Auswahl» (Objekte und Ebenen der Seite) steht nicht mehr dauernd rechts. Er erscheint, wenn du «Auswahlbereich» wählst (Band Layout › Anordnen, Präsentation, ⌘K), und verschwindet beim Wechsel auf einen anderen Reiter wieder, wie in PowerPoint.
+Wo ansehen: Band Layout › Anordnen › Auswahlbereich.
+Vorher / nachher: bedienung/d/d13-vorher.png · bilder/D2-nachher-aufgerufen.png
+Herkunft: Wunsch David 29.11. (D2), Empfehlung Opus B
+Hängt ab von: Knopf im Dokument- und Lernpfad-Band baut Opus A (cbf1645)
+Risiko: klein.
+Stand: gebaut, im Browser geprüft (test-d1-d3.js grün), Streichprobe grün.
+Dateien: src/js/17d-bereich-auswahl.js
+Commits: 0c3791b
+STRITTIG: nein
+
+### D3 · NEU · Verlauf als Knopf im Kopf
+Was du merkst: Neben der Suche oben steht ein Verlauf-Knopf. Er öffnet die Liste aller Schritte mit Uhrzeit; ein Klick springt zu diesem Stand. Rechts gibt es keinen Reiter «Verlauf» mehr.
+Wo ansehen: Kopf, links neben der Suche.
+Vorher / nachher: bedienung/d/d13-vorher.png · bilder/D3-nachher-offen.png
+Herkunft: Wunsch David 29.11. (D3)
+Hängt ab von: Opus A setzt den Knopf in den Kopf (D7, 16-rahmen.js)
+Risiko: klein.
+Stand: gebaut, im Browser geprüft (test-d1-d3.js 16/16 grün, Tastatur: Fokus in der Liste, Esc zurück auf den Knopf), Streichprobe grün.
+Dateien: src/js/17e-bereich-verlauf.js, src/css/34e-verlauf.css, werkzeuge/test-d1-d3.js
+Commits: 620c2c0
+STRITTIG: nein
+
+### D4 · NEU · Werkzeugleiste mit «Bilder»
+Was du merkst: Links stehen 8 statt 19 Knöpfe. «Bilder» öffnet eine Liste mit «Eigenes Bild aus Datei …» und den 11 Arten (Fotos, Icons, Piktogramme …); beim Darüberfahren über eine Art erscheinen die häufig genutzten. «Leere Seite» und «Form zeichnen» bleiben.
+Wo ansehen: Werkzeugleiste links.
+Vorher / nachher: bilder/D4-vorher.png · bilder/D4-nachher.png
+Herkunft: Wunsch David 29.11. (D4)
+Hängt ab von: –
+Risiko: klein bis mittel (die alten Material-Knöpfe sind weg; ihre CSS-Regeln stehen noch als ungenutzter Rest in 58-werkzeugleiste.css).
+Stand: gebaut (Sonnet-Subagent), von Opus B durchgesehen und im Browser nachgeprüft (werkzeuge/test-d4.js grün), Streichprobe grün.
+Dateien: src/js/58-werkzeugleiste.js, src/css/58-werkzeugleiste.css, werkzeuge/test-d4.js
+Commits: 1fec9e5
+STRITTIG: nein
+
+### D10 · VORSCHLAG · Schwarz statt Warmgrau
+Was du merkst: Die Flächen sind schwarz getöntes Glas, das Band ein durchgehender brauner Balken, gewählte Knöpfe im Band hell.
+Vorher / nachher: bedienung/d/D10-vorher.png · D10-S1-band-8C5832.png · D10-S2-band-623E02.png; Kontrast: bedienung/d/schwarz.md
+Stand: nicht gebaut, wartet auf Wahl David (Band S1 #8C5832 oder S2 #623E02).
