@@ -540,7 +540,7 @@
 
     /* 5. Animationen (Vorbild PowerPoint Animationen + 73-animationen.js) */
     {
-      id: 'animationen', name: 'Animationen', taste: 'A', gruppen: [
+      id: 'animationen', name: 'Animation', voll: 'Animationen', taste: 'A', gruppen: [
         G('anim-vorschau', [
           T({ b: 'animation.vorschau', gr: 'g', kurz: 'Vorschau', sym: 'abspielen', taste: 'P' })
         ], { name: 'Vorschau', sym: 'abspielen', prio: 2, fest: true }),
@@ -577,7 +577,7 @@
 
     /* 6. Bildschirmpräsentation (Vorbild Powerpoint.14, E13 inkl. Aufzeichnen und Stift-Vorführung) */
     {
-      id: 'schau', name: 'Bildschirmpräsentation', taste: 'S', gruppen: [
+      id: 'schau', name: 'Vorführen', voll: 'Bildschirmpräsentation', taste: 'S', gruppen: [
         G('schau-starten', [
           T({ b: 'schau.start', gr: 'g', kurz: 'Vom Anfang', sym: 'abspielen', tipp: 'Vom Anfang wiedergeben (F5)', taste: 'B' }),
           T({ b: 'schau.start-aktuell', gr: 'g', kurz: 'Ab dieser Folie', sym: 'abspielen', tipp: 'Ab der aktuellen Folie wiedergeben (⇧F5)', taste: 'C' }),

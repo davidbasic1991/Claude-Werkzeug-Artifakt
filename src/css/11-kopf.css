@@ -128,3 +128,22 @@ body.lw-einzeilig #lw-band .lw-band-kopf{display:none}
 #lw-kopf.lw-kopf--einzeilig #lw-modus{padding:2px}
 #lw-kopf.lw-kopf--einzeilig #lw-modus button{padding-left:9px;padding-right:9px;min-height:26px;height:26px;font-size:12.5px;line-height:26px;letter-spacing:-.005em}
 #lw-kopf.lw-kopf--einzeilig .lw-modus-lang{display:none}
+
+/* ===== Schmales Fenster (Editor): Kopf-Nachbarn der Bandreiter enger, damit alle Reiter Platz haben =====
+   Nur per @media; über 1250 px bleibt alles wie es war. Namen und Tastatur bleiben (aria-label, title unverändert). */
+@media (max-width:1250px){
+  #lw-kopf.lw-kopf--einzeilig{column-gap:6px}
+  #lw-kopf.lw-kopf--einzeilig .lw-kopf-links{gap:4px}
+  #lw-kopf.lw-kopf--einzeilig #lw-schnell{margin-right:0;padding:0 2px;gap:0}
+  #lw-kopf.lw-kopf--einzeilig #lw-modus button{padding-left:7px;padding-right:7px}
+  #lw-kopf.lw-kopf--einzeilig .lw-kopf-rechts,#lw-kopf.lw-kopf--einzeilig #lw-kopf-werkzeug{gap:2px}
+  #lw-kopf.lw-kopf--einzeilig #lw-kopf-aktion{gap:4px}
+  #lw-kopf.lw-kopf--einzeilig :is(#lw-kopf-werkzeug,#lw-kopf-aktion) .lw-knopf{padding:0 9px;font-size:12.5px}
+}
+@media (max-width:1150px){
+  #lw-kopf.lw-kopf--einzeilig{column-gap:3px}
+  #lw-kopf.lw-kopf--einzeilig #lw-modus button{padding-left:5px;padding-right:5px;font-size:12px}
+  #lw-kopf.lw-kopf--einzeilig :is(#lw-kopf-werkzeug,#lw-kopf-aktion) .lw-knopf{padding:0 7px;font-size:12px}
+  #lw-kopf.lw-kopf--einzeilig :is(#lw-kopf-verlauf,#lw-kopf-hilfe,#lw-band-klappe,#lw-kopf-suche){width:28px;min-width:28px}
+  #lw-kopf.lw-kopf--einzeilig #lw-schnell .lw-sz-knopf,#lw-kopf.lw-kopf--einzeilig #lw-schnell .lw-band-rund{width:26px}
+}
