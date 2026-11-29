@@ -124,3 +124,7 @@ body.lw-einzeilig #lw-band .lw-band-kopf{display:none}
 /* Pfad unten in der Statuszeile: kleiner, gleiche Knöpfe */
 #lw-status #lw-pfad{flex:0 1 auto;font-size:inherit;line-height:inherit}
 #lw-status #lw-pfad button,#lw-status #lw-pfad b{height:22px;padding:0 6px}
+/* Wunsch David 29.11.2026: «Bearbeiten | Vorschau Lernende» im Editor schmal, damit die Reiter Start … Ansicht Platz haben */
+#lw-kopf.lw-kopf--einzeilig #lw-modus{padding:2px}
+#lw-kopf.lw-kopf--einzeilig #lw-modus button{padding-left:9px;padding-right:9px;min-height:26px;height:26px;font-size:12.5px;line-height:26px;letter-spacing:-.005em}
+#lw-kopf.lw-kopf--einzeilig .lw-modus-lang{display:none}
