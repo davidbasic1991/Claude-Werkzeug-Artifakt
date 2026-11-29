@@ -24,10 +24,11 @@
     var m = block.masse;
     if (!m || typeof m !== 'object') return e;
     e.setAttribute('data-masse', '');
+    if (block.typ !== 'tabelle') e.style.boxSizing = 'border-box';   // Breite und Höhe inklusive Innenabstand
     if (m.b > 0) { e.style.width = m.b + 'mm'; e.style.maxWidth = '100%'; }
     if (m.h > 0) {
       if (block.typ === 'tabelle') e.style.height = m.h + 'mm';   // Tabellenhöhe wirkt als Mindesthöhe, verteilt auf die Zeilen
-      else { e.style.minHeight = m.h + 'mm'; e.style.boxSizing = 'border-box'; }
+      else e.style.minHeight = m.h + 'mm';
     }
     return e;
   }
@@ -40,6 +41,10 @@
     var r = e.closest('.lw-rahmen'); if (!r || !pp) return 0;
     var cs = getComputedStyle(r), w = r.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
     return w / pp;
+  }
+  function gedreht(e) {   // Block in einem gedrehten Textrahmen: keine Griffe, keine Masse (die Lage wäre schräg)
+    var r = e && e.closest ? e.closest('.lw-rahmen') : null;
+    return !!(r && /rotate\(\s*-?[1-9]|rotate\(\s*-?0\.\d*[1-9]/.test(r.style.transform || ''));
   }
   function masseVon(e, pp) { var r = e.getBoundingClientRect(); return { b: r.width / pp, h: r.height / pp }; }
   function natuerlich(e, pp) {   // Grösse ohne masse (für das Original und die kleinste Höhe)
@@ -63,11 +68,15 @@
     if (LW.objekte && LW.objekte.grund) { var g = LW.objekte.grund(); if (g !== true) { LW.ui.toast(g, 'hinweis'); return false; } }
     var e = blockEl(blockId), sEl = seiteVon(e), pp = sEl ? pxProMm(sEl) : 0;
     var nat = e && pp ? natuerlich(e, pp) : null, maxB = e && pp ? spalteMm(e, pp) : 0;
-    b = +b; h = +h; if (!(b > 0) || !(h > 0)) return false;
+    b = +b; h = +h; if (!(b > 0) || !(h > 0) || !isFinite(b) || !isFinite(h)) return false;
+    if (e && gedreht(e)) return false;
     if (maxB > 0) b = Math.min(b, maxB);
-    b = rund(Math.max(MIN_B, b)); h = rund(Math.max(MIN_H, h));
+    b = rund(Math.max(MIN_B, b));
+    if (e && pp) h = Math.max(h, hoeheFuer(e, pp, b));   // nie kleiner als der Inhalt: Modell = Anzeige (auch für den Word-Export)
+    h = rund(Math.max(MIN_H, Math.min(3000, h)));
     var orig = f.block.orig || (nat ? { b: rund(nat.b), h: rund(nat.h) } : null);
-    var zurOrig = orig && Math.abs(b - orig.b) < 0.15 && Math.abs(h - orig.h) < 0.15;
+    var origB = orig ? (maxB > 0 ? Math.min(orig.b, maxB) : orig.b) : 0;   // Original in einer schmaleren Spalte: auf die Spalte gekappt
+    var zurOrig = orig && Math.abs(b - rund(origB)) < 0.15 && (Math.abs(h - orig.h) < 0.15 || (e && pp && h <= hoeheFuer(e, pp, b) + 0.15));
     var sid = f.seite.id, typ = f.block.typ;
     var ok = LW.aendern(titel || 'Grösse ändern', function (doc) {
       var ziel = null;
@@ -106,7 +115,7 @@
   /* Quelle für den Panelteil «Grösse» (13j-mass-schild.js) */
   function quelle(block) {
     var e = blockEl(block.id), sEl = seiteVon(e), pp = sEl ? pxProMm(sEl) : 0;
-    if (!e || !pp) return null;
+    if (!e || !pp || gedreht(e)) return null;
     var j = masseVon(e, pp), nat = natuerlich(e, pp);
     return {
       id: block.id, b: rund(j.b), h: rund(j.h), orig: block.orig || { b: rund(nat.b), h: rund(nat.h) }, sperreV: block.sperreV, immerFest: false,
@@ -140,7 +149,7 @@
   function aktualisiere() {
     if (zug) return;
     var id = gewaehltesId(), e = id ? blockEl(id) : null, sEl = seiteVon(e), pp = sEl ? pxProMm(sEl) : 0;
-    if (!e || !pp) { raeume(); return; }
+    if (!e || !pp || gedreht(e)) { raeume(); return; }
     if (!gr || gr.id !== id || gr.sEl !== sEl || !gr.el.parentNode) {
       raeume();
       var box = el('div', { class: 'lw-blockgriffe lw-beigabe', contenteditable: 'false', 'aria-hidden': 'true', data: { block: id } });
@@ -178,7 +187,7 @@
     var j = masseVon(e, pp), cache = {};
     zug = { id: gr.id, griff: g.getAttribute('data-griff'), block: f.block, e: e, pp: pp, sEl: sEl, b0: j.b, h0: j.h, maxB: Math.max(MIN_B, spalteMm(e, pp)),
       x0: ev.clientX, y0: ev.clientY, stil0: e.getAttribute('style'), jetzt: null, orig: f.block.orig || (function () { var n = natuerlich(e, pp); return { b: n.b, h: n.h }; })(),
-      hBei: function (b) { var k = Math.round(b); if (!(k in cache)) cache[k] = hoeheFuer(e, pp, b); return cache[k]; } };
+      hBei: function (b) { var k = Math.round(b * 10); if (!(k in cache)) cache[k] = hoeheFuer(e, pp, b); return cache[k]; } };
     document.body.classList.add('lw-blockgriff-zieht');
     document.addEventListener('mousemove', bewegt, true);
     document.addEventListener('mouseup', los, true);
@@ -226,6 +235,7 @@
   LW.an('doc-geaendert', function () { if (zug) { ende(); } raeume(); plane(); });
   document.addEventListener('selectionchange', function () { if (!zug) plane(); });
   window.addEventListener('resize', plane);
+  window.addEventListener('blur', function () { if (zug) { var z = ende(); LW.melde('objekt-masse', { blockId: z.id, abbruch: true }); aktualisiere(); } });   // Fensterwechsel mit gedrückter Maus: Zug abbrechen
 
   LW.blockMasse = { wende: wende, passt: passt, quelle: quelle, setze: setze, TYPEN: TYPEN };
 })();
