@@ -104,8 +104,11 @@ async function teil2(page) {
   const st = () => page.evaluate(() => ({ fix: LW.glas.bereiche.rechts.istFix(), offen: LW.glas.bereiche.rechts.istOffen() }));
   let s = await st();
   pruefe('zugeklappt', !s.fix && !s.offen, s);
+  const zu = async () => { try { await page.waitForFunction(() => !LW.glas.bereiche.rechts.istOffen(), null, { timeout: 4000 }); return true; } catch (e) { return false; } };
   for (const id of ['eigenschaften', 'hinweise', 'claude']) {
-    await page.mouse.move(700, 600); await warte(page, 900);
+    await page.mouse.move(700, 600);
+    const warZu = await zu();
+    if (!warZu) pruefe('vor dem Klick auf ' + id + ' zugeklappt', false, await page.evaluate(() => ({ halt: LW.bereiche.offenHalten(), fok: document.activeElement.className, fv: !!document.querySelector('#lw-panel :focus-visible') })));
     const k = await mitte(page, '.lw-border-knopf[data-bereich="' + id + '"]');
     await page.mouse.move(k.x, k.y, { steps: 3 }); await page.mouse.click(k.x, k.y); await warte(page, 700);
     const lage = await page.evaluate(() => { const p = document.getElementById('lw-panel').getBoundingClientRect(), s = document.querySelector('#lw-seiten .lw-seite').getBoundingClientRect(); return { l: p.left, r: p.right, w: p.width, vis: getComputedStyle(document.getElementById('lw-panel')).visibility, ueber: p.left < s.right, innen: p.right <= innerWidth + 1, reiter: LW.panelAktuell() }; });
@@ -113,9 +116,27 @@ async function teil2(page) {
   }
   await page.mouse.move(600, 500, { steps: 5 }); await warte(page, 1200);
   pruefe('Maus verlässt den Bereich: klappt zu', !(await st()).offen);
-  // Claude: tippen, Maus weg, bleibt offen
+  // Menü aus dem Bereich offen: bleibt offen. Vor dem Tippen geprüft: nach Tippen und Klick ins Dokument verschwindet das Claude-Menü «⋯»
+  // sofort wieder (Befund in 93-claude-chat.js, auf main schon vorher so, gemeldet am 29.11.2026).
   const k = await mitte(page, '.lw-border-knopf[data-bereich="claude"]');
   await page.mouse.move(k.x, k.y, { steps: 2 }); await page.mouse.click(k.x, k.y); await warte(page, 700);
+  const plus = page.locator('#lw-panel [data-chat="mehr"]:visible').first();
+  if (await plus.count()) {
+    await plus.click(); await warte(page, 400);
+    const menu = await page.evaluate(() => [...document.querySelectorAll('.lw-menu, [role=menu]')].some(m => m.getClientRects().length));
+    await page.mouse.move(400, 820, { steps: 5 }); await warte(page, 1500);
+    const sm = await st();
+    pruefe('Menü aus dem Bereich offen, Maus weg: bleibt offen', menu && sm.offen, { menu, offen: sm.offen });
+    await page.keyboard.press('Escape'); await warte(page, 300);   // Esc gibt den Fokus an «⋯» zurück (Tastaturfokus im Bereich hält ihn offen, wie bisher)
+    await page.mouse.click(600, 500); await warte(page, 1300);
+    pruefe('Menü zu, Klick ins Dokument: klappt zu', !(await st()).offen);
+  } else pruefe('Menüknopf im Bereich gefunden', false);
+  // Claude: tippen, Maus weg, bleibt offen
+  await page.mouse.move(600, 500); await zu();
+  const k2 = await mitte(page, '.lw-border-knopf[data-bereich="claude"]');
+  await page.mouse.move(k2.x, k2.y, { steps: 2 }); await page.mouse.click(k2.x, k2.y); await warte(page, 700);
+  // Hier ohne Internet ist das Claude-Feld gesperrt («Claude ist hier nicht verfügbar»): für den Test freischalten (nur das Feld, keine Anfrage)
+  await page.evaluate(() => { const t = document.querySelector('#lw-panel textarea'); if (t) { t.disabled = false; t.removeAttribute('aria-disabled'); } });
   const feld = await page.$('#lw-panel textarea, #lw-panel input[type=text]');
   pruefe('Claude-Eingabefeld gefunden', !!feld);
   if (feld) {
@@ -126,17 +147,17 @@ async function teil2(page) {
     await page.mouse.click(600, 500); await warte(page, 1300);
     pruefe('Fokus verlässt den Bereich: klappt zu', !(await st()).offen);
   }
-  // Menü aus dem Bereich offen: bleibt offen
-  await page.mouse.move(k.x, k.y, { steps: 2 }); await page.mouse.click(k.x, k.y); await warte(page, 700);
-  const plus = await page.$('#lw-panel [data-chat="mehr"], #lw-panel [aria-haspopup="menu"]');
-  if (plus) {
-    await plus.click(); await warte(page, 400);
-    const menu = await page.evaluate(() => [...document.querySelectorAll('.lw-menu')].some(m => m.getClientRects().length));
-    await page.mouse.move(400, 820, { steps: 5 }); await warte(page, 1500);
-    pruefe('Menü aus dem Bereich offen, Maus weg: bleibt offen', menu && (await st()).offen, menu);
-    await page.keyboard.press('Escape'); await warte(page, 1500);
-    pruefe('Menü zu, Maus weg: klappt zu', !(await st()).offen);
-  } else pruefe('Menüknopf im Bereich gefunden', false);
+  // Eigenschaften: Fokus im Titelfeld
+  await zu();
+  const ke = await mitte(page, '.lw-border-knopf[data-bereich="eigenschaften"]');
+  await page.mouse.move(ke.x, ke.y, { steps: 2 }); await page.mouse.click(ke.x, ke.y); await warte(page, 700);
+  const tf = await page.$('#lw-panel-titel');
+  if (tf) {
+    await tf.click(); await page.mouse.move(500, 500, { steps: 5 }); await warte(page, 1500);
+    pruefe('Eigenschaften: Fokus im Titelfeld, Maus weg: bleibt offen', (await st()).offen);
+    await page.keyboard.press('Tab'); await page.mouse.click(600, 500); await warte(page, 1300);
+    pruefe('Eigenschaften: Fokus weg: klappt zu', !(await st()).offen);
+  } else pruefe('Titelfeld unter Eigenschaften gefunden', false);
   // fixiert: wie heute
   await page.evaluate(() => LW.glas.bereiche.rechts.fixiere(true)); await warte(page, 1200);
   await page.mouse.move(500, 500); await warte(page, 1000);
@@ -145,6 +166,8 @@ async function teil2(page) {
 }
 
 async function griffPunkt(page, rid, g) {
+  await page.evaluate(rid => { const e = document.querySelector('.lw-rahmen[data-rahmen="' + rid + '"]'); if (e) e.scrollIntoView({ block: 'center', inline: 'center' }); }, rid);
+  await warte(page, 250);
   return page.evaluate(([rid, g]) => { const e = document.querySelector('.lw-griff-kasten[data-objekt="' + rid + '"] .lw-griff[data-griff="' + g + '"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, [rid, g]);
 }
 async function teil3(page) {
@@ -167,7 +190,7 @@ async function teil3(page) {
   await page.mouse.up(); await warte(page, 400);
   const r1 = await page.evaluate(id => { const r = LW.objekte.finde(id).rahmen; return { b: r.b, h: r.h, orig: r.orig }; }, rid);
   pruefe('Schild nach dem Loslassen weg', await page.evaluate(() => { const s = document.getElementById('lw-mass-schild'); return !s || s.hidden; }));
-  pruefe('Feld Breite zog beim Ziehen mit', feldLive !== String(r0.b / 10).replace('.', ',') && feldLive.length > 0, feldLive);
+  pruefe('Feld Breite zog beim Ziehen mit', feldLive !== (r0.b / 10).toFixed(1).replace('.', ',') && feldLive.length > 0, feldLive);
   pruefe('Form-Ecke ohne Umschalt: Verhältnis geändert, Original gemerkt', Math.abs(r1.b / r1.h - r0.b / r0.h) > 0.05 && r1.orig && r1.orig.b === r0.b, r1);
   // Ecke mit Umschalt: Verhältnis bleibt
   p = await griffPunkt(page, rid, 'se');
@@ -219,7 +242,9 @@ async function teil3(page) {
     const c = document.createElement('canvas'); c.width = 400; c.height = 200; const x = c.getContext('2d'); x.fillStyle = '#c84'; x.fillRect(0, 0, 400, 200);
     const blob = await new Promise(r => c.toBlob(r, 'image/png'));
     await LW.fuehreAus('bild.frei', { blob, name: 'probe.png' });
-    let id = null; LW.zustand.doc.seiten.forEach(s => s.rahmen.forEach(r => { if (r.typ === 'bild') id = r.id; })); return id;
+    let id = null;
+    for (let i = 0; i < 30 && !id; i++) { await new Promise(r => setTimeout(r, 100)); LW.zustand.doc.seiten.forEach(s => s.rahmen.forEach(r => { if (r.typ === 'bild') id = r.id; })); }
+    return id;
   });
   await warte(page, 600);
   if (bid) {
@@ -228,7 +253,7 @@ async function teil3(page) {
     pruefe('Bild frei: 8 Griffe', await page.evaluate(id => document.querySelectorAll('.lw-griff-kasten[data-objekt="' + id + '"] .lw-griff').length, bid) === 8);
     p = await griffPunkt(page, bid, 'se');
     await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.move(p.x + 70, p.y + 5, { steps: 6 });
-    const sb = await page.evaluate(() => document.getElementById('lw-mass-schild').textContent);
+    const sb = await page.evaluate(() => { const s = document.getElementById('lw-mass-schild'); return s && !s.hidden ? s.textContent : null; });
     await page.mouse.up(); await warte(page, 300);
     const b1 = await page.evaluate(id => { const r = LW.objekte.finde(id).rahmen; return { b: r.b, h: r.h }; }, bid);
     pruefe('Bild-Ecke ohne Umschalt: Verhältnis bleibt, Schild «Original»', Math.abs(b1.b / b1.h - b0.b / b0.h) < 0.03 && b1.b > b0.b && /Original/.test(sb), [b0, b1, sb]);
@@ -237,6 +262,33 @@ async function teil3(page) {
     const pdf = await page.evaluate(async () => { const u = await LW.pdf.erzeuge(LW.zustand.doc); return u && u.length; });
     pruefe('PDF-Export läuft', pdf > 1000, pdf);
   } else pruefe('Bild frei eingefügt', false);
+  // Bild im Text: 8 Griffe, Ecke behält das Verhältnis, Schild, Panel-Felder
+  await page.evaluate(() => LW.objekte.abwaehlen());
+  const tid = await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 300; c.height = 200; const x = c.getContext('2d'); x.fillStyle = '#48c'; x.fillRect(0, 0, 300, 200);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const m = await LW.medien.speichere(await LW.medien.ausBlob(blob, 'text.png'));
+    let id = null;
+    LW.aendern('Bild einsetzen', d => { const s = d.seiten[0]; const r = s.rahmen.find(q => q.typ === 'text' && q.rolle === 'haupt') || s.rahmen.find(q => q.typ === 'text'); const bl = LW.neuerBildblock(m, 60); id = bl.id; r.bloecke = r.bloecke.concat([bl]); });
+    return id;
+  });
+  await warte(page, 800);
+  const img = await page.$('[data-block="' + tid + '"] img');
+  if (img) {
+    await img.scrollIntoViewIfNeeded(); await img.click(); await warte(page, 500);
+    pruefe('Bild im Text: 8 Griffe', await page.evaluate(() => document.querySelectorAll('.lw-bildgriffe .lw-bildgriff').length) === 8);
+    pruefe('Bild im Text: Felder im rechten Bereich', await page.evaluate(() => !!document.getElementById('lw-mass-breite')));
+    const q = await page.evaluate(() => { const e = document.querySelector('.lw-bildgriffe .lw-bildgriff[data-griff="se"]'); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await page.mouse.move(q.x, q.y); await page.mouse.down(); await page.mouse.move(q.x + 40, q.y + 2, { steps: 6 });
+    const st = await page.evaluate(() => document.getElementById('lw-mass-schild').textContent);
+    const live = await page.evaluate(() => document.getElementById('lw-mass-breite') && document.getElementById('lw-mass-breite').value);
+    await page.mouse.up(); await warte(page, 500);
+    const t1 = await page.evaluate(id => { const b = LW.block(id).block; return { b: b.b, v: b.v, o: b.orig }; }, tid);
+    pruefe('Bild im Text: Ecke vergrössert mit gleichem Verhältnis, Schild «Original»', t1.b > 60 && Math.abs(t1.v - 2 / 3) < 0.01 && /Original/.test(st), [t1, st]);
+    pruefe('Bild im Text: Feld Breite zog mit', live && live !== '6,0', live);
+    await page.evaluate(() => LW.rueckgaengig()); await warte(page, 300);
+    pruefe('Bild im Text: ⌘Z', await page.evaluate(id => LW.block(id).block.b, tid) === 60);
+  } else pruefe('Bild im Text eingefügt', false);
 }
 
 (async () => {

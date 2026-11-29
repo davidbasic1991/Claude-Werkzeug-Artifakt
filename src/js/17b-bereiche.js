@@ -319,7 +319,7 @@
   function offenHalten() {
     var p = document.getElementById('lw-panel'), f = document.activeElement;
     if (p && f && p.contains(f) && f.matches && f.matches('input, textarea, select, [contenteditable="true"]')) return true;
-    var pops = document.querySelectorAll('.lw-menu, .lw-dialog, .lw-katalog-galerie');
+    var pops = document.querySelectorAll('.lw-menu, .lw-dialog, .lw-katalog-galerie, [role="menu"]');
     for (var i = 0; i < pops.length; i++) if (!pops[i].hidden && pops[i].getClientRects().length) return true;
     return false;
   }
