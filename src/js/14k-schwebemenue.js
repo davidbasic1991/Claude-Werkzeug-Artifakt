@@ -21,7 +21,7 @@
   var IM_MENUE = '.lw-menu, .lw-wl-flyout, .lw-mat-schwebe, .lw-katalog-galerie';
   /* Regel für das Einfüge-Panel (Opus B): diese Werkzeugleisten-Knöpfe öffnen das Panel über ihren Klick-Weg; es schliesst beim
      Wegfahren NICHT (Arbeitsspalte). Gilt nur, wenn LW.einfuegePanel da ist. Selektor beim Zusammenführen anpassen. */
-  var PANEL_KNOEPFE = '#lw-werkzeugleiste [data-werkzeug="bild"], #lw-werkzeugleiste [data-werkzeug="bausteine"]';
+  var PANEL_KNOEPFE = '#lw-werkzeugleiste [data-werkzeug="bausteine"]';   // «Bilder» gibt es nicht mehr, nur «Einfügen»
   var uhrPanel = null;
   var auf = null;        // { knopf, el } wenn per Schweben geöffnet
   var uhrAuf = null, uhrZu = null, kandidatWartet = null;

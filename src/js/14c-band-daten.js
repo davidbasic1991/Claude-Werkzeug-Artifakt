@@ -565,7 +565,10 @@
                 tipp: function () { return vorlageTipp('Abstand danach'); }
               }
             ]
-          }
+          },
+          { stapel: [   // 29.11.2026: Tabstopps (Befehl tabs.dialog aus 12-text.js, Opus B)
+            T({ b: 'tabs.dialog', gr: 'k', kurz: 'Tabstopps', sym: 'einzug', tipp: 'Tabstopps: Position, Ausrichtung, Füllzeichen, Standardabstand', taste: 'TS' })
+          ] }
         ], { name: 'Absatz', sym: 'einzug', prio: 4 }),
 
         G('umbruch', [{ stapel: [
