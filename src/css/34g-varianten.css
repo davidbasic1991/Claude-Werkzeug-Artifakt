@@ -10,7 +10,7 @@
 .lw-var-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .lw-var-karte{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:8px;background:none;color:inherit;cursor:pointer;min-width:0}
 .lw-var-karte:hover{border-color:currentColor}
-.lw-var-vorschau{background:#fff;color:#2A1A10;border-radius:6px;padding:8px;min-height:48px;overflow:hidden;pointer-events:none}
+.lw-var-vorschau{background:#fff;color:#2A1A10;border-radius:6px;padding:8px;min-height:48px;overflow:hidden;pointer-events:none;width:143%;zoom:.7}
 .lw-var-vorschau table{table-layout:fixed}
 .lw-var-name{font-size:12px;opacity:.85}
 .lw-var-panel{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid rgba(128,128,128,.3)}
