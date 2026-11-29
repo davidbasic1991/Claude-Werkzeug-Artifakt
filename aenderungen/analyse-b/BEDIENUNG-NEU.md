@@ -4,6 +4,7 @@ Auftrag David (29.11.): alle Knöpfe, Bedienfelder und Funktionen durchgehen (wi
 
 Stand: `ma-vorschau` db1b8a2 (Warmgrau, ein Braunton). Opus B, mit drei Haiku-Subagenten (Bestand) und zwei Sonnet-Subagenten (Doppelte, Gegenstimme). Befunde der Subagenten an Stichproben selbst nachgeprüft.
 Belege: **gemessen** = im Browser gezählt oder gesehen (Playwright, 1440×900), **gelesen** = im Code, **vermutet**.
+Bild vorher und nachher (C1, C6, C8, C11): `bedienung/bedienung-vorher-nachher.png`.
 Rohdaten im Ordner `bedienung/`:
 - `bestand-band-kopf.md`, `bestand-leisten.md`, `bestand-dialoge-befehle.md` (Haiku)
 - `doppelte.md` (Sonnet, 17 Gruppen)
@@ -144,6 +145,7 @@ Jeder Vorschlag hat eine Nummer **C1, C2, …**. Bei jedem steht, was du merkst,
 - **Kosten:** klein (CSS).
 - **Widerspricht:** nichts.
 - *Geändert nach der Gegenstimme:* Mein erster Vorschlag, nur drei feste Reiter zu behalten, hätte Formatvorlagen, Auswahl und Verlauf jedes Mal neu öffnen lassen. Das wäre ein Verlust.
+- *Nachtrag beim Bild (gemessen):* Das Wort des gewählten Reiters steht schon als Überschrift direkt darunter («Eigenschaften»). Ein zweites Wort im Reiter passt bei sieben Reitern nicht in die Breite (174 px). C3 bringt darum wenig. Ich empfehle ihn nicht mehr.
 
 ### C4 · (gestrichen) Claude nur an einem Ort
 - Du hast am 28.11. entschieden: Der Knopf oben bleibt (`AUFTRAG.md`, E4 geändert; gelesen in `16-rahmen.js:174`). Er öffnet den Reiter rechts und ist damit eine Abkürzung. Kein Vorschlag mehr.
@@ -247,7 +249,7 @@ Vorschlag für die Wörter, die Wahl liegt bei dir. Die Wörter kommen in `aende
 - Die Zahlen der Haiku-Listen habe ich an Stichproben nachgezählt (Band Start 50, Werkzeugleiste 19, Bereich rechts 7). Sie stimmen.
 
 ## 6. Empfehlung
-1. **Sofort machbar, klein, ohne Widerspruch:** C2, C3, C5, C6, C10, C11. Das sind fast nur Namen und kleine Verschiebungen. Wirkung: Jedes Ding sagt, was es tut.
+1. **Sofort machbar, klein, ohne Widerspruch:** C2, C5, C6, C10, C11. Das sind fast nur Namen und kleine Verschiebungen. Wirkung: Jedes Ding sagt, was es tut.
 2. **Mittel, ohne Widerspruch:** C7 (Wörter, deine Wahl) und C8 (Ränder und Format im Band).
 3. **Nur mit deinem Entscheid, weil M21 berührt:** C1 (Material einklappbar), C9 (zweite Tür für Bilder).
 4. **Zuerst messen:** C12 (Lernpfad), C14 (Vorführen), C15 (schmale Fenster).
