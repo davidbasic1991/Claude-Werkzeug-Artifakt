@@ -56,6 +56,15 @@
     t.innerHTML = html;
     var w = document.createTreeWalker(t.content, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, BLATT), blaetter = [], n;
     while ((n = w.nextNode())) blaetter.push(n);
+    if (s === e) {   // Einfügen an der Schreibmarke (nichts ersetzt): in den Textknoten, in dem die Marke steht, auch am Anfang oder Ende des Absatzes
+      var p0 = 0, hier = null, ab = 0;
+      blaetter.forEach(function (b) {
+        var len = b.nodeType === 3 ? b.nodeValue.length : 1;
+        if (!hier && b.nodeType === 3 && s >= p0 && s <= p0 + len) { hier = b; ab = p0; }
+        p0 += len;
+      });
+      if (hier) { hier.nodeValue = hier.nodeValue.slice(0, s - ab) + neu + hier.nodeValue.slice(s - ab); return LW.saeubern(t.innerHTML); }
+    }
     /* Der neue Text kommt in den Textknoten mit dem grössten Anteil an der Stelle. So bleibt eine Hülle (Kommentar-Marke, Fett) stehen,
        auch wenn die Stelle über ihre Grenze reicht. Ohne Textknoten in der Stelle ersetzt der neue Text das erste Blatt. */
     var pos = 0, ziel = null, meist = 0;
@@ -516,13 +525,13 @@
     'hilfe.uebersetzen': 'Übersetzt die markierten Absätze oder das ganze Dokument.'
   };
   LW.hilfePanel = function (ziel) {
-    /* D9: oben der freie Chat (93-claude-chat.js), darunter unverändert die festen Aufträge */
-    if (LW.claudeChat) {
-      LW.claudeChat.zeichne(ziel);
-      ziel.appendChild(el('h3', { class: 'lw-hilfe-p-titel', text: 'Feste Aufträge' }));
-    }
+    /* Der Claude-Bereich (93-claude-chat.js) zeichnet Kopf, Startansicht und Eingabe; die festen Hilfen kommen als Pillen (Name, Kurztext als Tooltip, Sperrgrund). */
     var stand = KACHELN.map(function (k) { var a = LW.befehlAktiv(k.id); return a === true ? '' : (typeof a === 'string' ? a : 'Das geht gerade nicht.'); });
     var gemeinsam = stand[0] && stand.every(function (g) { return g === stand[0]; }) ? stand[0] : '';
+    if (LW.claudeChat) {
+      LW.claudeChat.zeichne(ziel, { grund: gemeinsam, hilfen: KACHELN.map(function (k, i) { return { id: k.id, name: k.name, titel: KURZ[k.id], zu: stand[i] }; }) });
+      return;
+    }
     if (gemeinsam) ziel.appendChild(el('p', { class: 'lw-kachel lw-hilfe-p-grund', data: { hilfe: 'grund' } }, [ui.sym('sperre'), el('span', { text: gemeinsam })]));
     KACHELN.forEach(function (k, i) {
       var zu = !!stand[i];
