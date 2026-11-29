@@ -158,7 +158,17 @@
       var kacheln = vorlagen.map(function (v) { return baueVorlageKachel(v, v.id === akt, anwenden); });
       var verw = el('button', { type: 'button', class: 'lw-knopf lw-knopf--ghost lw-knopf--klein', text: 'Formatvorlagen verwalten …' });
       verw.addEventListener('click', function () { schliesseGalerie(); LW.fuehreAus('vorlagen.verwalten'); });
-      oeffneGalerie(auf, 'Formatvorlagen', kacheln, verw);
+      /* D1 (Opus B): der Reiter «Formatvorlagen» rechts fällt weg; seine zwei Befehle stehen jetzt hier */
+      var fuss = el('span', { class: 'lw-katalog-galerie-fussreihe' }, [verw]);
+      ['vorlage.abweichungen-loeschen', 'vorlage.neu-definieren'].forEach(function (id) {
+        if (!LW.befehle[id]) return;
+        var g = LW.befehlAktiv ? LW.befehlAktiv(id) : true;
+        var k = el('button', { type: 'button', class: 'lw-knopf lw-knopf--ghost lw-knopf--klein', text: LW.befehle[id].titel, 'data-befehl': id });
+        if (g !== true) { k.setAttribute('aria-disabled', 'true'); if (typeof g === 'string') k.setAttribute('data-tipp', g); }
+        k.addEventListener('click', function () { if (k.getAttribute('aria-disabled') === 'true') return; schliesseGalerie(); LW.fuehreAus(id); });
+        fuss.appendChild(k);
+      });
+      oeffneGalerie(auf, 'Formatvorlagen', kacheln, fuss);
     });
 
     LW.bandO.aktualisiererHinzu(zeichne);
