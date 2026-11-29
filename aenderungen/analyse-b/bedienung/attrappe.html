@@ -15,7 +15,7 @@ html,body{margin:0;height:100%}
 body{background:#2b2725;color:var(--text);font:13px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:8px;cursor:pointer;padding:4px 8px}
 button:hover{background:rgba(232,223,210,.08)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--fokus);outline-offset:-2px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--fokus);outline-offset:-2px}
 .haupt{background:var(--braun);color:var(--braun-text);border-color:var(--braun)}
 .haupt:hover{background:var(--braun-h)}
 .rand{border-color:var(--linie)}
@@ -32,12 +32,12 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 .seg button[aria-pressed=true]{background:var(--braun);color:var(--braun-text)}
 .luft{flex:1}
 #suche{position:relative;width:340px}
-#suche input{width:100%;background:var(--aussen);color:var(--text);border:1px solid var(--linie);border-radius:999px;padding:7px 12px 7px 32px;font:inherit}
+#suche input{width:100%;background:var(--aussen);color:var(--text);border:1px solid var(--linie);border-radius:999px;padding:7px 64px 7px 32px;font:inherit}
 #suche svg{position:absolute;left:10px;top:8px}
 #suche kbd{position:absolute;right:10px;top:6px;font:11px inherit;border:1px solid var(--linie);border-radius:5px;padding:1px 5px;color:var(--text-2)}
 #treffer{position:absolute;top:38px;left:0;right:0;background:var(--flaeche);border:1px solid var(--linie);border-radius:12px;padding:6px;display:none;z-index:20;max-height:420px;overflow:auto;box-shadow:0 12px 30px rgba(0,0,0,.4)}
 #treffer h4{margin:8px 8px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2)}
-#treffer button{display:flex;width:100%;text-align:left;justify-content:space-between;gap:8px}
+#treffer button{display:flex;align-items:baseline;width:100%;text-align:left;justify-content:space-between;gap:8px}
 #treffer small{color:var(--text-2)}
 #treffer mark{background:#8C5832;color:#F6EBDD;border-radius:3px;padding:0 2px}
 
@@ -60,7 +60,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 .mitte{display:grid;grid-template-columns:210px auto 1fr 270px;gap:8px;min-height:0}
 #links{display:flex;flex-direction:column;padding:8px;min-height:0}
 .reiterzeile{display:flex;gap:2px;border:1px solid var(--linie);border-radius:999px;padding:2px;margin-bottom:8px}
-.reiterzeile button{flex:1;border-radius:999px;padding:4px 6px;font-size:12px}
+.reiterzeile button{flex:1 1 auto;border-radius:999px;padding:4px 4px;font-size:12px;white-space:nowrap}
 .reiterzeile button[aria-selected=true]{background:var(--braun);color:var(--braun-text)}
 .liste{flex:1;overflow:auto}
 .seitenkarte{display:flex;gap:8px;align-items:center;padding:6px;border-radius:10px;margin-bottom:6px;border:1px solid transparent;width:100%;text-align:left}
@@ -72,24 +72,30 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 .menu.an{display:block}
 .menu button{display:block;width:100%;text-align:left}
 #werkzeuge{display:flex;flex-direction:column;gap:4px;padding:8px 6px;align-items:center;position:relative}
-#werkzeuge button{width:36px;height:36px;padding:0;display:grid;place-items:center}
-#werkzeuge button[aria-pressed=true]{background:var(--braun);color:var(--braun-text)}
+#werkzeuge > button{width:36px;height:36px;padding:0;display:grid;place-items:center}
+#werkzeuge > button[aria-pressed=true]{background:var(--braun);color:var(--braun-text)}
 #werkzeuge hr{width:24px;border:0;border-top:1px solid var(--linie);margin:4px 0}
 #schublade{position:absolute;left:52px;top:0;bottom:0;width:330px;background:var(--flaeche);border:1px solid var(--linie);border-radius:14px;padding:10px;display:none;z-index:15;flex-direction:column;box-shadow:0 12px 30px rgba(0,0,0,.45)}
 #schublade.an{display:flex}
 #schublade .arten{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
-#schublade .arten button{border-color:var(--linie);border-radius:999px;padding:3px 9px;font-size:12px}
+#schublade .arten button{flex:0 0 auto;white-space:nowrap;border-color:var(--linie);border-radius:999px;padding:3px 9px;font-size:12px}
 #schublade .arten button[aria-pressed=true]{background:var(--braun);color:var(--braun-text);border-color:var(--braun)}
 #schublade input{background:var(--aussen);border:1px solid var(--linie);border-radius:999px;padding:6px 10px;color:var(--text);font:inherit}
 .kacheln{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;overflow:auto}
 .kachel{aspect-ratio:1;border-radius:8px;background:var(--aussen);display:grid;place-items:center;font-size:22px;border:1px solid var(--linie)}
 #blattbereich{overflow:auto;display:flex;justify-content:center;padding:18px;border-radius:14px;background:rgba(0,0,0,.12)}
 #blatt{width:520px;min-height:735px;background:#fff;color:#222;padding:56px 60px;box-shadow:0 6px 24px rgba(0,0,0,.4);font-size:13px;line-height:1.55}
+#blatt.quer{width:720px;min-height:0;height:405px;padding:30px 44px;overflow:hidden;font-size:12px}
+#blatt.quer .bild{height:90px;margin:8px 0}
+#blatt.quer h1{font-size:22px}
 #blatt h1{font-size:24px;margin:0 0 12px;color:#5b3a22}
 #blatt .bild{height:150px;border-radius:6px;background:linear-gradient(135deg,#9cc7e6,#3f7fb0);display:grid;place-items:center;color:#fff;font-weight:600;margin:14px 0;cursor:pointer;outline-offset:3px}
 #blatt .bild.gewaehlt{outline:2px solid #8C5832}
 #rechts{display:flex;flex-direction:column;padding:8px;min-height:0;position:relative}
 #rechts .reiterzeile button{display:flex;align-items:center;justify-content:center;gap:4px}
+#rechts .reiterzeile{flex-wrap:wrap;border-radius:14px;row-gap:2px}
+#rechts .reiterzeile button{font-size:11.5px;padding:4px 5px}
+.zahl{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:8px;background:#e0b04a;color:#2b2725;font-size:10px;font-weight:700;margin-left:3px}
 #rechts .zu{margin-left:2px;opacity:.7;font-size:11px}
 .feld{margin:8px 0}
 .feld label{display:block;font-size:11.5px;color:var(--text-2);margin-bottom:3px}
@@ -110,7 +116,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 .dialog .fenster{background:var(--innen);border:1px solid var(--linie);border-radius:16px;padding:18px;width:560px;max-width:92vw}
 .exkarten{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
 .exkarten button{border:1px solid var(--linie);padding:14px 8px;border-radius:12px}
-#info{position:fixed;right:16px;bottom:44px;width:330px;background:#1f3a2a;color:#dff3e6;border:1px solid var(--neu);border-radius:14px;padding:12px 14px;z-index:40;font-size:12.5px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+#info{position:fixed;left:300px;bottom:48px;width:310px;background:#1f3a2a;color:#dff3e6;border:1px solid var(--neu);border-radius:14px;padding:12px 14px;z-index:40;font-size:12.5px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
 #info h3{margin:0 0 6px;font-size:13.5px}
 #info table{width:100%;border-collapse:collapse;margin:6px 0}
 #info td{padding:2px 0;border-bottom:1px solid rgba(223,243,230,.15)}
@@ -154,7 +160,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
   <div class="luft"></div>
   <div id="suche" role="search">
    <svg class="i"><use href="#i-suche"/></svg>
-   <input id="sucheFeld" placeholder="Suchen: Text im Dokument oder Befehl" aria-label="Suchen im Dokument und nach Befehlen" autocomplete="off">
+   <input id="sucheFeld" placeholder="Text oder Befehl suchen" aria-label="Suchen im Dokument und nach Befehlen" autocomplete="off">
    <kbd>Strg K</kbd>
    <div id="treffer" role="listbox"></div>
   </div>
@@ -358,9 +364,8 @@ var RINHALT={
 };
 function zeichneRechts(){
  var ids=FEST.concat(extra);
- $('#rechtsReiter').innerHTML=ids.map(function(id){return '<button role="tab" aria-selected="'+(id===aktRechts)+'" data-r="'+id+'">'+RNAME[id]+(id==='hinweise'?' (2)':'')+(extra.indexOf(id)>=0?'<span class="zu" data-zu="'+id+'" aria-label="schliessen">✕</span>':'')+'</button>';}).join('');
- $('#rechtsReiter').style.flexWrap='wrap';
- $('#rechtsInhalt').innerHTML=RINHALT[aktRechts]();
+ $('#rechtsReiter').innerHTML=ids.map(function(id){return '<button role="tab" aria-selected="'+(id===aktRechts)+'" data-r="'+id+'">'+RNAME[id]+(id==='hinweise'?'<span class="zahl">2</span>':'')+(extra.indexOf(id)>=0?'<span class="zu" data-zu="'+id+'" aria-label="schliessen">✕</span>':'')+'</button>';}).join('');
+  $('#rechtsInhalt').innerHTML=RINHALT[aktRechts]();
 }
 function zeigeRechts(id){ if(FEST.indexOf(id)<0 && extra.indexOf(id)<0) extra.push(id); aktRechts=id; zeichneRechts(); }
 $('#rechtsReiter').addEventListener('click',function(e){var z=e.target.closest('[data-zu]'); if(z){var id=z.getAttribute('data-zu');extra=extra.filter(function(x){return x!==id;}); if(aktRechts===id) aktRechts='eigenschaften'; zeichneRechts(); return;} var b=e.target.closest('[data-r]'); if(b){aktRechts=b.getAttribute('data-r');zeichneRechts();}});
@@ -373,21 +378,22 @@ $('#stHinweise').addEventListener('click',function(){zeigeRechts('hinweise');});
 function waehleBild(an){bildGewaehlt=an;$('#bild').classList.toggle('gewaehlt',an);aktReiter=an?'bild':aktReiter;zeichneBand();zeichneRechts();}
 $('#bild').addEventListener('click',function(e){e.stopPropagation();waehleBild(true);});
 $('#bild').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();waehleBild(true);}});
-$('#blatt').addEventListener('click',function(){if(bildGewaehlt)waehleBild(false);});
+$('#blattbereich').addEventListener('click',function(){if(bildGewaehlt)waehleBild(false);});
 
 /* Suche: ein Feld für Dokument und Befehle */
 var BEFEHLE=[];
 Object.keys(BAND).forEach(function(id){var t=document.createElement('div');t.innerHTML=BAND[id].html;$$('[data-toast]',t).forEach(function(b){BEFEHLE.push([b.getAttribute('data-toast').replace(/<[^>]+>/g,''),BAND[id].wort]);});});
 BEFEHLE.push(['Material','Werkzeugleiste'],['Exportieren','Kopf'],['Neue Seite','Seitenleiste'],['Formatvorlagen','Rechts › Mehr'],['Verlauf','Rechts › Mehr'],['Stimmung','? › Aussehen'],['Stilsuche (heisst neu «Schreibweise prüfen»)','Prüfen']);
+function norm(t){return t.toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u');}
 function absaetze(){return $$('#blatt h1,#blatt h2,#blatt p').map(function(p,i){return p.textContent;});}
 function sucheZeigen(){
- var q=$('#sucheFeld').value.trim().toLowerCase(), box=$('#treffer'), h='';
+ var q=norm($('#sucheFeld').value.trim()), box=$('#treffer'), h='';
  if(!q){box.innerHTML='<h4>Tipp</h4><div style="padding:4px 8px;color:var(--text-2)">Ein Feld für alles: Text im Dokument (wie Strg+F) und Befehle (wie Strg+K).</div>';box.style.display='block';return;}
- var doc=absaetze().filter(function(t){return t.toLowerCase().indexOf(q)>=0;});
- h+='<h4>Im Dokument: '+doc.length+' Treffer</h4>'+doc.slice(0,5).map(function(t){var i=t.toLowerCase().indexOf(q);return '<button data-toast="Springt zum Treffer">'+'…'+t.slice(Math.max(0,i-20),i)+'<mark>'+t.slice(i,i+q.length)+'</mark>'+t.slice(i+q.length,i+q.length+28)+'…</button>';}).join('');
- var bf=BEFEHLE.filter(function(b){return b[0].toLowerCase().indexOf(q)>=0;});
+ var doc=absaetze().filter(function(t){return norm(t).indexOf(q)>=0;});
+ h+=(doc.length?'<h4>Im Dokument: '+doc.length+' Treffer</h4>':'')+doc.slice(0,5).map(function(t){var i=norm(t).indexOf(q);return '<button data-toast="Springt zum Treffer"><span>…'+t.slice(Math.max(0,i-20),i)+'<mark>'+t.slice(i,i+q.length)+'</mark>'+t.slice(i+q.length,i+q.length+28)+'…</span></button>';}).join('');
+ var bf=BEFEHLE.filter(function(b){return norm(b[0]).indexOf(q)>=0;});
  var gesehen={}; bf=bf.filter(function(b){if(gesehen[b[0]])return false;gesehen[b[0]]=1;return true;});
- h+='<h4>Befehle: '+bf.length+'</h4>'+bf.slice(0,8).map(function(b){return '<button data-toast="Befehl: '+b[0]+'">'+b[0]+'<small>'+b[1]+'</small></button>';}).join('');
+ h+=(bf.length?'<h4>Befehle: '+bf.length+'</h4>':'')+bf.slice(0,8).map(function(b){return '<button data-toast="Befehl: '+b[0]+'"><span>'+b[0]+'</span><small>'+b[1]+'</small></button>';}).join('');
  if(!doc.length&&!bf.length) h='<div style="padding:8px;color:var(--text-2)">Nichts gefunden.</div>';
  box.innerHTML=h; box.style.display='block';
 }
@@ -402,7 +408,7 @@ document.addEventListener('keydown',function(e){
 $('#kExport').addEventListener('click',function(){$('#exportDialog').classList.add('an');});
 $('#exportZu').addEventListener('click',function(){$('#exportDialog').classList.remove('an');});
 $('#kHilfe').addEventListener('click',function(e){e.stopPropagation();$('#hilfeMenu').classList.toggle('an');});
-$('#artWechsel').addEventListener('click',function(){praes=!praes;$('#artWechsel').textContent=praes?'Beispiel als Dokument zeigen':'Beispiel als Präsentation zeigen';$('#neuWort').textContent=praes?'Neue Folie':'Neue Seite';$('#pfadSeite').textContent=praes?'Folie 1':'Seite 1';$('#stSeite').textContent=praes?'Folie 1 von 3':'Seite 1 von 3';$('#blatt').style.width=praes?'720px':'520px';$('#blatt').style.minHeight=praes?'405px':'735px';if(praes)aktReiter='vorfuehren';zeichneBand();zeichneLinks();zeichneRechts();$('#hilfeMenu').classList.remove('an');toast(praes?'Präsentation: Reiter «Vorführen» dazu':'Dokument');});
+$('#artWechsel').addEventListener('click',function(){praes=!praes;$('#artWechsel').textContent=praes?'Beispiel als Dokument zeigen':'Beispiel als Präsentation zeigen';$('#neuWort').textContent=praes?'Neue Folie':'Neue Seite';$('#pfadSeite').textContent=praes?'Folie 1':'Seite 1';$('#stSeite').textContent=praes?'Folie 1 von 3':'Seite 1 von 3';$('#blatt').classList.toggle('quer',praes);if(bildGewaehlt)waehleBild(false);if(praes)aktReiter='vorfuehren';zeichneBand();zeichneLinks();zeichneRechts();$('#hilfeMenu').classList.remove('an');toast(praes?'Präsentation: Reiter «Vorführen» dazu':'Dokument');});
 $$('.seg button').forEach(function(b){b.addEventListener('click',function(){$$('.seg button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});var vor=b.id==='mVor';$('#band').style.display=vor?'none':'';$('#werkzeuge').style.visibility=vor?'hidden':'';$('#rechts').style.visibility=vor?'hidden':'';});});
 $('#zoom').addEventListener('input',function(){$('#zoomWert').textContent=this.value+' %';$('#blatt').style.zoom=this.value/100;});
 $('#infoZu').addEventListener('click',function(){$('#info').classList.add('zu');});
