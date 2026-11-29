@@ -91,6 +91,30 @@
     });
   }
 
+  /* ---------- Schlüssel eines Dokuments oder Mediums (gemeinsam für schluesselListe und abgleich) ---------- */
+  /* lies(k) -> Promise<Wert|null>; luecken (Array) bekommt Schlüssel, auf die verwiesen wird, die es aber nicht gibt. -> Promise<[Schlüssel]> */
+  function dokSchluessel(id, lies, luecken) {
+    var ks = [];
+    function teileVon(praefix, n) { for (var i = 0; i < (n || 0); i++) ks.push(praefix + '-t' + i); }
+    return lies('d-' + id).then(function (kopf) {
+      if (!kopf) { luecken.push('d-' + id); return; }
+      ks.push('d-' + id);
+      for (var i = 0; i < (kopf.teile || 0); i++) ks.push('d-' + id + '-g' + (kopf.tg && kopf.tg[i] != null ? kopf.tg[i] : kopf.gen) + '-t' + i);   // 'tg': Teile aus älteren Generationen
+    }).then(function () { return lies('fl-' + id); }).then(function (fl) {
+      if (!fl) return;                                  // nicht jedes Dokument hat Fassungen
+      ks.push('fl-' + id);
+      (fl.fassungen || []).forEach(function (f) { teileVon('f-' + id + '-' + f.fid, f.teile); });
+    }).then(function () { return ks; });
+  }
+  function medienSchluessel(mid, lies, luecken) {
+    return lies('m-' + mid).then(function (kopf) {
+      if (!kopf) { luecken.push('m-' + mid); return []; }
+      var ks = ['m-' + mid];
+      if (!kopf.ablage) for (var i = 0; i < (kopf.teile || 0); i++) ks.push('m-' + mid + '-t' + i);
+      return ks;
+    });
+  }
+
   /* ---------- Liste der Schlüssel (nur Konto-Fall): aus dem Index abgeleitet, weil kv keine Liste kennt ---------- */
   /* Gefunden werden: index; je Dokument d-<id>, d-<id>-g<gen>-t<i>, fl-<id>, f-<id>-<fid>-t<i>; mi; je Medium m-<mid>, m-<mid>-t<i>.
      NICHT über den Index auffindbar (darum nur auf Wunsch, mit Namen):
@@ -116,24 +140,13 @@
       ids = Object.keys(ix.dokumente || {});
     }).then(function () {
       return folge(ids, function (id) {
-        return lies('d-' + id).then(function (kopf) {
-          if (!kopf) { luecken.push('d-' + id); return; }
-          fuege('d-' + id);
-          for (var i = 0; i < (kopf.teile || 0); i++) fuege('d-' + id + '-g' + (kopf.tg && kopf.tg[i] != null ? kopf.tg[i] : kopf.gen) + '-t' + i);   // 'tg': Teile aus älteren Generationen
-        }).then(function () { return lies('fl-' + id); }).then(function (fl) {
-          if (!fl) return;                                  // nicht jedes Dokument hat Fassungen
-          fuege('fl-' + id);
-          (fl.fassungen || []).forEach(function (f) { teileVon('f-' + id + '-' + f.fid, f.teile); });
-        });
+        return dokSchluessel(id, lies, luecken).then(function (ks) { ks.forEach(fuege); });
       });
     }).then(function () { return lies('mi'); }).then(function (mi) {
       if (!mi) return;
       fuege('mi');
       return folge(Object.keys(mi.medien || {}), function (mid) {
-        return lies('m-' + mid).then(function (kopf) {
-          if (!kopf) { luecken.push('m-' + mid); return; }
-          fuege('m-' + mid); if (!kopf.ablage) teileVon('m-' + mid, kopf.teile);
-        });
+        return medienSchluessel(mid, lies, luecken).then(function (ks) { ks.forEach(fuege); });
       });
     }).then(function () {
       return folge(opt.sammlungen || [], function (name) {
@@ -221,10 +234,183 @@
     }, function () { return false; });
   }
 
+
+  /* ---------- Rückfall nach einem App-Update: Recht erneut erfragen, Band, Abgleich Konto -> Ordner ---------- */
+  var AKTIV = 'lw-datei-aktiv';
+  function merkeAktiv() { try { window.localStorage.setItem(AKTIV, '1'); } catch (e) { /* ohne Merker: nur kein Hinweis nach einem Update */ } }
+  function warAktiv() { try { return !!(window.localStorage.getItem(AKTIV) || window.localStorage.getItem(GEFRAGT)); } catch (e) { return false; } }   // der alte Merker zählt für bestehende Installationen
+
+  /* -> Promise<'granted'|'prompt'|'denied'|'unavailable'|'keinfs'> */
+  function rechtStand(D) {
+    if (!D || !D.fs) return Promise.resolve('keinfs');
+    if (!D.permissions || !D.permissions.state) return Promise.resolve('granted');
+    return Promise.resolve().then(function () { return D.permissions.state('full-access'); }).then(function (s) { return s; }, function () { return 'unavailable'; });
+  }
+  function erlauben(D) {
+    if (!D || !D.permissions || !D.permissions.request) return Promise.resolve(false);
+    return Promise.resolve().then(function () { return D.permissions.request(['full-access']); }).then(function (r) { return !!(r && r['full-access'] === 'granted'); }, function () { return false; });
+  }
+  /* -> Promise<'granted'|'spaeter'|'denied'> */
+  function hinweisNachUpdate(D) {
+    if (!LW.ui || !LW.ui.dialog) return Promise.resolve('spaeter');
+    return new Promise(function (ok) {
+      var entschieden = false;
+      var text = document.createElement('p');
+      text.textContent = 'Basic Skills Studio wurde aktualisiert. Bitte erlauben, damit deine Dokumente aus deinem Ordner «Bau/Lernwerkzeug-Artefakt/Daten» sichtbar sind. ' +
+        'Danach fragt die App dich selbst nochmals. Mit «Später» siehst du vorerst nur die Dokumente im Claude-Konto.';
+      LW.ui.dialog({
+        titel: 'Neue Version: Zugriff auf deinen Ordner erlauben', breite: 440, inhalt: text,
+        knoepfe: [
+          { text: 'Später', art: 'ghost' },
+          { text: 'Erlauben', art: 'haupt', aktion: function () {
+            return erlauben(D).then(function (ja) {
+              if (ja) return 'granted';
+              return rechtStand(D).then(function (s) { return s === 'denied' ? 'denied' : 'spaeter'; });
+            }).then(function (x) { entschieden = true; ok(x); });
+          } }
+        ],
+        beimSchliessen: function () { if (!entschieden) ok('spaeter'); }
+      });
+    });
+  }
+
+  /* Ein Band ganz oben, solange nur das Konto sichtbar ist. beiErlaubt() -> Promise (Band bleibt, bis es fertig ist). */
+  var BAND = 'lw-datei-band';
+  function bandWeg() {
+    try { var b = typeof document !== 'undefined' && document.getElementById(BAND); if (b && b.parentNode) b.parentNode.removeChild(b); } catch (e) { /* egal */ }
+  }
+  function zeigeBand(stand, D, beiErlaubt) {
+    if (typeof document === 'undefined' || !document.body) return;
+    bandWeg();
+    var abgelehnt = stand === 'denied';
+    var band = document.createElement('div');
+    band.id = BAND; band.className = 'lw-datei-band'; band.setAttribute('role', 'status');
+    band.style.cssText = 'position:sticky;top:0;z-index:40;background:#FFF4D6;border-bottom:1px solid #ECA204;color:#3a2a00;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px';
+    var t = document.createElement('span');
+    t.style.cssText = 'flex:1 1 280px';
+    t.textContent = abgelehnt
+      ? 'Gerade siehst du nur die Dokumente im Claude-Konto. Der Zugriff auf deinen Ordner ist abgelehnt. Ändern kannst du das in der Claude-App unter den Rechten dieses Artefakts («Dateien und Programme» erlauben).'
+      : 'Gerade siehst du nur die Dokumente im Claude-Konto. Deine Dokumente im Ordner «Bau/Lernwerkzeug-Artefakt/Daten» sind erst nach dem Erlauben sichtbar.';
+    band.appendChild(t);
+    function fertig() { return Promise.resolve().then(beiErlaubt).then(bandWeg); }
+    function fehlerZeigen(e, knopf) {
+      if (knopf) knopf.disabled = false;
+      try { if (LW.ui && LW.ui.fehler) LW.ui.fehler('Der Ordner liess sich nicht aktivieren', e); } catch (x) { /* Meldung darf nichts verdecken */ }
+    }
+    var knopf = null;
+    if (!abgelehnt) {
+      if (LW.ui && LW.ui.knopf) {
+        knopf = LW.ui.knopf('Erlauben', 'haupt', function () {
+          knopf.disabled = true;
+          erlauben(D).then(function (ja) {
+            if (ja) return fertig();
+            return rechtStand(D).then(function (s) { zeigeBand(s, D, beiErlaubt); });
+          }).then(null, function (e) { fehlerZeigen(e, knopf); });
+        });
+        band.appendChild(knopf);
+      }
+    } else if (D && D.permissions && D.permissions.manage && LW.ui && LW.ui.knopf) {
+      knopf = LW.ui.knopf('Rechte verwalten', 'haupt', function () {
+        knopf.disabled = true;
+        Promise.resolve().then(function () { return D.permissions.manage(); }).then(function () { return rechtStand(D); }).then(function (s) {
+          if (s === 'granted') return fertig();
+          knopf.disabled = false;
+        }).then(null, function (e) { fehlerZeigen(e, knopf); });
+      });
+      band.appendChild(knopf);
+    }
+    document.body.insertBefore(band, document.body.firstChild);
+  }
+
+  /* ---------- Abgleich Konto -> Ordner: fehlendes und neueres aus dem Konto holen, nichts löschen, das Konto bleibt unverändert ---------- */
+  /* -> Promise<{ neu, ersetzt, gleich, ordnerNeuer, geloescht: [id], medien: n, fehler: [{ id, text }] }>. Schlüssel zuerst, Eintrag im Index danach;
+     Ordner-Index und -mi am Schluss einmal (nur bei Änderung). 'korb' im Index bleibt, wie er im Ordner ist. */
+  var abgleichLaeuft = null;
+  /* Endgültig im Ordner gelöschte Dokumente (id -> Zeit), damit der Abgleich sie nicht aus dem Konto zurückholt. Aufruf aus A.loeschen. */
+  var WEG = 'abgleich-weg';
+  function vermerkeGeloescht(id) {
+    var n = brauchtF(); if (n) return n;
+    return kv.get(WEG).then(function (x) {
+      var ids = (x && x.ids) || {}; ids[id] = new Date().toISOString();
+      return kv.set(WEG, { ids: ids });
+    });
+  }
+  function abgleich(kontoKv, opt) {
+    var n = brauchtF(); if (n) return n;
+    if (abgleichLaeuft) return abgleichLaeuft;
+    var res = { neu: [], ersetzt: [], gleich: [], ordnerNeuer: [], geloescht: [], medien: 0, fehler: [] };
+    var ixO = null, miO = null, geaendert = false, miGeaendert = false;
+    function lies(k) { return kontoKv.get(k); }
+    function kopiere(ks) {
+      return ks.reduce(function (p, k) {
+        return p.then(function () {
+          return lies(k).then(function (v) {
+            if (v == null) throw new Error('«' + k + '» fehlt im Konto.');
+            return kv.set(k, v);
+          });
+        });
+      }, Promise.resolve());
+    }
+    function kopiereDok(id) {
+      var luecken = [];
+      return dokSchluessel(id, lies, luecken).then(function (ks) {
+        if (luecken.length) throw new Error('«' + luecken[0] + '» fehlt im Konto.');
+        return kopiere(ks);
+      });
+    }
+    abgleichLaeuft = Promise.all([lies('index'), kv.get('index'), lies('mi'), kv.get('mi'), kv.get(WEG)]).then(function (r) {
+      var ixK = r[0], dokK = (ixK && ixK.dokumente) || {}, weg = (r[4] && r[4].ids) || {};
+      ixO = r[1]; miO = r[3];
+      var dokO = (ixO && ixO.dokumente) || {}, miK = r[2], mapK = (miK && miK.medien) || {}, mapO = (miO && miO.medien) || {};
+      var ids = Object.keys(dokK);
+      var p = ids.reduce(function (p, id) {
+        return p.then(function () {
+          var ek = dokK[id], eo = dokO[id];
+          /* Im Ordner endgültig gelöscht: nicht aus dem Konto zurückholen, ausser das Konto hat danach eine neuere Änderung */
+          if (!eo && weg[id] && String(ek && ek.geaendert || '') <= String(weg[id])) { res.geloescht.push(id); return; }
+          if (!eo) {
+            return kopiereDok(id).then(function () { dokO[id] = ek; res.neu.push(id); geaendert = true; });
+          }
+          var gk = String(ek && ek.geaendert != null ? ek.geaendert : ''), go = String(eo.geaendert != null ? eo.geaendert : '');
+          if (gk > go) {
+            return kopiereDok(id).then(function () {
+              var e = JSON.parse(JSON.stringify(ek));
+              if (eo.korb) e.korb = eo.korb; else delete e.korb;
+              dokO[id] = e; res.ersetzt.push(id); geaendert = true;
+            });
+          }
+          (gk === go ? res.gleich : res.ordnerNeuer).push(id);
+        }).then(null, function (e) { res.fehler.push({ id: id, text: e && e.message ? e.message : String(e) }); });
+      }, Promise.resolve());
+      return p.then(function () {
+        return Object.keys(mapK).reduce(function (p, mid) {
+          if (Object.prototype.hasOwnProperty.call(mapO, mid)) return p;
+          return p.then(function () {
+            var luecken = [];
+            return medienSchluessel(mid, lies, luecken).then(function (ks) {
+              if (luecken.length) throw new Error('«' + luecken[0] + '» fehlt im Konto.');
+              return kopiere(ks);
+            }).then(function () { mapO[mid] = mapK[mid]; res.medien++; miGeaendert = true; });
+          }).then(null, function (e) { res.fehler.push({ id: mid, text: e && e.message ? e.message : String(e) }); });
+        }, Promise.resolve());
+      }).then(function () {
+        var q = Promise.resolve();
+        if (geaendert) { var neuIx = {}; Object.keys(ixO || {}).forEach(function (k) { neuIx[k] = ixO[k]; }); neuIx.dokumente = dokO; q = q.then(function () { return kv.set('index', neuIx); }); }
+        if (miGeaendert) { var neuMi = {}; Object.keys(miO || {}).forEach(function (k) { neuMi[k] = miO[k]; }); neuMi.medien = mapO; q = q.then(function () { return kv.set('mi', neuMi); }); }
+        return q;
+      }).then(function () { return res; });
+    });
+    var frei = function () { abgleichLaeuft = null; };
+    abgleichLaeuft.then(frei, frei);
+    return abgleichLaeuft;
+  }
+
   LW.ablageDatei = {
     ersteFrage: ersteFrage, gefragtSchluessel: GEFRAGT,
     art: 'datei', ordner: ORDNER, marke: MARKE,
     bereit: bereit, kv: kv, uebernahme: uebernahme, schluesselListe: schluesselListe, schluessel: schluessel,
-    dateiName: dateiName, schluesselAus: schluesselAus
+    dateiName: dateiName, schluesselAus: schluesselAus,
+    aktivSchluessel: AKTIV, merkeAktiv: merkeAktiv, warAktiv: warAktiv, rechtStand: rechtStand, erlauben: erlauben,
+    hinweisNachUpdate: hinweisNachUpdate, zeigeBand: zeigeBand, bandWeg: bandWeg, abgleich: abgleich, vermerkeGeloescht: vermerkeGeloescht, wegSchluessel: WEG
   };
 })();

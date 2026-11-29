@@ -6,6 +6,7 @@
   var MAX_AUTO_FASSUNGEN = 20;
   A.art = null;                // 'konto' | 'browser' | 'datei'
   var kv = null;
+  var kontoKvRef = null;       // die Konto-Unterlage, auch nachdem kv auf die Datei-Ablage wechselt (für den Abgleich)
   var geladenGen = {};         // docId -> gen, mit der dieses Fenster arbeitet
 
   function mitFrist(p, ms, was) {
@@ -37,21 +38,70 @@
     var db = r[0], user = r[1];
     if (db && user && user.id) {
       return Promise.resolve(user.id()).then(function (uid) {
-        if (uid) { kv = kontoKv(db, uid); A.art = 'konto'; return 'konto'; }
+        if (uid) { kv = kontoKv(db, uid); kontoKvRef = kv; A.art = 'konto'; return 'konto'; }
         kv = browserKv(); A.art = 'browser'; return 'browser';
       }, function () { kv = browserKv(); A.art = 'browser'; return 'browser'; });
     }
     kv = browserKv(); A.art = 'browser'; return 'browser';
   });
   /* Datei-Ablage (Paket «Ablage Datei»): nur in der installierten App mit dem Recht «Dateien und Programme»; sonst bleibt alles wie bisher.
-     Beim ersten Start fragt die App einmal nach dem Recht (David 27.11.2026: «ja»); danach nie wieder von selbst. */
+     Beim ersten Start fragt die App einmal nach dem Recht (David 27.11.2026: «ja»). War die Ablage schon aktiv und steht das Recht nach einem
+     App-Update wieder auf «prompt», kommt ein Hinweis; bei «Später» oder «abgelehnt» bleibt das Konto, mit einem Band oben (A.rueckfall). */
+  A.rueckfall = null;          // null | 'prompt' | 'denied' | 'unavailable': das Konto ist sichtbar, obwohl die Ordner-Ablage schon einmal aktiv war
+  A._neuLaden = function () { window.location.reload(); };   // im Test ersetzbar
+  function zuDatei(AD, dkv, art) {
+    AD.merkeAktiv();
+    var davor = Promise.resolve(null);
+    if (art === 'konto') {
+      davor = AD.uebernahme(kv, { fortschritt: function (x) { LW.melde('ablage-uebernahme', x); } }).then(function (r) { A.uebernahme = r; }, function (e) {
+        A.uebernahmeFehler = e; console.warn('Übernahme in die Datei-Ablage ging nicht, es bleibt bei «' + art + '»:', e && e.message); throw null;
+      }).then(function () {
+        /* Geht der Abgleich nicht, trotzdem den Ordner zeigen (kein stilles Umschwenken aufs Konto); das Konto bleibt unverändert */
+        return AD.abgleich(kontoKvRef).then(function (r) { A.abgleich = r; }, function (e) {
+          A.abgleichFehler = e; console.warn('Abgleich mit dem Konto ging nicht:', e && e.message);
+          if (LW.ui && LW.ui.toast) LW.ui.toast('Dokumente aus dem Claude-Konto liessen sich gerade nicht in deinen Ordner kopieren. Beim nächsten Start versucht es Basic Skills Studio wieder; im Konto bleibt alles erhalten.', 'hinweis');
+        });
+      });
+    }
+    return davor.then(function () { kv = dkv; A.art = 'datei'; A.rueckfall = null; return 'datei'; }, function (e) {
+      if (e !== null) throw e;   // null = oben schon gemeldet
+      return art;
+    });
+  }
+  /* Nach dem Erlauben im Band: offenes Dokument sichern, Ordner öffnen, Konto abgleichen, neu laden. -> Promise<{ abgleich }> */
+  A.ordnerAktivieren = function (D) {
+    var AD = LW.ablageDatei;
+    return Promise.resolve().then(function () { return LW.jetztSpeichern ? LW.jetztSpeichern(true) : true; }).then(function (ok) {
+      if (ok === false) throw new Error('Das offene Dokument liess sich nicht speichern. Der Ordner wird noch nicht aktiviert.');
+      return AD.bereit(D);
+    }).then(function (dkv) {
+      if (!dkv) throw new Error('Der Ordner ist noch nicht freigegeben.');
+      AD.merkeAktiv();
+      var davor = kontoKvRef ? AD.uebernahme(kontoKvRef, { fortschritt: function (x) { LW.melde('ablage-uebernahme', x); } }) : Promise.resolve(null);
+      return davor.then(function (r) { A.uebernahme = r; return kontoKvRef ? AD.abgleich(kontoKvRef) : null; });
+    }).then(function (ab) {
+      A.abgleich = ab;
+      if (LW.ui && LW.ui.toast) LW.ui.toast('Deine Dokumente aus dem Ordner sind wieder da. Basic Skills Studio lädt neu.', 'ok');
+      setTimeout(function () { A._neuLaden(); }, 1200);
+      return { abgleich: ab };
+    });
+  };
   A.bereit = kontoStand.then(function (art) {
     if (!LW.ablageDatei) return art;
-    return LW.faehigkeit('desktop').then(function (D) { return LW.ablageDatei.ersteFrage(D).then(function () { return LW.ablageDatei.bereit(D); }); }).then(function (dkv) {
-      if (!dkv) return art;
-      var davor = art === 'konto' ? LW.ablageDatei.uebernahme(kv, { fortschritt: function (x) { LW.melde('ablage-uebernahme', x); } }) : Promise.resolve(null);
-      return davor.then(function (r) { A.uebernahme = r; kv = dkv; A.art = 'datei'; return 'datei'; },
-        function (e) { A.uebernahmeFehler = e; console.warn('Übernahme in die Datei-Ablage ging nicht, es bleibt bei «' + art + '»:', e && e.message); return art; });
+    return LW.faehigkeit('desktop').then(function (D) {
+      var AD = LW.ablageDatei, warAktiv = AD.warAktiv();   // vor ersteFrage lesen (sie setzt den alten Merker); war der Ordner schon aktiv, gibt es keine Frage vom ersten Start mehr
+      return (warAktiv ? Promise.resolve(false) : AD.ersteFrage(D)).then(function () { return AD.rechtStand(D); }).then(function (s) {
+        if (s === 'prompt' && warAktiv) return AD.hinweisNachUpdate(D).then(function (x) { return x === 'granted' ? 'granted' : (x === 'denied' ? 'denied' : 'prompt'); });
+        return s;
+      }).then(function (stand) {
+        return AD.bereit(D).then(function (dkv) {
+          if (!dkv) {
+            if (warAktiv && D && D.fs && stand !== 'keinfs') { A.rueckfall = stand; AD.zeigeBand(stand, D, function () { return A.ordnerAktivieren(D); }); }
+            return art;
+          }
+          return zuDatei(AD, dkv, art);
+        });
+      });
     }, function () { return art; });
   });
 
@@ -461,7 +511,8 @@
         }).then(function () { return kv.del('fl-' + id).catch(function () {}); })
           .then(function () { return kv.del('d-' + id); })
           .then(function () { return medienFreigeben(id).catch(function () { /* Reste stören nicht */ }); })
-          .then(leseIndex).then(function (ix) { delete ix[id]; delete geladenGen[id]; return schreibeIndex(ix); });
+          .then(leseIndex).then(function (ix) { delete ix[id]; delete geladenGen[id]; return schreibeIndex(ix); })
+          .then(function () { if (A.art === 'datei' && LW.ablageDatei && LW.ablageDatei.vermerkeGeloescht) return LW.ablageDatei.vermerkeGeloescht(id).catch(function (e) { console.warn('Vermerk «gelöscht» ging nicht', e && e.message); }); });
       });
     });
   };
