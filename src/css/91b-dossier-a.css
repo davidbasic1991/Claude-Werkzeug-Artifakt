@@ -148,3 +148,31 @@
 .lw-ic-sf-knopf:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
 .lw-ic-sf-probe{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:30px;font-size:12px;font-weight:600}
 @media (max-width:640px){.lw-ic-galeriekopf{grid-template-columns:1fr}.lw-ic-sf-tabelle{grid-template-columns:repeat(4,minmax(0,1fr))}.lw-ic-sf-ecke,.lw-ic-sf-zeile{grid-column:1/-1}}
+/* == sb == Schaubild-Galerie (65b-schaubild-formen.js), Präfix .lw-sbf- (nicht .lw-sb-: das gehört 65-schaubild.js) */
+.lw-sbf-galerie{display:flex;flex-direction:column;gap:var(--a3)}
+.lw-sbf-galerie [hidden]{display:none !important}
+.lw-sbf-titel{margin:0;font-size:var(--fs);line-height:var(--lh);font-weight:var(--fett-titel)}
+.lw-sbf-farben{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--a2)}
+.lw-sbf-farbe{display:flex;flex-direction:column;align-items:flex-start;gap:var(--a1);min-height:44px;padding:var(--a2) var(--a3);border:1px solid var(--linie-leise);border-radius:var(--r-karte);background-color:var(--kachel);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.lw-sbf-farbe:hover{background-color:var(--flaeche-erhoeht);border-color:var(--linie)}
+.lw-sbf-farbe:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-sbf-farbe.lw-sbf-gewaehlt,.lw-sbf-farbe[aria-checked="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);border-color:transparent;box-shadow:var(--ring),var(--schatten-knopf)}
+.lw-sbf-farbe.lw-sbf-gewaehlt:focus-visible{outline-color:var(--fokus-auf-sand);outline-offset:-2px}
+.lw-sbf-punkte{display:flex;gap:2px}
+.lw-sbf-punkte i{display:block;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.lw-sbf-fname{font-size:.85em;line-height:1.2}
+.lw-sbf-optionen{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:var(--a3);align-items:end}
+.lw-sbf-feld{display:flex;flex-direction:column;gap:var(--a1);min-width:0}
+.lw-sbf-feld>span:first-child{font-size:.85em;color:var(--text-2)}
+.lw-sbf-feld select{width:100%;box-sizing:border-box}
+.lw-sbf-regler{width:100%;box-sizing:border-box;margin:0}
+.lw-sbf-anzahl-wert{font-size:.85em;color:var(--text-2)}
+.lw-sbf-hinweis{margin:0;min-height:2.4em}
+.lw-sbf-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--a3)}
+.lw-sbf-karte{align-items:stretch;text-align:left;font:inherit}
+.lw-sbf-vor{display:flex;align-items:center;justify-content:center;height:130px;padding:var(--a2);box-sizing:border-box;background:#fff;color:#000;border-radius:var(--r2);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);overflow:hidden}
+.lw-sbf-vor svg{display:block;width:100%;height:100%}
+.lw-sbf-name{font-weight:600;line-height:1.25}
+.lw-sbf-kennung{font-size:.8em;opacity:.75}
+@media (max-width:640px){.lw-sbf-raster{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* == /sb == */

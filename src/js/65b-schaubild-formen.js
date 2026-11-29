@@ -4,6 +4,7 @@
    Aufbau: reine Rechnung (ohne DOM) LW.schaubildFormen.erzeuge(art, opt) -> { b, h, teile:[Rahmen], name }, dann einfuegen() (eine Änderung, Gruppe über LW.objekte.logik.gruppieren).
    Befehl: schaubild.dossier (arg: { art, pal, form, fuell, n } oder leer = Galerie). Farbwelten: A, B, C (gemessene Hex-Werte der Dossiers) und drei Abwandlungen.
    Text: Textrahmen mit Absatzvorlage «standard», Schrift/Grösse/Farbe als Zeichenformat (span data-fmt); Schrift Century Gothic.
+   Anschluss für LW.varianten: LW.schaubildFormen.objekte(s, ort, doc) -> [Rahmen], synchron, ohne LW.aendern (Signatur bei der Funktion unten).
    Nicht drin: echter Farbverlauf (Formen kennen keinen; dafür Stufen), Balkendiagramme A5-10/A5-11 (die liegen bei den Diagrammen, 84-diagramme.js). */
 (function () {
   'use strict';
@@ -39,14 +40,21 @@
   function ton(p, t) { t = Math.max(0, Math.min(1, t)); return t < 0.5 ? mix(p.hell, p.band, t * 2) : mix(p.band, p.dunkel, (t - 0.5) * 2); }
   function reihe(p, i, n) { return n < 2 ? p.mittel : ton(p, 0.45 + 0.55 * i / (n - 1)); }
   function auf(p, fuellung) { return lum(fuellung) < 150 ? '#FFFFFF' : p.text; }
+  /* Kontrast nach WCAG; lesbar(): bleibt die Schriftfarbe auf der Fläche unter 3:1, wird die bessere von Weiss, Text- und Dunkelfarbe der Farbwelt genommen */
+  function relLum(h) { return hexNum(h).map(function (c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }).reduce(function (s, v, i) { return s + v * [0.2126, 0.7152, 0.0722][i]; }, 0); }
+  function kontrast(a, b) { var x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function lesbar(farbe, fuellung, p) {
+    if (kontrast(farbe, fuellung) >= 3) return farbe;
+    return ['#FFFFFF', p.text, p.dunkel].reduce(function (best, c) { return kontrast(c, fuellung) > kontrast(best, fuellung) ? c : best; }, farbe);
+  }
 
   /* ---------- Zeichner ---------- */
   function block(l, z) {
-    var fs = Math.max(5, Math.round((l.fs || 10) * z.s * 2) / 2), t = '<span data-fmt="1" style="font-family:' + SCHRIFT + ';font-size:' + fs + 'pt;color:' + (l.farbe || z.pal.text) + '">' + esc(l.t) + '</span>';
+    var fs = Math.max(5, Math.round((l.fs || 10) * z.s * 2) / 2), t = '<span data-fmt="1" style="font-family:' + SCHRIFT + ';font-size:' + fs + 'pt;color:' + (l.fuell ? lesbar(l.farbe || z.pal.text, l.fuell, z.pal) : (l.farbe || z.pal.text)) + '">' + esc(l.t) + '</span>';
     if (l.fett) t = '<b>' + t + '</b>';
     if (l.kursiv) t = '<i>' + t + '</i>';
     var ausr = l.ausr || 'mitte';
-    return { id: nid('b'), typ: 'absatz', vorlage: 'standard', html: t, liste: null, ausrichtung: ausr === 'links' ? null : ausr, zeilenhoehe: 1.15 };
+    return { id: nid('b'), typ: 'absatz', vorlage: 'standard', html: t, liste: null, ausrichtung: ausr === 'links' ? null : ausr, zeilenhoehe: 1.15, davor: 0 };
   }
   function Zeichner(pal, B, o) {
     var z = { pal: pal, B: B, s: B / 170, o: o || {}, teile: [] };
@@ -56,7 +64,7 @@
       p = p || {};
       var arr = typeof zeilen === 'string' ? zeilen.split('\n').map(function (t) { return { t: t }; }) : zeilen;
       var bl = arr.map(function (l) {
-        return block({ t: l.t, fs: l.fs || p.fs || 10, fett: l.fett != null ? l.fett : p.fett, kursiv: l.kursiv, farbe: l.farbe || p.farbe, ausr: l.ausr || p.ausr }, z);
+        return block({ t: l.t, fs: l.fs || p.fs || 10, fett: l.fett != null ? l.fett : p.fett, kursiv: l.kursiv, farbe: l.farbe || p.farbe, ausr: l.ausr || p.ausr, fuell: p.fuell }, z);
       });
       var r = { id: nid('r'), typ: 'text', platzhalter: null, rolle: 'frei', x: rund(x), y: rund(y), b: rund(b), h: rund(h), bloecke: bl, name: p.name || 'Text' };
       var st = {};
@@ -65,6 +73,9 @@
       if (p.radius != null && (Array.isArray(p.radius) ? p.radius.some(function (q) { return q > 0; }) : p.radius > 0)) st.radius = Array.isArray(p.radius) ? p.radius.map(rund) : rund(p.radius);
       st.innen = (p.innen || [0.6, 1.2, 0.6, 1.2]).map(function (q) { return rund(q * (p.innenSkaliert === false ? 1 : z.s)); });
       st.vertikal = p.vert || 'mitte';
+      /* Der Absatz «standard» hat 6 pt Abstand danach; der steht auch unter dem letzten Absatz und schöbe den Text aus der Mitte (gemessen: 4 px zu hoch).
+         Ausgleich: oben so viel mehr Innenabstand, dass die Mitte wieder stimmt (Innenabstand oben + 6 pt = Mitte um 3 pt nach unten). */
+      if (st.vertikal === 'mitte') st.innen[0] = rund(st.innen[0] + 6 * PT);
       r.stil = st;
       if (p.drehung) r.drehung = rund(p.drehung);
       z.teile.push(r);
@@ -166,8 +177,8 @@
       z.linie(X(40), X(62), X(220), X(34), p.dunkel, 4 * k / PT, 'Balken');
       [[40, 62, 16, 106], [40, 62, 64, 106], [220, 34, 196, 72], [220, 34, 244, 72]].forEach(function (q, j) { z.linie(X(q[0]), X(q[1]), X(q[2]), X(q[3]), p.dunkel, 0.9, 'Faden ' + (j + 1)); });
       z.form(X(124), X(42), X(12), X(12), 'kreis', { fuell: '#FFFFFF', linie: p.dunkel, lw: 2.2, name: 'Drehpunkt' });
-      z.form(X(10), X(106), X(60), X(20), 'halbkreis', { fuell: p.hell, linie: p.dunkel, lw: 0.9, spiegelV: true, name: 'Schale links' });
-      z.form(X(190), X(72), X(60), X(20), 'halbkreis', { fuell: p.hell, linie: p.dunkel, lw: 0.9, spiegelV: true, name: 'Schale rechts' });
+      z.form(X(10), X(106), X(60), X(20), 'halbkreis', { fuell: p.hell, linie: p.dunkel, lw: 0.9, drehung: 180, name: 'Schale links' });
+      z.form(X(190), X(72), X(60), X(20), 'halbkreis', { fuell: p.hell, linie: p.dunkel, lw: 0.9, drehung: 180, name: 'Schale rechts' });
       z.form(X(22), X(80), X(36), X(26), 'rund-rechteck', { fuell: p.mittel, lw: 0, name: 'Gewicht links' });
       var w = Math.min(12, (56 - (n - 1) * 3) / n), gx = 220 - (n * w + (n - 1) * 3) / 2;
       for (i = 0; i < n; i++) z.form(X(gx + i * (w + 3)), X(72 - w), X(w), X(w), 'rund-rechteck', { fuell: p.akzent, lw: 0, name: 'Gewicht rechts ' + (i + 1) });
@@ -356,16 +367,17 @@
   vorlage({ id: 'verlauf', kennung: 'A5-16', name: 'Zeitleiste mit Farbverlauf', wort: 'zeitleiste verlauf regel minuten konzentration ampel', anzahl: null, stilbar: false,
     tipp: 'Farbverlauf in 16 Stufen (ein echter Verlauf ist bei Formen nicht möglich), rechts die Kapsel «Konzentration erschöpft».',
     bau: function (z) {
-      var p = z.pal, B = z.B, bw = B * 0.7, h = z.m(9), m = 16, i, v = p.verlauf, sw = bw / m;
+      var p = z.pal, B = z.B, bw = B * 0.7, h = z.m(9), m = 16, i, v = p.verlauf, sw = bw / m, y0 = z.m(8);
+      z.text(0, 0, B * 0.6, z.m(6.5), 'Aufmerksamkeit im Verlauf', { fs: 10, fett: true, farbe: p.dunkel, ausr: 'links', name: 'Titel' });
       for (i = 0; i < m; i++) {
         var t = i / (m - 1), f = t < 0.5 ? mix(v[0], v[1], t * 2) : mix(v[1], v[2], (t - 0.5) * 2), r = h / 2;
-        z.text(i * sw, 0, sw + (i < m - 1 ? 0.05 : 0), h, '', { fuell: f, radius: [i === 0 ? r : 0, i === m - 1 ? r : 0, i === m - 1 ? r : 0, i === 0 ? r : 0], name: 'Stufe ' + (i + 1) });
+        z.text(i * sw, y0, sw + (i < m - 1 ? 0.05 : 0), h, '', { fuell: f, radius: [i === 0 ? r : 0, i === m - 1 ? r : 0, i === m - 1 ? r : 0, i === 0 ? r : 0], name: 'Stufe ' + (i + 1) });
       }
-      z.text(bw + z.m(4), 0, B - bw - z.m(4), h, 'Konzentration erschöpft', { fuell: p.hell, kontur: { farbe: p.rand, breite: 1.2, art: 'gestrichelt' }, radius: h / 2, fs: 9, fett: true, farbe: p.dunkel, name: 'Kapsel' });
-      z.balken(0, h + z.m(1), z.m(0.6), z.m(5), p.dunkel, 'Strich links');
-      z.balken(bw - z.m(0.6), h + z.m(1), z.m(0.6), z.m(5), p.dunkel, 'Strich rechts');
-      z.text(0, h + z.m(6.5), B * 0.3, z.m(6), '0 Min.', { fs: 9, fett: true, farbe: p.dunkel, ausr: 'links', name: 'Beschriftung links' });
-      z.text(bw - B * 0.3, h + z.m(6.5), B * 0.3, z.m(6), '20 Min.', { fs: 9, fett: true, farbe: p.dunkel, ausr: 'rechts', name: 'Beschriftung rechts' });
+      z.text(bw + z.m(4), y0, B - bw - z.m(4), h, 'Konzentration erschöpft', { fuell: p.hell, kontur: { farbe: p.rand, breite: 1.2, art: 'gestrichelt' }, radius: h / 2, fs: 9, fett: true, farbe: p.dunkel, name: 'Kapsel' });
+      z.balken(0, y0 + h + z.m(1), z.m(0.6), z.m(5), p.dunkel, 'Strich links');
+      z.balken(bw - z.m(0.6), y0 + h + z.m(1), z.m(0.6), z.m(5), p.dunkel, 'Strich rechts');
+      z.text(0, y0 + h + z.m(6.5), B * 0.3, z.m(6), '0 Min.', { fs: 9, fett: true, farbe: p.dunkel, ausr: 'links', name: 'Beschriftung links' });
+      z.text(bw - B * 0.3, y0 + h + z.m(6.5), B * 0.3, z.m(6), '20 Min.', { fs: 9, fett: true, farbe: p.dunkel, ausr: 'rechts', name: 'Beschriftung rechts' });
     } });
 
   /* Prozess (Ausführung wählbar: Familie A eckig, B Pillen, C Linien, Abwandlungen) */
@@ -385,7 +397,7 @@
   vorlage({ id: 'zyklus', kennung: 'Zyklus', name: 'Zyklus', wort: 'zyklus kreis kreislauf stationen pfeile runde', anzahl: { min: 3, max: 8, std: 4, wort: 'Stationen' }, stilbar: true,
     tipp: 'Stationen auf einem Kreis, Pfeile dazwischen, in der Mitte ein Titel.',
     bau: function (z, n) {
-      var p = z.pal, B = z.B, H = B * 0.56, cx = B / 2, cy = H / 2, w = n > 6 ? B * 0.17 : B * 0.21, h = z.m(11), Rx = B / 2 - w / 2 - z.m(1), Ry = H / 2 - h / 2 - z.m(1), i;
+      var p = z.pal, B = z.B, w = n > 6 ? B * 0.17 : B * 0.21, h = z.m(11), Rx = B * (n > 6 ? 0.31 : n > 4 ? 0.29 : 0.24), Ry = B * (n > 4 ? 0.22 : 0.15), cx = Rx + w / 2, cy = Ry + h / 2, i;
       var tit = ['Planen', 'Handeln', 'Prüfen', 'Anpassen', 'Festigen', 'Teilen', 'Staunen', 'Fragen'];
       for (i = 0; i < n; i++) {
         var ph = (-90 + 360 * i / n) * Math.PI / 180, ph2 = (-90 + 360 * (i + 0.5) / n) * Math.PI / 180;
@@ -457,27 +469,45 @@
     var f = doc.format, r = doc.raender || { l: 20, r: 20, o: 20, u: 20 };
     return { b: f.b, h: f.h, nutzb: f.b - r.l - r.r, nutzh: f.h - r.o - r.u, l: r.l, o: r.o };
   }
+  /* Synchron, ohne LW.aendern: erzeugt die Rahmen eines Schaubilds an einem Ort und gibt sie zurück (Anschluss für LW.varianten, Teiltyp «objekte»).
+     s   = { art, pal, n, form, fuellung }   (art: Vorlagen-Id aus S.VORLAGEN; pal: A|B|C|pastell|kuehl|dunkel; n: Anzahl; form: eckig|rund|pille; fuellung: voll|hell|rand; alles ausser art darf fehlen)
+     ort = { seite, x, y, einhaengen }       (seite: Seitenobjekt oder Seiten-Id; x, y: linke obere Ecke in mm, fehlt = waagerecht mittig, oben am Rand;
+                                              einhaengen: false = nur zurückgeben; sonst werden die Rahmen in seite.rahmen gelegt und als Gruppe eingetragen)
+     doc = Dokument (Format, Ränder); fehlt = LW.zustand.doc.
+     Rückgabe: Array der Rahmen (Eigenschaften .gruppe = Gruppen-Id, .b/.h/.name am Array); Seite zu gross: das Schaubild wird verkleinert. */
+  S.objekte = function (s, ort, doc) {
+    s = s || {}; ort = ort || {}; doc = doc || (LW.zustand && LW.zustand.doc);
+    var m = seitenMass(doc), o = S.optionen(s.art, { pal: s.pal, n: s.n, form: s.form, fuell: s.fuellung || s.fuell }), pa = doc.art === 'praesentation';
+    var bz = Math.min(pa ? m.b * 0.8 : 170, m.nutzb > 40 ? m.nutzb : m.b * 0.8), E = S.erzeuge(o.art, { pal: o.pal, n: o.n, form: o.form, fuell: o.fuell, b: bz });
+    var maxh = m.nutzh > 40 ? m.nutzh : m.h * 0.9;
+    if (E.h > maxh) E = S.erzeuge(o.art, { pal: o.pal, n: o.n, form: o.form, fuell: o.fuell, b: bz * maxh / E.h });
+    var seite = ort.seite && typeof ort.seite === 'object' ? ort.seite : (doc.seiten || []).filter(function (q) { return q.id === ort.seite; })[0] || doc.seiten[0];
+    var ox = ort.x != null ? +ort.x : rund((m.b - E.b) / 2), oy = ort.y != null ? +ort.y : rund(Math.max(m.o, (m.h - E.h) / 2)), gid = LW.neueId('g');
+    E.teile.forEach(function (r) {
+      r.x = rund(r.x + ox); r.y = rund(r.y + oy);
+      if (r.typ === 'text') LW.rahmenBloecke(r).forEach(function (bl) { if (LW.saeubern) bl.html = LW.saeubern(bl.html); });
+    });
+    if (ort.einhaengen !== false) {
+      if (!seite.rahmen) seite.rahmen = [];
+      E.teile.forEach(function (r) { seite.rahmen.push(r); });
+      O_gruppieren(E.teile, gid, seite);
+    } else E.teile.forEach(function (r) { r.gruppe = gid; });
+    E.teile.gruppe = gid; E.teile.b = E.b; E.teile.h = E.h; E.teile.name = E.name; E.teile.art = o.art;
+    return E.teile;
+  };
+  function O_gruppieren(teile, gid, seite) { LW.objekte.logik.gruppieren(teile, gid, seite); }
+
   S.einfuegen = function (art, opt) {
     var O = LW.objekte, doc = LW.zustand && LW.zustand.doc;
     if (!O) return false;
     var g = O.grund(); if (g !== true) { LW.ui.toast(g, 'hinweis'); return false; }
-    var m = seitenMass(doc), o = S.optionen(art, opt), pa = doc.art === 'praesentation';
-    var bz = Math.min(pa ? m.b * 0.8 : 170, m.nutzb > 40 ? m.nutzb : m.b * 0.8), E = S.erzeuge(art, { pal: o.pal, n: o.n, form: o.form, fuell: o.fuell, b: bz });
-    var maxh = m.nutzh > 40 ? m.nutzh : m.h * 0.9;
-    if (E.h > maxh) E = S.erzeuge(art, { pal: o.pal, n: o.n, form: o.form, fuell: o.fuell, b: bz * maxh / E.h });
-    var sid = LW.zustand.seitenId; if (!LW.seite(sid)) sid = doc.seiten[0].id;
-    var ox = rund((m.b - E.b) / 2), oy = rund(Math.max(m.o, (m.h - E.h) / 2)), gid = LW.neueId('g'), ids = [];
-    E.teile.forEach(function (r) {
-      r.x = rund(r.x + ox); r.y = rund(r.y + oy); ids.push(r.id);
-      if (r.typ === 'text') LW.rahmenBloecke(r).forEach(function (bl) { if (LW.saeubern) bl.html = LW.saeubern(bl.html); });
-    });
-    var ok = LW.aendern(E.name + ' einfügen', function (d) {
-      var s = LW.seite(sid);
-      E.teile.forEach(function (r) { s.rahmen.push(r); });
-      O.logik.gruppieren(E.teile, gid, s);
+    var o = S.optionen(art, opt), sid = LW.zustand.seitenId; if (!LW.seite(sid)) sid = doc.seiten[0].id;
+    var teile = null;
+    var ok = LW.aendern(S.vorlage(o.art).name + ' einfügen', function (d) {
+      teile = S.objekte({ art: o.art, pal: o.pal, n: o.n, form: o.form, fuellung: o.fuell }, { seite: LW.seite(sid) }, d);
     }, { seiten: [sid] });
-    if (ok) { O.waehle(ids); if (LW.ui && LW.ui.toast) LW.ui.toast(E.name + ' eingefügt. Ein Klick wählt das ganze Schaubild, ein Doppelklick ein einzelnes Teil.', 'ok'); }
-    return ok ? gid : false;
+    if (ok && teile) { O.waehle(teile.map(function (r) { return r.id; })); if (LW.ui && LW.ui.toast) LW.ui.toast(teile.name + ' eingefügt. Ein Klick wählt das ganze Schaubild, ein Doppelklick ein einzelnes Teil.', 'ok'); }
+    return ok && teile ? teile.gruppe : false;
   };
 
   /* ---------- Vorschau (SVG) ---------- */
@@ -523,7 +553,7 @@
     var g = O.grund(); if (g !== true) { ui.toast(g, 'hinweis'); return false; }
     var w = { art: (start && start.art) || V[0].id, pal: (start && start.pal) || 'A', form: null, fuell: null, n: null };
     var karten = {}, dlg, anzahlBox, anzahlIn, anzahlWert, formSel, fuellSel, farbBtns = {}, hinweis;
-    var raster = el('div', { class: 'lw-sb-raster', role: 'listbox', 'aria-label': 'Schaubild wählen' });
+    var raster = el('div', { class: 'lw-sbf-raster', role: 'listbox', 'aria-label': 'Schaubild wählen' });
     function optFuer(v) {
       var o = { pal: w.pal, n: v.id === w.art && w.n != null ? w.n : undefined, form: v.stilbar && w.form ? w.form : undefined, fuell: v.stilbar && w.fuell ? w.fuell : undefined };
       return o;
@@ -535,7 +565,7 @@
     function alle() { V.forEach(zeichneKarte); }
     function waehleArt(id) {
       w.art = id; w.n = null;
-      V.forEach(function (v) { var k = karten[v.id]; k.knopf.setAttribute('aria-selected', v.id === id ? 'true' : 'false'); k.knopf.classList.toggle('lw-sb-gewaehlt', v.id === id); });
+      V.forEach(function (v) { var k = karten[v.id]; k.knopf.setAttribute('aria-selected', v.id === id ? 'true' : 'false'); k.knopf.classList.toggle('lw-sbf-gewaehlt', v.id === id); });
       var v = finde(id), a = v.anzahl;
       anzahlBox.hidden = !a;
       if (a) {
@@ -550,40 +580,40 @@
       zeichneKarte(v);
     }
     V.forEach(function (v) {
-      var vor = el('div', { class: 'lw-sb-vor' });
-      var kn = el('button', { type: 'button', class: 'lw-sb-karte lw-wahlkarte', role: 'option', 'aria-selected': 'false', 'data-art': v.id, title: v.name,
+      var vor = el('div', { class: 'lw-sbf-vor' });
+      var kn = el('button', { type: 'button', class: 'lw-sbf-karte lw-wahlkarte', role: 'option', 'aria-selected': 'false', 'data-art': v.id, title: v.name,
         on: { click: function () { waehleArt(v.id); }, dblclick: function () { einfuegenGewaehlt(); } } },
-        [vor, el('span', { class: 'lw-sb-name', text: v.name }), el('span', { class: 'lw-sb-kennung', text: v.kennung })]);
+        [vor, el('span', { class: 'lw-sbf-name', text: v.name }), el('span', { class: 'lw-sbf-kennung', text: v.kennung })]);
       karten[v.id] = { knopf: kn, vor: vor };
       raster.appendChild(kn);
     });
-    var farbReihe = el('div', { class: 'lw-sb-farben', role: 'radiogroup', 'aria-label': 'Farbwelt' });
+    var farbReihe = el('div', { class: 'lw-sbf-farben', role: 'radiogroup', 'aria-label': 'Farbwelt' });
     PAL_REIHE.forEach(function (id) {
       var p = PAL[id];
-      var b = el('button', { type: 'button', class: 'lw-sb-farbe', role: 'radio', 'aria-checked': 'false', title: p.name, 'aria-label': p.name,
+      var b = el('button', { type: 'button', class: 'lw-sbf-farbe', role: 'radio', 'aria-checked': 'false', title: p.name, 'aria-label': p.name,
         on: { click: function () { w.pal = id; markiereFarbe(); alle(); } } },
-        [el('span', { class: 'lw-sb-punkte' }, [p.dunkel, p.akzent, p.band, p.hell].map(function (c) { return el('i', { style: { background: c } }); })), el('span', { class: 'lw-sb-fname', text: p.name })]);
+        [el('span', { class: 'lw-sbf-punkte' }, [p.dunkel, p.akzent, p.band, p.hell].map(function (c) { return el('i', { style: { background: c } }); })), el('span', { class: 'lw-sbf-fname', text: p.name })]);
       farbBtns[id] = b; farbReihe.appendChild(b);
     });
-    function markiereFarbe() { PAL_REIHE.forEach(function (id) { farbBtns[id].setAttribute('aria-checked', id === w.pal ? 'true' : 'false'); farbBtns[id].classList.toggle('lw-sb-gewaehlt', id === w.pal); }); }
-    anzahlWert = el('span', { class: 'lw-sb-anzahl-wert' });
-    anzahlIn = el('input', { type: 'range', class: 'lw-sb-regler', 'aria-label': 'Anzahl der Elemente', value: '3', min: '2', max: '6', step: '1',
+    function markiereFarbe() { PAL_REIHE.forEach(function (id) { farbBtns[id].setAttribute('aria-checked', id === w.pal ? 'true' : 'false'); farbBtns[id].classList.toggle('lw-sbf-gewaehlt', id === w.pal); }); }
+    anzahlWert = el('span', { class: 'lw-sbf-anzahl-wert' });
+    anzahlIn = el('input', { type: 'range', class: 'lw-sbf-regler', 'aria-label': 'Anzahl der Elemente', value: '3', min: '2', max: '6', step: '1',
       on: { input: function () { w.n = +anzahlIn.value; anzahlWert.textContent = w.n + ' ' + (finde(w.art).anzahl.wort); zeichneKarte(finde(w.art)); } } });
-    anzahlBox = el('label', { class: 'lw-sb-feld' }, [el('span', { text: 'Anzahl' }), anzahlIn, anzahlWert]);
+    anzahlBox = el('label', { class: 'lw-sbf-feld' }, [el('span', { text: 'Anzahl' }), anzahlIn, anzahlWert]);
     function auswahl(opts, wert) { var s = el('select', { class: 'lw-auswahl' }, opts.map(function (o) { return el('option', { value: o[0], text: o[1] }); })); s.value = wert; return s; }
     formSel = auswahl([['', 'Form: nach Farbwelt'], ['eckig', 'Eckig'], ['rund', 'Abgerundet'], ['pille', 'Pillen']], '');
     fuellSel = auswahl([['', 'Füllung: nach Farbwelt'], ['voll', 'Voll'], ['hell', 'Hell mit Rand'], ['rand', 'Nur Rand (Linien)']], '');
     formSel.setAttribute('aria-label', 'Form der Kästen'); fuellSel.setAttribute('aria-label', 'Füllung der Kästen');
     formSel.addEventListener('change', function () { w.form = formSel.value || null; alle(); });
     fuellSel.addEventListener('change', function () { w.fuell = fuellSel.value || null; alle(); });
-    hinweis = el('p', { class: 'lw-text-leise lw-sb-hinweis', role: 'status' });
+    hinweis = el('p', { class: 'lw-text-leise lw-sbf-hinweis', role: 'status' });
     function einfuegenGewaehlt() {
       var v = finde(w.art), o = optFuer(v); o.n = w.n; dlg.schliessen(); return S.einfuegen(w.art, o);
     }
-    var inhalt = el('div', { class: 'lw-sb-galerie' }, [
-      el('h3', { class: 'lw-sb-titel', text: 'Farbwelt' }), farbReihe,
-      el('div', { class: 'lw-sb-optionen' }, [anzahlBox, el('label', { class: 'lw-sb-feld' }, [el('span', { text: 'Form' }), formSel]), el('label', { class: 'lw-sb-feld' }, [el('span', { text: 'Füllung' }), fuellSel])]),
-      hinweis, el('h3', { class: 'lw-sb-titel', text: 'Schaubilder' }), raster
+    var inhalt = el('div', { class: 'lw-sbf-galerie' }, [
+      el('h3', { class: 'lw-sbf-titel', text: 'Farbwelt' }), farbReihe,
+      el('div', { class: 'lw-sbf-optionen' }, [anzahlBox, el('label', { class: 'lw-sbf-feld' }, [el('span', { text: 'Form' }), formSel]), el('label', { class: 'lw-sbf-feld' }, [el('span', { text: 'Füllung' }), fuellSel])]),
+      hinweis, el('h3', { class: 'lw-sbf-titel', text: 'Schaubilder' }), raster
     ]);
     dlg = ui.dialog({ titel: 'Schaubild einfügen', breite: 760, klasse: 'lw-dialog--schaubild-dossier', inhalt: inhalt, knoepfe: [{ text: 'Abbrechen', art: 'ghost' }, { text: 'Einfügen', art: 'haupt', id: 'sb-einfuegen', aktion: function () { einfuegenGewaehlt(); return false; } }] });
     markiereFarbe(); alle(); waehleArt(w.art);
