@@ -166,19 +166,13 @@
     }
     /* sieht aus wie ein Suchfeld, öffnet das Befehlsfeld; im schmalen Fenster nur das Symbol (11-kopf.css) */
     if (!s) {
-      s = el('button', { type: 'button', class: 'lw-licht', id: 'lw-kopf-suche', 'aria-label': 'Befehle suchen', 'aria-haspopup': 'dialog', 'aria-keyshortcuts': MAC ? 'Meta+K' : 'Control+K',
-        data: { tipp: 'Befehle suchen (' + kuerzelK() + ')' }, on: { click: function () { LW.fuehreAus('befehlsfeld'); } } },
+      s = el('button', { type: 'button', class: 'lw-licht', id: 'lw-kopf-suche', 'aria-label': 'Suchen: Befehle und Text im Dokument', 'aria-haspopup': 'dialog', 'aria-keyshortcuts': MAC ? 'Meta+K' : 'Control+K',
+        data: { tipp: 'Suchen: Befehle und Text im Dokument (' + kuerzelK() + ')' }, on: { click: function () { LW.fuehreAus('befehlsfeld'); } } },
         [ui.sym('suche'), el('span', { text: 'Befehle suchen' }), el('kbd', { 'aria-hidden': 'true', text: kuerzelK() })]);
       w.insertBefore(s, w.firstChild);
     }
-    /* Davids Entscheid 28.11.2026 (ersetzt E4): Knopf «Claude-Hilfen» wieder im Kopf, links vom «?». Er öffnet den Reiter «Claude-Hilfen»
-       der rechten Leiste (Befehl hilfe.fenster, 92-hilfe.js); ohne den Befehl kein Knopf. */
-    if (!LW.befehle['hilfe.fenster']) { if (c) c.remove(); }
-    else if (!c) {
-      c = el('button', { type: 'button', class: 'lw-symbolknopf', id: 'lw-kopf-claude', 'aria-label': 'Claude-Hilfen', data: { tipp: 'Claude-Hilfen' },
-        on: { click: function () { LW.fuehreAus('hilfe.fenster'); } } }, [ui.sym('funken')]);
-      w.insertBefore(c, h);
-    }
+    /* Wunsch David 29.11.2026: nur EIN Claude-Knopf, der Reiter «Claude-Hilfen» rechts. Der Knopf im Kopf fällt weg (ersetzt den Entscheid vom 28.11.). */
+    if (c) c.remove();
   }
   function zeichneKopf() {
     if (LW.einzeilig) requestAnimationFrame(LW.einzeilig);
