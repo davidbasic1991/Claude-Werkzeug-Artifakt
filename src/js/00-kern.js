@@ -141,7 +141,7 @@
     var m = /^([\d.]+)(pt|px)$/i.exec(String(w || '').trim());
     if (!m) return null;
     var pt = parseFloat(m[1]) * (m[2].toLowerCase() === 'px' ? 0.75 : 1);
-    return isFinite(pt) ? Math.max(6, Math.min(96, Math.round(pt * 2) / 2)) : null;
+    return isFinite(pt) ? Math.max(1, Math.min(96, Math.round(pt * 2) / 2)) : null;
   }
   function fmtSchrift(w, streng) {
     var n = String(w || '').split(',')[0].replace(/^\s*["']|["']\s*$/g, '').trim();

@@ -185,7 +185,7 @@
       return Math.min(96, Math.round(jetzt) + 2);
     }
     for (i = STAFFEL.length - 1; i >= 0; i--) if (STAFFEL[i] < jetzt - 0.01) return STAFFEL[i];
-    return Math.max(6, Math.round(jetzt) - 1);
+    return Math.max(1, Math.round(jetzt) - 1);
   }
   function aendereGroesse(richtung) {
     var neu = naechsteGroesse(aktuelleGroesse(), richtung);

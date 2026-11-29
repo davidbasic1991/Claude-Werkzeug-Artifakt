@@ -316,7 +316,7 @@
   LW.vorlageAbsaetze = function (id) { var n = 0; LW.alleBloecke(function (b) { if (b.typ === 'absatz' && b.vorlage === id) n += 1; }); return n; };
   var FELDER = {
     schrift: { name: 'Schriftart', pruefe: function (w) { return LW.SCHRIFTEN.indexOf(w) >= 0 ? w : null; }, zeige: function (w) { return w; } },
-    groesse: { name: 'Schriftgrösse', pruefe: function (w) { w = parseFloat(w); return isNaN(w) ? null : Math.max(6, Math.min(96, Math.round(w * 2) / 2)); }, zeige: function (w) { return String(w).replace('.', ',') + ' pt'; } },
+    groesse: { name: 'Schriftgrösse', pruefe: function (w) { w = parseFloat(w); return isNaN(w) ? null : Math.max(1, Math.min(96, Math.round(w * 2) / 2)); }, zeige: function (w) { return String(w).replace('.', ',') + ' pt'; } },
     farbe: { name: 'Schriftfarbe', pruefe: function (w) { return typeof w === 'string' && /^#[0-9a-fA-F]{6}$/.test(w) ? w.toUpperCase() : null; }, zeige: function () { return ''; } },
     zeilenhoehe: { name: 'Zeilenabstand', pruefe: function (w) { w = parseFloat(w); return isNaN(w) ? null : Math.max(1, Math.min(2.5, Math.round(w * 100) / 100)); }, zeige: function (w) { return String(w).replace('.', ','); } }
   };
@@ -536,7 +536,7 @@
           var op = el('option', { value: o[0], text: o[1] }); if (String(v.ebene || 0) === o[0]) op.selected = true; return op;
         }));
         ebeneSel.addEventListener('change', function () { setze('ebene', parseInt(ebeneSel.value, 10)); });
-        var gr = zahlFeld('Schriftgrösse (pt)', v.groesse, 6, 96, 0.5, function (z) { setze('groesse', z); });
+        var gr = zahlFeld('Schriftgrösse (pt)', v.groesse, 1, 96, 0.5, function (z) { setze('groesse', z); });
         gr.querySelector('input').setAttribute('data-feld', 'groesse');
         /* Runde 3: Schriftart auch hier (bisher nur im Menüband) */
         var schriften = LW.SCHRIFTEN.slice(); if (v.schrift && schriften.indexOf(v.schrift) < 0) schriften.push(v.schrift);
