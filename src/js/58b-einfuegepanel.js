@@ -436,7 +436,8 @@
   // Bilder und Material
   P.registriere('bilder', { id: 'bild:datei', name: 'Eigenes Bild aus Datei', gruppe: 'Bilder', symbol: 'bild', einfuegen: befehl('bild.frei'), aktiv: hat('bild.frei'), suchwoerter: 'Foto hochladen' });
   [['fotos', 'Fotos', 'bild'], ['illustrationen', 'Illustrationen', 'pinsel'], ['icons', 'Icons', 'stern'], ['piktogramme', 'Piktogramme', 'sprechblase'], ['emojis', 'Emojis', 'mat-smiley'],
-    ['figuren', 'Figuren', 'mat-figur'], ['muster', 'Muster', 'raster'], ['farben', 'Farben', 'palette']].forEach(function (m) {
+    ['figuren', 'Figuren', 'mat-figur'], ['formen', 'Formen', 'formen'], ['schaubilder', 'Schaubilder', 'organigramm'], ['diagramme', 'Diagramme', 'diagramm-balken'],
+    ['muster', 'Muster', 'raster'], ['farben', 'Farben', 'palette']].forEach(function (m) {   // Formen/Schaubilder/Diagramme: Material-Fenster wie früher im Bilder-Menü der Werkzeugleiste (Auftrag 29.11.2026)
     P.registriere('bilder', { id: 'material:' + m[0], name: m[1] + ' (Material)', kurz: m[1], gruppe: 'Material', symbol: m[2], suchwoerter: 'Material Bibliothek',
       einfuegen: function () { return LW.material && LW.material.zeige ? LW.material.zeige(m[0]) : false; } });
   });

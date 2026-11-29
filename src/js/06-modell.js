@@ -408,6 +408,10 @@
     if ('bogen' in doc) setze('bogen', LW.normBogen(doc.bogen));
     if ('seitenfarbe' in doc) setze('seitenfarbe', LW.normSeitenfarbe(doc.seitenfarbe));
     if ('wasserzeichen' in doc) setze('wasserzeichen', LW.normWasserzeichen(doc.wasserzeichen));
+    if ('standardTab' in doc) { var stw = +doc.standardTab; if (isFinite(stw) && stw >= 1 && stw <= 100) { if (doc.standardTab !== stw) { doc.standardTab = stw; anker = true; } } else { delete doc.standardTab; anker = true; } }
+    function tabsPflegen(o) { if (!o || !('tabs' in o)) return; var t = LW.normTabs(o.tabs), alt = JSON.stringify(o.tabs); if (t) { if (JSON.stringify(t) !== alt) { o.tabs = t; anker = true; } } else { delete o.tabs; anker = true; } }
+    Object.keys(doc.vorlagen || {}).forEach(function (k) { tabsPflegen(doc.vorlagen[k]); });
+    (doc.seiten || []).forEach(function (s) { (s && s.rahmen || []).forEach(function (r) { if (LW.rahmenBloecke) LW.rahmenBloecke(r, doc).forEach(function (bl) { if (bl && bl.typ === 'absatz') tabsPflegen(bl); }); }); });
     (doc.seiten || []).forEach(function (s) {
       (s && s.rahmen || []).forEach(function (r) {
         if (!r || !('anker' in r)) return;
@@ -417,6 +421,38 @@
     });
     return anker || vorher !== JSON.stringify([doc.nummerierungen, doc.objektformate, doc.bogen, doc.seitenfarbe, doc.wasserzeichen]);
   };
+  /* ---------- Tabstopps (Auftrag 29.11.2026, Tabulatoren wie in Word), optional ----------
+     Im Text: ein Tabulator ist <span data-tab="1">\t</span> (genau ein Zeichen U+0009 im Span).
+     block.tabs   = [ { pos: mm, art: 'links'|'mitte'|'rechts'|'dezimal'|'linie', fuell: 'keine'|'punkte'|'striche'|'linie' } ] (nur Absätze; pos ab dem linken
+                    Rand des Textbereichs wie in Word, aufsteigend). Fehlt das Feld, gelten die Tabstopps der Formatvorlage (vorlage.tabs, über «basiert auf»
+                    geerbt); ein leeres Feld [] heisst «keine eigenen Tabstopps» (überdeckt die Vorlage).
+     doc.standardTab = mm (Abstand der Standardtabstopps, Vorgabe 12,5 mm wie Word 1,25 cm). Fehlt alles, sieht ein Dokument aus wie bisher. */
+  LW.TAB_ARTEN = ['links', 'mitte', 'rechts', 'dezimal', 'linie'];
+  LW.TAB_FUELL = ['keine', 'punkte', 'striche', 'linie'];
+  LW.STANDARD_TAB = 12.5;
+  LW.normTabs = function (liste) {
+    if (!Array.isArray(liste)) return null;
+    var gesehen = {}, aus = [];
+    liste.forEach(function (t) {
+      if (!t || typeof t !== 'object') return;
+      var pos = +t.pos; if (!isFinite(pos) || pos < 0 || pos > 600) return;
+      pos = Math.round(pos * 100) / 100;
+      if (gesehen[pos]) return; gesehen[pos] = 1;
+      aus.push({ pos: pos, art: LW.TAB_ARTEN.indexOf(t.art) >= 0 ? t.art : 'links', fuell: LW.TAB_FUELL.indexOf(t.fuell) >= 0 ? t.fuell : 'keine' });
+    });
+    aus.sort(function (x, y) { return x.pos - y.pos; });
+    return aus.slice(0, 64);
+  };
+  /* Wirksame Tabstopps eines Absatzes (Kopie, aufsteigend): eigene, sonst die der Formatvorlage, sonst [] */
+  LW.absatzTabs = function (doc, block) {
+    if (!block) return [];
+    if (Array.isArray(block.tabs)) return LW.normTabs(block.tabs) || [];
+    var v = doc && block.vorlage && LW.vorlageWerte ? LW.vorlageWerte(doc, block.vorlage) : (doc && doc.vorlagen && doc.vorlagen[block.vorlage]);
+    return v && Array.isArray(v.tabs) ? (LW.normTabs(v.tabs) || []) : [];
+  };
+  LW.standardTab = function (doc) { var w = doc ? +doc.standardTab : NaN; return isFinite(w) && w >= 1 && w <= 100 ? w : LW.STANDARD_TAB; };
+  LW.TAB_HTML = '<span data-tab="1">\t</span>';
+
   /* Lesen (bereinigt, ohne das Dokument zu ändern); null = Feld fehlt */
   LW.nummerierung = function (doc, id) { var n = doc && doc.nummerierungen && idOk(id) ? doc.nummerierungen[id] : null; return n ? LW.normNummerierung(n, id) : null; };
   LW.objektformat = function (doc, id) { var f = doc && doc.objektformate && idOk(id) ? doc.objektformate[id] : null; return f ? LW.normObjektformat(f, id) : null; };

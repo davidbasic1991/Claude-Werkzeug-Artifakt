@@ -336,7 +336,10 @@
     var oben = Math.max(lr.bottom, fr.top), unten = fr.bottom;
     senkrecht.hidden = false;
     senkrecht.textContent = '';
-    senkrecht.style.left = (fr.left + 2) + 'px'; senkrecht.style.top = oben + 'px'; senkrecht.style.height = Math.max(0, unten - oben) + 'px';
+    /* Nie über der Werkzeugleiste: liegt sie in der Höhe des Lineals, beginnt das Lineal rechts davon (Auftrag 29.11.2026). */
+    var links = fr.left + 2, wl = document.getElementById('lw-werkzeugleiste');
+    if (wl && wl.offsetParent) { var wr = wl.getBoundingClientRect(); if (wr.width && wr.right > links && wr.left < links + 22 && wr.bottom > oben && wr.top < unten) links = wr.right + 4; }
+    senkrecht.style.left = links + 'px'; senkrecht.style.top = oben + 'px'; senkrecht.style.height = Math.max(0, unten - oben) + 'px';
     Array.prototype.forEach.call(document.querySelectorAll('#lw-seiten > .lw-seite'), function (sEl) {
       var r = sEl.getBoundingClientRect(); if (r.bottom < oben || r.top > unten || !(r.height > 0)) return;
       var px = r.height / doc.format.h, y0 = r.top - oben;

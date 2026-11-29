@@ -4,6 +4,10 @@
 #lw-werkzeugleiste{position:absolute;left:10px;top:12px;z-index:7;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;width:40px;border-radius:var(--r-karte);user-select:none;-webkit-user-select:none}
 .lw-ed-mitte>#lw-arbeitsflaeche{margin-left:56px}
 .lw-ed-mitte>#lw-zoomleiste{left:calc(50% + 28px)}
+/* Auftrag Lineal (29.11.2026): Ist der Seitenbereich eingeklappt, rückt die Werkzeugleiste auf left:36px (32-seitenleiste.css).
+   Die Arbeitsfläche (mit waagrechtem und senkrechtem Lineal) rückt gleich weit mit, sonst überdecken sich Leiste und Lineal. */
+.lw-ed-koerper:has(> #lw-zone-seiten.lw-an) .lw-ed-mitte>#lw-arbeitsflaeche{margin-left:82px}
+.lw-ed-koerper:has(> #lw-zone-seiten.lw-an) .lw-ed-mitte>#lw-zoomleiste{left:calc(50% + 41px)}
 #lw-werkzeugleiste .lw-wl-knopf{display:grid;place-items:center;width:32px;height:32px;min-width:0;min-height:0;padding:0;border-radius:50%;color:var(--text);background:transparent;cursor:pointer}
 #lw-werkzeugleiste .lw-wl-knopf .lw-sym{width:18px;height:18px}
 #lw-werkzeugleiste .lw-wl-knopf:hover{background-color:var(--flaeche-erhoeht)}
@@ -72,11 +76,3 @@ body[data-lw-zieht="zeichnen"],body[data-lw-zieht="zeichnen"] *{cursor:crosshair
   #lw-werkzeugleiste .lw-wl-knopf .lw-sym,#lw-werkzeugleiste .lw-wl-mat .lw-sym{width:15px;height:15px}
   #lw-werkzeugleiste,#lw-werkzeugleiste .lw-wl-kopf,#lw-werkzeugleiste .lw-wl-material{gap:0}
 }
-
-/* D4: Klappliste «Bilder» (Glas und Zeilen wie die anderen Menüs, .lw-menu in 20-teile.css) */
-.lw-wl-menue{min-width:220px}
-.lw-wl-menue .lw-wl-art{justify-content:flex-start;gap:var(--a6)}
-.lw-wl-menue .lw-wl-art .lw-sym{width:18px;height:18px;flex:none}
-.lw-wl-menue .lw-wl-name{flex:1;min-width:0}
-.lw-wl-menue .lw-wl-pfeil{flex:none;color:var(--text-3);font-size:16px;line-height:1}
-.lw-wl-menue .lw-wl-art[aria-disabled="true"]{color:var(--t-aus);cursor:not-allowed}
