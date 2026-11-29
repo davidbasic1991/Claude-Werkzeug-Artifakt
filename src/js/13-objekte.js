@@ -624,12 +624,31 @@
   }
   function starteZug(e, griff, gemeinsam) {
     var liste = O.gewaehlteRahmen(); if (!liste.length) return;
-    zug = { x: e.clientX, y: e.clientY, griff: griff, bewegt: false, start: liste.map(function (r) { return { id: r.id, x: r.x, y: r.y, b: r.b, h: r.h, typ: r.typ, drehung: r.drehung }; }), jetzt: null, shift: false,
+    zug = { x: e.clientX, y: e.clientY, griff: griff, bewegt: false, start: liste.map(function (r) { return { id: r.id, x: r.x, y: r.y, b: r.b, h: r.h, typ: r.typ, drehung: r.drehung, sperreV: r.sperreV, orig: r.orig }; }), jetzt: null, shift: false,
       gemeinsam: !!gemeinsam, zu: L.irgendGesperrt(liste), gemeldet: false };
     if (gemeinsam) zug.box = L.huellKasten(liste);
     if (liste.length > 1 && L.gruppenAuswahl) zug.ga = L.gruppenAuswahl(liste, LW.seite(wahlSeite));   // genau eine Gruppe: Gruppenrahmen (K-11b)
     document.addEventListener('mousemove', beiMausZug, true);
     document.addEventListener('mouseup', beiMausAuf, true);
+    document.addEventListener('keydown', beiZugTaste, true);
+  }
+  /* Esc während des Ziehens bricht ab (Auftrag David 29.11.2026): alles zurück an den Anfang, kein Rückgängig-Schritt. */
+  function beiZugTaste(e) {
+    if (e.key !== 'Escape' || !zug) return;
+    e.preventDefault(); e.stopPropagation();
+    var z = zug; zug = null;
+    document.removeEventListener('mousemove', beiMausZug, true);
+    document.removeEventListener('mouseup', beiMausAuf, true);
+    document.removeEventListener('keydown', beiZugTaste, true);
+    if (LW.massSchild) LW.massSchild.weg();
+    Array.prototype.forEach.call(document.querySelectorAll('#lw-seiten .lw-hilfslinie, #lw-seiten .lw-fuehrung'), function (l) { l.remove(); });
+    var sEl = E.seiteEl(wahlSeite);
+    if (sEl) z.start.forEach(function (st) {
+      var k = sEl.querySelector('.lw-rahmen[data-rahmen="' + st.id + '"]');
+      if (k) { k.style.left = st.x + 'mm'; k.style.top = st.y + 'mm'; k.style.width = st.b + 'mm'; k.style.height = st.h + 'mm'; }
+    });
+    zeichneGriffe(false);
+    LW.melde('objekt-masse', { ids: z.start.map(function (st) { return st.id; }), abbruch: true });
   }
 
   /* ---------- Gummiband: Ziehen auf leerer Seitenfläche wählt alle Objekte, die das Rechteck berühren (Umschalt: zur Auswahl) ---------- */
@@ -739,8 +758,10 @@
   }
   /* F418 (wie PowerPoint/Word): Eckgriff behält das Seitenverhältnis bei Bildern immer (def.verhaeltnis), bei allen anderen Objekten mit Umschalt.
      Umschalt kehrt es bei Bildern NICHT mehr um. Seitengriffe verzerren immer (so geht es bei Bildern weiter). */
-  function festVerhaeltnis(def, griff, shift) { return !!griff && griff.length === 2 && !!(shift || (def && def.verhaeltnis)); }
-  function rechne(s, dx, dy, griff, shift) {
+  /* Dazu (Auftrag David 29.11.2026): «Seitenverhältnis sperren» im rechten Bereich (Feld sperreV am Rahmen) wirkt wie Umschalt. */
+  function festVerhaeltnis(def, griff, shift, sperreV) { return !!griff && griff.length === 2 && !!(shift || sperreV || (def && def.verhaeltnis)); }
+  /* mitte (⌥/Alt): das Objekt wächst von der Mitte aus, die Mitte bleibt stehen. */
+  function rechne(s, dx, dy, griff, shift, mitte) {
     var n = { x: s.x, y: s.y, b: s.b, h: s.h };
     if (!griff) { n.x = mm(s.x + dx); n.y = mm(s.y + dy); return n; }
     var w = (+s.drehung || 0) * Math.PI / 180, cw = Math.cos(w), sw = Math.sin(w);
@@ -750,12 +771,17 @@
     if (griff.indexOf('s') >= 0) n.h = Math.max(minH, s.h + dy);
     if (griff.indexOf('w') >= 0) { n.b = Math.max(minB, s.b - dx); n.x = s.x + s.b - n.b; }
     if (griff.indexOf('n') >= 0) { n.h = Math.max(minH, s.h - dy); n.y = s.y + s.h - n.h; }
-    var fest = festVerhaeltnis(def, griff, shift);
+    var fest = festVerhaeltnis(def, griff, shift, s.sperreV);
     if (fest && s.b > 0 && s.h > 0) {
       var v = s.h / s.b, b2 = Math.max(n.b, n.h / v), h2 = b2 * v;
       if (griff.indexOf('w') >= 0) n.x = s.x + s.b - b2;
       if (griff.indexOf('n') >= 0) n.y = s.y + s.h - h2;
       n.b = b2; n.h = h2;
+    }
+    if (mitte) {   // doppelte Änderung, um die Mitte verteilt
+      var nb = Math.max(minB, s.b + 2 * (n.b - s.b)), nh = Math.max(minH, s.h + 2 * (n.h - s.h));
+      if (fest && s.b > 0 && s.h > 0) { var vm = s.h / s.b; if (nb * vm < minH) nb = minH / vm; nh = nb * vm; }
+      n.b = nb; n.h = nh; n.x = s.x + (s.b - nb) / 2; n.y = s.y + (s.h - nh) / 2;
     }
     if (w) {   // die gegenüberliegende Kante bleibt stehen: Mitte im gedrehten System verschieben
       var mx = (n.x + n.b / 2) - (s.x + s.b / 2), my = (n.y + n.h / 2) - (s.y + s.h / 2);
@@ -842,7 +868,7 @@
       aus.dx += r.x - opt.rect.x; aus.dy += r.y - opt.rect.y; aus.fl = r.guides; return aus;
     }
     if (zug.start.length !== 1 || (+zug.start[0].drehung || 0)) return aus;   // Grösse: nur ein ungedrehtes Objekt
-    var s = zug.start[0], def = LW.rahmentypen[s.typ] || {}, fest = festVerhaeltnis(def, g, e.shiftKey);
+    var s = zug.start[0], def = LW.rahmentypen[s.typ] || {}, fest = festVerhaeltnis(def, g, e.shiftKey, s.sperreV);
     var n = rechne(s, aus.dx, aus.dy, g, e.shiftKey);
     opt.mode = 'resize'; opt.handle = g; opt.rect = { id: '#zug', x: n.x, y: n.y, width: n.b, height: n.h }; opt.minSize = 1;
     if (fest) opt.alt = true;   // festes Verhältnis: nur Masse zeigen, nicht einrasten
@@ -861,7 +887,7 @@
       rx = naechstes(zug.ziele.x, [x1 + dx, (x1 + x2) / 2 + dx, x2 + dx], tol); ry = naechstes(zug.ziele.y, [y1 + dy, (y1 + y2) / 2 + dy, y2 + dy], tol);
     } else {    // Grösse: nur die gezogene Kante, nur bei einem ungedrehten Objekt
       if (zug.start.length !== 1 || (+zug.start[0].drehung || 0)) return aus;
-      var s = zug.start[0], def = LW.rahmentypen[s.typ] || {}, fest = festVerhaeltnis(def, g, e.shiftKey);
+      var s = zug.start[0], def = LW.rahmentypen[s.typ] || {}, fest = festVerhaeltnis(def, g, e.shiftKey, s.sperreV);
       if (g.indexOf('e') >= 0) rx = naechstes(zug.ziele.x, [s.x + s.b + dx], tol); else if (g.indexOf('w') >= 0) rx = naechstes(zug.ziele.x, [s.x + dx], tol);
       if (g.indexOf('s') >= 0) ry = naechstes(zug.ziele.y, [s.y + s.h + dy], tol); else if (g.indexOf('n') >= 0) ry = naechstes(zug.ziele.y, [s.y + dy], tol);
       if (fest && rx && ry) { if (Math.abs(rx.d) <= Math.abs(ry.d)) ry = null; else rx = null; }   // festes Verhältnis: nur eine Achse kann genau treffen
@@ -892,7 +918,12 @@
       } else zug.jetzt = L.skaliere(zug.start, zug.box, zug.griff, dx, dy, 3);
     } else {
       var ra = raste(dx, dy, e); dx = ra.dx; dy = ra.dy; zeigeLinien(sEl, ra.lx, ra.ly); if (LW.fuehrung && ra.fl) LW.fuehrung.zeige(sEl, ra.fl);
-      zug.jetzt = zug.start.map(function (s) { var n = rechne(s, dx, dy, zug.griff, e.shiftKey); n.id = s.id; return n; });
+      zug.jetzt = zug.start.map(function (s) { var n = rechne(s, dx, dy, zug.griff, e.shiftKey, !!zug.griff && e.altKey); n.id = s.id; return n; });
+    }
+    if (zug.griff && LW.massSchild) {   // Masse neben dem Mauszeiger (bei Mehrfachauswahl: der gemeinsame Rahmen)
+      if (zug.jetzt.length === 1) LW.massSchild.zeige(e.clientX, e.clientY, zug.jetzt[0], LW.massSchild.original(zug.start[0]));
+      else { var hj = L.huellKasten(zug.jetzt), hs = L.huellKasten(zug.start); LW.massSchild.zeige(e.clientX, e.clientY, hj, hs); }
+      if (zug.jetzt.length === 1) LW.melde('objekt-masse', { ids: [zug.jetzt[0].id], b: zug.jetzt[0].b, h: zug.jetzt[0].h, zieht: true });
     }
     zug.jetzt.forEach(function (n) {
       [sEl.querySelector('.lw-rahmen[data-rahmen="' + n.id + '"]'), sEl.querySelector('.lw-griff-kasten[data-objekt="' + n.id + '"]')].forEach(function (k) {
@@ -914,12 +945,18 @@
   function beiMausAuf() {
     document.removeEventListener('mousemove', beiMausZug, true);
     document.removeEventListener('mouseup', beiMausAuf, true);
+    document.removeEventListener('keydown', beiZugTaste, true);
+    if (LW.massSchild) LW.massSchild.weg();
     var z = zug; zug = null;
     Array.prototype.forEach.call(document.querySelectorAll('#lw-seiten .lw-hilfslinie, #lw-seiten .lw-fuehrung'), function (l) { l.remove(); });
     if (!z || !z.bewegt || !z.jetzt) return;
     var karte = {}; z.jetzt.forEach(function (n) { karte[n.id] = n; });
     O.aendere(z.griff ? 'Grösse ändern' : 'Verschieben', function (liste) {
-      liste.forEach(function (r) { var n = karte[r.id]; if (n) { r.x = n.x; r.y = n.y; r.b = n.b; r.h = n.h; } });
+      liste.forEach(function (r) {
+        var n = karte[r.id]; if (!n) return;
+        if (z.griff && !r.orig && (r.b !== n.b || r.h !== n.h)) r.orig = { b: r.b, h: r.h };   // erste Grössenänderung: Einfügegrösse = Original
+        r.x = n.x; r.y = n.y; r.b = n.b; r.h = n.h;
+      });
     });
     zeichneGriffe(true);
   }
