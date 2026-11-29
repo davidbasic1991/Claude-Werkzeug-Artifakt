@@ -140,6 +140,7 @@
 .lw-ic-pfeile{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
 .lw-ic-pf{flex-direction:column;gap:var(--a1);min-height:64px}
 .lw-ic-pf-name{font-size:.8em;line-height:1.2;text-align:center;color:var(--text)}
+.lw-ic-pf-zeichen{font-size:26px;font-weight:700;line-height:1;height:34px;display:flex;align-items:center}
 .lw-ic-sf{display:flex;flex-direction:column;gap:var(--a3)}
 .lw-ic-sf-tabelle{display:grid;grid-template-columns:minmax(7em,1.3fr) repeat(4,minmax(0,1fr));gap:var(--a2);align-items:center}
 .lw-ic-sf-kopf{font-weight:600;text-align:center}
@@ -148,3 +149,4 @@
 .lw-ic-sf-knopf:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
 .lw-ic-sf-probe{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:30px;font-size:12px;font-weight:600}
 @media (max-width:640px){.lw-ic-galeriekopf{grid-template-columns:1fr}.lw-ic-sf-tabelle{grid-template-columns:repeat(4,minmax(0,1fr))}.lw-ic-sf-ecke,.lw-ic-sf-zeile{grid-column:1/-1}}
+.lw-seite figure.lw-bild[data-symbol] img,figure.lw-bild[data-symbol] img{background:transparent}

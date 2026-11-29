@@ -227,8 +227,12 @@
       var sv = symbolDaten(zustand.name);
       fWort.parentNode.hidden = !(d && zustand.darst === 'b');
       if (zustand.wort === null) fWort.value = sv ? deName(sv) : ''; else fWort.value = zustand.wort;
+      mmVorgabe();
     }
-    fDarst.addEventListener('change', function () { zustand.darst = fDarst.value; zustand.darstWahl = true; zeigeDarst(); zeichneVorschau(); });
+    var mmEigen = !!start.mm;   // hat jemand die Grösse selbst gesetzt? Sonst folgt sie der Darstellung (die Pille ist niedriger als der Kreis)
+    fMm.addEventListener('input', function () { mmEigen = true; });
+    function mmVorgabe() { if (!neu || mmEigen) return; fMm.value = String(dossierGewaehlt() && zustand.darst === 'b' ? (istFolie ? 14 : 9) : (istFolie ? 30 : STANDARD_MM)); }
+    fDarst.addEventListener('change', function () { zustand.darst = fDarst.value; zustand.darstWahl = true; zeigeDarst(); mmVorgabe(); zeichneVorschau(); });
     fWort.addEventListener('input', function () { zustand.wort = fWort.value; zeichneVorschau(); });
 
     function hexVon(wert) { return LW.farbe(doc, wert, '#2C100E'); }
@@ -388,6 +392,13 @@
   function init() {
     G = LW.grafik;
     if (!G || !LW.vorrat || !LW.vorrat.symbole) { console.error('64-symbole: 83-grafik.js oder 58-vorrat.js fehlt.'); return; }
+    /* Symbole sind transparente Bilder: ohne die graue Bildfläche (60-kern.css) stehen Kreis, Pille und Linienicon frei auf der Seite */
+    var bt = LW.blocktypen && LW.blocktypen.bild;
+    if (bt && typeof bt.zeichne === 'function' && !bt.zeichne.symbolMarke) {
+      var zVor = bt.zeichne;
+      bt.zeichne = function (block) { var f = zVor.apply(this, arguments); if (f && block && block.symbol && f.setAttribute) f.setAttribute('data-symbol', 'true'); return f; };
+      bt.zeichne.symbolMarke = true;
+    }
     LW.befehl('symbol.einfuegen', { titel: 'Symbol einfügen', aktiv: G.aktiv, ausfuehren: function (arg) { return dialog(null, arg); } });
     LW.befehl('symbol.aendern', { titel: 'Symbol ändern', versteckt: true, aktiv: G.aktiv, ausfuehren: function (arg) {
       var id = ziel(arg);
