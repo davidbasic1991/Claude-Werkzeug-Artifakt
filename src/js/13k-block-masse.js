@@ -4,8 +4,8 @@
    - h: Mindesthöhe; der Inhalt wird nie abgeschnitten. Tabelle: die Höhe verteilt der Browser gleichmässig auf die Zeilen.
    - Fehlt masse, bleibt alles wie bisher. orig = Grösse vor der ersten Änderung (für % und «Auf Originalgrösse zurücksetzen»;
      zurück auf das Original heisst: masse und orig fallen weg, der Block hat wieder seine natürliche Grösse).
-   Bedienung wie bei den anderen Objekten: acht Griffe (Tabelle, wenn die Schreibmarke darin steht; Kasten und Baustein, wenn sie als Ganzes
-   gewählt sind), Ecke frei (mit Umschalt oder «Seitenverhältnis sperren» fest), Seite nur eine Richtung, ⌥ doppelt (von der Mitte),
+   Bedienung wie bei den anderen Objekten: acht Griffe (Tabelle und Lernpfad-Baustein, wenn die Schreibmarke darin steht oder sie als Ganzes gewählt sind; Kasten, wenn er als Ganzes
+   gewählt ist), Ecke frei (mit Umschalt oder «Seitenverhältnis sperren» fest), Seite nur eine Richtung, ⌥ doppelt (von der Mitte),
    Esc bricht ab, ein Rückgängig-Schritt, Mass-Schild (13j-mass-schild.js), Felder unter Eigenschaften (17-panel.js).
    LW.blockMasse = { wende(el, block), passt(block), quelle(block), setze(blockId, b, h, titel) }. */
 (function () {
@@ -68,8 +68,8 @@
     b = rund(Math.max(MIN_B, b)); h = rund(Math.max(MIN_H, h));
     var orig = f.block.orig || (nat ? { b: rund(nat.b), h: rund(nat.h) } : null);
     var zurOrig = orig && Math.abs(b - orig.b) < 0.15 && Math.abs(h - orig.h) < 0.15;
-    var sid = f.seite.id;
-    return LW.aendern(titel || 'Grösse ändern', function (doc) {
+    var sid = f.seite.id, typ = f.block.typ;
+    var ok = LW.aendern(titel || 'Grösse ändern', function (doc) {
       var ziel = null;
       doc.seiten.forEach(function (s) { (s.rahmen || []).forEach(function (r) { LW.rahmenBloecke(r, doc).forEach(function (x) { if (x && x.id === blockId) ziel = x; }); }); });
       if (!ziel) throw new Error('Diesen Inhalt gibt es nicht mehr.');
@@ -77,12 +77,31 @@
       if (!ziel.orig && orig) ziel.orig = { b: orig.b, h: orig.h };
       ziel.masse = { b: b, h: h };
     }, { seiten: [sid] });
+    if (ok) nachher(blockId, typ);
+    return ok;
+  }
+  /* Nach einer Änderung bleibt der Block gewählt: Schreibmarke (Tabelle, Baustein) stellt der Editor wieder her; ist sie weg, wird der Block
+     als Ganzes gewählt (Kasten immer, Baustein wenn nötig), damit man gleich weiterziehen oder tippen kann. Bausteine zeichnen teils nachträglich. */
+  function nachher(blockId, typ) {
+    function pruef() { if (gewaehltesId() !== blockId && typ !== 'tabelle') waehleGanz(blockId); }
+    pruef(); setTimeout(pruef, 80);
+  }
+  /* Der Block bleibt als Ganzes gewählt (wie 59-lp-einfuegen.js waehle), damit gleich weitergezogen oder getippt werden kann */
+  function waehleGanz(blockId) {
+    var e = blockEl(blockId); if (!e || !e.parentNode) return;
+    var rEl = e.parentNode; if (rEl.focus) rEl.focus({ preventScroll: true });
+    var i = Array.prototype.indexOf.call(rEl.childNodes, e), r = document.createRange();
+    r.setStart(rEl, i); r.setEnd(rEl, i + 1);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    plane();
   }
   function sperre(blockId, an) {
     var f = LW.block(blockId); if (!f) return false;
-    return LW.aendern(an ? 'Seitenverhältnis sperren' : 'Seitenverhältnis freigeben', function (doc) {
+    var ok = LW.aendern(an ? 'Seitenverhältnis sperren' : 'Seitenverhältnis freigeben', function (doc) {
       doc.seiten.forEach(function (s) { (s.rahmen || []).forEach(function (r) { LW.rahmenBloecke(r, doc).forEach(function (x) { if (x && x.id === blockId) { if (an) x.sperreV = true; else delete x.sperreV; } }); }); });
     }, { seiten: [f.seite.id] });
+    if (ok) nachher(blockId, f.block.typ);
+    return ok;
   }
   /* Quelle für den Panelteil «Grösse» (13j-mass-schild.js) */
   function quelle(block) {
@@ -107,7 +126,7 @@
     if (f && passt(f.block) && f.block.typ !== 'tabelle') return fid;
     var sel = window.getSelection(); if (!sel || !sel.rangeCount) return null;
     var n = sel.anchorNode; if (n && n.nodeType !== 1) n = n.parentNode;
-    var t = n && n.closest ? n.closest('#lw-seiten table.lw-tabelle[data-block]') : null;
+    var t = n && n.closest ? n.closest('#lw-seiten table.lw-tabelle[data-block], #lw-seiten .lw-b[data-typ="lp"][data-block]') : null;
     if (!t) return null;
     var ft = LW.block(t.getAttribute('data-block'));
     return ft && passt(ft.block) ? ft.block.id : null;
@@ -140,10 +159,15 @@
     var b = z.b0, h = z.h0;
     if (sx) b = z.b0 + sx * dx * f;
     if (sy) h = z.h0 + sy * dy * f;
-    if (sx && sy && (umschalt || z.block.sperreV === true)) { var s = Math.max(b / z.b0, h / z.h0); b = z.b0 * s; h = z.h0 * s; }
+    var fest = sx && sy && (umschalt || z.block.sperreV === true);
+    if (fest) {   // Faktor begrenzen (Spalte, Mindestbreite), dann b und h daraus: das Verhältnis bleibt auch am Rand
+      var s = Math.max(b / z.b0, h / z.h0);
+      s = Math.max(MIN_B / z.b0, Math.min(z.maxB / z.b0, s));
+      b = z.b0 * s; h = z.h0 * s;
+    }
     b = Math.min(z.maxB, Math.max(MIN_B, b));
     var hMin = z.hBei(b);
-    h = Math.max(hMin, MIN_H, h);
+    h = Math.max(hMin, MIN_H, h);   // nie kleiner als der Inhalt (dann geht die Höhe vor dem Verhältnis)
     return { b: rund(b), h: rund(h) };
   }
   function mausAb(ev) {
