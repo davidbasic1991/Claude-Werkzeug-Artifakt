@@ -1,4 +1,4 @@
-/* == 55-verweise.js: Links und Sprünge (W26), Querverweise, Stichworte, Bildbeschriftung (W27). Besitzer: Paket C (Etappe 3) ==
+/* == 55-verweise.js: Links, Sprünge und Verweise (W26, eine Übersicht mit 61-spruenge.js), Querverweise, Stichworte, Bildbeschriftung (W27). Besitzer: Paket C (Etappe 3) ==
    Der Kern rechnet und zeichnet (07-dossier.js, 10-editor.js): span[data-lw-ref], span[data-lw-ix], a[href], bildblock.beschriftung.
    Dieses Modul bringt Befehle, Dialoge und Hinweise. Alles nur im Modus «Bearbeiten». Nicht drin (bewusst): Links auf andere Dokumente,
    Stichworte mit Unterbegriffen, Verweise auf Fussnoten. */
@@ -469,8 +469,26 @@
     return true;
   }
 
-  /* ========== Menü der Funktion «Verweise und Links» ========== */
-  function verweiseZeigen() {
+  /* ========== Gemeinsame Übersicht «Links, Sprünge und Verweise» ==========
+     verweise.zeigen und spruenge.zeigen (61-spruenge.js) öffnen denselben Dialog; spruenge.zeigen setzt den Reiter «Sprünge». */
+  function kurzT(t, n) { t = eng(t); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+  /* Alle Querverweise im Dokument -> [{ art: 'verweis', seiteId, nr, was, ziel, fehlt, blockId }] */
+  function querverweise(doc) {
+    var out = [], ix = D.index(doc);
+    D.jederBlock(doc, function (b, o) {
+      D.htmlStellen(b).forEach(function (st) {
+        if (st.html.indexOf('data-lw-ref') < 0) return;
+        Array.prototype.forEach.call(tplEl(st.html).querySelectorAll('span[data-lw-ref]'), function (sp) {
+          var zid = sp.getAttribute('data-lw-ref'), z = ix.ziel[zid], da = !!ix.seiteVon[zid];
+          out.push({ art: 'verweis', seiteId: o.seite && o.seite.id, nr: o.si + 1, blockId: b.id, fehlt: !da,
+            was: 'Querverweis «' + kurzT(sp.textContent, 30) + '»',
+            ziel: !da ? 'Ziel fehlt (gelöscht)' : z ? stelleName(z, doc) : 'Nur Seitenzahl (Seite ' + ix.seiteVon[zid] + ')' });
+        });
+      });
+    });
+    return out;
+  }
+  function verweiseZeigen(arg) {
     var doc = LW.zustand.doc;
     if (!doc) { ui.toast('Öffne zuerst ein Dokument.', 'hinweis'); return false; }
     E.syncAusDom();
@@ -484,21 +502,28 @@
     }
     var sp = g !== true ? g : null;
     var vz = LW.befehle['verzeichnis.einfuegen'];
+    var S = LW.spruenge, u = null;
+    if (S && S.uebersicht) {
+      if (LW.dossier.index) LW.dossier.index(doc, true);
+      u = S.uebersicht(doc, { merk: merk, schliessen: function () { if (dlg) dlg.schliessen(); }, start: arg && arg.abschnitt || 'alle' });
+    }
     dlg = ui.dialog({
-      titel: 'Verweise und Links', breite: 560, klasse: 'lw-dialog--verweise',
+      titel: 'Links, Sprünge und Verweise', breite: 780, klasse: 'lw-dialog--verweise lw-dialog--sprung',
       inhalt: el('div', { class: 'lw-feldgruppe lw-ff' }, [
         el('p', { text: 'Markiere im Text ein Wort und mach daraus einen Link oder ein Stichwort. Für einen Querverweis setzt du die Schreibmarke an die Stelle, wo er stehen soll.' }),
-        el('h3', { text: 'Im Text einfügen' }),
+        el('h3', { text: 'Einfügen' }),
         el('div', { class: 'lw-ff-knoepfe' }, [
-          k('Link einfügen …', 'ghost', linkDialog, 'link', sp),
+          k('Link im Text einfügen …', 'ghost', linkDialog, 'link', sp),
           k('Querverweis einfügen …', 'ghost', function (m) { verweisDialog(m); }, 'verweis', sp),
           k('Stichwort setzen …', 'ghost', function (m) { stichwortDialog(m); }, 'stichwort', sp)
         ]),
+        u ? u.oben : null,
         el('h3', { text: 'Stichworte im Dokument (' + anzahl + ')' }),
         el('div', { class: 'lw-ff-knoepfe' }, [
           k('Liste der Stichworte', 'ghost', stichwortListe, 'liste', null),
           vz ? k('Stichwortverzeichnis einfügen', 'ghost', function (m) { stelleHer(m); LW.fuehreAus('verzeichnis.einfuegen', 'stichwort'); }, 'verzeichnis', sp) : null
         ]),
+        u ? u.liste : null,
         el('p', { class: 'lw-text-leise', text: 'Links gehen hier im Werkzeug nicht von selbst auf: Mit ⌘-Klick (Windows: Strg+Klick) siehst du die Adresse und kannst sie kopieren. Im exportierten PDF und in Word sind sie anklickbar.' })
       ]),
       knoepfe: [{ text: 'Schliessen', art: 'ghost' }]
@@ -506,7 +531,7 @@
     return true;
   }
 
-  LW.befehl('verweise.zeigen', { titel: 'Verweise und Links', funktion: 'W26', aktiv: function () { return LW.zustand.doc ? true : 'Öffne zuerst ein Dokument.'; }, ausfuehren: verweiseZeigen });
+  LW.befehl('verweise.zeigen', { titel: 'Links, Sprünge und Verweise …', funktion: 'W26', aktiv: function () { return LW.zustand.doc ? true : 'Öffne zuerst ein Dokument.'; }, ausfuehren: function (arg) { return verweiseZeigen(arg); } });
   LW.befehl('link.einfuegen', { titel: 'Link einfügen oder ändern', aktiv: grund, ausfuehren: function () { E.syncAusDom(); return linkDialog(null); } });
   LW.befehl('verweis.einfuegen', { titel: 'Querverweis einfügen', aktiv: grund, ausfuehren: function () { E.syncAusDom(); return verweisDialog(null); } });
   LW.befehl('stichwort.setzen', { titel: 'Stichwort setzen', aktiv: grund, ausfuehren: function () { E.syncAusDom(); return stichwortDialog(null); } });
@@ -627,5 +652,5 @@
   LW.an('doc-geladen', plane);
   LW.an('doc-geaendert', plane);
 
-  LW.verweise = { pruefeAdresse: pruefeAdresse, hinweise: hinweise, stichwortAendern: aendereStichwort };
+  LW.verweise = { querverweise: querverweise, pruefeAdresse: pruefeAdresse, hinweise: hinweise, stichwortAendern: aendereStichwort };
 })();

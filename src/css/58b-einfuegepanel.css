@@ -24,3 +24,9 @@
 .lw-ep-name{font-size:11px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .lw-ep-leer,.lw-ep-tipp{margin:0;font-size:11px;opacity:.75}
 @media (prefers-reduced-motion:reduce){.lw-ep-rolle{scroll-behavior:auto}}
+
+/* Übersicht «Links, Sprünge und Verweise» (55-verweise.js / 61-spruenge.js, 29.11.2026): Reiter Alle/Links/Sprünge/Querverweise */
+.lw-sp-reiter{display:flex;flex-wrap:wrap;gap:var(--a1)}
+.lw-sp-reiter-knopf{font:inherit;cursor:pointer;padding:var(--a1) var(--a2);border:1px solid var(--linie,currentColor);border-radius:var(--r2,6px);background:transparent;color:inherit}
+.lw-sp-reiter--an{font-weight:var(--fett-titel);background:var(--auswahl-fuell,rgba(127,127,127,.18))}
+.lw-sp tbody tr[hidden]{display:none}
