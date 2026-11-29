@@ -1,0 +1,137 @@
+<title>Band «Einfügen» neu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: Kopf, dann Vorher/Nachher als nachgebaute Bandleisten, darunter Begriffe, weitere Reiter, Fragen */
+:root{--bg:#f4f1ee;--fg:#2a1a10;--leise:#6f6157;--linie:#ddd2c7;--flaeche:#fff;--band:#2a1d16;--band-fg:#f6efe7;--band-leise:#c9b9aa;--neu:#a4502c;--weg:#9a8f86;--akzent:#5b3726}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15110e;--fg:#f2ebe3;--leise:#b4a597;--linie:#3a2f28;--flaeche:#201913;--neu:#f0a070;--weg:#7d736b;--akzent:#e0b48a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15110e;--fg:#f2ebe3;--leise:#b4a597;--linie:#3a2f28;--flaeche:#201913;--neu:#f0a070;--weg:#7d736b;--akzent:#e0b48a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 "Century Gothic",Questrial,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:22px 60px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:26px}
+h1{font-size:26px;margin:0;text-wrap:balance}h2{font-size:19px;margin:0 0 8px;text-wrap:balance}h3{font-size:15px;margin:0 0 6px}
+p{margin:0;max-width:72ch}.leise{color:var(--leise)}
+.karte{background:var(--flaeche);border:1px solid var(--linie);border-radius:12px;padding:16px;display:grid;gap:10px;min-width:0}
+.band{background:var(--band);color:var(--band-fg);border-radius:10px;padding:10px;display:flex;gap:6px;overflow-x:auto;align-items:stretch}
+.gr{display:flex;flex-direction:column;gap:4px;padding:4px 8px;border-right:1px solid rgba(246,239,231,.18);min-width:max-content}
+.gr:last-child{border-right:0}
+.gr .kn{display:flex;gap:4px;flex-wrap:nowrap}
+.k{font-size:12px;border:1px solid rgba(246,239,231,.28);border-radius:7px;padding:4px 8px;white-space:nowrap}
+.k.neu{border-color:var(--neu);box-shadow:inset 0 0 0 1px var(--neu)}
+.k.weg{opacity:.45;text-decoration:line-through}
+.gn{font-size:10px;color:var(--band-leise);text-align:center;letter-spacing:.04em}
+.gn.neu{color:#f0a070}
+.legende{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+.legende span{display:inline-flex;gap:6px;align-items:center}
+.m{display:inline-block;width:18px;height:12px;border-radius:3px;border:1px solid var(--linie)}
+.m.neu{border-color:var(--neu);box-shadow:inset 0 0 0 1px var(--neu)}
+.m.weg{background:repeating-linear-gradient(45deg,var(--weg) 0 2px,transparent 2px 5px)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--linie)}
+th{font-size:12px;color:var(--leise);font-weight:600}
+.tabwrap{overflow-x:auto}
+.fragen{display:grid;gap:8px;padding-left:20px;margin:0}
+.chip{display:inline-block;font-size:11px;border-radius:999px;padding:1px 8px;border:1px solid var(--akzent);color:var(--akzent);margin-left:6px;vertical-align:2px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+</style>
+
+<div class="wrap">
+<header><h1>Band «Einfügen» neu ordnen</h1>
+<p class="leise">Vorschlag von Opus B für David. Grundsatz: Was zusammengehört, kommt zusammen. Nichts verschwindet ohne dein OK. Gebaut wird erst nach deiner Freigabe.</p></header>
+
+<div class="legende"><span><i class="m"></i> bleibt</span><span><i class="m neu"></i> neu oder zusammengelegt</span><span><i class="m weg"></i> fällt weg (geht in einen anderen Knopf über)</span></div>
+
+<section class="karte">
+<h2>Vorher: 12 Gruppen, 24 Knöpfe</h2>
+<div class="band" aria-label="Band vorher">
+<div class="gr"><div class="kn"><span class="k">Aus Vorlage</span><span class="k">Neue Seite</span></div><div class="gn">Seiten</div></div>
+<div class="gr"><div class="kn"><span class="k">Tabelle</span><span class="k">Tabellenbeschriftung</span></div><div class="gn">Tabelle</div></div>
+<div class="gr"><div class="kn"><span class="k">Schaubild ▾</span></div><div class="gn">Schaubild</div></div>
+<div class="gr"><div class="kn"><span class="k">Nachschlagen ▾</span></div><div class="gn">Nachschlagen</div></div>
+<div class="gr"><div class="kn"><span class="k">Medien</span></div><div class="gn">Medien</div></div>
+<div class="gr"><div class="kn"><span class="k">Links ▾</span><span class="k">Link einfügen</span><span class="k">Querverweis</span><span class="k">Alle Verweise</span></div><div class="gn">Verknüpfungen</div></div>
+<div class="gr"><div class="kn"><span class="k">Kommentar</span></div><div class="gn">Kommentare</div></div>
+<div class="gr"><div class="kn"><span class="k">Kopf- und Fusszeile ▾</span></div><div class="gn">Kopf/Fuss</div></div>
+<div class="gr"><div class="kn"><span class="k">Textfeld</span><span class="k">Dossier-Bausteine</span><span class="k">Bausteine</span><span class="k">Kasten</span><span class="k">Textbaustein</span><span class="k">Verwalten</span></div><div class="gn">Text</div></div>
+<div class="gr"><div class="kn"><span class="k">Ausfüllfelder ▾</span><span class="k">Seriendruck</span></div><div class="gn">Felder</div></div>
+<div class="gr"><div class="kn"><span class="k">Vault</span></div><div class="gn">Bibliothek</div></div>
+<div class="gr"><div class="kn"><span class="k">Formel</span><span class="k">Sonderzeichen</span></div><div class="gn">Symbole</div></div>
+</div>
+<p class="leise">Bilder, Formen, Piktogramme und Diagramme fehlen ganz, die gibt es nur links in der Werkzeugleiste.</p>
+</section>
+
+<section class="karte">
+<h2>Nachher: 12 Gruppen, 21 Knöpfe</h2>
+<div class="band" aria-label="Band nachher">
+<div class="gr"><div class="kn"><span class="k neu">Einfügen-Panel</span></div><div class="gn neu">Alles</div></div>
+<div class="gr"><div class="kn"><span class="k neu">Neue Seite ▾</span></div><div class="gn">Seiten</div></div>
+<div class="gr"><div class="kn"><span class="k neu">Tabelle ▾</span></div><div class="gn">Tabelle</div></div>
+<div class="gr"><div class="kn"><span class="k neu">Bilder</span><span class="k neu">Formen ▾</span><span class="k neu">Schaubild ▾</span><span class="k neu">Diagramm ▾</span><span class="k neu">Piktogramm</span></div><div class="gn neu">Illustrationen</div></div>
+<div class="gr"><div class="kn"><span class="k neu">Bausteine ▾</span></div><div class="gn">Bausteine</div></div>
+<div class="gr"><div class="kn"><span class="k">Textfeld</span><span class="k neu">Textbaustein (AutoText) ▾</span></div><div class="gn">Text</div></div>
+<div class="gr"><div class="kn"><span class="k">Ausfüllfelder ▾</span><span class="k">Seriendruck</span></div><div class="gn">Felder und Lerncheck</div></div>
+<div class="gr"><div class="kn"><span class="k neu">Nachschlagen ▾</span></div><div class="gn">Nachschlagen</div></div>
+<div class="gr"><div class="kn"><span class="k neu">Link ▾</span></div><div class="gn">Verknüpfen</div></div>
+<div class="gr"><div class="kn"><span class="k">Kommentar</span></div><div class="gn">Kommentare</div></div>
+<div class="gr"><div class="kn"><span class="k">Kopf- und Fusszeile ▾</span></div><div class="gn">Kopf/Fuss</div></div>
+<div class="gr"><div class="kn"><span class="k">Video und Ton</span><span class="k">Formel</span><span class="k">Sonderzeichen</span></div><div class="gn">Medien und Symbole</div></div>
+</div>
+<div class="tabwrap"><table>
+<tr><th>Neuer Knopf</th><th>Was darin steckt</th><th>Warum</th></tr>
+<tr><td>Einfügen-Panel</td><td>Öffnet die Seitenspalte: Häufig genutzt und alle Kategorien</td><td>Alles an einem Ort, mit Vorschau und Suche</td></tr>
+<tr><td>Neue Seite ▾</td><td>Neue Seite · Aus Vorlage … · Titel- und Trennseiten …</td><td>«Aus Vorlage» und «Neue Seite» sind dasselbe Thema</td></tr>
+<tr><td>Tabelle ▾</td><td>Tabelle einfügen · Tabellenbeschriftung · Tabellenverzeichnis · fertige Tabellen …</td><td>Tabelle und Beschriftung gehören zusammen (dein Wunsch)</td></tr>
+<tr><td>Bilder, Formen, Schaubild, Diagramm, Piktogramm</td><td>Öffnen das Panel bei ihrer Kategorie</td><td>Fehlten bisher im Band ganz</td></tr>
+<tr><td>Bausteine ▾</td><td>Klick: Panel «Text und Kästen» · Menü: Auswahl als Baustein sichern · Meine Bausteine …</td><td>Dossier-Bausteine, eigene Bausteine und alter Kasten in einem Knopf</td></tr>
+<tr><td>Textbaustein (AutoText) ▾</td><td>Einfügen (F3) · AutoText verwalten …</td><td>«Verwalten» allein sagte nicht, was verwaltet wird</td></tr>
+<tr><td>Nachschlagen ▾</td><td>Glossar · Literatur · Sprungkarten · Verzeichnisse …</td><td>Verzeichnisse gehören zum Nachschlagen</td></tr>
+<tr><td>Link ▾</td><td>Klick: Link einfügen · Menü: Querverweis · Sprungknopf · Übersicht aller Links und Verweise</td><td>Aus 4 Knöpfen wird einer (deine Frage)</td></tr>
+</table></div>
+</section>
+
+<section class="grid2">
+<div class="karte"><h2>Die Begriffe kurz erklärt</h2>
+<p><b>Link:</b> ein Wort führt beim Klick zu einer Webseite, Seite oder Stelle.</p>
+<p><b>Sprungknopf:</b> ein sichtbarer Knopf auf der Seite, zum Beispiel «Weiter». Innen ein Link.</p>
+<p><b>Querverweis:</b> «siehe Abbildung 3, Seite 5» im Text. Die Nummer passt sich selbst an.</p>
+<p><b>Dossier-Bausteine:</b> die neuen Muster aus deinen Dossiers, alles bearbeitbar.</p>
+<p><b>Eigene Bausteine:</b> deine Sammlung. Du sicherst etwas aus einem Dokument und holst es später wieder.</p>
+<p><b>Textbaustein (AutoText):</b> ein Kürzel wird beim Tippen zu Text, zum Beispiel «mfg» zum Gruss.</p>
+<p><b>Alter Kasten:</b> fester Block, Text nur in einem kleinen Fenster änderbar. Die neuen Kästen ersetzen ihn.</p>
+</div>
+<div class="karte"><h2>Alter Kasten: was fehlt bei den neuen?</h2>
+<p>Abgleich (gelesen): Von den 24 alten Kastenarten haben 18 eine neue, bearbeitbare Entsprechung. Diese 6 noch nicht:</p>
+<p><b>Quelle · Kopfzeile-Kasten · Agenda · Kette · Liste · Reflexion</b></p>
+<p class="leise">Vorschlag: Diese 6 bauen wir als neue Bausteine nach. Erst dann entfällt der Knopf «Kasten». Alte Dokumente behalten ihre Kästen.</p>
+</div>
+</section>
+
+<section class="karte">
+<h2>Weitere Reiter: klare Verbesserungen</h2>
+<div class="tabwrap"><table>
+<tr><th>Reiter</th><th>Heute</th><th>Vorschlag</th></tr>
+<tr><td>Start</td><td>«Zeichenvorlagen verwalten» als Knopf und im Menü «Zeichen»</td><td>Knopf weglassen, bleibt im Menü</td></tr>
+<tr><td>Layout</td><td>«Textfluss ein» und «Textfluss aus» als zwei Knöpfe</td><td>Ein Schalter «Textfluss»</td></tr>
+<tr><td>Layout / Ansicht</td><td>«Doppelseiten» an zwei Orten</td><td>Nur in Layout</td></tr>
+<tr><td>Referenzen</td><td>«Fussnote einfügen» und «Fussnote setzen» tun dasselbe</td><td>Nur «Fussnote einfügen»</td></tr>
+<tr><td>Referenzen</td><td>«Beschriftung» heisst im Befehl «Bildbeschriftung»; Tabellenbeschriftung ist in Einfügen</td><td>«Beschriftung ▾» mit Bild und Tabelle</td></tr>
+<tr><td>Überprüfen</td><td>Prüfen auf drei Gruppen verteilt</td><td>Eine Gruppe «Prüfen»</td></tr>
+<tr><td>Ansicht</td><td>«PDF-Werkstatt» und «Doppelseiten-PDF» stehen bei Ansicht</td><td>Zu Exportieren</td></tr>
+<tr><td>Präsentation</td><td>«Audio aufnehmen» an 3 Orten, «Stift» und «Handzettel» an 2, «Video aufnehmen» doppelt</td><td>Je ein Ort</td></tr>
+<tr><td>Ganzes Band</td><td>Gleiche Symbole für verschiedene Dinge (Link, Verweis, Verankern)</td><td>Eigene Symbole</td></tr>
+<tr><td>Felder</td><td>«Kontrollkästchen» heisst im Befehl «Ankreuzfeld»; «Textfeld» gibt es zweimal</td><td>Ein Name je Sache: «Ankreuzfeld», «Schreibfeld mehrzeilig»</td></tr>
+</table></div>
+</section>
+
+<section class="karte">
+<h2>Fragen an dich</h2>
+<ol class="fragen">
+<li>Darf der ganze Vorschlag für «Einfügen» so umgesetzt werden?</li>
+<li>Alter Kasten: die 6 fehlenden Arten nachbauen und dann den Knopf «Kasten» weglassen?</li>
+<li>Die zwei Übersichten «Links und Sprünge» und «Verweise und Links» zu einer machen? Vorher schauen wir im Browser, ob sie dasselbe zeigen.</li>
+<li>«Im Vault suchen» ins Panel unter «Bilder und Material» verschieben?</li>
+<li>Bilder, Formen, Piktogramme, Diagramm zusätzlich weiter links in der Werkzeugleiste lassen?</li>
+<li>Die Verbesserungen in den anderen Reitern (Tabelle oben) auch umsetzen?</li>
+<li>Präsentation: Sprungknopf sichtbar lassen, Foliennummer in eine Gruppe «Kopf- und Fusszeile», Seriendruck bei Folien weglassen?</li>
+<li>Schaubild «als Bild» noch nötig neben dem bearbeitbaren?</li>
+</ol>
+</section>
+</div>
