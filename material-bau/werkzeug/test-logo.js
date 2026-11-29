@@ -16,7 +16,7 @@ var logo = mm ? JSON.parse(mm[1]) : '';
 pruefe('Favicon und App-Symbol sind dasselbe Logo', fav && fav === logo);
 pruefe('Logo ist ein SVG mit viewBox 0 0 100 100', /^<svg[^>]+viewBox="0 0 100 100"/.test(logo));
 pruefe('Logo enthält kein Skript', !/<script/i.test(logo) && logo.indexOf('</script') < 0);
-pruefe('Braun wie B15 Warmgrau (#8C5832 oben, #2A1810 unten)', logo.indexOf('stop-color="#8C5832"') > 0 && logo.indexOf('stop-color="#2A1810"') > 0 && logo.indexOf('#6E4026') < 0);
+pruefe('Braun einfarbig #321E06 (D10/S7, wie das Logo im Kopf)', logo.indexOf('stop-color="#321E06"') > 0 && logo.indexOf('#8C5832') < 0 && logo.indexOf('#2A1810') < 0);
 pruefe('Rückfall zeichneSymbol bleibt', /function zeichneSymbol\(\)/.test(app) && /logo \|\| zeichneSymbol\(\)/.test(app));
 console.log(ok + ' Prüfungen bestanden' + (fehler ? ', ' + fehler + ' FEHLER' : ''));
 process.exit(fehler ? 1 : 0);
