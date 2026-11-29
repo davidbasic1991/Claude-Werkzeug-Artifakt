@@ -1173,6 +1173,47 @@
   /* ================= Leseansicht «Vault lesen»: grosses Fenster zum Lesen ================= */
   var LART = [['lernziele', 'Lernziele'], ['zusammenfassung', 'Zusammenfassung'], ['aufgaben', 'Aufgaben'], ['loesung', 'Lösung'], ['merke', 'Merke'], ['begriffe', 'Begriffe'], ['ablauf', 'Ablauf'], ['reflexion', 'Reflexion'], ['quellen', 'Quellen']];
   var MERKE_GROESSE = 'vault-lesegroesse', G_MIN = 14, G_MAX = 22;
+  /* Fensterbreite: an den Rändern ziehen (oder Pfeiltasten auf dem Griff), Doppelklick = Standard. Gemerkt in Pixeln; 0 = Standard (min(1320px, 96vw)). */
+  var MERKE_BREITE = 'vault-lesebreite', B_MIN = 560, B_SCHMAL = 1000, B_SEHR_SCHMAL = 760;
+  function lvBreiteMax() { return Math.round(window.innerWidth * 0.98); }
+  function lvSetzeBreite(px, merken) {
+    if (!L.fenster) return;
+    var b = px ? Math.max(B_MIN, Math.min(lvBreiteMax(), Math.round(px))) : 0;
+    L.breite = b;
+    L.fenster.style.width = b ? b + 'px' : '';
+    var ist = b || L.fenster.getBoundingClientRect().width;
+    L.fenster.classList.toggle('lw-vl-fenster--schmal', ist < B_SCHMAL);
+    L.fenster.classList.toggle('lw-vl-fenster--sehr-schmal', ist < B_SEHR_SCHMAL);
+    L.griffe.forEach(function (g) { g.setAttribute('aria-valuenow', String(Math.round(ist))); g.setAttribute('aria-valuetext', Math.round(ist) + ' Pixel breit'); });
+    if (merken && LW.ablage && LW.ablage.merke) LW.ablage.merke(MERKE_BREITE, b);
+  }
+  function lvFensterGeaendert() { if (lvOffen()) lvSetzeBreite(L.breite, false); }
+  function lvGriff(seite) {
+    var g = el('div', { class: 'lw-vl-griff lw-vl-griff--' + seite, role: 'separator', tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': 'Fensterbreite ändern (ziehen oder Pfeiltasten, Doppelklick: Standard)', 'aria-valuemin': String(B_MIN), title: 'Ziehen: schmaler oder breiter. Doppelklick: Standardbreite' });
+    var start = null;
+    g.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      start = { x: e.clientX, b: L.fenster.getBoundingClientRect().width };
+      try { g.setPointerCapture(e.pointerId); } catch (x) { /* egal */ }
+      L.fenster.classList.add('lw-vl-fenster--zieht');
+    });
+    g.addEventListener('pointermove', function (e) {
+      if (!start) return;
+      var dx = (e.clientX - start.x) * (seite === 'rechts' ? 1 : -1);
+      lvSetzeBreite(start.b + 2 * dx, false);   // das Fenster bleibt mittig: beide Seiten bewegen sich
+    });
+    function ende(e) { if (!start) return; start = null; L.fenster.classList.remove('lw-vl-fenster--zieht'); lvSetzeBreite(L.breite || L.fenster.getBoundingClientRect().width, true); try { g.releasePointerCapture(e.pointerId); } catch (x) { /* egal */ } }
+    g.addEventListener('pointerup', ende); g.addEventListener('pointercancel', ende);
+    g.addEventListener('dblclick', function () { lvSetzeBreite(0, true); });
+    g.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      var breiter = (e.key === 'ArrowRight') === (seite === 'rechts');
+      lvSetzeBreite(L.fenster.getBoundingClientRect().width + (breiter ? 80 : -80), true);
+    });
+    return g;
+  }
   var L = { w: null, ladeNr: 0, groesse: 0, abschnitte: [], aktiv: -1, sprung: 0, vorher: null, timer: null, hervor: null, taste: null, ab: null };
   function lvOffen() { return !!(L.w && L.w.isConnected); }
   function lvGroesse() {
@@ -1401,8 +1442,10 @@
     function fk(text, art, f) { var b = ui.knopf(text, art || 'ghost', function () { if (b.getAttribute('aria-disabled') !== 'true') f(); }); b.classList.add('lw-knopf--klein', 'lw-vl-fkn'); b.addEventListener('mousedown', function (e) { e.preventDefault(); }); return b; }
     var knVor = fk('‹ Vorheriger', '', function () { lvNachbar(-1); }), knNach = fk('Nächster ›', '', function () { lvNachbar(1); });
     var knEin = fk('Abschnitt einfügen', 'haupt', function () { lvNimm('abschnitt'); }), knNotiz = fk('Ganze Notiz einfügen', '', function () { lvNimm('notiz'); }), knZitat = fk('Als Zitat einfügen', '', function () { lvNimm('zitat'); });
+    var griffL = lvGriff('links'), griffR = lvGriff('rechts'), fenster;
     var w = el('div', { id: 'lw-vl', class: 'lw-vl', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Vault lesen' }, [
-      el('div', { class: 'lw-vl-fenster' }, [
+      fenster = el('div', { class: 'lw-vl-fenster' }, [
+        griffL, griffR,
         el('div', { class: 'lw-vl-kopfzeile' }, [
           el('h2', { class: 'lw-vl-fenstertitel', text: 'Vault lesen' }), pillen, feld, zaehler,
           el('div', { class: 'lw-vl-kns' }, [klein, gross, zu])
@@ -1415,6 +1458,7 @@
     ]);
     L.w = w; L.feld = feld; L.zaehler = zaehler; L.liste = liste; L.hinweis = hinweis; L.gl = gl; L.papier = papier; L.lese = lese; L.inhalt = null;
     L.knKlein = klein; L.knGross = gross; L.knVor = knVor; L.knNach = knNach; L.knEin = knEin; L.knNotiz = knNotiz; L.knZitat = knZitat; L.pillen = pillen;
+    L.fenster = fenster; L.griffe = [griffL, griffR];
     papier.style.fontSize = lvGroesse() + 'px';
     klein.disabled = L.groesse <= G_MIN; gross.disabled = L.groesse >= G_MAX;
     w.addEventListener('mousedown', function (e) { if (e.target === w) lvZu(); });
@@ -1447,6 +1491,7 @@
     if (!lvOffen()) return;
     L.ladeNr++; clearTimeout(L.timer);
     document.removeEventListener('keydown', lvEsc, true);
+    window.removeEventListener('resize', lvFensterGeaendert);
     L.w.remove(); L.w = null;
     var vorher = L.vorher; L.vorher = null;
     if (lebt()) {
@@ -1468,6 +1513,9 @@
     L.vorher = document.activeElement;
     var w = lvBaue();
     document.body.appendChild(w);
+    var gb = LW.ablage && LW.ablage.gemerkt ? parseInt(LW.ablage.gemerkt(MERKE_BREITE, 0), 10) : 0;
+    lvSetzeBreite(isNaN(gb) ? 0 : gb, false);
+    window.addEventListener('resize', lvFensterGeaendert);
     document.addEventListener('keydown', lvEsc, true);
     lvStatus();
     lvSuche();

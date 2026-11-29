@@ -57,6 +57,23 @@
 .lw-vl{position:fixed;inset:0;z-index:48;display:flex;align-items:center;justify-content:center;background:rgba(16,8,4,.62);font-family:var(--schrift)}
 .lw-vl-fenster{box-sizing:border-box;width:min(1320px,96vw);height:92vh;display:grid;grid-template-columns:300px minmax(0,1fr) 230px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"kopf kopf kopf" "links lese rechts" "fuss fuss fuss";
   background:#2b1c13;color:var(--text);border:1px solid rgba(var(--sand),.35);border-radius:var(--r-karte);box-shadow:var(--schatten-dialog);overflow:hidden}
+.lw-vl-fenster{position:relative;max-width:98vw}
+/* Griffe an beiden Rändern: Fensterbreite ziehen (das Fenster bleibt mittig) */
+.lw-vl-griff{position:absolute;top:0;bottom:0;z-index:3;width:12px;cursor:ew-resize;touch-action:none;background:transparent}
+.lw-vl-griff--links{left:0}
+.lw-vl-griff--rechts{right:0}
+.lw-vl-griff::after{content:"";position:absolute;top:50%;width:4px;height:56px;margin-top:-28px;border-radius:4px;background:rgba(var(--sand),.35);transition:background-color .15s}
+.lw-vl-griff--links::after{left:3px}
+.lw-vl-griff--rechts::after{right:3px}
+.lw-vl-griff:hover::after,.lw-vl-griff:focus-visible::after,.lw-vl-fenster--zieht .lw-vl-griff::after{background:rgba(var(--sand),.85)}
+.lw-vl-griff:focus-visible{outline:2px solid var(--fokus);outline-offset:-2px}
+.lw-vl-fenster--zieht{user-select:none}
+/* schmal gezogen: Gliederung weg, Liste schmaler; sehr schmal: Liste oben */
+.lw-vl-fenster--schmal{grid-template-columns:240px minmax(0,1fr);grid-template-areas:"kopf kopf" "links lese" "fuss fuss"}
+.lw-vl-fenster--schmal .lw-vl-rechts{display:none}
+.lw-vl-fenster--sehr-schmal{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,26vh) minmax(0,1fr) auto;grid-template-areas:"kopf" "links" "lese" "fuss"}
+.lw-vl-fenster--sehr-schmal .lw-vl-links{border-right:0;border-bottom:1px solid rgba(var(--sand),.25)}
+.lw-vl-fenster--sehr-schmal .lw-vl-lese{padding:20px 22px}
 .lw-vl-kopfzeile{grid-area:kopf;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border-bottom:1px solid rgba(var(--sand),.25);background:var(--kachel)}
 .lw-vl-fenstertitel{margin:0;font-size:16px;line-height:22px;font-weight:700}
 .lw-vl-suche{flex:1 1 220px;width:auto;min-width:160px;max-width:420px}
@@ -182,7 +199,8 @@ mark.lw-vl-treffer{background:rgba(var(--sand),.55);color:inherit;border-radius:
 .lw-vl-callout[data-callout="quote"],.lw-vl-callout[data-callout="cite"]{--cb:#68411D}
 
 @media (max-width:899px){
-  .lw-vl-fenster{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,30vh) minmax(0,1fr) auto;grid-template-areas:"kopf" "links" "lese" "fuss";height:94vh;width:98vw}
+  .lw-vl-fenster{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,30vh) minmax(0,1fr) auto;grid-template-areas:"kopf" "links" "lese" "fuss";height:94vh;width:98vw!important}
+  .lw-vl-griff{display:none}
   .lw-vl-rechts{display:none}
   .lw-vl-links{border-right:0;border-bottom:1px solid rgba(var(--sand),.25);max-height:30vh}
   .lw-vl-lese{padding:18px 16px}
