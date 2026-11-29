@@ -35,7 +35,7 @@ Wenn unklar ist, was gewollt ist: lieber eine gezielte Frage zu viel als eine st
 - Quelle: `src/js/*.js`, `src/css/*.css`, Reihenfolge in `src/REIHENFOLGE.json` (neue Dateien dort eintragen). Bauen: `sh pruefen.sh` → `neu/index.html` (wird nicht eingecheckt).
 - Testen: `sh werkzeuge/testserver.sh` (siehe `MITARBEITEN.md`). Nie ohne Test im Browser «fertig» melden.
 - Kein `npx`, nichts installieren ohne Rückfrage; Python mit `python3 -I`.
-- Keine Lizenz- oder Quellenangaben in der sichtbaren Oberfläche. Century Gothic wird nicht weitergegeben (Lizenz), steht nicht im Repository.
+- Keine Lizenz- oder Quellenangaben in der sichtbaren Oberfläche. Century Gothic: David hat die Lizenz gekauft (Entscheid David, 29.11.2026). Die Schrift wird genutzt; die Dateien liegen im privaten Repository (schriften-neu/centurygothic*.ttf, mit `git add -f`) und im Artifact. Nicht mehr als Lizenzproblem darstellen.
 - Dateien nur in diesem Ordner anlegen. Zwischenergebnisse in den Scratchpad, nicht in den Projektordner.
 - Endgültiges Löschen nur nach ausdrücklicher Bestätigung.
 - Artifacts: Hochladen ins Artifact «Lernwerkzeug (Überarbeitung)» macht nur, wer es besitzt oder bearbeiten darf. Das alte Artifact mit Davids Dokumenten (slug 32e8d8a8-…) nur auf Davids ausdrückliches Ja anfassen.
