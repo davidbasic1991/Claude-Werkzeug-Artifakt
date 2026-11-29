@@ -7,7 +7,7 @@
 /src-runde2/
 # Rohdaten der Materialsammlung (2,8 GB, nur zum Neuerzeugen von material/ nötig)
 /material-bau/roh/
-# Century Gothic: Lizenz erlaubt keine Weitergabe
+# Century Gothic: liegt mit git add -f im privaten Repository (Entscheid David, 29.11.2026)
 /schriften-neu/centurygothic*.ttf
 # Test-Dossiers mit eigenen Inhalten
 lw-dump.json

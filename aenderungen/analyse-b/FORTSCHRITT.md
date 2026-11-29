@@ -59,3 +59,11 @@ Alle B-Punkte fertig: B2, B3, B4 (Teil 1 und 2), B5 (mit K1 und Korrektur 35b3d6
 Für A gebaut (Bitten, in Dateien von B): [A10] 05f6563, [A8] 7cd82d3, [A18] fbbb707, [A9] 62826fd (Formatname im Bereich rechts).
 Streichproben: alle grün (gemessen). werkzeuge/q01/browser-rundgang.js wird ab jetzt nur von A auf ma-vorschau neu geschrieben.
 Zusätzlich (kein Programm): aenderungen/analyse-b/farbmuster/ mit 8 Farbkombinationen zum Anschauen (Wunsch David).
+
+## Stand 29.11. ca. 08:50 (vor dem Komprimieren)
+Alles gebaut, geprüft, gepusht; nichts offen. Vorschau (Artifact von Opus A) Version 20 = aktueller Stand.
+- Gebaut nach Entscheid David (je eigener Commit, Streichprobe grün, Einträge in AENDERUNGEN-B.md): D1–D4 (rechte Leiste ohne Formatvorlagen, «Auswahl» nur bei Aufruf, Verlauf-Knopf LW.verlaufKnopf, Werkzeugleiste «Bilder»), D10 (Schwarz, ein Braun #321E06 als --wg-braun, S7), D11a (Fotos scharf), D11b (Diagramm-Vorschau scharf), D11c (Abdunkeln ohne filter), D11d (P3-Farben), D12 (rechte Leiste Eigenschaften·Claude·Hinweise in einer Zeile, Vaults links), E1 (Fenster Einstellungen 17f/34f, Farbknopf aus Statusleiste).
+- Aufteilung mit Opus A nach Dateibesitz. Opus A: Kopf/Band (16-rahmen, 16b, 14*), linke Leiste (11-seiten, 32-*), Farben (03b-farben.js, 97-farbe-*.css), Claude (90/92/93), Zahnrad (D14). Opus B: 17*, 34*, 58-werkzeugleiste, 96a/96b, 19b, 98b, 84, 05-glas.
+- Arbeitsweise: Bau im Worktree scratchpad/wb (Zweig ma-analyse-b, Server 8874), Prüfstand scratchpad/wa (ma-bedienung-a + ma-analyse-b, Server 8875); Playwright nur über flock scratchpad/playwright.lock; Streichprobe scratchpad/vb/streich-wb.sh NR. Vor dem Weiterbauen origin/ma-bedienung-a zusammenführen.
+- Regel David: zuerst Vorschlag mit Bild vorher/nachher, gebaut wird erst nach seiner Wahl; nichts als «nicht gebaut» eintragen ohne sein ausdrückliches Wort; Wünsche, die Opus A weitergibt, bei David bestätigen lassen.
+- Nächster Schritt: David stellt einen letzten Auftrag; Ziel zurückspiegeln, mit Opus A gleichmässig nach Dateibesitz aufteilen, Plan mit drin/nicht drin, nach OK parallel mit Subagenten bauen.
