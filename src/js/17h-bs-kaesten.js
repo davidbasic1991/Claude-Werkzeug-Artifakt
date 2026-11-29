@@ -1,6 +1,6 @@
 /* == 17h-bs-kaesten.js: Bausteine «Kästen und Kasteneinsätze» (Katalog B1) für LW.varianten (17g-varianten.js). ==
    Muster: aenderungen/analyse-b/dossier/KATALOG.md, Abschnitt B1; Vorschau-Muster: scratchpad dossier-plan/b1.html.
-   14 Bauteile, 94 Varianten. Jeder Kasten besteht nur aus Absätzen mit eigener Formatvorlage (kasten-Schlüssel) oder aus Tabellen ohne
+   20 Bauteile (14 + Quelle, Kopfzeile-Kasten, Agenda, Kette, Liste, Reflexion). Jeder Kasten besteht nur aus Absätzen mit eigener Formatvorlage (kasten-Schlüssel) oder aus Tabellen ohne
    Linien mit Zellflächen (Nebeneinander-Anordnungen). Keine verbundenen Zellen (cs/rs), damit Zeilen und Spalten frei änderbar bleiben.
    Die Variante steckt im Schalterwert s.m (Muster); s.l / s.t = Beschriftung / Beispieltext (nur Inhalt, nie Farbe).
    Wichtig: Die Formatvorlagen-Id enthält nur rolle + 6 Schalter. Darum beginnt jede Rolle mit dem Muster (rolle = muster + '-' + teil). == */
@@ -482,4 +482,262 @@
     kreis: function (s) { return pille('kreis', s, s.akzent, 'Weiter mit Auftrag A2  ➜', { rechts: true }); },
     link: function (s) { return pille('link', s, s.akzent, 'Weiter auf der nächsten Seite', { nobox: true, sym: 'pfeil-rechts' }); }
   }, 'rechts');
+  /* ===================================================================================================================
+     Ersatz für den alten, festen Kasten (59-kasten-daten.js): sechs weitere Bauteile, voll bearbeitbar
+     (Quelle, Kopfzeile-Kasten, Agenda, Kette, Liste, Reflexion). Gleiche Bauweise wie oben.
+     =================================================================================================================== */
+  function sf(s, h) { return s.fuellung === 'voll' ? h.textFarbe : V.farbe(s, s.akzent); }   /* Symbolfarbe auf der Kastenfläche */
+  function wiederhole(t, n) { var r = '', i; for (i = 0; i < n; i++) r += t; return r; }
+  function raum(s, n) { return sz(kl(s) ? 8 : 10, NB + wiederhole('<br>' + NB, n || 3)); }   /* leerer Schreibraum in einer Zelle */
+  function listPar(m, s, h, items, art, extra, r) {
+    return items.map(function (t, i) {
+      var p = par(m, (r || 'punkt') + (i === items.length - 1 ? '-ende' : ''), 'Listenpunkt', h, Object.assign({ groesse: kl(s) ? 10 : 11, danach: i === items.length - 1 ? 8 : 2 }, extra || {}), t);
+      p.absatz.liste = { art: art, ebene: 0 }; return p;
+    });
+  }
+  /* Kopf-/Körper-Hüllen für Zweiteiler (Kopfband + Inhalt): Füllung bestimmt beide Teile */
+  function paar(s, akz, key) {
+    var m = s.fuellung, km = m === 'voll' ? 'voll' : m === 'hell' ? 'hell' : m === 'rand' ? 'rand' : 'balken', bm = m === 'voll' ? 'hell' : m === 'balken' ? 'balken' : 'rand';
+    var k = huelle(s, akz, key + '-k', { mode: km }), b = huelle(s, akz, key + '-b', { mode: bm });
+    if (m === 'voll') b.flaeche = s.stil === 'C' ? V.palette(s.stil).flaeche : V.palette(s.stil).creme;
+    return { k: k, b: b };
+  }
+
+  /* ===== 15 Quelle ===== */
+  var QU = 'Careum HKB C, S. 49 bis 53';
+  function qh(s, key, o) {
+    if (s.fuellung === 'balken') { var n = huelle(s, s.akzent, key, { nobox: true }); n.zusatz = { linieOben: { breite: 0.75, farbe: V.palette(s.stil).linie, stil: 'voll', abstand: 3 } }; return n; }
+    var h = huelle(s, s.akzent, key, o); h.innen = kl(s) ? 3 : 5; return h;
+  }
+  function qPar(m, s, h, html, extra, r) {
+    var pal = V.palette(s.stil), voll = s.fuellung === 'voll';
+    return par(m, r || 'text', 'Quelle', h, Object.assign({ groesse: kl(s) ? 7.5 : 8.5, kursiv: true, farbe: voll ? h.textFarbe : V.mischen(pal.text, '#FFFFFF', 0.3),
+      symbol: s.icon === 'an' ? 'bibliothek' : null, symbolFarbe: sf(s, h), danach: 8 }, h.zusatz || {}, extra || {}), html);
+  }
+  reg({
+    id: 'quelle', name: 'Quelle', gruppe: 'Kästen: Wissen', beschreibung: 'Quellenangabe, kursiv und klein mit Symbol; Literaturhinweis',
+    standard: { akzent: 'wissen', fuellung: 'balken' },
+    v: [['A Original (Quellenzeile, kursiv)', 'zeile', { stil: 'A', fuellung: 'balken', akzent: 'auftrag' }], ['B Original (Quellenkasten)', 'kasten', { stil: 'B', fuellung: 'hell', akzent: 'chip' }],
+      ['C Original (rechtsbündig, eckig)', 'rechts', { stil: 'C', fuellung: 'balken', form: 'eckig', akzent: 'wissen' }], ['Quelle in Klammern im Text', 'klammer', { fuellung: 'balken', akzent: 'auftrag' }],
+      ['Literaturhinweis mit Punktliste', 'literatur', { fuellung: 'rand', akzent: 'wissen' }], ['Kürzel-Etikett vor dem Titel', 'kuerzel', { fuellung: 'voll', akzent: 'auftrag' }],
+      ['Quellenzeile gefüllt, kompakt', 'zeile', { fuellung: 'voll', akzent: 'auftrag', groesse: 'kompakt' }]]
+  }, {
+    zeile: function (s) { return [qPar('zeile', s, qh(s, 'qu-z'), 'Quellen: ' + QU)]; },
+    rechts: function (s) { var h = qh(s, 'qu-r'); return [qPar('rechts', s, h, 'Quelle: Careum HKB C, S. 52', { ausrichtung: 'rechts', farbe: s.fuellung === 'voll' ? h.textFarbe : V.farbe(s, s.akzent) })]; },
+    klammer: function (s) {
+      var h = qh(s, 'qu-k');
+      return [par('klammer', 'text', 'Text mit Quelle', h, { groesse: kl(s) ? 10 : 11, farbe: s.fuellung === 'voll' ? h.textFarbe : V.palette(s.stil).text, danach: 8 },
+        'Eine Entscheidung ist erst echt, wenn die Folgen offen sind (<b>Careum HKB C</b>, S. 49) und mehrere Wege bleiben (<b>HT HEP 2</b>, S. 12).')];
+    },
+    kasten: function (s) {
+      var h = huelle(s, s.akzent, 'qu-ka');
+      return [etikett('kasten', h, s, 'Quellen', 'bibliothek'), qPar('kasten', s, h, 'Careum HKB C, S. 49 bis 53', null, 'z1'), qPar('kasten', s, h, 'HT HEP 2, S. 12 bis 15; EuE 1, S. 4', { symbol: null }, 'z2')];
+    },
+    literatur: function (s) {
+      var h = qh(s, 'qu-l', { mode: s.fuellung });
+      var kopf = par('literatur', 'kopf', 'Quelle', h, { groesse: kl(s) ? 9 : 10.5, fett: true, farbe: s.fuellung === 'voll' ? h.textFarbe : V.palette(s.stil).text, symbol: s.icon === 'an' ? 'bibliothek' : null, symbolFarbe: sf(s, h), danach: 1, davor: 0 }, 'Careum Verlag, Band HKB C (2021):');
+      return [kopf].concat(listPar('literatur', s, h, ['S. 49 bis 53', 'S. 61 und 62'], 'punkt', { groesse: kl(s) ? 8.5 : 9.5, farbe: s.fuellung === 'voll' ? h.textFarbe : V.palette(s.stil).text }));
+    },
+    kuerzel: function (s) {
+      var a = zl(s, s.akzent, { mode: s.fuellung === 'rand' ? 'rand' : 'voll', ausr: 'mitte', fett: true, linie: 0 }), b = zl(s, s.akzent, { mode: s.fuellung === 'voll' ? 'hell' : s.fuellung === 'hell' ? 'rand' : s.fuellung });
+      var z1 = [z(ET(s, 'HKB C'), a), leer(), z(T(s, '<b>Entscheiden in der Betreuung</b><br>S. 49 bis 53'), b)];
+      var z2 = [z(ET(s, 'HT HEP 2'), a), leer(), z(T(s, '<b>Begleiten statt Führen</b><br>S. 12 bis 15'), b)];
+      return [tabelle('kuerzel', 'tab', [0.45, 0.05, 2], [z1, leerZeile(3), z2], tabAbw(s, { nurWaagrecht: false }))];
+    }
+  }, 'zeile');
+
+  /* ===== 16 Kopfzeile-Kasten ===== */
+  var KKT = ['Die Bezugsperson klärt die Situation.', 'Sie zeigt mögliche Wege auf.', 'Die Person entscheidet selbst.'];
+  function kfarben(s, f) {
+    var pal = V.palette(s.stil), m = s.fuellung;
+    var fl = m === 'voll' ? f : m === 'hell' ? (s.stil === 'C' ? pal.flaeche : V.mischen(f, '#FFFFFF', 0.8)) : '#FFFFFF';
+    return { fl: fl, tx: m === 'voll' ? V.aufFlaeche(f) : pal.text };
+  }
+  reg({
+    id: 'kopfkasten', name: 'Kopfzeile-Kasten', gruppe: 'Kästen: Wissen', beschreibung: 'Kasten mit Kopfband und Inhalt',
+    standard: { akzent: 'auftrag', fuellung: 'voll' },
+    v: [['A Original (Tabelle, Kopf dunkel)', 'tab', { stil: 'A', fuellung: 'voll', akzent: 'auftrag' }], ['B Original (Kopfband, Inhalt rosa)', 'band', { stil: 'B', fuellung: 'voll', akzent: 'chip' }],
+      ['C Original (eckig, Kopf beige)', 'tab', { stil: 'C', fuellung: 'hell', form: 'eckig', akzent: 'einstieg' }], ['Drei Spalten mit Kopfband', 'drei', { fuellung: 'voll', akzent: 'wissen' }],
+      ['Reiter über dem Kasten', 'reiter', { fuellung: 'voll', akzent: 'auftrag' }], ['Kopf mit Überzeile', 'zweizeilig', { fuellung: 'hell', akzent: 'wissen' }], ['Nur umrandet', 'band', { fuellung: 'rand', akzent: 'wissen' }]]
+  }, {
+    tab: function (s) {
+      var f = V.farbe(s, s.akzent), pal = V.palette(s.stil), c = kfarben(s, f);
+      var body = zl(s, s.akzent, { mode: s.fuellung === 'voll' ? 'hell' : 'rand', senkrecht: 'oben', fuellung: s.fuellung === 'voll' ? (s.stil === 'C' ? pal.flaeche : pal.creme) : null });
+      return [tabelle('tab', 'tab', [1], [[z(gl(s, '▣') + T(s, '<b>Kopfzeile des Kastens</b>'), { fett: true })], [z(T(s, KKT.join('<br>')), body)]],
+        { linie: f, linienbreite: 0.75, kopf: c.fl, kopfFuellung: c.fl, kopfText: c.tx, nurWaagrecht: s.fuellung === 'balken' }, 1)];
+    },
+    band: function (s) {
+      var p = paar(s, s.akzent, 'kk');
+      return [par('band', 'kopf', 'Kopfzeile', p.k, { groesse: kl(s) ? 10 : 11.5, fett: true, farbe: p.k.textFarbe, symbol: s.icon === 'an' ? 'seite' : null, symbolFarbe: sf(s, p.k), danach: 0 }, 'Kopfzeile des Kastens'),
+        text('band', p.b, s, KKT.join('<br>'), { danach: 8 }, 'inhalt')];
+    },
+    drei: function (s) {
+      var f = V.farbe(s, s.akzent), c = kfarben(s, f), a = zl(s, s.akzent, { mode: s.fuellung === 'voll' ? 'hell' : 'rand', senkrecht: 'oben' });
+      var kz = ['Wer', 'Was', 'Bis wann'];
+      return [tabelle('drei', 'tab', [1, 1.6, 0.8], [kz.map(function (t) { return z(T(s, '<b>' + t + '</b>'), {}); }),
+        [z(T(s, 'Bezugsperson'), a), z(T(s, 'Situation klären und Wege aufzeigen'), a), z(T(s, 'Mittwoch'), a)], [z(T(s, 'Klientin'), a), z(T(s, 'Entscheidung treffen'), a), z(T(s, 'Freitag'), a)]],
+        { linie: f, linienbreite: 0.75, kopf: c.fl, kopfFuellung: c.fl, kopfText: c.tx }, 1)];
+    },
+    reiter: function (s) {
+      var p = paar(s, s.akzent, 'kr');
+      p.k.ecken = V.ecken(s, true);
+      return [par('reiter', 'reiter', 'Reiter', p.k, { groesse: kl(s) ? 8 : 9, fett: true, farbe: p.k.textFarbe, einzugRechts: 105, innen: 3, davor: 0, danach: 0, symbol: s.icon === 'an' ? 'seite' : null, symbolFarbe: sf(s, p.k) }, 'Kopfzeile'),
+        par('reiter', 'inhalt', 'Inhalt', p.b, { groesse: kl(s) ? 10 : 11, danach: 8 }, KKT.join('<br>'))];
+    },
+    zweizeilig: function (s) {
+      var p = paar(s, s.akzent, 'kz');
+      return [par('zweizeilig', 'ueber', 'Überzeile', p.k, { groesse: kl(s) ? 7 : 8, fett: true, versal: 'gross', laufweite: 1.2, farbe: s.fuellung === 'voll' ? p.k.textFarbe : V.farbe(s, s.akzent), danach: 0 }, 'Wissen W2'),
+        par('zweizeilig', 'titel', 'Kopfzeile', p.k, { groesse: kl(s) ? 11 : 13, fett: true, farbe: p.k.textFarbe, symbol: s.icon === 'an' ? 'marke' : null, symbolFarbe: sf(s, p.k), danach: 0, davor: 0 }, 'Was Entscheidungen ausmacht'),
+        text('zweizeilig', p.b, s, KKT.join('<br>'), { danach: 8 }, 'inhalt')];
+    }
+  }, 'tab');
+
+  /* ===== 17 Agenda ===== */
+  var AG = [['09:00', 'Begrüssung und Einstieg', 'Ankommen, Ziele klären'], ['09:20', 'Input: Moderation', 'Wissen W1'], ['10:15', 'Pause', ''], ['10:30', 'Gruppenarbeit', 'Steckbrief erstellen'], ['11:30', 'Fazit und Ausblick', 'Lerncheck']];
+  function agTitel(s, x) { return T(s, '<b>' + x[1] + '</b>' + (x[2] ? '<br>' + x[2] : '')); }
+  reg({
+    id: 'agenda', name: 'Agenda', gruppe: 'Kästen: Auftrag', beschreibung: 'Ablauf mit Zeit und Titel je Zeile',
+    standard: { akzent: 'wissen', fuellung: 'hell' },
+    v: [['A Original (Zeit links, Haarlinien)', 'liste', { stil: 'A', fuellung: 'balken', akzent: 'wissen' }], ['B Original (Kopfzeile Zeit / Thema / Form)', 'kopf', { stil: 'B', fuellung: 'voll', akzent: 'auftrag' }],
+      ['C Original (eckig, Zeit gefüllt)', 'liste', { stil: 'C', fuellung: 'hell', form: 'eckig', akzent: 'auftrag' }], ['Zeit als Etikett, Zeilen als Karten', 'chips', { fuellung: 'voll', akzent: 'wissen' }],
+      ['Zeitstrahl (3 Stationen)', 'strahl', { fuellung: 'balken', akzent: 'wissen' }], ['Eine Zeile pro Absatz', 'zeilen', { fuellung: 'hell', akzent: 'wissen' }]]
+  }, {
+    liste: function (s) {
+      var pal = V.palette(s.stil), f = V.farbe(s, s.akzent);
+      var zt = s.fuellung === 'balken' ? { farbe: f, fett: true, ausrichtung: 'links', senkrecht: 'oben' } : zl(s, s.akzent, { ausr: 'mitte', fett: true, senkrecht: 'oben' });
+      return [tabelle('liste', 'tab', [0.4, 2], AG.map(function (x) { return [z(T(s, '<b>' + x[0] + '</b>'), zt), z(agTitel(s, x), { senkrecht: 'oben' })]; }),
+        { linie: pal.linie, linienbreite: 0.75, nurWaagrecht: true })];
+    },
+    kopf: function (s) {
+      var f = V.farbe(s, s.akzent), c = kfarben(s, f), pal = V.palette(s.stil);
+      var zeilen = [['<b>Zeit</b>', '<b>Thema</b>', '<b>Form</b>']].concat(AG.map(function (x) { return [x[0], x[1], x[2] || '–']; }));
+      return [tabelle('kopf', 'tab', [0.45, 1.6, 1], zeilen.map(function (r, i) { return r.map(function (t, j) { return z(T(s, i && j === 0 ? '<b>' + t + '</b>' : t), i && j === 0 ? { farbe: f } : {}); }); }),
+        { linie: pal.linie, linienbreite: 0.75, nurWaagrecht: true, kopf: c.fl, kopfFuellung: c.fl, kopfText: c.tx }, 1)];
+    },
+    chips: function (s) {
+      var a = zl(s, s.akzent, { mode: s.fuellung === 'rand' ? 'rand' : 'voll', ausr: 'mitte', fett: true, linie: 0 }), b = zl(s, s.akzent, { mode: s.fuellung === 'voll' ? 'hell' : s.fuellung === 'hell' ? 'rand' : s.fuellung });
+      var zeilen = [];
+      AG.slice(0, 4).forEach(function (x, i) { if (i) zeilen.push(leerZeile(3)); zeilen.push([z(T(s, '<b>' + x[0] + '</b>'), a), leer(), z(agTitel(s, x), b)]); });
+      return [tabelle('chips', 'tab', [0.4, 0.05, 2], zeilen, tabAbw(s, { nurWaagrecht: false }))];
+    },
+    strahl: function (s) {
+      var f = V.farbe(s, s.akzent), pal = V.palette(s.stil), d = AG.slice(0, 3), l = '<span data-fmt="1" style="color:' + f + '">';
+      var punkt = function (i) { return z(sz(kl(s) ? 11 : 13, l + (i === 2 ? '●' : '○') + wiederhole('─', 9) + '</span>'), { senkrecht: 'unten', innenV: 0.4 }); };
+      return [tabelle('strahl', 'tab', [1, 1, 1], [d.map(function (x, i) { return punkt(i); }), d.map(function (x) { return z(T(s, '<b>' + x[0] + '</b>'), s.fuellung === 'balken' ? { farbe: f, innenV: 0.4 } : zl(s, s.akzent, { ausr: 'mitte', fett: true })); }),
+        d.map(function (x, i) { return z(T(s, '<b>' + x[1] + '</b><br>' + x[2]), { senkrecht: 'oben', farbe: i === 2 ? f : pal.text }); })], tabAbw(s, { nurWaagrecht: false }))];
+    },
+    zeilen: function (s) {
+      var h = huelle(s, s.akzent, 'ag-z');
+      return [etikett('zeilen', h, s, 'Agenda', 'uhr')].concat(AG.map(function (x, i) {
+        return par('zeilen', 'zeile', 'Agenda-Zeile', h, { groesse: kl(s) ? 10 : 11, farbe: h.textFarbe, danach: i === AG.length - 1 ? 8 : 2 }, '<b>' + x[0] + '</b>  ' + x[1]);
+      }));
+    }
+  }, 'liste');
+
+  /* ===== 18 Kette (Prozesskette mit Pfeilen) ===== */
+  var KE3 = [['Situation klären', 'Was ist passiert?'], ['Möglichkeiten sammeln', 'Welche Wege gibt es?'], ['Entscheiden', 'Wer entscheidet wie?']];
+  var KE4 = [['Wer ist betroffen?', 'Personen nennen'], ['Was ist das Ziel?', 'Wunsch klären'], ['Welche Wege gibt es?', 'Optionen sammeln'], ['Was folgt daraus?', 'Folgen abwägen']];
+  var KE6 = [['Ankommen', 'Stimmung'], ['Ziel', 'Auftrag klären'], ['Sammeln', 'Ideen'], ['Ordnen', 'Gruppieren'], ['Bewerten', 'Punkte'], ['Abschluss', 'Ergebnis']];
+  function pfeil(s, sym) { return z(sz(kl(s) ? 12 : 16, '<b>' + (sym || '➜') + '</b>'), { farbe: V.farbe(s, 'wissen'), ausrichtung: 'mitte', senkrecht: 'mitte', innenH: 0.4, linienbreite: 0 }); }
+  function kkarte(s, x, i, num, liste) {
+    var t = (num ? NUM[i] + ' ' : '') + '<b>' + x[0] + '</b>' + (liste ? '<br>• ' + x[1] + '<br>• …' : '<br>' + x[1]);
+    return z(T(s, t), zl(s, s.akzent, { senkrecht: 'oben' }));
+  }
+  function kettenzeile(s, items, num, liste, sym) { var r = []; items.forEach(function (x, i) { if (i) r.push(pfeil(s, sym)); r.push(kkarte(s, x, i, num, liste)); }); return r; }
+  function kettenSpalten(n) { var c = [], i; for (i = 0; i < n; i++) { if (i) c.push(0.22); c.push(1); } return c; }
+  reg({
+    id: 'kette', name: 'Kette', gruppe: 'Kästen: Auftrag', beschreibung: 'Prozesskette: Schritte mit Pfeilen dazwischen',
+    standard: { akzent: 'naechstes', fuellung: 'rand' },
+    v: [['A Original (3 Schritte, Nummern, Pfeil)', 'quer', { stil: 'A', fuellung: 'rand', akzent: 'naechstes', t: '3' }], ['B Original (3 Fragen mit Aufzählung)', 'quer', { stil: 'B', fuellung: 'rand', akzent: 'chip', t: 'f' }],
+      ['C Original (4-Fragen-Kette, eckig)', 'quer', { stil: 'C', fuellung: 'hell', form: 'eckig', akzent: 'auftrag', t: '4' }], ['Senkrecht mit Pfeilen nach unten', 'hoch', { fuellung: 'hell', akzent: 'wissen' }],
+      ['Sechs Phasen in zwei Reihen', 'phasen', { fuellung: 'voll', akzent: 'auftrag' }], ['Eine Zeile mit Pfeilen', 'zeile', { fuellung: 'hell', akzent: 'wissen' }]]
+  }, {
+    quer: function (s) {
+      var d = s.t === '4' ? KE4 : KE3;
+      return [tabelle('quer', 'tab', kettenSpalten(d.length), [kettenzeile(s, d, s.t === '3', s.t === 'f')], tabAbw(s, { nurWaagrecht: false }))];
+    },
+    hoch: function (s) {
+      var zeilen = [];
+      KE3.forEach(function (x, i) { if (i) zeilen.push([pfeil(s, '↓')]); zeilen.push([kkarte(s, x, i, true, false)]); });
+      return [tabelle('hoch', 'tab', [1], zeilen, tabAbw(s, { nurWaagrecht: false }))];
+    },
+    phasen: function (s) {
+      var a = KE6.slice(0, 3), b = KE6.slice(3);
+      var r1 = kettenzeile(s, a, false, false), r2 = kettenzeile(s, b, false, false);
+      var k = function (r, off) { return r.map(function (c, j) { if (j % 2) return c; var i = off + j / 2; return z(T(s, '<b>' + (i + 1) + ' ' + KE6[i][0] + '</b><br>' + KE6[i][1]), zl(s, s.akzent, { senkrecht: 'oben' })); }); };
+      return [tabelle('phasen', 'tab', kettenSpalten(3), [k(r1, 0), leerZeile(5), k(r2, 3)], tabAbw(s, { nurWaagrecht: false }))];
+    },
+    zeile: function (s) {
+      var h = huelle(s, s.akzent, 'ke-z', { gross: true });
+      return [par('zeile', 'text', 'Kette', h, { groesse: kl(s) ? 10 : 11, fett: true, ausrichtung: 'mitte', farbe: h.textFarbe, symbol: s.icon === 'an' ? 'pfeil-rechts' : null, symbolFarbe: sf(s, h), danach: 8 },
+        'Situation klären  ➜  Möglichkeiten sammeln  ➜  Entscheiden')];
+    }
+  }, 'quer');
+
+  /* ===== 19 Liste (Kasten mit Aufzählung, echte Listen-Absätze) ===== */
+  var LI = ['Die Person wird gefragt.', 'Mehrere Möglichkeiten stehen offen.', 'Die Folgen sind nicht bekannt.'];
+  reg({
+    id: 'liste', name: 'Liste', gruppe: 'Kästen: Wissen', beschreibung: 'Kasten mit Aufzählung oder Nummern (echte Listen)',
+    standard: { akzent: 'wissen', fuellung: 'hell' },
+    v: [['A Original (Punkte, Etikett)', 'etikett', { stil: 'A', fuellung: 'hell', akzent: 'wissen', t: 'p' }], ['B Original (Nummern, Etikett)', 'etikett', { stil: 'B', fuellung: 'hell', akzent: 'chip', t: 'n' }],
+      ['C Original (eckig, umrandet)', 'etikett', { stil: 'C', fuellung: 'rand', form: 'eckig', akzent: 'auftrag', t: 'p' }], ['Kopfband mit Punkten', 'band', { fuellung: 'voll', akzent: 'auftrag', t: 'p' }],
+      ['Kopfband mit Nummern, umrandet', 'band', { fuellung: 'rand', akzent: 'wissen', t: 'n' }], ['Ohne Titel, Linie links', 'ohne', { fuellung: 'balken', akzent: 'auftrag', t: 'p' }], ['Gefüllt mit Nummern', 'etikett', { fuellung: 'voll', akzent: 'wissen', t: 'n' }]]
+  }, {
+    etikett: function (s) {
+      var h = huelle(s, s.akzent, 'li-e'), art = s.t === 'n' ? 'nummer' : 'punkt';
+      return [etikett('etikett', h, s, s.t === 'n' ? 'Reihenfolge' : 'Merkmale', s.t === 'n' ? 'liste-nummer' : 'liste-punkt', 'titel')].concat(listPar('etikett', s, h, LI, art));
+    },
+    band: function (s) {
+      var p = paar(s, s.akzent, 'li-b'), art = s.t === 'n' ? 'nummer' : 'punkt';
+      return [par('band', 'kopf', 'Titel', p.k, { groesse: kl(s) ? 10 : 11.5, fett: true, farbe: p.k.textFarbe, symbol: s.icon === 'an' ? (art === 'nummer' ? 'liste-nummer' : 'liste-punkt') : null, symbolFarbe: sf(s, p.k), danach: 0 }, 'Was eine echte Entscheidung ausmacht')]
+        .concat(listPar('band', s, p.b, LI, art));
+    },
+    ohne: function (s) { var h = huelle(s, s.akzent, 'li-o'); return listPar('ohne', s, h, LI, s.t === 'n' ? 'nummer' : 'punkt'); }
+  }, 'etikett');
+
+  /* ===== 20 Reflexion (Fragen mit Schreibraum / Notizlinien) ===== */
+  var RF = ['Was nehme ich aus dieser Seite mit?', 'Wo habe ich in meiner Arbeit eine ähnliche Situation erlebt?'];
+  var RK = ['Wichtigste Erkenntnisse', 'Das möchte ich vertiefen', 'Offene Fragen'];
+  function frage(m, s, h, html, r) { return text(m, h, s, html, { fett: true, groesse: kl(s) ? 10 : 11, danach: 6 }, r || 'frage'); }
+  /* Karten nebeneinander: Kopfzelle je Füllung, darunter weisser Schreibraum mit Rand */
+  function kartenReihe(m, s, karten) {
+    var kopf = [], leib = [], f = V.farbe(s, s.akzent), cols = [];
+    karten.forEach(function (k, i) {
+      if (i) { kopf.push(leer()); leib.push(leer()); cols.push(GAP); }
+      cols.push(1);
+      kopf.push(z(T(s, k[0]), zl(s, s.akzent, { senkrecht: 'oben' })));
+      leib.push(z(raum(s, k[1]), { fuellung: '#FFFFFF', linie: f, linienbreite: 1, senkrecht: 'oben' }));
+    });
+    return tabelle(m, 'tab', cols, [kopf, leib], tabAbw(s, { nurWaagrecht: false }));
+  }
+  reg({
+    id: 'reflexion', name: 'Reflexion', gruppe: 'Kästen: Auftrag', beschreibung: 'Reflexionsfragen mit Schreibraum und Notizlinien',
+    standard: { akzent: 'wissen', fuellung: 'hell' },
+    v: [['A Original (drei Notizfelder)', 'karten3', { stil: 'A', fuellung: 'rand', akzent: 'naechstes' }], ['B Original (Frage mit Schreibfeld)', 'feld', { stil: 'B', fuellung: 'balken', akzent: 'chip' }],
+      ['C Original (Raster, Kopf beige, eckig)', 'raster', { stil: 'C', fuellung: 'hell', form: 'eckig', akzent: 'einstieg' }], ['Frage mit Notizlinien', 'linien', { stil: 'C', fuellung: 'balken', akzent: 'auftrag' }],
+      ['Nummerierte Fragen mit Raum', 'nummeriert', { stil: 'C', fuellung: 'voll', form: 'eckig', akzent: 'auftrag' }], ['Rückmeldekarten (Stern, Stern, Wunsch)', 'rueck', { stil: 'A', fuellung: 'rand', akzent: 'wissen' }]]
+  }, {
+    karten3: function (s) { return [kartenReihe('karten3', s, RK.map(function (x) { return ['<b>' + x + '</b>', 5]; }))]; },
+    feld: function (s) {
+      var h = huelle(s, s.akzent, 'rf-f'), f = V.farbe(s, s.akzent);
+      return [etikett('feld', h, s, 'Reflexion', 'stimmung', 'etikett'), frage('feld', s, h, RF[0]),
+        tabelle('feld', 'tab', [1], [[z(raum(s, 4), { fuellung: '#FFFFFF', linie: f, linienbreite: 0.75, senkrecht: 'oben' })]], tabAbw(s, { nurWaagrecht: false }))];
+    },
+    raster: function (s) {
+      var f = V.farbe(s, s.akzent), c = kfarben(s, f);
+      return [tabelle('raster', 'tab', [1, 1, 1], [RK.map(function (t) { return z(T(s, '<b>' + t + '</b>'), {}); }), RK.map(function () { return z(raum(s, 6), { fuellung: '#FFFFFF', senkrecht: 'oben' }); })],
+        { linie: f, linienbreite: 0.75, kopf: c.fl, kopfFuellung: c.fl, kopfText: V.palette(s.stil).text }, 1)];
+    },
+    linien: function (s) {
+      var h = huelle(s, s.akzent, 'rf-l'), pal = V.palette(s.stil), zeilen = [], i;
+      for (i = 0; i < 6; i++) zeilen.push([z(sz(kl(s) ? 11 : 14, NB), {})]);
+      return [frage('linien', s, h, RF[0] + '<br>' + RF[1], 'frage'), tabelle('linien', 'tab', [1], zeilen, { linie: pal.linie, linienbreite: 1, nurWaagrecht: true })];
+    },
+    nummeriert: function (s) {
+      var a = zl(s, s.akzent, { ausr: 'mitte', fett: true, senkrecht: 'oben' }), b = zl(s, s.akzent, { mode: 'rand', senkrecht: 'oben' }), zeilen = [];
+      RF.concat(['Was möchte ich ausprobieren?']).forEach(function (t, i) { if (i) zeilen.push(leerZeile(3)); zeilen.push([z(T(s, '<b>' + (i + 1) + '</b>'), a), leer(), z(T(s, t + '<br>' + raum(s, 2)), b)]); });
+      return [tabelle('nummeriert', 'tab', [0.12, 0.03, 1.9], zeilen, tabAbw(s, { nurWaagrecht: false }))];
+    },
+    rueck: function (s) { return [kartenReihe('rueck', s, [['<b><i>★ Stern 1</i></b><br><i>Ich habe wahrgenommen …</i>', 4], ['<b><i>★ Stern 2</i></b><br><i>Ich habe wahrgenommen …</i>', 4], ['<b><i>➜ Wunsch</i></b><br><i>Ich wünsche mir …</i>', 4]])]; }
+  }, 'karten3');
 })();
