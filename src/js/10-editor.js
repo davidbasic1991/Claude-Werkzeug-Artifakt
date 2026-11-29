@@ -476,7 +476,7 @@
       if (quelle && !LW.istTextblock(quelle)) quelle = null;
       if (!id || gesehen[id]) {            // neu getippt oder vom Browser verdoppelt (Enter)
         b = quelle ? JSON.parse(JSON.stringify(quelle)) : {};
-        delete b.abschnitt;   // K-13: die Abschnittsmarke bleibt beim ersten Teil, der neue Absatz beginnt keinen Abschnitt
+        delete b.abschnitt; delete b.kuerzel; delete b.kuerzelFarbe;   // K-13: die Abschnittsmarke bleibt beim ersten Teil, der neue Absatz beginnt keinen Abschnitt
         if (b.umbruch && b.umbruch.seiteVorher) { b.umbruch = Object.assign({}, b.umbruch); delete b.umbruch.seiteVorher; if (!Object.keys(b.umbruch).length) delete b.umbruch; }   // «Seitenumbruch davor» bleibt ebenso beim ersten Teil (Word)
         if (b.liste) delete b.liste.neu;   // Nummerierung «Neu beginnen» bleibt ebenso beim ersten Teil (Wunsch Mitarbeiter 2)
         id = LW.neueId('b'); k.setAttribute('data-block', id);

@@ -150,7 +150,8 @@
       ['radio', 'Auswahlkreis (eine Option)'],
       ['auswahl', 'Auswahlliste'],
       ['zahl', 'Zahlenfeld'],
-      ['datum', 'Datumsfeld']
+      ['datum', 'Datumsfeld'],
+      ['luecke', 'Lückentext-Feld']
     ];
     var e = arten.filter(function (a) { return !!LW.befehle['felder.einfuegen.' + a[0]]; }).map(function (a) {
       return { text: a[1] + ' einfügen', aktion: function () { LW.fuehreAus('felder.einfuegen.' + a[0]); } };
