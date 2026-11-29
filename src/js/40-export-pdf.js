@@ -665,7 +665,8 @@
       var typ = inf.rahmen.typ, innen = radiusMinus(rad, bw);
       if (typ === 'bild') {
         var im = k.querySelector('.lw-objekt-bild'), ir = im ? im.getBoundingClientRect() : kr, ics = im ? getComputedStyle(im) : null;
-        inf.bild = { box: lage(ir), fit: ics ? ics.objectFit : 'fill', pos: positionLesen(ics ? ics.objectPosition : ''), rad: innen };
+        var radImg = ics ? eckenRadien(ics, ir.width, ir.height) : null;   // Bildstil (60b-bildstil.js) rundet das <img> selbst, nicht den Rahmen
+        inf.bild = { box: lage(ir), fit: ics ? ics.objectFit : 'fill', pos: positionLesen(ics ? ics.objectPosition : ''), rad: hatRadius(innen) ? innen : (hatRadius(radImg) ? radImg : innen) };
       } else if (typ !== 'medium') {
         var sv = k.querySelectorAll('svg');
         if (sv.length === 1 && !k.querySelector('img,canvas,video,audio,iframe,.lw-form-text,.lw-unbekannt') && !String(k.textContent || '').trim()) {
