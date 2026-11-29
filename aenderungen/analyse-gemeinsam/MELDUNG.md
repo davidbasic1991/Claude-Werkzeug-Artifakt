@@ -1,11 +1,12 @@
 # Vorschau bereit (HALT V)
 
-Stand 28.11.2026, Zweig `ma-vorschau`. Er enthält `ma-analyse-a` (Opus A, Mitarbeiter 2) und `ma-analyse-b` (Opus B, Mitarbeiter 1). `main` und das Artifact sind unverändert.
+Stand 29.11.2026, Zweig `ma-vorschau` (db1b8a2), Artifact Version 11. Er enthält `ma-analyse-a` (Opus A, Mitarbeiter 2) und `ma-analyse-b` (Opus B, Mitarbeiter 1). `main` und das Artifact sind unverändert.
 
 ## So siehst du die Vorschau
 **Am einfachsten (Wunsch David, 28.11.):** Opus A hat die Vorschau als neues, privates Artifact «Lernwerkzeug» hochgeladen: https://claude.ai/artifact/A7pyEbDi21TzcYSu1Lfayh
 - Unten links steht eine kleine Leiste «Vorschau» mit «Beispiele laden» (lädt die vier Beispiel-Dokumente) und «Änderungsliste» (Liste zum Ankreuzen).
-- Der Stand entspricht `ma-vorschau` (Bau mit BLOECKE 364). In der Upload-Kopie wurden vier Bibliotheken (fontkit, pdf-lib, pptxtojson, pdfjs-worker) und zwei Material-Dateien gleichwertig umgeschrieben: Steuerzeichen ESC und U+FFFD als `\x1b` bzw. `\ufffd`, weil der Upload rohe Zeichen ablehnt.
+- Der Stand entspricht `ma-vorschau` db1b8a2 (Bau mit BLOECKE 364). Darin: Stimmung Warmgrau (B15) mit einem einzigen Braunton #8C5832 für alle Knöpfe und die Auswahl, Hover #7A4A29, Fokusring kupfern; Logo, Favicon und App-Symbol im selben Braun (#8C5832 → #2A1810, B16).
+- **Für die Leitung:** Das Artifact ist privat. Sehen kann es nur, wem David es über «Teilen» freigibt. Ohne Freigabe: Zweig `ma-vorschau` holen und wie unten «Alternativ auf dem Mac» starten. In der Upload-Kopie wurden vier Bibliotheken (fontkit, pdf-lib, pptxtojson, pdfjs-worker) und zwei Material-Dateien gleichwertig umgeschrieben: Steuerzeichen ESC und U+FFFD als `\x1b` bzw. `\ufffd`, weil der Upload rohe Zeichen ablehnt.
 - Die Fähigkeit «downloads» ist angemeldet (Exporte), die Konto-Datenbank bewusst nicht (die Vorschau speichert im Browser).
 - Das echte Artifact «Lernwerkzeug (Überarbeitung)» und das alte Artifact sind unverändert.
 
@@ -21,7 +22,7 @@ Dann in dieser Reihenfolge öffnen:
 3. **Liste:** http://127.0.0.1:8890/aenderungsliste.html (Ja / Streichen / Ändern, unten «Auswahl kopieren»)
 
 ## Zahlen
-- 32 Punkte: 18 von A, 14 von B.
+- 34 Punkte: 18 von A, 16 von B.
 - Je Art: 10 neu, 12 geändert, 3 behoben, 3 «Stufe 1 von N», 4 nicht gebaut.
 - Beispiel-Dokumente:
   - «Vorschau Dokument» (3 Seiten)
@@ -49,14 +50,14 @@ Ebenfalls nach Entscheid: kein Hell-Modus (später), keine Mischdokumente, keine
 - B-Punkte: von Opus B geprüft (siehe `aenderungen/analyse-b/AENDERUNGEN-B.md`). Auf `ma-vorschau` hat Opus A die Browser-Tests von B laufen lassen. Alle 8 sind grün: test-b2, test-b4, test-b4b, test-b5, test-b12, test-b13, test-a8-band, test-a18-anzeige.
 - Auf `ma-vorschau`:
   - `sh pruefen.sh`: BLOECKE 364, Grundwert 364 (von 370 gesenkt).
-  - `sh werkzeuge/q01/alle-tests.sh`: GRÜN, 57 Reihen.
+  - `sh werkzeuge/q01/alle-tests.sh`: GRÜN, 58 Reihen.
 - Streichprobe A:
   - Jeder A-Punkt allein zurückgenommen, danach Bau und alle Tests grün.
   - Ausnahmen: A4 hängt mit A18 zusammen, A13 mit A17.
   - Die Liste zeigt das beim «Streichen» an.
 - Über Port 8890:
   - Einspielen «fertig 20»; alle vier Beispiele öffnen sich mit richtiger Seitenzahl.
-  - Liste: 32 Einträge, 103 Bilder, keines kaputt.
+  - Liste: 34 Einträge, keines der Bilder kaputt (gemessen im Artifact-Abbild, Version 11).
   - «Streichen» bei A4 zeigt «A18»; «Auswahl kopieren» ergibt `Auswahl David: Ja A1 · Streichen A4 · Ändern B5: «Knopf grösser»`.
   - Die Auswahl bleibt beim Neuladen.
 
