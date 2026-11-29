@@ -101,6 +101,8 @@
       if (typeof v.kursiv === 'boolean') d.push('font-style:' + (v.kursiv ? 'italic' : 'normal'));
       var f = v.farbe ? (/^#[0-9a-fA-F]{3,8}$/.test(v.farbe) ? v.farbe : (LW.farbe ? LW.farbe(doc, v.farbe, null) : null)) : null;
       if (f) d.push('color:' + f);
+      if (v.unterstrichen === 'gepunktet') d.push('text-decoration:underline dotted');   /* Zeichenvorlage: Unterstreichung einfach (true/'einfach') oder gepunktet (Begriffs-Link) */
+      else if (v.unterstrichen === true || v.unterstrichen === 'einfach') d.push('text-decoration:underline');
       if (d.length) css += W + ' [data-zv="' + nur(id) + '"]{' + d.join(';') + '}\n';
     });
     /* Umschaltregel: für jede Absatzvorlage, die schon fett (kursiv) ist, und jede Zeichenvorlage, die fett (kursiv) setzt */

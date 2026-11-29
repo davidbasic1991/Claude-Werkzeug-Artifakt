@@ -65,7 +65,7 @@
     v = werte(doc, v);
     var px = Math.min(18, Math.max(12, Math.round((+v.groesse || 12) * 1.1)));
     return {
-      fontFamily: v.schrift || 'Inter',
+      fontFamily: v.schrift || 'Century Gothic',
       fontWeight: v.fett ? '700' : '400',
       fontStyle: v.kursiv ? 'italic' : 'normal',
       color: vorlageFarbe(doc, v),
@@ -131,6 +131,7 @@
       });
     }
     aktKachel.appendChild(aktionZeile);
+    if (lage.status === 'eindeutig' && lage.vorlage && !gesperrt && LW.vorlageBasisMoeglich) aktKachel.appendChild(basisFeld(doc, lage.id));
     ziel.appendChild(aktKachel);
 
     /* 2. Filter Empfohlen / Alle */
@@ -189,9 +190,144 @@
       alle[zielIdx].focus();
     });
     ziel.appendChild(listeEl);
+    ziel.appendChild(zeichenAbschnitt(doc, !!gesperrt, kannSetzen));   /* Bau A-fv: Zeichenvorlagen anwenden und verwalten */
     if (LW.nummerierungAbschnitt) ziel.appendChild(LW.nummerierungAbschnitt(doc, !!gesperrt));   /* Runde 7, M2-B (NF-01): Abschnitt «Listen» (12c-nummerierung.js) */
     if (LW.objektformate && LW.objektformate.abschnitte) { try { ziel.appendChild(LW.objektformate.abschnitte(doc, !!gesperrt)); } catch (err) { console.error('LW Objektformate', err); } }   /* Runde 7, M2-B (NF-03): «Objektformate», «Tabellenformate», «Zellenformate» (13i-objektformate.js) */
   }
+
+
+  /* ---------- Bau A-fv: «Basiert auf» der aktuellen Formatvorlage wählbar ---------- */
+  function basisFeld(doc, id) {
+    var vs = doc.vorlagen || {}, v = vs[id];
+    var opt = [el('option', { value: '', text: 'Keine (eigenständig)' })];
+    Object.keys(vs).forEach(function (k) {
+      if (k === id || !LW.vorlageBasisMoeglich(doc, id, k)) return;
+      opt.push(el('option', { value: k, text: vs[k].name || k }));
+    });
+    var sel = el('select', { class: 'lw-auswahl', 'aria-label': 'Basiert auf', data: { feld: 'basis' } }, opt);
+    sel.value = v && v.basis && vs[v.basis] ? v.basis : '';
+    sel.addEventListener('change', function () {
+      var w = sel.value || null;
+      if (w && !LW.vorlageBasisMoeglich(LW.zustand.doc, id, w)) return;
+      LW.aendern('Basis der Formatvorlage', function (d) { if (d.vorlagen[id]) d.vorlagen[id].basis = w; }, { seiten: [] });
+      if (LW.panelSofort) LW.panelSofort();
+      if (LW.bereiche && LW.bereiche.zeichneUnten) LW.bereiche.zeichneUnten();
+    });
+    return el('label', { class: 'lw-feld lw-fv-basis' }, [el('span', { class: 'lw-text-leise', text: 'Basiert auf' }), sel]);
+  }
+
+  /* ---------- Bau A-fv: Zeichenvorlagen (für einzelne Wörter) ---------- */
+  function zeichenVorschau(doc, v) {
+    var w = (LW.vorlageWerte && LW.vorlageWerte({ vorlagen: LW.zeichenvorlagen(doc) }, v.id)) || v;
+    var st = { fontFamily: w.schrift || '', fontWeight: w.fett ? '700' : '400', fontStyle: w.kursiv ? 'italic' : 'normal', color: w.farbe ? vorlageFarbe(doc, w) : '', fontSize: '14px' };
+    if (w.unterstrichen === 'gepunktet') st.textDecoration = 'underline dotted'; else if (w.unterstrichen === true || w.unterstrichen === 'einfach') st.textDecoration = 'underline';
+    return st;
+  }
+  function zeichenAbschnitt(doc, gesperrt, kannSetzen) {
+    var box = el('div', { class: 'lw-kachel lw-feldgruppe lw-fv-zeichen' }, [el('h3', { text: 'Zeichenvorlagen' })]);
+    var liste = el('div', { class: 'lw-fv-liste', role: 'listbox', 'aria-label': 'Zeichenvorlagen anwenden' });
+    (LW.zeichenvorlagenListe ? LW.zeichenvorlagenListe() : []).forEach(function (v) {
+      var k = el('button', { type: 'button', role: 'option', class: 'lw-fv-eintrag lw-hell', data: { zeichenvorlage: v.id }, title: v.name + ' auf den markierten Text anwenden' }, [
+        el('span', { class: 'lw-fv-probe', style: zeichenVorschau(doc, v), text: v.name })]);
+      k.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      k.addEventListener('click', function () {
+        if (gesperrt) { ui.toast('Das geht gerade nicht.', 'hinweis'); return; }
+        LW.fuehreAus('zeichenvorlage.setzen', v.id);
+        if (LW.panelSofort) LW.panelSofort();
+      });
+      liste.appendChild(k);
+    });
+    box.appendChild(liste);
+    box.appendChild(el('div', { class: 'lw-fv-aktionen' }, [
+      el('button', { type: 'button', class: 'lw-knopf lw-knopf--ghost lw-fv-knopf', text: 'Zeichenvorlagen verwalten …', data: { knopf: 'zeichenvorlagen-verwalten' }, on: { click: function () { LW.fuehreAus('zeichenvorlagen.verwalten'); } } })]));
+    return box;
+  }
+  LW.befehl('zeichenvorlagen.verwalten', {
+    titel: 'Zeichenvorlagen verwalten', versteckt: false,
+    aktiv: function () { return LW.zustand.doc ? (LW.zustand.modus === 'bearbeiten' ? true : 'Nur im Modus «Bearbeiten» möglich.') : 'Öffne zuerst ein Dokument.'; },
+    ausfuehren: function () {
+      var gewaehlt = null, liste = el('div', { class: 'lw-vorlagen-liste', role: 'listbox', 'aria-label': 'Zeichenvorlagen' }), form = el('div', { class: 'lw-vorlagen-form' });
+      function alle() { return LW.zeichenvorlagen(LW.zustand.doc); }
+      function setze(id, feld, wert, titel) {
+        LW.aendern(titel || 'Zeichenvorlage ändern', function (d) {
+          if (!d.vorlagen[id] && LW.zeichenvorlageSicherstellen) LW.zeichenvorlageSicherstellen(d, id);
+          var v = d.vorlagen[id]; if (!v) return;
+          if (wert === undefined || wert === null || wert === '') delete v[feld]; else v[feld] = wert;
+        }, { seiten: [] });
+        zeichneListe();
+      }
+      function dreiwahl(label, feld, v) {
+        var sel = el('select', { class: 'lw-auswahl', data: { feld: feld } }, [['', 'Wie der Absatz'], ['ja', 'Ja'], ['nein', 'Nein']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+        sel.value = v[feld] === true ? 'ja' : v[feld] === false ? 'nein' : '';
+        sel.addEventListener('change', function () { setze(gewaehlt, feld, sel.value === '' ? undefined : sel.value === 'ja', 'Zeichenvorlage ändern'); });
+        return el('label', { class: 'lw-feld' }, [el('span', { text: label }), sel]);
+      }
+      function zeichneListe() {
+        liste.textContent = '';
+        var z = alle(); if (!gewaehlt || !z[gewaehlt]) gewaehlt = Object.keys(z)[0] || null;
+        Object.keys(z).forEach(function (id) {
+          var b = el('button', { type: 'button', role: 'option', class: 'lw-vorlagen-eintrag' + (id === gewaehlt ? ' ist-aktiv' : ''), 'aria-selected': id === gewaehlt ? 'true' : 'false', data: { zeichenvorlage: id } }, [el('span', { style: zeichenVorschau(LW.zustand.doc, z[id]), text: z[id].name || id })]);
+          b.addEventListener('click', function () { gewaehlt = id; zeichneListe(); zeichneForm(); });
+          liste.appendChild(b);
+        });
+      }
+      function zeichneForm() {
+        form.textContent = '';
+        var doc = LW.zustand.doc, z = alle(), v = gewaehlt ? z[gewaehlt] : null;
+        if (!v) { form.appendChild(el('p', { class: 'lw-text-leise', text: 'Lege mit «Neue Zeichenvorlage» eine an.' })); return; }
+        var name = el('input', { class: 'lw-eingabe', type: 'text', value: v.name || '', data: { feld: 'name' } });
+        name.addEventListener('change', function () { if (name.value.trim()) setze(gewaehlt, 'name', name.value.trim(), 'Zeichenvorlage umbenennen'); });
+        form.appendChild(el('label', { class: 'lw-feld' }, [el('span', { text: 'Name' }), name]));
+        var sch = el('select', { class: 'lw-auswahl', data: { feld: 'schrift' } }, [el('option', { value: '', text: 'Wie der Absatz' })].concat((LW.SCHRIFTEN || []).map(function (n) { return el('option', { value: n, text: n }); })));
+        sch.value = v.schrift || '';
+        sch.addEventListener('change', function () { setze(gewaehlt, 'schrift', sch.value || undefined); });
+        form.appendChild(el('label', { class: 'lw-feld' }, [el('span', { text: 'Schrift' }), sch]));
+        var gr = el('input', { class: 'lw-eingabe', type: 'number', min: 4, max: 96, step: 0.5, value: v.groesse ? String(v.groesse) : '', placeholder: 'wie der Absatz', data: { feld: 'groesse' } });
+        gr.addEventListener('change', function () { var n = parseFloat(gr.value); setze(gewaehlt, 'groesse', isNaN(n) || gr.value === '' ? undefined : Math.max(4, Math.min(96, n))); });
+        form.appendChild(el('label', { class: 'lw-feld' }, [el('span', { text: 'Grösse (pt)' }), gr]));
+        var fa = el('input', { type: 'color', class: 'lw-eingabe', value: /^#[0-9a-fA-F]{6}$/.test(v.farbe || '') ? v.farbe : '#2C100E', data: { feld: 'farbe' } });
+        var fan = el('input', { type: 'checkbox', data: { feld: 'farbe-an' } }); fan.checked = !!v.farbe;
+        fa.addEventListener('change', function () { fan.checked = true; setze(gewaehlt, 'farbe', fa.value.toUpperCase()); });
+        fan.addEventListener('change', function () { setze(gewaehlt, 'farbe', fan.checked ? fa.value.toUpperCase() : undefined); });
+        form.appendChild(el('label', { class: 'lw-feld lw-feld--zeile' }, [fan, el('span', { text: 'Eigene Farbe' }), fa]));
+        form.appendChild(dreiwahl('Fett', 'fett', v));
+        form.appendChild(dreiwahl('Kursiv', 'kursiv', v));
+        var un = el('select', { class: 'lw-auswahl', data: { feld: 'unterstrichen' } }, [['', 'Nein'], ['einfach', 'Einfach'], ['gepunktet', 'Gepunktet']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+        un.value = v.unterstrichen === 'gepunktet' ? 'gepunktet' : (v.unterstrichen === true || v.unterstrichen === 'einfach') ? 'einfach' : '';
+        un.addEventListener('change', function () { setze(gewaehlt, 'unterstrichen', un.value || undefined); });
+        form.appendChild(el('label', { class: 'lw-feld' }, [el('span', { text: 'Unterstrichen' }), un]));
+        /* Basiert auf (nur andere Zeichenvorlagen; die Vorlage muss dafür im Dokument stehen) */
+        if (doc.vorlagen[gewaehlt] && LW.vorlageBasisMoeglich) {
+          var ba = el('select', { class: 'lw-auswahl', data: { feld: 'basis' } }, [el('option', { value: '', text: 'Keine (eigenständig)' })]);
+          Object.keys(z).forEach(function (k) { if (k !== gewaehlt && doc.vorlagen[k] && LW.vorlageBasisMoeglich(doc, gewaehlt, k)) ba.appendChild(el('option', { value: k, text: z[k].name || k })); });
+          ba.value = v.basis && doc.vorlagen[v.basis] ? v.basis : '';
+          ba.addEventListener('change', function () { setze(gewaehlt, 'basis', ba.value || null, 'Basis der Zeichenvorlage'); zeichneForm(); });
+          form.appendChild(el('label', { class: 'lw-feld' }, [el('span', { text: 'Basiert auf' }), ba]));
+        }
+        var weg = ui.knopf('Zeichenvorlage löschen', 'ghost', function () {
+          if (v.fest === true) { ui.toast('Diese Zeichenvorlage ist eingebaut und bleibt.', 'hinweis'); return; }
+          var id = gewaehlt;
+          LW.aendern('Zeichenvorlage löschen', function (d) {
+            Object.keys(d.vorlagen).forEach(function (k) { if (d.vorlagen[k] && d.vorlagen[k].basis === id) d.vorlagen[k].basis = null; });
+            delete d.vorlagen[id];
+          }, { seiten: [] });
+          gewaehlt = null; zeichneListe(); zeichneForm();
+        });
+        form.appendChild(weg);
+      }
+      var neu = ui.knopf('Neue Zeichenvorlage', 'ghost', function () {
+        var id = LW.neueId('z');
+        LW.aendern('Neue Zeichenvorlage', function (d) { d.vorlagen[id] = { id: id, name: 'Neue Zeichenvorlage', art: 'zeichen', fett: true, fest: false }; }, { seiten: [] });
+        gewaehlt = id; zeichneListe(); zeichneForm();
+        var n = form.querySelector('[data-feld="name"]'); if (n) { n.focus(); n.select(); }
+      }, 'plus');
+      zeichneListe(); zeichneForm();
+      ui.dialog({ titel: 'Zeichenvorlagen', breite: 640, klasse: 'lw-dialog--vorlagen', ohneEnter: true,
+        inhalt: el('div', { class: 'lw-vorlagen' }, [el('div', { class: 'lw-vorlagen-spalte' }, [liste, neu]), form]),
+        knoepfe: [{ text: 'Schliessen', art: 'ghost' }] });
+      return true;
+    }
+  });
 
   /* Bereich in O-07 registrieren */
   if (LW.bereiche && LW.bereiche.registriere) {

@@ -208,7 +208,7 @@
   };
 
   function vorlage(id, name, groesse, extra) {
-    var v = { id: id, name: name, art: 'absatz', schrift: 'Inter', groesse: groesse, fett: false, kursiv: false, farbe: '#2C100E', zeilenhoehe: 1.4, davor: 0, danach: 6, ebene: 0, fest: true };
+    var v = { id: id, name: name, art: 'absatz', schrift: 'Century Gothic', groesse: groesse, fett: false, kursiv: false, farbe: '#2C100E', zeilenhoehe: 1.4, davor: 0, danach: 6, ebene: 0, fest: true };
     Object.keys(extra || {}).forEach(function (k) { v[k] = extra[k]; });
     return v;
   }
@@ -218,6 +218,7 @@
       vorlage('u1', 'Überschrift 1', 18, { fett: true, zeilenhoehe: 1.2, davor: 12, danach: 6, ebene: 1, folge: 'standard', umbruch: { keepNext: true, keepLines: true } }),   // K-04a: Überschriften bleiben beim nächsten Absatz
       vorlage('u2', 'Überschrift 2', 14, { fett: true, zeilenhoehe: 1.25, davor: 10, danach: 4, ebene: 2, folge: 'standard', umbruch: { keepNext: true, keepLines: true } }),
       vorlage('u3', 'Überschrift 3', 12, { fett: true, zeilenhoehe: 1.3, davor: 8, danach: 3, ebene: 3, folge: 'standard', umbruch: { keepNext: true, keepLines: true } }),
+      vorlage('u4', 'Überschrift 4', 11, { fett: true, kursiv: true, zeilenhoehe: 1.3, davor: 6, danach: 2, ebene: 4, folge: 'standard', umbruch: { keepNext: true, keepLines: true } }),   // Überschrift 4 (Ebene 4)
       vorlage('standard', 'Standard', 11, {}),
       vorlage('hinweis', 'Hinweis', 10, { farbe: '#764A21' }),
       vorlage('zitat', 'Zitat', 11, { kursiv: true }),
@@ -432,7 +433,7 @@
     // v1: fehlende Felder mit Vorgaben füllen, nichts wegwerfen
     doc.vorlagen = doc.vorlagen || LW.standardVorlagen();
     var std = LW.standardVorlagen();
-    Object.keys(std).forEach(function (k) { if (!doc.vorlagen[k]) doc.vorlagen[k] = std[k]; });
+    Object.keys(std).forEach(function (k) { if (!doc.vorlagen[k] && k !== 'u4') doc.vorlagen[k] = std[k]; });   // «u4» (Überschrift 4) kommt nur in neue Dokumente und mit Vorlagenpaketen; bestehende bleiben unverändert
     doc.raender = doc.raender || { o: 20, r: 20, u: 20, l: 25 };
     doc.format = doc.format || JSON.parse(JSON.stringify(LW.FORMATE[doc.art] || LW.FORMATE.dokument));
     (doc.seiten || (doc.seiten = [])).forEach(function (s) {
@@ -527,7 +528,7 @@
     return 'border-' + seite + ':' + b + 'pt ' + (l.stil === 'gestrichelt' ? 'dashed' : 'solid') + ' ' + f + ';';
   }
   var AUSRICHTUNG_CSS = { links: 'text-align:left;', mitte: 'text-align:center;', rechts: 'text-align:right;', block: 'text-align:justify;hyphens:auto;' };
-  LW.SCHRIFT_ERSATZ = { 'Source Serif 4': 'Georgia,serif', 'Zilla Slab': 'Georgia,serif', 'IBM Plex Mono': '"Courier New",monospace' };
+  LW.SCHRIFT_ERSATZ = { 'Century Gothic': '"TeX Gyre Adventor"', 'Source Serif 4': 'Georgia,serif', 'Zilla Slab': 'Georgia,serif', 'IBM Plex Mono': '"Courier New",monospace' };
   /* K-12a: Mass in pt mal Faktor --lw-fs (12b-autofit.js setzt ihn nur im Speicher am Rahmen-Element, «Text verkleinern»). Ohne --lw-fs gilt 1: dieselbe Darstellung wie vorher. */
   function fsPt(n) { return 'calc(' + n + 'pt * var(--lw-fs,1))'; }
   function vorlageZusatzCss(doc, v) {

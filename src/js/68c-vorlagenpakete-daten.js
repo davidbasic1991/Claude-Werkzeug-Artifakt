@@ -66,6 +66,107 @@
 {"basis":"frei-folie-vortrag","setze":{"id":"frei-folie-keynote","name":"Keynote Dunkel","beschreibung":"Dunkle Bühnenfolien in Anthrazit mit violettem Akzent, grossen leichten Titeln und viel Ruhe.","farben":{"hintergrund":"#18181B","text":"#E4E4E7","ueberschrift":"#FAFAFA","akzent":"#A78BFA","flaeche":"#27272A","linie":"#3F3F46"},"schriftTitel":"Poppins","vorlagen":{"folientitel":{"schrift":"Poppins","groesse":40,"fett":false,"farbe":"#FAFAFA"},"folientext":{"farbe":"#E4E4E7"},"titel":{"schrift":"Poppins","farbe":"#FAFAFA"},"u1":{"schrift":"Poppins","farbe":"#E4E4E7"},"u2":{"farbe":"#E4E4E7"},"u3":{"farbe":"#A1A1AA"},"standard":{"farbe":"#E4E4E7"},"hinweis":{"farbe":"#A1A1AA"},"zitat":{"farbe":"#A1A1AA"},"folien-kicker":{"farbe":"#A1A1AA"},"folien-untertitel":{"farbe":"#A1A1AA"},"abschnitt-kicker":{"farbe":"#3F3F46"},"abschnitt-titel":{"schrift":"Poppins","farbe":"#18181B"},"abschnitt-text":{"farbe":"#3F3F46"},"kartentitel":{"farbe":"#A1A1AA"},"kartentext":{"farbe":"#E4E4E7"},"k-stufe":{"farbe":"#18181B"},"lernziel":{"farbe":"#E4E4E7"},"ablauf-zeit":{"farbe":"#A1A1AA"},"spaltentitel":{"farbe":"#E4E4E7"},"folien-fusszeile":{"farbe":"#A1A1AA"}},"stil":{"toene":{"gedaempft":"#A1A1AA","abschnitt-titelfarbe":"#18181B","abschnitt-textfarbe":"#3F3F46","abschnitt-kicker":"#3F3F46","violett":"#A78BFA","hell":"#FAFAFA","kopftext":"#18181B"},"tabelle":{"kopf":"~violett","kopfText":"#18181B"},"kaesten":{"*":{"titel":"#FAFAFA","text":"#E4E4E7"}},"folie":{"hintergrund":"#18181B","layouts":{"titel-inhalt":{"elemente":[{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":10.58,"y":42,"b":24,"h":1.2,"form":"rechteck","fuellung":"~violett","linie":null,"linienbreite":0,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false}]},"zwei-inhalte":{"elemente":[{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":10.58,"y":42,"b":24,"h":1.2,"form":"rechteck","fuellung":"~violett","linie":null,"linienbreite":0,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false}]},"nur-titel":{"elemente":[{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":10.58,"y":42,"b":24,"h":1.2,"form":"rechteck","fuellung":"~violett","linie":null,"linienbreite":0,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false}]},"abschnitt":{"hintergrund":"~hell","elemente":[{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":10.58,"y":139.2,"b":24,"h":1.2,"form":"rechteck","fuellung":"#18181B","linie":null,"linienbreite":0,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false}],"titelFarbe":"#18181B","textFarbe":"#3F3F46"}}}},"master":{"hintergrund":"#18181B","elemente":[{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":10.58,"y":182,"b":20,"h":1.2,"form":"rechteck","fuellung":"~violett","linie":null,"linienbreite":0,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false}]}},"weg":["stil.toene.blau","stil.kaesten.tiles","stil.kaesten.merken"]},
 {"basis":"folie-tanne","setze":{"id":"frei-folie-seminar","name":"Seminar Salbei","stamm":"frei","zusatz":"eigenes Design","beschreibung":"Ruhige Seminarfolien auf hellem Sand mit Salbeigrün, Slab-Titeln und gut lesbarem Text.","abweichung":null,"farben":{"hintergrund":"#FAF7F0","text":"#22281F","ueberschrift":"#2F4A2A","akzent":"#7BA05B","linie":"#E3DCCB"},"schriftTitel":"Zilla Slab","vorlagen":{"folientitel":{"schrift":"Zilla Slab","groesse":36,"farbe":"#2F4A2A"},"folientext":{"farbe":"#22281F"},"titel":{"schrift":"Zilla Slab","farbe":"#2F4A2A"},"u1":{"schrift":"Zilla Slab","farbe":"#22281F"},"u2":{"farbe":"#22281F"},"u3":{"farbe":"#3F5B3A"},"standard":{"farbe":"#22281F"},"hinweis":{"farbe":"#3F5B3A"},"zitat":{"farbe":"#3F5B3A"},"folien-kicker":{"farbe":"#3F5B3A"},"folien-untertitel":{"farbe":"#3F5B3A"},"abschnitt-kicker":{"farbe":"#DCEBD5"},"abschnitt-titel":{"schrift":"Zilla Slab"},"abschnitt-text":{"farbe":"#DCEBD5"},"kartentitel":{"farbe":"#3F5B3A"},"kartentext":{"farbe":"#22281F"},"lernziel":{"farbe":"#22281F"},"ablauf-zeit":{"farbe":"#3F5B3A"},"spaltentitel":{"farbe":"#22281F"},"folien-fusszeile":{"farbe":"#3F5B3A"}},"stil":{"toene":{"gedaempft":"#3F5B3A","abschnitt-textfarbe":"#DCEBD5","abschnitt-kicker":"#DCEBD5","salbei":"#7BA05B","sand":"#EDE6D6","kopftext":"#FFFFFF"},"tabelle":{"kopfText":"#FFFFFF"},"folie":{"hintergrund":"#FAF7F0","layouts":{"titel-inhalt":{"elemente":[{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":10.58,"y":40.22,"b":319.62,"h":0.75,"form":"rechteck","fuellung":"~salbei","linie":null,"linienbreite":0,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false}]},"zwei-inhalte":{"elemente":[{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":10.58,"y":40.22,"b":319.62,"h":0.75,"form":"rechteck","fuellung":"~salbei","linie":null,"linienbreite":0,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false}]},"nur-titel":{"elemente":[{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":10.58,"y":40.22,"b":319.62,"h":0.75,"form":"rechteck","fuellung":"~salbei","linie":null,"linienbreite":0,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false}]},"abschnitt":{"hintergrund":"#2F4A2A","elemente":[{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":259.72,"y":-34.72,"b":108.33,"h":108.33,"form":"ellipse","fuellung":null,"linie":"#4E6B47","linienbreite":1,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false},{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":276.39,"y":-18.06,"b":75.0,"h":75.0,"form":"ellipse","fuellung":null,"linie":"#4E6B47","linienbreite":1,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false},{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":291.67,"y":-2.78,"b":44.44,"h":44.44,"form":"ellipse","fuellung":null,"linie":"#4E6B47","linienbreite":1,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false}],"textFarbe":"#DCEBD5"}}}},"master":{"hintergrund":"#FAF7F0","elemente":[{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":0,"y":0,"b":338.67,"h":2.5,"form":"rechteck","fuellung":"~salbei","linie":null,"linienbreite":0,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false},{"typ":"form","platzhalter":null,"rolle":"frei","bloecke":[],"x":0,"y":186,"b":338.67,"h":4.5,"form":"rechteck","fuellung":"~sand","linie":null,"linienbreite":0,"text":"","textfarbe":"#FFFFFF","textgroesse":14,"fett":false}]}},"weg":["stil.toene.grund","stil.toene.linie","stil.toene.spur"]}];
 
+  /* ---- Bau A-fv: Vorlagensätze «Dossier» (Muster a1.html, Abschnitt 1: A1-01…13 · A, B, C und Abwandlungen). Von Hand ergänzt (nicht aus vorlagen_bauen.py).
+     Je Satz: Absatzvorlagen titel, u1–u4, standard, eyebrow, auftrag, fertig-wenn, schneller-fertig, hinweis, zitat, merksatz, quellenzeile, aufzaehlung
+     und Zeichenvorlagen z-begriff (gepunktet unterstrichen), z-hervorhebung (fett, Akzentfarbe), z-quelle (kursiv), z-schluesselwort (fett, für den zweiten Teil des Titels), z-label.
+     Formen: 'A' Fläche mit Balken links, 'B' weiche Fläche, 'C' eckig mit Linien, 'balken' nur Balken, 'rand' umrandet. Runde Ecken kennt das Vorlagenmodell noch nicht. ---- */
+  function dossierSatz(o) {
+    var F = o.farben, g = 'Century Gothic', form = o.form;
+    function v(name, groesse, extra) {
+      var r = { name: name, schrift: g, groesse: groesse, fett: false, kursiv: false, farbe: F.text, zeilenhoehe: 1.4, davor: 0, danach: 6, ebene: 0, ausrichtung: 'links' };
+      Object.keys(extra || {}).forEach(function (k) { r[k] = extra[k]; });
+      return r;
+    }
+    function l(breite, farbe, abstand) { return { breite: breite, farbe: farbe, abstand: abstand == null ? 5 : abstand }; }
+    function kasten(farbe, flaeche, extra) {   /* Auftrag, Hinweis, Fertig wenn: je nach Form */
+      var r = {};
+      if (form === 'A') { if (flaeche) { r.flaeche = flaeche; r.innen = 5; } r.linieLinks = l(4, farbe, 6); }
+      else if (form === 'B') { r.flaeche = flaeche || F.flaeche; r.innen = 6; }
+      else if (form === 'C') { r.linieOben = l(1.5, farbe, 4); r.linieUnten = l(1.5, farbe, 4); }
+      else if (form === 'balken') { r.linieLinks = l(4, farbe, 8); }
+      else { r.linieOben = l(1.5, farbe, 4); r.linieUnten = l(1.5, farbe, 4); r.linieLinks = l(1.5, farbe, 6); }
+      Object.keys(extra || {}).forEach(function (k) { r[k] = extra[k]; });
+      return r;
+    }
+    var vl = {};
+    vl.titel = v('Titel', 28, { zeilenhoehe: 1.1, danach: 8, farbe: o.titel, folge: 'standard', umbruch: { keepNext: true, keepLines: true } });
+    vl.eyebrow = v('Kleinüberschrift (Eyebrow)', 8, { fett: true, versal: 'gross', laufweite: 1.6, farbe: o.eyebrow || F.text, danach: 3, folge: 'titel' });
+    vl.u1 = v('Überschrift 1', 18, { fett: true, zeilenhoehe: 1.2, davor: 14, danach: 6, ebene: 1, farbe: F.ueberschrift, folge: 'standard', umbruch: { keepNext: true, keepLines: true } });
+    if (form === 'balken') vl.u1.linieLinks = l(5, F.ueberschrift, 7); else vl.u1.linieUnten = l(1.5, F.linie, 2);
+    vl.u2 = v('Überschrift 2', 14, { fett: true, zeilenhoehe: 1.25, davor: 10, danach: 4, ebene: 2, farbe: F.ueberschrift, folge: 'standard', umbruch: { keepNext: true, keepLines: true } });
+    vl.u3 = v('Überschrift 3', 12.5, { fett: true, zeilenhoehe: 1.3, davor: 8, danach: 3, ebene: 3, farbe: o.u3 || F.text, folge: 'standard', umbruch: { keepNext: true, keepLines: true } });
+    vl.u4 = v('Überschrift 4', 11, { fett: true, kursiv: true, zeilenhoehe: 1.3, davor: 6, danach: 2, ebene: 4, farbe: F.ueberschrift, folge: 'standard', umbruch: { keepNext: true, keepLines: true } });
+    vl.standard = v('Standard', 11, {});
+    vl.auftrag = v('Auftrag', 11, kasten(o.au, o.soft, { davor: 4, danach: 8, farbe: F.text }));
+    vl['fertig-wenn'] = v('Fertig, wenn', 11, kasten(o.fw.rand, o.fw.flaeche, { davor: 4, danach: 8, farbe: o.fw.text }));
+    vl['schneller-fertig'] = v('Schneller fertig?', 11, kasten(o.sf.rand, o.sf.flaeche, { davor: 4, danach: 8, farbe: o.sf.text }));
+    vl.hinweis = v('Hinweis', 10.5, kasten(o.hi, o.hinSoft, { davor: 4, danach: 8, farbe: F.text }));
+    var zit = { kursiv: true, farbe: F.ueberschrift, groesse: 12, davor: 8, danach: 8 };
+    if (form === 'B') { zit.ausrichtung = 'mitte'; } else if (form === 'rand') { zit.linieLinks = l(1.5, o.au, 8); } else { zit.linieLinks = l(form === 'C' ? 1 : 2, F.ueberschrift, 8); }
+    vl.zitat = v('Zitat', 12, zit);
+    var mer = { fett: true, davor: 6, danach: 8 };
+    if (form === 'A' || form === 'B') { mer.flaeche = o.me; mer.innen = 7; mer.farbe = o.meText || '#FFFFFF'; if (form === 'B') mer.ausrichtung = 'mitte'; }
+    else if (form === 'C') { mer.farbe = F.text; mer.linieOben = l(2, o.me, 5); mer.linieUnten = l(2, o.me, 5); mer.linieLinks = l(2, o.me, 6); }
+    else if (form === 'balken') { mer.farbe = o.me; mer.linieLinks = l(4, o.me, 8); }
+    else { mer.farbe = o.me; mer.linieOben = l(1.5, o.me, 4); mer.linieUnten = l(1.5, o.me, 4); mer.linieLinks = l(1.5, o.me, 6); }
+    vl.merksatz = v('Merksatz', 11, mer);
+    vl.quellenzeile = v('Quellenzeile', 9, { kursiv: true, farbe: o.quelle, davor: 2, danach: 8, ausrichtung: form === 'C' ? 'rechts' : 'links' });
+    vl.aufzaehlung = v('Aufzählung', 11, { danach: 2 });
+    vl['z-begriff'] = { name: 'Begriffs-Link', art: 'zeichen', farbe: o.begriff, unterstrichen: 'gepunktet' };
+    vl['z-hervorhebung'] = { name: 'Hervorhebung', art: 'zeichen', fett: true, farbe: o.hervor };
+    vl['z-quelle'] = { name: 'Quelle (kursiv)', art: 'zeichen', kursiv: true, farbe: o.quelle };
+    vl['z-schluesselwort'] = { name: 'Schlüsselwort (fett)', art: 'zeichen', fett: true };
+    vl['z-label'] = { name: 'Etikett (fett, klein)', art: 'zeichen', fett: true, groesse: 9, farbe: o.au };
+    var zeichen = form === 'C' || form === 'balken' ? ['▪', '▪', '▪', '•'] : form === 'rand' ? ['◦', '◦', '▪', '•'] : ['•', '◦', '▪', '•'];
+    return { id: o.id, name: o.name, stamm: 'dossier-saetze', herkunft: o.herkunft, zusatz: null, vertrag: 2, fuer: 'dokument', beschreibung: o.beschreibung, quelle: null,
+      abweichung: null, farben: F, schrift: g, schriftTitel: null, raender: { o: 20, r: 20, u: 20, l: 20 }, vorlagen: vl,
+      stil: { liste: { zeichen: zeichen, farbe: F.ueberschrift, nummerFett: false }, tabelle: { kopf: o.titel, kopfText: '#FFFFFF', band: null, linie: F.linie, linienbreite: 0.5, nurWaagrecht: false } } };
+  }
+  function dossierSaetze() {
+    var A = { id: 'dossier-satz-a', name: 'Dossier Satz A (Lernpfad, warm)', herkunft: 'original', form: 'A', beschreibung: 'Vorlagensatz Familie A: Titel in Dunkelbraun, Auftrag mit Balken links auf Sand, Hinweis zwischen Ockerlinien, Merksatz auf Braun. Dazu Zeichenvorlagen für Begriffe, Hervorhebung und Quellen.',
+      farben: { hintergrund: '#FFFFFF', text: '#3B2A20', ueberschrift: '#8B4303', akzent: '#ECA204', flaeche: '#EFE4D2', linie: '#E0CFB0' },
+      titel: '#391809', eyebrow: '#5A3D29', au: '#70330D', soft: '#EFE4D2', hi: '#ECA204', hinSoft: '#FFF8E4', me: '#8B4303', fw: { rand: '#C9D6B8', flaeche: '#E5EBD9', text: '#2F5228' }, sf: { rand: '#2E4A66', flaeche: '#E2E7ED', text: '#2E4A66' },
+      quelle: '#7A6A60', begriff: '#976B3F', hervor: '#8B4303' };
+    var B = { id: 'dossier-satz-b', name: 'Dossier Satz B (interaktiv, weich)', herkunft: 'original', form: 'B', beschreibung: 'Vorlagensatz Familie B: Olivgrün und Braun, weiche Flächen ohne Rand, zentrierter Merksatz in Rotbraun.',
+      farben: { hintergrund: '#FFFFFF', text: '#3B2A20', ueberschrift: '#6E7347', akzent: '#C8673F', flaeche: '#F2F0E4', linie: '#D5D6BC' },
+      titel: '#5B3726', eyebrow: '#5B3726', au: '#5B3726', soft: '#F2F0E4', hi: '#94643F', hinSoft: '#F3E8DF', me: '#A4502C', fw: { rand: '#C9D6B8', flaeche: '#E5EBD9', text: '#2F5228' }, sf: { rand: '#2E4A66', flaeche: '#E2E7ED', text: '#2E4A66' },
+      quelle: '#7A6A60', begriff: '#94643F', hervor: '#A4502C' };
+    var C = { id: 'dossier-satz-c', name: 'Dossier Satz C (Dossier, eckig, Linien)', herkunft: 'original', form: 'C', beschreibung: 'Vorlagensatz Familie C: Schwarz auf Weiss, Linien statt Flächen, Fertig-wenn in Grün, Schneller-fertig in Blau, Quellen rechtsbündig.',
+      farben: { hintergrund: '#FFFFFF', text: '#222222', ueberschrift: '#222222', akzent: '#2F5228', flaeche: '#F4F4F4', linie: '#000000' },
+      titel: '#000000', eyebrow: '#444444', au: '#2F5228', soft: null, hi: '#2E4A66', hinSoft: null, me: '#000000', fw: { rand: '#C9D6B8', flaeche: '#E5EBD9', text: '#2F5228' }, sf: { rand: '#2E4A66', flaeche: '#E2E7ED', text: '#2E4A66' },
+      quelle: '#555555', begriff: '#976B3F', hervor: '#000000' };
+    function ab(basis, w) { var r = {}; Object.keys(basis).forEach(function (k) { r[k] = basis[k]; }); Object.keys(w).forEach(function (k) { r[k] = w[k]; }); return r; }
+    var P = [
+      A, B, C,
+      ab(A, { id: 'dossier-satz-a4', name: 'Dossier Satz A4 (Nachtbraun, dunkel)', herkunft: 'aehnlich', beschreibung: 'Abwandlung von A: dunkler Nachtbraun-Grund, Goldgelb als Akzent, helle Schrift.',
+        farben: { hintergrund: '#2A1D16', text: '#F3E9D8', ueberschrift: '#F0D9B0', akzent: '#ECA204', flaeche: '#3A2A20', linie: '#5A4538' },
+        titel: '#ECA204', eyebrow: '#F0D9B0', au: '#ECA204', soft: '#3A2A20', hi: '#8FC3B3', hinSoft: null, me: '#ECA204', meText: '#2A1D16', quelle: '#C9B8A2', begriff: '#F0D9B0', hervor: '#ECA204',
+        fw: { rand: '#6B8F5A', flaeche: '#2F3A28', text: '#C9E0B8' }, sf: { rand: '#7FA6CC', flaeche: '#26323F', text: '#C4DAF0' } }),
+      ab(A, { id: 'dossier-satz-a5', name: 'Dossier Satz A5 (nur Balken, Petrol)', herkunft: 'aehnlich', form: 'balken', beschreibung: 'Abwandlung von A: keine Flächen, nur ein Balken links an Überschrift 1, Auftrag, Hinweis und Merksatz; Petrol mit Bernstein.',
+        farben: { hintergrund: '#FFFFFF', text: '#222222', ueberschrift: '#1F6F6B', akzent: '#C9822B', flaeche: '#E8F1F0', linie: '#1F6F6B' },
+        titel: '#1F4F4C', eyebrow: '#1F6F6B', au: '#1F6F6B', soft: null, hi: '#C9822B', hinSoft: null, me: '#1F6F6B', quelle: '#666666', begriff: '#1F6F6B', hervor: '#1F6F6B' }),
+      ab(A, { id: 'dossier-satz-a6', name: 'Dossier Satz A6 (umrandet, Pflaume)', herkunft: 'aehnlich', form: 'rand', beschreibung: 'Abwandlung von A: Auftrag, Hinweis und Merksatz nur umrandet, ohne Fläche; Pflaume mit Beerenrot.',
+        farben: { hintergrund: '#FFFFFF', text: '#2A2230', ueberschrift: '#7A3C6B', akzent: '#B0527A', flaeche: '#F6EEF4', linie: '#DCC0D3' },
+        titel: '#5A2A4E', eyebrow: '#7A3C6B', au: '#7A3C6B', soft: null, hi: '#B0527A', hinSoft: null, me: '#7A3C6B', quelle: '#7A6A78', begriff: '#B0527A', hervor: '#7A3C6B' }),
+      ab(A, { id: 'dossier-satz-a-hell', name: 'Dossier Satz A hell (Creme)', herkunft: 'aehnlich', beschreibung: 'Familie A auf cremefarbenem Papier mit weissen Flächen und feinen Karamelllinien.',
+        farben: { hintergrund: '#FBF5E9', text: '#3B2A20', ueberschrift: '#8B4303', akzent: '#B99268', flaeche: '#FFFFFF', linie: '#B99268' }, soft: '#FFFFFF', hinSoft: '#FFFFFF', me: '#5A3D29', au: '#B99268' }),
+      ab(B, { id: 'dossier-satz-b-dunkel', name: 'Dossier Satz B dunkel (Oliv)', herkunft: 'aehnlich', beschreibung: 'Familie B auf dunklem Oliv-Braun mit hellem Text und Orange als Akzent.',
+        farben: { hintergrund: '#2B2418', text: '#EFE8D8', ueberschrift: '#C5CB8E', akzent: '#C8673F', flaeche: '#3A3322', linie: '#5A5238' },
+        titel: '#F2E6C8', eyebrow: '#C5CB8E', au: '#C8673F', soft: '#3A3322', hi: '#E0B07E', hinSoft: '#3A2D22', me: '#C8673F', quelle: '#B8AE96', begriff: '#E0B07E', hervor: '#C5CB8E',
+        fw: { rand: '#6B8F5A', flaeche: '#2F3A28', text: '#C9E0B8' }, sf: { rand: '#7FA6CC', flaeche: '#26323F', text: '#C4DAF0' } }),
+      ab(B, { id: 'dossier-satz-b-sand', name: 'Dossier Satz B Sand (Terrakotta)', herkunft: 'aehnlich', beschreibung: 'Familie B in Sand und Terrakotta: warme Flächen, Rotbraun als Leitfarbe.',
+        farben: { hintergrund: '#FFFFFF', text: '#3B2A20', ueberschrift: '#A4502C', akzent: '#C8673F', flaeche: '#F6ECE3', linie: '#E3CDB9' }, soft: '#F6ECE3', hinSoft: '#FBF3EC', me: '#5B3726', au: '#A4502C', hi: '#C8673F', hervor: '#A4502C', begriff: '#A4502C' }),
+      ab(C, { id: 'dossier-satz-c-blau', name: 'Dossier Satz C blau', herkunft: 'kontrast', beschreibung: 'Familie C in Marineblau: Linien und Überschriften blau, sonst eckig und ruhig.',
+        farben: { hintergrund: '#FFFFFF', text: '#1F2933', ueberschrift: '#1F3A5F', akzent: '#2E6DB4', flaeche: '#EEF3F9', linie: '#1F3A5F' },
+        titel: '#14284A', eyebrow: '#2E6DB4', au: '#1F3A5F', hi: '#2E6DB4', me: '#1F3A5F', quelle: '#4A5A6A', begriff: '#2E6DB4', hervor: '#1F3A5F' }),
+      ab(C, { id: 'dossier-satz-c-gruen', name: 'Dossier Satz C grün', herkunft: 'kontrast', beschreibung: 'Familie C in Tannengrün: Linien und Überschriften grün, sonst eckig und ruhig.',
+        farben: { hintergrund: '#FFFFFF', text: '#1E2A22', ueberschrift: '#1F4D2E', akzent: '#3E8E52', flaeche: '#EEF5EF', linie: '#1F4D2E' },
+        titel: '#143321', eyebrow: '#3E8E52', au: '#1F4D2E', hi: '#3E8E52', me: '#1F4D2E', quelle: '#4A5A4E', begriff: '#3E8E52', hervor: '#1F4D2E' })
+    ];
+    return P.map(dossierSatz);
+  }
+  dossierSaetze().forEach(function (p) { ROH.push(p); });
+
   /* Ableitung: Ein Eintrag mit «basis» ist eine Kopie des genannten früheren Pakets, darüber «setze» (tief), danach «weg» (Pfade löschen).
      Ausgebaut wird erst beim ersten Zugriff auf LW.vorlagenpakete.daten; danach ist «daten» ein gewöhnliches Feld mit vollständigen Paketen. */
   function kopie(o) { return JSON.parse(JSON.stringify(o)); }
