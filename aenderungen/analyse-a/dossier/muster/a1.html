@@ -1,0 +1,380 @@
+<section class="a1"><style>
+.a1{font-family:"Century Gothic","TeX Gyre Adventor",sans-serif;color:#222;background:#fff;padding:16px;line-height:1.4}
+.a1 [class]{box-sizing:border-box}
+.a1-h{font-size:18px;font-weight:700;margin:28px 0 4px;color:#333}
+.a1-h:first-child{margin-top:0}
+.a1-sub{font-size:12px;color:#666;margin:0 0 14px}
+.a1-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:22px}
+.a1-m{margin:0;min-width:0}
+.a1-cap{font-size:11.5px;color:#444;margin-top:6px;line-height:1.35}
+.a1-cap b{display:inline-block;background:#eee;border-radius:3px;padding:0 5px;margin-right:4px;color:#222}
+.a1-svg{display:block}
+
+/* Formatvorlagen */
+.a1-fv{background:#fff;color:var(--ink,#222);padding:16px;border:1px solid #e2e2e2;font-size:11px;line-height:1.45;--ink:#222;--r:10px}
+.a1-fv>div,.a1-fv>ul{margin:0 0 9px}
+.a1-fv>:last-child{margin-bottom:0}
+.a1-t{font-size:23px;line-height:1.1;font-weight:700;color:var(--t);padding-bottom:5px}
+.a1-h1{font-size:16px;font-weight:700;color:var(--h);border-bottom:1.5px solid var(--ln);padding-bottom:2px}
+.a1-h2{font-size:14px;font-weight:700;color:var(--h)}
+.a1-h3{font-size:12.5px;font-weight:700;color:var(--ink)}
+.a1-h4{font-size:11px;font-weight:700;font-style:italic;color:var(--h)}
+.a1-p{font-size:11px}
+.a1-auf{padding:7px 10px;background:var(--soft);border-left:4px solid var(--au);border-radius:var(--r)}
+.a1-lab{display:block;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--au)}
+.a1-hin{padding:6px 10px;border:1.5px solid var(--hi);border-radius:var(--r)}
+.a1-hin .a1-lab{color:var(--hi)}
+.a1-zit{font-style:italic;color:var(--h);border-left:2px solid var(--h);padding:1px 0 1px 10px;font-size:12px}
+.a1-mer{background:var(--me);color:#fff;font-weight:700;padding:7px 10px;border-radius:var(--r)}
+.a1-ul{padding-left:18px}
+.a1-ul li::marker{color:var(--h)}
+.a1-fv-a{--t:#391809;--h:#8b4303;--au:#70330d;--hi:#eca204;--me:#8b4303;--soft:#efe4d2;--ln:#e0cfb0}
+.a1-fv-a .a1-hin{background:#fff8e4}
+.a1-fv-b{--t:#5b3726;--h:#6e7347;--au:#5b3726;--hi:#94643f;--me:#a4502c;--soft:#f2f0e4;--ln:#d5d6bc;--r:18px}
+.a1-fv-b .a1-auf{border-left:0}
+.a1-fv-b .a1-lab{display:inline-block;background:var(--au);color:#fff;border-radius:99px;padding:1px 9px}
+.a1-fv-b .a1-hin{border:0;background:#f3e8df}
+.a1-fv-b .a1-hin .a1-lab{background:var(--hi)}
+.a1-fv-b .a1-mer{border-radius:99px;text-align:center}
+.a1-fv-b .a1-zit{border-left:0;padding-left:0;text-align:center}
+.a1-fv-c{--t:#000;--h:#222;--au:#2f5228;--hi:#2e4a66;--me:#000;--soft:#fff;--ln:#000;--r:0}
+.a1-fv-c .a1-auf{background:none;border-left:0;border-top:1.5px solid var(--au);border-bottom:1.5px solid var(--au);padding-left:0;padding-right:0}
+.a1-fv-c .a1-hin{border:0;border-top:1.5px solid var(--hi);border-bottom:1.5px solid var(--hi);padding-left:0;padding-right:0}
+.a1-fv-c .a1-mer{background:none;color:#000;border:2px solid #000}
+.a1-fv-c .a1-zit{border-left-width:1px;color:#444}
+.a1-fv-c .a1-ul{list-style:square}
+.a1-fv-d{--ink:#f3e9d8;background:#2a1d16;border-color:#2a1d16;--t:#eca204;--h:#f0d9b0;--au:#eca204;--hi:#8fc3b3;--me:#eca204;--soft:#3a2a20;--ln:#5a4538;--r:8px}
+.a1-fv-d .a1-mer{color:#2a1d16}
+.a1-fv-d .a1-hin{background:none}
+.a1-fv-e{--t:#1f4f4c;--h:#1f6f6b;--au:#1f6f6b;--hi:#c9822b;--me:#1f6f6b;--soft:#fff;--ln:#1f6f6b;--r:0}
+.a1-fv-e .a1-auf{background:none}
+.a1-fv-e .a1-hin{border:0;border-left:4px solid var(--hi)}
+.a1-fv-e .a1-mer{background:none;color:var(--me);border-left:4px solid var(--me);padding-left:10px}
+.a1-fv-e .a1-h1{border-bottom:0;border-left:5px solid var(--h);padding-left:7px}
+.a1-fv-e .a1-ul{list-style:square}
+.a1-fv-f{--t:#5a2a4e;--h:#7a3c6b;--au:#7a3c6b;--hi:#b0527a;--me:#7a3c6b;--soft:#fff;--ln:#dcc0d3;--r:14px}
+.a1-fv-f .a1-auf{background:none;border:1.5px solid var(--au)}
+.a1-fv-f .a1-mer{background:none;color:var(--me);border:1.5px solid var(--me)}
+.a1-fv-f .a1-ul{list-style:circle}
+
+/* Seiten */
+.a1-page{aspect-ratio:1/1.414;container-type:inline-size;position:relative;overflow:hidden;background:var(--bg,#fff);color:var(--ink,#222);border:1px solid #d6d6d6;box-shadow:0 2px 7px rgba(0,0,0,.14);--ink:#222}
+.a1-pi{position:absolute;inset:0;padding:9cqw;display:flex;flex-direction:column;gap:4cqw}
+.a1-ls{align-self:flex-start;font-size:5cqw;font-weight:700;padding:1.2cqw 4cqw;color:var(--lc,#fff);background:var(--lb)}
+.a1-tt{font-size:10cqw;line-height:1.08;font-weight:700;color:var(--t)}
+.a1-st{font-size:4.4cqw;line-height:1.3;opacity:.85}
+.a1-img{flex:1;min-height:0;background:#d9d9d9;display:flex;align-items:center;justify-content:center;color:#8d8d8d}
+.a1-img svg{width:18cqw;height:18cqw}
+.a1-fld{display:grid;grid-template-columns:1fr 1fr;gap:2.5cqw}
+.a1-fld div{font-size:3.2cqw;color:#777;padding:1.5cqw 2.5cqw;min-height:9cqw}
+.a1-fld div:first-child{grid-column:1/-1}
+/* Titelseiten */
+.a1-tpa{--t:#391809;--lb:#8b4303}
+.a1-tpa .a1-ls{border-radius:99px}
+.a1-tpa .a1-img{border-radius:7cqw;background:#e2ddd5}
+.a1-tpa .a1-fld div{border:1.5px solid #e0cfb0;border-radius:3cqw;background:#faf5ea}
+.a1-tpa:before{content:"";position:absolute;left:0;right:0;top:0;height:22cqw;background:#efe4d2;border-radius:0 0 50% 50%/0 0 8cqw 8cqw}
+.a1-tpa .a1-pi>*{position:relative}
+.a1-tpb{--t:#5b3726;--lb:#a4502c}
+.a1-tpb .a1-ls{border-radius:99px;font-size:5.5cqw;padding:1.5cqw 5cqw}
+.a1-tpb .a1-img{border-radius:6cqw;background:#e3e2dd}
+.a1-tpb .a1-fld div{border-radius:99px;background:#f2f0e4;padding-left:4cqw}
+.a1-tpb .a1-tt{font-size:9.5cqw}
+.a1-tpb .a1-st{color:#6e7347;font-weight:700}
+.a1-tpc{--t:#000;--lb:transparent;--lc:#000;border-top:3cqw solid #000}
+.a1-tpc .a1-ls{padding:0;letter-spacing:.14em;text-transform:uppercase;font-size:4cqw;border-bottom:1.5px solid #000;padding-bottom:1.5cqw;align-self:stretch}
+.a1-tpc .a1-tt{font-weight:700}
+.a1-tpc .a1-img{border:1px solid #000;background:#e4e4e4}
+.a1-tpc .a1-fld div{border-bottom:1px solid #000;padding-left:0;color:#555}
+.a1-tpd{--bg:#2a1d16;--ink:#f3e9d8;--t:#f3e9d8;--lb:#eca204;--lc:#2a1d16}
+.a1-tpd .a1-ls{border-radius:2cqw}
+.a1-tpd .a1-img{background:#4a3a30;color:#9a8878;border-radius:3cqw}
+.a1-tpd .a1-fld div{border-bottom:1px solid #8a7664;color:#c9b8a2;padding-left:0}
+.a1-tpe{--t:#1f4f4c;--lb:transparent;--lc:#1f6f6b;border-left:9cqw solid #1f6f6b}
+.a1-tpe .a1-pi{padding-left:7cqw}
+.a1-tpe .a1-ls{padding:0;font-size:22cqw;line-height:1;letter-spacing:-.02em}
+.a1-tpe .a1-img{background:#e0e3e2}
+.a1-tpe .a1-fld div{border-left:3px solid #1f6f6b;color:#666}
+.a1-tpf{--t:#222;--lb:#eca204;--lc:#222}
+.a1-tpf .a1-pi{padding:0;gap:3cqw}
+.a1-tpf .a1-img{order:-1;flex:none;height:44%}
+.a1-tpf .a1-pi>div:not(.a1-img){margin:0 9cqw}
+.a1-tpf .a1-ls{margin-top:-3cqw;border-radius:0 0 3cqw 3cqw;margin-top:0}
+.a1-tpf .a1-fld{margin-top:auto;margin-bottom:9cqw}
+.a1-tpf .a1-fld div{border:1.5px solid #222;border-radius:3cqw;padding-left:3cqw}
+/* Kapitelseiten */
+.a1-kn{font-weight:700;line-height:1;font-size:36cqw;color:var(--kc)}
+.a1-kt{font-size:9cqw;line-height:1.1;font-weight:700;color:var(--t)}
+.a1-kh{font-size:3.4cqw;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--kc)}
+.a1-kl{margin:0;padding:0;list-style:none;font-size:4cqw;line-height:1.35;display:flex;flex-direction:column;gap:2.2cqw}
+.a1-kl li{position:relative;padding-left:7cqw}
+.a1-kw{margin-top:auto;display:flex;flex-direction:column;gap:3cqw}
+.a1-ka{--t:#391809;--kc:#8b4303}
+.a1-ka .a1-kn{width:46cqw;height:46cqw;border-radius:50%;background:#efe4d2;color:#391809;display:flex;align-items:center;justify-content:center;font-size:24cqw}
+.a1-ka .a1-kl li:before{content:"";position:absolute;left:0;top:1.2cqw;width:3.6cqw;height:3.6cqw;border-radius:50%;background:#eca204}
+.a1-ka .a1-kw{background:#faf5ea;border-radius:5cqw;padding:5cqw}
+.a1-kb{--t:#5b3726;--kc:#6e7347}
+.a1-kb .a1-kn{align-self:flex-start;background:#5b3726;color:#fff;border-radius:99px;font-size:20cqw;padding:2cqw 11cqw}
+.a1-kb .a1-kl{flex-direction:row;flex-wrap:wrap;gap:2cqw}
+.a1-kb .a1-kl li{padding:1.5cqw 4cqw;background:#f2f0e4;border-radius:99px;color:#4b4f2e}
+.a1-kb .a1-kw{margin-top:auto}
+.a1-kc{--t:#000;--kc:#000;border-top:3cqw solid #000}
+.a1-kc .a1-kn{font-size:44cqw;color:transparent;-webkit-text-stroke:1.5px #000}
+.a1-kc .a1-kl li{padding-left:0;border-top:1px solid #000;padding-top:2cqw}
+.a1-kc .a1-kw{margin-top:auto}
+.a1-kd{--bg:#2a1d16;--ink:#f3e9d8;--t:#f3e9d8;--kc:#eca204}
+.a1-kd .a1-kn{font-size:40cqw}
+.a1-kd .a1-kl li:before{content:"\2192";position:absolute;left:0;color:#eca204}
+.a1-ke{--t:#1f4f4c;--kc:#1f6f6b;border-left:9cqw solid #1f6f6b}
+.a1-ke .a1-pi{padding-left:7cqw}
+.a1-ke .a1-kl li{border-left:3px solid #1f6f6b;padding-left:3cqw}
+.a1-ke .a1-kt{border-bottom:3px solid #1f6f6b;padding-bottom:3cqw}
+.a1-kf{--t:#7a3c6b;--kc:#fff}
+.a1-kf .a1-pi{padding:0;gap:5cqw}
+.a1-kf .a1-kn{flex:none;height:46%;background:#7a3c6b;padding:9cqw;align-items:flex-end;display:flex;font-size:44cqw}
+.a1-kf .a1-pi>div:not(.a1-kn){margin:0 9cqw}
+.a1-kf .a1-kw{margin-bottom:9cqw}
+.a1-kf .a1-kl li{border:1.5px solid #dcc0d3;border-radius:3cqw;padding:2cqw 3cqw}
+
+/* Nachtrag: Originale nach Katalog */
+.a1-eb{font-size:8px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ebc,#5a3d29)}
+.a1-h1 .a1-l{font-weight:300}
+.a1-lk{color:var(--lkc,#976b3f);border-bottom:1px dotted var(--lkc,#976b3f)}
+.a1-qu{font-style:italic;font-size:9px;color:var(--quc,#7a6a60)}
+.a1-fw{padding:6px 10px;background:#e5ebd9;border:1px solid #c9d6b8;color:#2f5228}
+.a1-fw .a1-lab{color:#2f5228}
+.a1-fv-a{background:#fbf5e9;border-color:#ead9c8;--ink:#3b2a20;--ebc:#5a3d29;--lkc:#976b3f;--quc:#7a6a5c;--r:8px}
+.a1-fv-a .a1-t{color:#391809;font-weight:300}.a1-fv-a .a1-t b{font-weight:700}
+.a1-fv-a .a1-eb:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#5a3d29;margin-right:5px}
+.a1-fv-a .a1-h1{color:#391809;border-bottom:1px solid #b99268}
+.a1-fv-a .a1-h2{color:#391809;border-bottom:1px solid #b99268;padding-bottom:2px}
+.a1-fv-a .a1-h3{color:#391809;border-left:3px solid #8b4303;padding-left:7px;line-height:1.2}
+.a1-fv-a .a1-h4{color:#8b4303}
+.a1-fv-a .a1-auf{background:#391809;color:#fff;border:0}.a1-fv-a .a1-auf .a1-lab{color:#f3c07c}
+.a1-fv-a .a1-hin{background:#e8ded6;border:0;border-left:4px solid #eca204;border-radius:0 8px 8px 0}.a1-fv-a .a1-hin .a1-lab{color:#8b4303}
+.a1-fv-a .a1-zit{border-left-color:#bf9c76;color:#5a3d29}
+.a1-fv-a .a1-mer{background:#8b4303}
+.a1-fv-a .a1-ul{list-style:disc}.a1-fv-a .a1-ul li::marker{color:#391809}
+.a1-fv-b{--ink:#3a2a22;--ebc:#a4502c;--lkc:#a4502c;--quc:#7a6a60;background:#fff;--ln:#c8967a}
+.a1-fv-b .a1-eb{display:inline-block;background:#f6ece3;border-radius:99px;padding:1px 9px}
+.a1-fv-b .a1-t{color:#5b3726;font-weight:300}.a1-fv-b .a1-t b{font-weight:700}
+.a1-fv-b .a1-h1{color:#5b3726;border-bottom:1px solid #c8967a}
+.a1-fv-b .a1-h2{color:#5b3726;border-bottom:1px solid #c8967a;padding-bottom:2px}
+.a1-fv-b .a1-h3{color:#5b3726;border-left:3px solid #c8673f;padding-left:7px;line-height:1.2}
+.a1-fv-b .a1-h4{color:#a4502c}
+.a1-fv-b .a1-auf{background:#5b3726;color:#fff;border-radius:10px}.a1-fv-b .a1-auf .a1-lab{background:#a4502c}
+.a1-fv-b .a1-hin{background:#f6ece3;border-radius:10px}.a1-fv-b .a1-hin .a1-lab{background:#94643f}
+.a1-fv-b .a1-mer{background:#f1f3e9;color:#4b4f2e;border-left:4px solid #6e7347;border-radius:10px;text-align:left}
+.a1-fv-b .a1-zit{color:#5b3726;text-align:left;border-left:2px solid #c8673f;padding-left:10px}
+.a1-fv-b .a1-ul li::marker{color:#5b3726}
+.a1-fv-c{--ink:#332822;--ebc:#976b3f;--lkc:#976b3f;--quc:#976b3f;--ln:#c49a6c;background:#fff}
+.a1-fv-c .a1-eb{border-top:1px solid #c49a6c;padding-top:3px}
+.a1-fv-c .a1-t{color:#6f4833;font-weight:300}.a1-fv-c .a1-t b{font-weight:700}
+.a1-fv-c .a1-h1{color:#6f4833;border-bottom:3px solid #c49a6c}
+.a1-fv-c .a1-h2{color:#6f4833;font-weight:300;font-size:14px;border-bottom:1px solid #c49a6c;padding-bottom:2px}
+.a1-fv-c .a1-h3{color:#5b3a29}
+.a1-fv-c .a1-h4{color:#976b3f}
+.a1-fv-c .a1-auf{background:#f7f1ea;border:0;border-top:2px solid #5b3a29;border-bottom:0;padding:7px 10px}.a1-fv-c .a1-auf .a1-lab{color:#5b3a29}
+.a1-fv-c .a1-hin{background:#e2e7ed;border:0;color:#2e4a66;padding:6px 10px}.a1-fv-c .a1-hin .a1-lab{color:#2e4a66}
+.a1-fv-c .a1-mer{background:#e5d7c7;color:#5b3a29;border:0}
+.a1-fv-c .a1-zit{border-left:1px solid #c49a6c;color:#5e5550}
+.a1-fv-c .a1-qu{display:block;text-align:right}
+.a1-fv-c .a1-ul li::marker{color:#5b3a29}
+.a1-fv-a .a1-ul,.a1-fv-b .a1-ul{list-style:disc}
+.a1-fv-c .a1-ul{list-style:square}
+/* Titelseiten nach Katalog (A3-01, A3-02) */
+.a1-tq .a1-tqi{position:absolute;inset:0;background:#d9d9d9;color:#8d8d8d;display:flex;align-items:flex-start;justify-content:center;padding-top:26cqw}
+.a1-tq .a1-tqi svg{width:22cqw;height:22cqw}
+.a1-tqc{position:absolute;left:6cqw;right:6cqw;bottom:6cqw;background:#fffdf8;border-radius:2cqw;box-shadow:0 1cqw 3cqw rgba(0,0,0,.22);padding:6cqw 6cqw 5cqw;display:flex;flex-direction:column;gap:2cqw}
+.a1-tqc:before{content:"";position:absolute;inset:1.6cqw;border:1px dashed var(--dc);border-radius:1.2cqw;pointer-events:none}
+.a1-tqk{font-size:2.9cqw;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--kc)}
+.a1-tqt{font-size:8cqw;line-height:1.08;font-weight:700;color:var(--tc)}
+.a1-tqs{font-size:3.8cqw;line-height:1.3}
+.a1-tqf{display:grid;grid-template-columns:2fr 1fr 1fr;gap:2cqw;margin-top:1cqw}
+.a1-tqf div{font-size:2.8cqw;color:#777;border-bottom:1px solid var(--dc);padding:1cqw 0 .5cqw}
+.a1-tqp{display:flex;gap:1.2cqw;flex-wrap:wrap}
+.a1-tqp span{background:var(--pc);color:#fff;border-radius:99px;font-size:2.4cqw;padding:.7cqw 2.6cqw;letter-spacing:.06em}
+.a1-tqa{--dc:#b99268;--kc:#8b4303;--tc:#391809;--pc:#5c3a28}
+.a1-tqa:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5.4cqw;background:#e6ddd6;z-index:1}
+.a1-tqa .a1-tqc{left:9cqw}
+.a1-tqb{--dc:#c8673f;--kc:#a4502c;--tc:#5b3726;--pc:#6a493a}
+.a1-tqb .a1-tqc{border-radius:3cqw}.a1-tqb .a1-tqc:before{inset:2cqw;border-width:1.5px;border-radius:2cqw}
+.a1-tqc2{--dc:#a27341;--kc:#976b3f;--tc:#5b3a29}
+.a1-tqc2 .a1-tqc{border-radius:1.4cqw}.a1-tqc2 .a1-tqc:before{border-width:1.5px;border-color:#a27341;border-style:dashed}
+.a1-tqz{--bg:#f3ebe2}
+.a1-tqz:before{content:"";position:absolute;left:0;right:0;top:0;border-top:1px solid #5b3a29}
+.a1-tqz .a1-tqz1{position:absolute;left:11cqw;top:8cqw;width:78cqw;height:43%;border:3px dashed #c49a6c;display:flex;flex-direction:column;justify-content:center;gap:3.5cqw;padding:0 6cqw}
+.a1-tqz .a1-tqzt{font-size:7.4cqw;font-weight:700;color:#5b3a29;text-transform:uppercase;line-height:1.1}
+.a1-tqz .a1-tqzl{font-size:5.4cqw;font-weight:700;color:#976b3f;letter-spacing:.14em;text-transform:uppercase}
+.a1-tqz .a1-tqzr{width:20cqw;border-top:2px solid #c49a6c}
+.a1-tqz .a1-tqzs{font-size:3.6cqw;color:#332822}
+/* Kapitelseiten nach Katalog (A1-02, B2-05, B2-07) */
+.a1-kq .a1-pi{gap:3cqw}
+.a1-kq .a1-kk{font-size:3cqw;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ka)}
+.a1-kq .a1-kz{font-size:30cqw;line-height:.95;font-weight:300;color:var(--ka)}
+.a1-kq .a1-kti{font-size:8.6cqw;line-height:1.1;font-weight:300;color:var(--tc);padding-bottom:3cqw;border-bottom:var(--bw,1px) solid var(--bl)}
+.a1-kq .a1-kti b{font-weight:700}
+.a1-kq .a1-kd3{font-size:4.2cqw;font-weight:700;color:var(--tc);border-left:3px solid var(--ka);padding-left:2.5cqw;margin-top:3cqw}
+.a1-kq .a1-kb2{display:flex;flex-direction:column;gap:2cqw}
+.a1-kq .a1-kb2 div{font-size:3.7cqw;line-height:1.3;padding:2.4cqw 3cqw;display:flex;gap:2.5cqw;align-items:flex-start}
+.a1-kq .a1-kb2 i{font-style:normal;font-size:2.8cqw;font-weight:700;padding:.4cqw 1.6cqw;border-radius:.8cqw;flex:none;margin-top:.4cqw}
+.a1-kqa{--ka:#8b4303;--tc:#391809;--bl:#bf9c76;--bg:#fbf5e9;border-left:0}
+.a1-kqa .a1-kb2 div{background:#70330d;color:#fff;border-radius:1.6cqw}.a1-kqa .a1-kb2 i{background:#fdd194;color:#391809}.a1-kqa .a1-kb2 b{color:#f3c07c}
+.a1-kqb{--ka:#a4502c;--tc:#5b3726;--bl:#c8967a}
+.a1-kqb .a1-kd3{border-left-color:#c8673f}
+.a1-kqb .a1-kdat{align-self:flex-end;font-size:2.8cqw;font-weight:300;color:#5b3726}
+.a1-kqb .a1-kb2 div{background:#5b3726;color:#fff;border-radius:2.4cqw;box-shadow:0 1px 3px rgba(0,0,0,.3)}.a1-kqb .a1-kb2 i{background:#a4502c;color:#fff}.a1-kqb .a1-kb2 b{color:#fff}
+.a1-kqc{--ka:#976b3f;--tc:#6f4833;--bl:#c49a6c;--bw:3px}
+.a1-kqc .a1-kz{display:none}
+.a1-kqc .a1-kti{font-size:6cqw;font-weight:400;border-bottom-width:3px}
+.a1-kqc .a1-kt2{font-size:7.4cqw;font-weight:300;color:#6f4833}.a1-kqc .a1-kt2 b{font-weight:700}
+.a1-kqc .a1-kd3{border-left:0;padding-left:0;font-weight:300;font-size:4.8cqw;border-bottom:1px solid #c49a6c;padding-bottom:1.5cqw;margin-top:3cqw}
+.a1-kqc .a1-kb2 div{background:#f7f1ea;color:#332822}.a1-kqc .a1-kb2 i{background:#eadfd2;color:#5b3a29}
+.a1-fv-b .a1-lab{display:table;margin-bottom:3px}
+.a1-fv-d{--ebc:#f0d9b0;--lkc:#eca204;--quc:#c9b8a2}
+.a1-tpf .a1-img{height:36%}
+.a1-tpf .a1-fld{grid-template-columns:2fr 1fr 1fr}.a1-tpf .a1-fld div:first-child{grid-column:auto}
+.a1-tpf .a1-fld div{min-height:0;padding:1.2cqw 2cqw}
+.a1-tqz .a1-tqzt{font-size:6cqw}
+.a1-tqz .a1-tqzl{font-size:4.4cqw}
+</style>
+<div class="a1-h">1 Formatvorlagen-Sätze</div><p class="a1-sub">Titel, Überschrift 1–4, Standard, Auftrag, Hinweis, Zitat, Merksatz, Aufzählung; A, B, C nach Katalog A1</p><div class="a1-grid">
+<figure class="a1-m"><div class="a1-fv a1-fv-a">
+<div class="a1-eb">Lernsituation 1.05</div>
+<div class="a1-t"><span style="font-weight:300">Lebensmittel</span> <b>haltbar machen</b></div>
+<div class="a1-h1"><span class="a1-l">1 Ausgangs</span><b>lage</b></div>
+<div class="a1-h2">1.1 Was wir wissen</div>
+<div class="a1-h3">1.1.1 Haltbarkeit</div>
+<div class="a1-h4">1.1.1.1 Kühlkette</div>
+<div class="a1-p">Frische Lebensmittel verderben, weil <span class="a1-lk">Mikroorganismen</span> sie abbauen. Durch Kühlen, Trocknen oder Erhitzen wird dieser Vorgang gebremst.</div>
+<div class="a1-qu">Quellen: Lebensmittelkunde, S. 49 bis 53</div>
+<div class="a1-auf"><span class="a1-lab">Auftrag</span>Nenne zwei Verfahren und begründe, wie sie wirken.</div>
+<div class="a1-hin"><span class="a1-lab">Hinweis</span>Achte auf das Datum auf der Verpackung.</div>
+<div class="a1-zit">«Was lange hält, muss gut geplant sein.»</div>
+<div class="a1-mer">Merke: Kälte bremst, Hitze stoppt.</div>
+<ul class="a1-ul"><li>Kühlen</li><li>Trocknen</li><li>Erhitzen</li></ul>
+</div><figcaption class="a1-cap"><b>A1-01…13 · A</b>Vorlagensatz Lernpfad &middot; Stilfamilie A, warm und rund</figcaption></figure>
+<figure class="a1-m"><div class="a1-fv a1-fv-b">
+<div class="a1-eb">Lernsituation 1.05</div>
+<div class="a1-t"><span style="font-weight:300">Lebensmittel</span> <b>haltbar machen</b></div>
+<div class="a1-h1"><span class="a1-l">1 Ausgangs</span><b>lage</b></div>
+<div class="a1-h2">1.1 Was wir wissen</div>
+<div class="a1-h3">1.1.1 Haltbarkeit</div>
+<div class="a1-h4">1.1.1.1 Kühlkette</div>
+<div class="a1-p">Frische Lebensmittel verderben, weil <span class="a1-lk">Mikroorganismen</span> sie abbauen. Durch Kühlen, Trocknen oder Erhitzen wird dieser Vorgang gebremst.</div>
+<div class="a1-qu">Quellen: Lebensmittelkunde, S. 49 bis 53</div>
+<div class="a1-auf"><span class="a1-lab">Auftrag</span>Nenne zwei Verfahren und begründe, wie sie wirken.</div>
+<div class="a1-hin"><span class="a1-lab">Hinweis</span>Achte auf das Datum auf der Verpackung.</div>
+<div class="a1-zit">«Was lange hält, muss gut geplant sein.»</div>
+<div class="a1-mer">Merke: Kälte bremst, Hitze stoppt.</div>
+<ul class="a1-ul"><li>Kühlen</li><li>Trocknen</li><li>Erhitzen</li></ul>
+</div><figcaption class="a1-cap"><b>A1-01…13 · B</b>Vorlagensatz Lernpfad interaktiv &middot; Stilfamilie B, Chips und weich</figcaption></figure>
+<figure class="a1-m"><div class="a1-fv a1-fv-c">
+<div class="a1-eb">Lernsituation 1.05</div>
+<div class="a1-t"><span style="font-weight:300">Lebensmittel</span> <b>haltbar machen</b></div>
+<div class="a1-h1"><span class="a1-l">1 Ausgangs</span><b>lage</b></div>
+<div class="a1-h2">1.1 Was wir wissen</div>
+<div class="a1-h3">1.1.1 Haltbarkeit</div>
+<div class="a1-h4">1.1.1.1 Kühlkette</div>
+<div class="a1-p">Frische Lebensmittel verderben, weil <span class="a1-lk">Mikroorganismen</span> sie abbauen. Durch Kühlen, Trocknen oder Erhitzen wird dieser Vorgang gebremst.</div>
+<div class="a1-qu">Quellen: Lebensmittelkunde, S. 49 bis 53</div>
+<div class="a1-auf"><span class="a1-lab">Auftrag</span>Nenne zwei Verfahren und begründe, wie sie wirken.</div>
+<div class="a1-fw"><span class="a1-lab">Fertig, wenn</span>zwei Verfahren begründet sind.</div>
+<div class="a1-hin"><span class="a1-lab">Schneller fertig?</span>Achte auf das Datum auf der Verpackung.</div>
+<div class="a1-zit">«Was lange hält, muss gut geplant sein.»</div>
+<div class="a1-mer">Merke: Kälte bremst, Hitze stoppt.</div>
+<ul class="a1-ul"><li>Kühlen</li><li>Trocknen</li><li>Erhitzen</li></ul>
+</div><figcaption class="a1-cap"><b>A1-01…13 · C</b>Vorlagensatz Dossier &middot; Stilfamilie C, eckig, Linien</figcaption></figure>
+<figure class="a1-m"><div class="a1-fv a1-fv-d">
+<div class="a1-eb">Lernsituation 1.05</div>
+<div class="a1-t"><span style="font-weight:300">Lebensmittel</span> <b>haltbar machen</b></div>
+<div class="a1-h1"><span class="a1-l">1 Ausgangs</span><b>lage</b></div>
+<div class="a1-h2">1.1 Was wir wissen</div>
+<div class="a1-h3">1.1.1 Haltbarkeit</div>
+<div class="a1-h4">1.1.1.1 Kühlkette</div>
+<div class="a1-p">Frische Lebensmittel verderben, weil <span class="a1-lk">Mikroorganismen</span> sie abbauen. Durch Kühlen, Trocknen oder Erhitzen wird dieser Vorgang gebremst.</div>
+<div class="a1-qu">Quellen: Lebensmittelkunde, S. 49 bis 53</div>
+<div class="a1-auf"><span class="a1-lab">Auftrag</span>Nenne zwei Verfahren und begründe, wie sie wirken.</div>
+<div class="a1-hin"><span class="a1-lab">Hinweis</span>Achte auf das Datum auf der Verpackung.</div>
+<div class="a1-zit">«Was lange hält, muss gut geplant sein.»</div>
+<div class="a1-mer">Merke: Kälte bremst, Hitze stoppt.</div>
+<ul class="a1-ul"><li>Kühlen</li><li>Trocknen</li><li>Erhitzen</li></ul>
+</div><figcaption class="a1-cap"><b>A1-4</b>Vorlagensatz Nachtbraun &middot; Abwandlung, dunkel und rund</figcaption></figure>
+<figure class="a1-m"><div class="a1-fv a1-fv-e">
+<div class="a1-eb">Lernsituation 1.05</div>
+<div class="a1-t"><span style="font-weight:300">Lebensmittel</span> <b>haltbar machen</b></div>
+<div class="a1-h1"><span class="a1-l">1 Ausgangs</span><b>lage</b></div>
+<div class="a1-h2">1.1 Was wir wissen</div>
+<div class="a1-h3">1.1.1 Haltbarkeit</div>
+<div class="a1-h4">1.1.1.1 Kühlkette</div>
+<div class="a1-p">Frische Lebensmittel verderben, weil <span class="a1-lk">Mikroorganismen</span> sie abbauen. Durch Kühlen, Trocknen oder Erhitzen wird dieser Vorgang gebremst.</div>
+<div class="a1-qu">Quellen: Lebensmittelkunde, S. 49 bis 53</div>
+<div class="a1-auf"><span class="a1-lab">Auftrag</span>Nenne zwei Verfahren und begründe, wie sie wirken.</div>
+<div class="a1-hin"><span class="a1-lab">Hinweis</span>Achte auf das Datum auf der Verpackung.</div>
+<div class="a1-zit">«Was lange hält, muss gut geplant sein.»</div>
+<div class="a1-mer">Merke: Kälte bremst, Hitze stoppt.</div>
+<ul class="a1-ul"><li>Kühlen</li><li>Trocknen</li><li>Erhitzen</li></ul>
+</div><figcaption class="a1-cap"><b>A1-5</b>Vorlagensatz Balken &middot; Abwandlung, nur Balken, eckig, Petrol</figcaption></figure>
+<figure class="a1-m"><div class="a1-fv a1-fv-f">
+<div class="a1-eb">Lernsituation 1.05</div>
+<div class="a1-t"><span style="font-weight:300">Lebensmittel</span> <b>haltbar machen</b></div>
+<div class="a1-h1"><span class="a1-l">1 Ausgangs</span><b>lage</b></div>
+<div class="a1-h2">1.1 Was wir wissen</div>
+<div class="a1-h3">1.1.1 Haltbarkeit</div>
+<div class="a1-h4">1.1.1.1 Kühlkette</div>
+<div class="a1-p">Frische Lebensmittel verderben, weil <span class="a1-lk">Mikroorganismen</span> sie abbauen. Durch Kühlen, Trocknen oder Erhitzen wird dieser Vorgang gebremst.</div>
+<div class="a1-qu">Quellen: Lebensmittelkunde, S. 49 bis 53</div>
+<div class="a1-auf"><span class="a1-lab">Auftrag</span>Nenne zwei Verfahren und begründe, wie sie wirken.</div>
+<div class="a1-hin"><span class="a1-lab">Hinweis</span>Achte auf das Datum auf der Verpackung.</div>
+<div class="a1-zit">«Was lange hält, muss gut geplant sein.»</div>
+<div class="a1-mer">Merke: Kälte bremst, Hitze stoppt.</div>
+<ul class="a1-ul"><li>Kühlen</li><li>Trocknen</li><li>Erhitzen</li></ul>
+</div><figcaption class="a1-cap"><b>A1-6</b>Vorlagensatz Umrandet &middot; Abwandlung, umrandet und rund, Pflaume</figcaption></figure>
+</div>
+<div class="a1-h">2 Titelseiten</div><p class="a1-sub">A4 hoch, verkleinert; A, B, C nach Katalog A3-01, A3-02</p><div class="a1-grid">
+<figure class="a1-m"><div class="a1-page a1-tq a1-tqa"><div class="a1-tqi"><svg class="a1-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></div><div class="a1-tqc"><div class="a1-tqk">Arbeitsdossier · Lernsituation 1.05</div><div class="a1-tqt">Lebensmittel haltbar machen</div><div class="a1-tqs">Verfahren vergleichen und begründet auswählen</div><div class="a1-tqp"><span>TEIL 1</span><span>TEIL 2</span><span>TEIL 3</span><span>TEIL 4</span><span>TEIL 5</span></div><div class="a1-tqf"><div>Name</div><div>Klasse</div><div>Datum</div></div></div></div><figcaption class="a1-cap"><b>A3-01 · A</b>Titelbild-Karte Lernpfad &middot; Stilfamilie A, linker Streifen, Teil-Pillen</figcaption></figure>
+<figure class="a1-m"><div class="a1-page a1-tq a1-tqb"><div class="a1-tqi"><svg class="a1-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></div><div class="a1-tqc"><div class="a1-tqk">Arbeitsdossier · Lernsituation 2.06</div><div class="a1-tqt">Lebensmittel haltbar machen</div><div class="a1-tqs">Verfahren vergleichen und begründet auswählen</div><div class="a1-tqp"><span>Teil 1 · Di, 24.11.2026</span><span>Teil 2 · Di, 01.12.2026</span></div><div class="a1-tqf"><div>Name</div><div>Klasse</div><div>Datum</div></div></div></div><figcaption class="a1-cap"><b>A3-01 · B</b>Titelbild-Karte interaktiv &middot; Stilfamilie B, Teil-Pillen</figcaption></figure>
+<figure class="a1-m"><div class="a1-page a1-tq a1-tqc2"><div class="a1-tqi"><svg class="a1-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></div><div class="a1-tqc"><div class="a1-tqk">Arbeitsdossier · Lernsituation 2.05</div><div class="a1-tqt">Lebensmittel haltbar machen</div><div class="a1-tqs">Verfahren vergleichen und begründet auswählen</div><div class="a1-tqf"><div>Name</div><div>Klasse</div><div>Datum</div></div></div></div><figcaption class="a1-cap"><b>A3-01 · C</b>Titelbild-Karte Dossier &middot; Stilfamilie C, gestrichelter Rand</figcaption></figure>
+<figure class="a1-m"><div class="a1-page a1-tp a1-tpd"><div class="a1-pi">
+<div class="a1-ls">LS 1.05</div>
+<div class="a1-tt">Lebensmittel haltbar machen</div>
+<div class="a1-st">Verfahren vergleichen und begründet auswählen</div>
+<div class="a1-img"><svg class="a1-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></div>
+<div class="a1-fld"><div>Name</div><div>Klasse</div><div>Datum</div></div>
+</div></div><figcaption class="a1-cap"><b>A2-4</b>Titelseite Nachtbraun &middot; Abwandlung, dunkel</figcaption></figure>
+<figure class="a1-m"><div class="a1-page a1-tp a1-tpe"><div class="a1-pi">
+<div class="a1-ls">LS 1.05</div>
+<div class="a1-tt">Lebensmittel haltbar machen</div>
+<div class="a1-st">Verfahren vergleichen und begründet auswählen</div>
+<div class="a1-img"><svg class="a1-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></div>
+<div class="a1-fld"><div>Name</div><div>Klasse</div><div>Datum</div></div>
+</div></div><figcaption class="a1-cap"><b>A2-5</b>Titelseite Balken &middot; Abwandlung, grosse Nummer, Balken, Petrol</figcaption></figure>
+<figure class="a1-m"><div class="a1-page a1-tp a1-tpf"><div class="a1-pi">
+<div class="a1-ls">LS 1.05</div>
+<div class="a1-tt">Lebensmittel haltbar machen</div>
+<div class="a1-st">Verfahren vergleichen und begründet auswählen</div>
+<div class="a1-img"><svg class="a1-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></div>
+<div class="a1-fld"><div>Name</div><div>Klasse</div><div>Datum</div></div>
+</div></div><figcaption class="a1-cap"><b>A2-6</b>Titelseite Bildkopf &middot; Abwandlung, Bild oben, Gelb, umrandete Felder</figcaption></figure>
+<figure class="a1-m"><div class="a1-page a1-tqz"><div class="a1-tqz1"><div class="a1-tqzt">Fachliche Zusammenfassung</div><div class="a1-tqzl">Lernsituation 2.05</div><div class="a1-tqzr"></div><div class="a1-tqzs">Lebensmittel haltbar machen</div></div><div class="a1-tqf" style="position:absolute;left:11cqw;right:11cqw;bottom:9cqw;--dc:#c49a6c"><div>Name</div><div>Klasse</div><div>Datum</div></div></div><figcaption class="a1-cap"><b>A3-02 · C</b>Deckblatt Zusammenfassung &middot; Stilfamilie C, gestrichelter Rahmen, beige</figcaption></figure>
+</div>
+<div class="a1-h">3 Kapitel-Trennseiten</div><p class="a1-sub">Kapitelnummer, Titel, Lernziele, verkleinert</p><div class="a1-grid">
+<figure class="a1-m"><div class="a1-page a1-kq a1-kqa"><div class="a1-pi"><div class="a1-kk">Wegweiser · Teil 3</div><div class="a1-kz">3</div><div class="a1-kti">Verfahren zum <b>Haltbarmachen</b></div><div class="a1-kd3">Heutige Lernziele: Ich kann …</div><div class="a1-kb2"><div><i>K2</i><span><b>Nennen</b> Sie drei Verfahren.</span></div><div><i>K2</i><span><b>Erklären</b> Sie die Wirkung.</span></div><div><i>K3</i><span><b>Wählen</b> Sie ein Verfahren aus.</span></div></div></div></div><figcaption class="a1-cap"><b>B2-05 · A</b>Wegweiser-Kopf mit K-Balken &middot; Stilfamilie A, Kompetenz-Balken #70330d</figcaption></figure>
+<figure class="a1-m"><div class="a1-page a1-kq a1-kqb"><div class="a1-pi"><div class="a1-kk">Wegweiser · Teil 3</div><div class="a1-kdat">Dienstag, 01.12.2026</div><div class="a1-kz">3</div><div class="a1-kti">Verfahren zum <b>Haltbarmachen</b></div><div class="a1-kd3">Heutige Lernziele: Ich kann …</div><div class="a1-kb2"><div><i>LZ</i><span><b>Nennen</b> Sie drei Verfahren.</span></div><div><i>LZ</i><span><b>Erklären</b> Sie die Wirkung.</span></div><div><i>LZ</i><span><b>Wählen</b> Sie ein Verfahren aus.</span></div></div></div></div><figcaption class="a1-cap"><b>B2-05 · B</b>Wegweiser-Kopf mit LZ-Balken &middot; Stilfamilie B, Datum rechts</figcaption></figure>
+<figure class="a1-m"><div class="a1-page a1-kq a1-kqc"><div class="a1-pi"><div class="a1-kk">LS 2.05: Lebensmittel haltbar machen</div><div class="a1-kz">3</div><div class="a1-kt2"><b>Teil 3</b> | Verfahren zum Haltbarmachen</div><div class="a1-kd3">Lernziele: Ich kann …</div><div class="a1-kb2"><div><i>K2</i><span><b>Nennen</b> Sie drei Verfahren.</span></div><div><i>K2</i><span><b>Erklären</b> Sie die Wirkung.</span></div><div><i>K3</i><span><b>Wählen</b> Sie ein Verfahren aus.</span></div></div></div></div><figcaption class="a1-cap"><b>A1-02 · C</b>Teil-Titelblock Dossier &middot; Stilfamilie C, Linie 3 px #c49a6c</figcaption></figure>
+<figure class="a1-m"><div class="a1-page a1-kp a1-kd"><div class="a1-pi">
+<div class="a1-kn">3</div>
+<div class="a1-kt">Verfahren zum Haltbarmachen</div>
+<div class="a1-kw"><div class="a1-kh">Lernziele</div><ul class="a1-kl"><li>Ich kann drei Verfahren nennen.</li><li>Ich kann die Wirkung erklären.</li><li>Ich kann ein Verfahren auswählen.</li></ul></div>
+</div></div><figcaption class="a1-cap"><b>A3-4</b>Trennseite Nachtbraun &middot; Abwandlung, dunkel, Pfeile</figcaption></figure>
+<figure class="a1-m"><div class="a1-page a1-kp a1-ke"><div class="a1-pi">
+<div class="a1-kn">3</div>
+<div class="a1-kt">Verfahren zum Haltbarmachen</div>
+<div class="a1-kw"><div class="a1-kh">Lernziele</div><ul class="a1-kl"><li>Ich kann drei Verfahren nennen.</li><li>Ich kann die Wirkung erklären.</li><li>Ich kann ein Verfahren auswählen.</li></ul></div>
+</div></div><figcaption class="a1-cap"><b>A3-5</b>Trennseite Balken &middot; Abwandlung, nur Balken, Petrol</figcaption></figure>
+<figure class="a1-m"><div class="a1-page a1-kp a1-kf"><div class="a1-pi">
+<div class="a1-kn">3</div>
+<div class="a1-kt">Verfahren zum Haltbarmachen</div>
+<div class="a1-kw"><div class="a1-kh">Lernziele</div><ul class="a1-kl"><li>Ich kann drei Verfahren nennen.</li><li>Ich kann die Wirkung erklären.</li><li>Ich kann ein Verfahren auswählen.</li></ul></div>
+</div></div><figcaption class="a1-cap"><b>A3-6</b>Trennseite Farbblock &middot; Abwandlung, Farbfläche oben, Pflaume, umrandet</figcaption></figure>
+</div></section>
