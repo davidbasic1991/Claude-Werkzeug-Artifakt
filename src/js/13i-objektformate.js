@@ -261,6 +261,108 @@
     }
   });
 
+  /* ---------- Schnellformate (Dossier-Bau ic, A4-07, Muster a3 Bauteil 2) ----------
+     Mitgelieferte Objektformate: 7 Sätze (Familie A, B, C und 4 Abwandlungen) × 4 Varianten (Füllung, Kontur, Schatten, gestrichelt) = 28.
+     Anwenden legt das Format «Schnell · …» im Dokument an (einmal, danach wiederverwendet) und wendet es an: es erscheint danach wie jedes Objektformat in
+     «Formatvorlagen» und lässt sich dort ändern. Für Formen kommen Strichart, Schatten und Textfarbe als eigene Felder der Form dazu (62-formen.js).
+     Befehl objektformat.schnell: arg = Id («sf-a-fuellung») oder ohne arg ein Dialog. Ziel: die gewählten Objekte (Text-, Bild-, Formrahmen). */
+  var FAMILIEN = {
+    A: { name: 'Familie A', haupt: '#8B4303', dunkel: '#391809', mittel: '#5A3D29', hell: '#EFE4D2', gelb: '#ECA204', beige: '#BF9C76', text: '#FFFFFF' },
+    B: { name: 'Familie B', haupt: '#A4502C', oliv: '#6E7347', braun: '#5B3726', hell: '#F3E1D8', olivhell: '#E9EBD9', text: '#FFFFFF' },
+    C: { name: 'Familie C', haupt: '#5B3A29', blau: '#2E4A66', gruen: '#2F5228', hell: '#F3EAE1', blauhell: '#E4EAF0', text: '#FFFFFF' }
+  };
+  X.FAMILIEN = FAMILIEN;
+  /* Satz: id, Name, Familie, Farbe, helle Farbe (Schatten), Schriftfarbe auf der Farbe, Schriftfarbe auf Hell, Konturbreite (pt), Eckenradius (mm; nur Text und Bild) */
+  var SAETZE = [
+    ['a', 'A Kupfer', 'A', '#8B4303', '#EFE4D2', '#FFFFFF', '#8B4303', 2, 1.5],
+    ['b', 'B Oliv, weich', 'B', '#6E7347', '#E9EBD9', '#FFFFFF', '#6E7347', 2, 3],
+    ['c', 'C Braun, eckig', 'C', '#5B3A29', '#F3EAE1', '#FFFFFF', '#5B3A29', 1.4, 0],
+    ['a-dunkel', 'A dunkelbraun', 'A', '#391809', '#EFE4D2', '#EFE4D2', '#391809', 2, 1.5],
+    ['a-gelb', 'A gelb, dunkle Schrift', 'A', '#ECA204', '#FBEFCC', '#391809', '#391809', 2, 1.5],
+    ['c-blau', 'C blau, eckig', 'C', '#2E4A66', '#E4EAF0', '#FFFFFF', '#2E4A66', 1.4, 0],
+    ['b-terra', 'B Terracotta, rund', 'B', '#A4502C', '#F3E1D8', '#FFFFFF', '#A4502C', 2, 4]
+  ];
+  var VARIANTEN = [['fuellung', 'Füllung'], ['kontur', 'Kontur'], ['schatten', 'Schatten'], ['gestrichelt', 'Gestrichelt']];
+  X.VARIANTEN = VARIANTEN;
+  X.SCHNELL = [];
+  SAETZE.forEach(function (s) {
+    VARIANTEN.forEach(function (v) {
+      var w, ex;
+      if (v[0] === 'fuellung') { w = { fuellung: s[3], konturFarbe: '', konturBreite: 0, konturArt: 'voll', radius: s[8] }; ex = { textfarbe: s[5], schatten: false, strichart: 'voll' }; }
+      else {
+        w = { fuellung: v[0] === 'schatten' ? s[4] : '#FFFFFF', konturFarbe: s[3], konturBreite: s[7], konturArt: v[0] === 'gestrichelt' ? 'gestrichelt' : 'voll', radius: s[8] };
+        ex = { textfarbe: s[6], schatten: v[0] === 'schatten', strichart: w.konturArt };
+      }
+      X.SCHNELL.push({ id: 'sf-' + s[0] + '-' + v[0], name: s[1] + ' · ' + v[1], satz: s[0], satzName: s[1], familie: s[2], variante: v[0], varianteName: v[1], farbe: s[3], hell: s[4], werte: w, extra: ex });
+    });
+  });
+  X.schnellFinde = function (id) { for (var i = 0; i < X.SCHNELL.length; i++) if (X.SCHNELL[i].id === id) return X.SCHNELL[i]; return null; };
+  function schnellFormat(doc, sf) {   // Format im Dokument suchen oder anlegen (in LW.aendern aufrufen) -> Id
+    var name = 'Schnell · ' + sf.name, id = null;
+    LW.objektformatListe(doc, 'objekt').forEach(function (f) { if (f.name === name) id = f.id; });
+    return id || LW.formatAusZiel(doc, null, 'objekt', name, sf.werte);
+  }
+  X.schnellAnwenden = function (id, st) {
+    var sf = X.schnellFinde(id);
+    if (!sf) { ui.toast('Dieses Schnellformat gibt es nicht.', 'hinweis'); return false; }
+    st = st || ziel('objekt');
+    if (typeof st === 'string') { ui.toast(st, 'hinweis'); return false; }
+    var l = aufloesen(st, LW.zustand.doc);
+    if (!l.length) return false;
+    var ok = LW.aendern('Schnellformat «' + sf.name + '» anwenden', function (doc) {
+      var fid = schnellFormat(doc, sf);
+      aufloesen(st, doc).forEach(function (x) {
+        LW.formatAnwenden(doc, x.z, 'objekt', fid);
+        if (x.z.typ !== 'form') return;
+        var linie = LW.formen && LW.formen.istLinie && LW.formen.istLinie(x.z.form);
+        if (linie) { x.z.linie = sf.farbe; x.z.linienbreite = Math.max(2, sf.werte.konturBreite); }   // eine Linie hat keine Füllung: sie nimmt die Farbe des Satzes
+        else x.z.textfarbe = sf.extra.textfarbe;
+        if (sf.extra.strichart && sf.extra.strichart !== 'voll') x.z.strichart = sf.extra.strichart; else delete x.z.strichart;
+        if (sf.extra.schatten) x.z.schatten = true; else delete x.z.schatten;
+      });
+    }, { seiten: seitenVon(l) });
+    return nach(ok !== false);
+  };
+  /* kleine Vorschau eines Schnellformats (HTML) */
+  X.schnellVorschau = function (sf) {
+    var w = sf.werte, rund = w.radius > 0 ? Math.min(10, 2 + w.radius * 1.5) + 'px' : '0';
+    return el('span', { class: 'lw-ic-sf-probe', style: {
+      background: w.fuellung || 'transparent', color: sf.extra.textfarbe, borderRadius: rund,
+      border: w.konturBreite > 0 ? Math.max(1, Math.round(w.konturBreite)) + 'px ' + (w.konturArt === 'gestrichelt' ? 'dashed ' : 'solid ') + w.konturFarbe : '0',
+      boxShadow: sf.extra.schatten ? '3px 3px 0 rgba(0,0,0,.22)' : 'none' }, text: 'Text' });
+  };
+  function schnellDialog() {
+    var t = ziel('objekt');
+    if (typeof t === 'string') { ui.toast(t, 'hinweis'); return false; }
+    var dlg, tabelle = el('div', { class: 'lw-ic-sf-tabelle', role: 'group', 'aria-label': 'Schnellformate' });
+    tabelle.appendChild(el('span', { class: 'lw-ic-sf-ecke' }));
+    VARIANTEN.forEach(function (v) { tabelle.appendChild(el('span', { class: 'lw-ic-sf-kopf', text: v[1] })); });
+    SAETZE.forEach(function (s) {
+      tabelle.appendChild(el('span', { class: 'lw-ic-sf-zeile', text: s[1] }));
+      VARIANTEN.forEach(function (v) {
+        var sf = X.schnellFinde('sf-' + s[0] + '-' + v[0]);
+        var b = el('button', { type: 'button', class: 'lw-ic-sf-knopf lw-w lw-wahlkarte', title: sf.name, 'aria-label': sf.name, data: { schnell: sf.id } }, [X.schnellVorschau(sf)]);
+        b.addEventListener('click', function () { if (X.schnellAnwenden(sf.id, t) !== false) dlg.schliessen(); });
+        tabelle.appendChild(b);
+      });
+    });
+    dlg = ui.dialog({ titel: 'Schnellformat', breite: 620, klasse: 'lw-ic-sf-dialog', inhalt: el('div', { class: 'lw-ic-sf' }, [
+      el('p', { class: 'lw-text-leise', text: 'Wähle ein Aussehen für die gewählten Objekte: Füllung, Kontur, Schatten oder gestrichelt, je in den drei Familien und vier Abwandlungen. Das Format erscheint danach in den Formatvorlagen und lässt sich dort ändern.' }),
+      tabelle]), knoepfe: [{ text: 'Schliessen', art: 'ghost' }] });
+    return true;
+  }
+  LW.befehl('objektformat.schnell', {
+    titel: 'Schnellformat …',
+    aktiv: function () { var t = ziel('objekt'); return typeof t === 'string' ? t : true; },
+    ausfuehren: function (arg) {
+      var id = idArg(arg);
+      return id ? X.schnellAnwenden(id) : schnellDialog();
+    }
+  });
+  if (O && O.kontext) O.kontext(function (liste) {
+    return liste.some(objektBrauchbar) && LW.zustand.modus === 'bearbeiten' ? [{ text: 'Schnellformat …', aktion: function () { LW.fuehreAus('objektformat.schnell'); } }] : [];
+  });
+
   /* ---------- Bereich Formatvorlagen: «Objektformate», «Tabellenformate», «Zellenformate» ---------- */
   function basisText(doc, f) { var b = f.basis ? LW.objektformat(doc, f.basis) : null; return b ? ' · Basiert auf ' + b.name : ''; }
   function kachel(doc, art, gesperrt) {
@@ -292,6 +394,7 @@
     var gl = tOk && t.l.some(function (x) { return !!LW.formatId(x.z, art); }), ab = tOk && hatAbweichung(doc, t);
     k.appendChild(el('div', { class: 'lw-fv-aktionen' }, [
       knopf('Neues Format aus Auswahl', 'objektformat.neu', { art: art }, tOk ? null : t, 'Legt das Aussehen der Auswahl als Format an und wendet es an'),
+      art === 'objekt' ? knopf('Schnellformat …', 'objektformat.schnell', null, tOk ? null : t, 'Mitgelieferte Aussehen: Füllung, Kontur, Schatten in den Familien A, B und C') : null,
       knopf('Format lösen', 'objektformat.loesen', { art: art }, !tOk ? t : (gl ? null : 'Hier ist kein Format angewendet.'), 'Das Aussehen bleibt, die Verbindung zum Format geht'),
       knopf('Abweichungen löschen', 'objektformat.abweichungenLoeschen', { art: art }, !tOk ? t : (ab ? null : 'Hier weicht nichts vom Format ab.'), 'Eigene Werte entfernen, die das Format setzt')
     ]));
