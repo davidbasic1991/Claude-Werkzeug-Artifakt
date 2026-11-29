@@ -184,7 +184,7 @@
     var g = hexOk(d.grund), f = hexOk(d.farbe), gs = zahlIn(d.groesse, 5, 40), ak = hexOk(d.akzent), ak2 = hexOk(d.akzent2), l = d.linie && typeof d.linie === 'object' ? d.linie : null;
     if (g) e.style.background = g;
     if (f) e.style.color = f;
-    if (gs) e.style.fontSize = gs + 'pt';
+    if (gs) e.style.fontSize = rd ? gs + 'pt' : (gs / 9).toFixed(2) + 'em';   // auf der Seite in pt, in Vorschau und Galerie im Verhältnis zur dortigen Schrift
     if (ak) e.style.setProperty('--kf-ak', ak);
     if (ak2) e.style.setProperty('--kf-ak2', ak2);
     if (d.mittig === true) e.style.alignItems = 'center';
@@ -219,6 +219,8 @@
       });
       zellen.forEach(function (k, i) { var zl = e.children[i]; if (zl && voll === 1 && !String(roh[k] || '').trim()) zl.style.display = 'none'; });
       dekoAuf(e, p[0], doc, rd, pf);
+      var dk = dekoVon(doc, p[0]);
+      if (dk && zahlIn(dk.zeilen, 2, 4) && voll > 1) zellen.forEach(function (k, i) { var zl = e.children[i]; if (zl) zl.style.flex = '1 1 auto'; });   // mehrzeilig: Zellen nach Inhalt breit, nichts abschneiden
       if (grafisch || e.querySelector('.lw-kf-z--rand')) e.style.overflow = 'visible';
     });
   }
@@ -629,6 +631,13 @@
       if (gibt('fusszeile', 'fuss') && doc.raender.u < MIN_RAND) {
         liste.push({ id: 'fuss-rand', art: 'hinweis', text: 'Der untere Seitenrand ist zu klein für die Fusszeile (' + doc.raender.u + ' mm). Mach ihn mindestens ' + MIN_RAND + ' mm gross oder lösche die Fusszeile.', seitenId: erste });
       }
+      /* Hohe Vorlagen (Band mit mehreren Zeilen, z. B. Navigationsfusszeile): Der Seitenrand muss die Höhe des Bandes plus 2 mm Abstand fassen, sonst liegt Text darunter */
+      [['kopf', 'kopfzeile', 'o', 'oberer'], ['fuss', 'fusszeile', 'u', 'unterer']].forEach(function (t) {
+        var dk = dekoVon(doc, t[0]), h = dk ? zahlIn(dk.hoehe, 5, 40) : null;
+        if (h && gibt(t[1], t[0]) && doc.raender[t[2]] >= MIN_RAND && doc.raender[t[2]] < h + 2) {
+          liste.push({ id: t[0] + '-hoch', art: 'hinweis', text: 'Die gewählte Vorlage braucht oben bzw. unten Platz: Der ' + t[3] + ' Seitenrand (' + doc.raender[t[2]] + ' mm) ist zu klein für die ' + (t[0] === 'kopf' ? 'Kopfzeile' : 'Fusszeile') + ' (mindestens ' + Math.ceil(h + 2) + ' mm). Sonst liegt Text darunter.', seitenId: erste });
+        }
+      });
       doc.seiten.forEach(function (s, i) {
         var sEl = LW.editor.seiteEl(s.id); if (!sEl) return;
         var abgeschnitten = false;
@@ -644,5 +653,13 @@
   LW.an('ansicht', plane);
   LW.an('modus', plane);
 
-  LW.kopffuss = { dialog: dialog, hinweise: hinweise, VORLAGEN: VORLAGEN, FORMATE: FORMATE, DARST: DARST, formatZahl: formatZahl, zusatzAufraeumen: zusatzAufraeumen, fuelleZelle: fuelleZelle };
+  /* Für den Word-Export (45-export-word.js): Zählformat und Startnummer eines Abschnitts, Platzhalter-Werte einer Seite, Gestaltung der Zeile */
+  function wordZahl(doc, ab) { var e = abEinst(zahlEinst(doc), ab || 0); return { format: e.format, start: e.start }; }
+  function wordPlatz(doc, si) {
+    var ix = D.index(doc), ks = kapitelStand(ix, si), w = seitenWert(doc, si, ix), weiter = ks.liste[ks.cur + 1] || null;
+    return { ls: String(doc.lernsituation || ''), weiter: weiter ? String(weiter.text || '') : '', weiterseite: weiter ? formatZahl(weiter.seite + w.start - 1, w.format) : '',
+      punkte: ks.liste.map(function (u, i) { return i <= ks.cur ? 1 : 0; }) };
+  }
+  function wordGestalt(doc, teil) { return { zahl: zahlEinst(doc), deko: dekoVon(doc, teil) || {} }; }
+  LW.kopffuss = { wordZahl: wordZahl, wordPlatz: wordPlatz, wordGestalt: wordGestalt, dialog: dialog, hinweise: hinweise, VORLAGEN: VORLAGEN, FORMATE: FORMATE, DARST: DARST, formatZahl: formatZahl, zusatzAufraeumen: zusatzAufraeumen, fuelleZelle: fuelleZelle };
 })();

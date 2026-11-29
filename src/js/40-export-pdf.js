@@ -766,6 +766,12 @@
       var r = a.getBoundingClientRect();
       if (r.width > 0.5 && r.height > 0.5 && sichtbar(a)) d.links.push(Object.assign(lage(r), { block: a.getAttribute('data-ziel'), e: ebene(a) }));
     });
+    // Senkrechte Schrift (writing-mode vertical-*, z. B. Rand-Reiter): 1 = von oben nach unten, -1 = von unten nach oben (um 180 Grad gedreht), sonst 0
+    function senkrecht(e) {
+      if (!/^vertical/.test(getComputedStyle(e).writingMode || '')) return 0;
+      for (var q = e; q && q !== s; q = q.parentNode) { var tr = q.nodeType === 1 ? getComputedStyle(q).transform : 'none', mm = /^matrix\(([^)]+)\)/.exec(tr || ''); if (mm) { var v = mm[1].split(',').map(parseFloat); if (v[0] < -0.9 && v[3] < -0.9) return -1; } }
+      return 1;
+    }
     // Wörter (Text in Objekten nicht: der steckt im Bild des Objekts)
     var tw = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), n, rg = document.createRange(), stile = new Map(), liste = [];
     while ((n = tw.nextNode())) {
@@ -796,7 +802,7 @@
               d.zeichen.push({ t: t, x: r.left - L, y: r.top - T, w: r.width, h: r.height, bild: zeichenBild(t, r, getComputedStyle(par)), e: ebene(par) });
               return;
             }
-            liste.push({ t: t, x: r.left - L, top: r.top - T, w: r.width, h: r.height, st: st, knoten: n, ext: r.left - L + r.width, e: ebene(par) });
+            liste.push({ t: t, x: r.left - L, top: r.top - T, w: r.width, h: r.height, st: st, knoten: n, ext: r.left - L + r.width, e: ebene(par), vert: senkrecht(par) });   // vert: senkrechte Schrift (Rand-Reiter), 0 | 1 oben nach unten | -1 unten nach oben
           });
         });
       }
@@ -1193,7 +1199,7 @@
       var teile = w.st.kap ? kapitaelchen(t) : [{ t: t, k: false }], KLEIN = 0.7;   // Kapitälchen: Kleinbuchstaben als Grossbuchstaben in 70 % (wie der Browser)
       var nat = 0, n = 0;
       teile.forEach(function (x) { nat += f.widthOfTextAtSize(x.t, x.k ? size * KLEIN : size); n += x.t.length; });
-      var ziel = w.w * F, tc = 0, lsp = w.st.ls ? w.st.ls * F : 0;
+      var ziel = (w.vert ? w.h : w.w) * F, tc = 0, lsp = w.st.ls ? w.st.ls * F : 0;
       if (!lsp) { if (nat > 0 && Math.abs(ziel - nat) < nat * 0.25) tc = (ziel - nat) / Math.max(1, t.length); }
       else tc = (nat > 0 && Math.abs(ziel - nat - lsp * n) < nat * 0.25) ? (ziel - nat) / Math.max(1, n) : lsp;   // Laufweite: Grundwert, fein ausgeglichen
       var key = schluessel.get(f);
@@ -1202,7 +1208,7 @@
       // Kursiv ohne eigene Datei: Schrägstellung der Textmatrix (etwa 12 Grad)
       page.pushOperators(
         L.pushGraphicsState(), L.beginText(), L.setFillingRgbColor(c.r, c.g, c.b), L.setFontAndSize(key, size),
-        L.setCharacterSpacing(tc), L.setTextMatrix(1, 0, es && es.schraeg ? 0.2126 : 0, 1, X(w.x), basis)
+        L.setCharacterSpacing(tc), w.vert === -1 ? L.setTextMatrix(0, 1, -1, 0, X(w.x + w.w * mt.asc / (mt.asc - mt.desc)), Y(w.top + w.h)) : w.vert === 1 ? L.setTextMatrix(0, -1, 1, 0, X(w.x + w.w * (1 - mt.asc / (mt.asc - mt.desc))), Y(w.top)) : L.setTextMatrix(1, 0, es && es.schraeg ? 0.2126 : 0, 1, X(w.x), basis)
       );
       if (w.st.fb) page.pushOperators.apply(page, LW.lpPdf.fett(w.st, size));   // Haken Lernpfad: künstlich fett (Questrial hat nur einen Schnitt)
       if (teile.length === 1 && !teile[0].k) page.pushOperators(L.showText(f.encodeText(w.leer ? t + ' ' : t)));
@@ -1211,8 +1217,8 @@
       });
       page.pushOperators(L.endText(), L.popGraphicsState());
       var breite = (w.ext - w.x) * F;
-      if (w.st.ul) page.drawRectangle({ x: X(w.x), y: basis - size * 0.15, width: breite, height: size * 0.065, color: L.rgb(w.st.ul.r, w.st.ul.g, w.st.ul.b), borderWidth: 0 });
-      if (w.st.st) page.drawRectangle({ x: X(w.x), y: basis + size * 0.27, width: breite, height: size * 0.065, color: L.rgb(w.st.st.r, w.st.st.g, w.st.st.b), borderWidth: 0 });
+      if (w.st.ul && !w.vert) page.drawRectangle({ x: X(w.x), y: basis - size * 0.15, width: breite, height: size * 0.065, color: L.rgb(w.st.ul.r, w.st.ul.g, w.st.ul.b), borderWidth: 0 });
+      if (w.st.st && !w.vert) page.drawRectangle({ x: X(w.x), y: basis + size * 0.27, width: breite, height: size * 0.065, color: L.rgb(w.st.st.r, w.st.st.g, w.st.st.b), borderWidth: 0 });
     }
     // Inline-SVG im Text: Vektor, sonst das gerasterte Bild
     function svgItem(it) {
