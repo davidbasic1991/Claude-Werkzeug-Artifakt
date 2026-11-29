@@ -1,1 +1,96 @@
 /* 91b-dossier-a.css: Dossier-Bauteile Hälfte A (Opus A). Abschnitte je Bereich mit eigenem Präfix. */
+
+/* == vz == Verzeichnis-Stile (A2-01 bis A2-04, V1 bis V4) und Nachschlagen-Bausteine (53-verzeichnis.js, 53b-nachschlagen.js). Präfix .lw-vz- / .lw-ns- */
+/* Vorschau im Dialog: gleiche Grundregeln wie auf der Seite (60-kern.css), dort nur unter .lw-seite */
+.lw-vz-probe{background:#fff;color:#2C100E;font-size:11pt;padding:3mm;border-radius:2mm}
+.lw-vz-probe .lw-vz-titel{font-size:14pt;line-height:1.25;font-weight:700;margin:0 0 3mm 0}
+.lw-vz-probe .lw-vz-eintrag{display:flex;align-items:baseline;gap:1.5mm;font-size:10pt;line-height:1.5}
+.lw-vz-probe .lw-vz-eintrag[data-ebene="1"]{font-weight:600}
+.lw-vz-probe .lw-vz-eintrag[data-ebene="2"]{padding-left:6mm}
+.lw-vz-probe .lw-vz-eintrag[data-ebene="3"]{padding-left:12mm;font-size:9pt}
+.lw-vz-probe .lw-vz-eintrag[data-ebene="4"]{padding-left:18mm;font-size:9pt}
+.lw-vz-probe .lw-verzeichnis[data-art="stichwort"] .lw-vz-eintrag,.lw-vz-probe .lw-verzeichnis[data-art="abbildungen"] .lw-vz-eintrag,.lw-vz-probe .lw-verzeichnis[data-art="tabellen"] .lw-vz-eintrag{font-weight:400}
+.lw-vz-probe .lw-vz-text{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+.lw-vz-probe .lw-vz-punkte{flex:1 1 4mm;min-width:4mm;border-bottom:0.2mm dotted #6B5548;transform:translateY(-1mm)}
+.lw-vz-probe .lw-vz-seite{flex:none;font-variant-numeric:tabular-nums;font-weight:400}
+/* Ebene 4 auf der Seite */
+.lw-seite .lw-vz-eintrag[data-ebene="4"]{padding-left:18mm;font-size:10pt}
+.lw-seite .lw-verzeichnis[data-art="tabellen"] .lw-vz-eintrag{font-weight:400}
+/* Bausteine der Stile */
+.lw-vz-nr{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+.lw-vz-kap{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:9mm;height:4.2mm;padding:0 1mm;border-radius:1mm;font-size:6.5pt;font-weight:700;letter-spacing:.08em;line-height:1;white-space:nowrap}
+.lw-vz-legende{display:flex;flex-wrap:wrap;align-items:center;gap:1mm 1.5mm;margin:0 0 2.5mm 0;font-size:7pt;color:#666}
+.lw-vz-legende-text{margin-right:2mm}
+/* Füllzeichen: Punkte (Vorgabe), Linie, keine */
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-fuell="linie"] .lw-vz-punkte{border-bottom-style:solid !important}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-fuell="keine"] .lw-vz-punkte{border-bottom-width:0 !important}
+/* A2-01 · A Kürzel-Kapseln: Ebene 1 = Teiltitel (Versalien, gesperrt), Ebene 2 = Eintrag mit Kapsel, Ebene 3 = Unterpunkt */
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="a"] .lw-vz-eintrag{align-items:center;gap:2mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="a"] .lw-vz-eintrag[data-ebene="1"]{font-size:9.5pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#391809;margin-top:2.5mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="a"] .lw-vz-eintrag[data-ebene="2"]{font-weight:400;padding-left:0}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="a"] .lw-vz-eintrag[data-ebene="3"],:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="a"] .lw-vz-eintrag[data-ebene="4"]{font-weight:400;color:#555;padding-left:11mm;font-size:10pt}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="a"] .lw-vz-punkte{border-bottom:0.4mm dotted #b8b0a6}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="a"] .lw-vz-seite{color:var(--vz-akzent,#8b4303);font-weight:700}
+/* A2-02 · B dreistufig */
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="b"] .lw-vz-eintrag[data-ebene="1"]{font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--vz-akzent,#5b3726);margin-top:2mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="b"] .lw-vz-eintrag[data-ebene="2"]{font-weight:400;padding-left:3mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="b"] .lw-vz-eintrag[data-ebene="3"],:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="b"] .lw-vz-eintrag[data-ebene="4"]{font-weight:300;color:#666;padding-left:9mm;font-size:10pt}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="b"] .lw-vz-punkte{border-bottom:0.25mm dotted #aaa}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="b"] .lw-vz-seite{font-weight:700;color:var(--vz-akzent,#5b3726)}
+/* A2-03 · C klassisch, Kapitälchen */
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="c"] .lw-vz-titel{font-size:16pt;font-weight:400;color:var(--vz-akzent,#976b3f);margin-bottom:3.5mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="c"] .lw-vz-eintrag[data-ebene="1"]{font-weight:700;text-transform:uppercase;font-size:9.5pt;color:#000;margin-top:2mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="c"] .lw-vz-eintrag[data-ebene="2"]{font-weight:400;font-variant:small-caps;font-size:10pt;padding-left:3mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="c"] .lw-vz-eintrag[data-ebene="3"],:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="c"] .lw-vz-eintrag[data-ebene="4"]{font-weight:400;font-variant:small-caps;font-size:10pt;color:#333;padding-left:6mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="c"] .lw-vz-punkte{border-bottom:0.25mm dotted #000}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="c"] .lw-vz-seite{font-weight:700}
+/* A2-04 · C Zusammenfassung: nur Ebene 1 */
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="z"] .lw-vz-titel{font-size:14pt;font-weight:700;color:var(--vz-akzent,#5b3a29);border-bottom:0.3mm solid #c49a6c;padding-bottom:1mm;margin-bottom:4mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="z"] .lw-vz-eintrag{font-size:10pt;font-weight:700;margin-bottom:4mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="z"] .lw-vz-eintrag:not([data-ebene="1"]){display:none}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="z"] .lw-vz-nr{color:var(--vz-akzent,#5b3a29);text-decoration:underline}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="z"] .lw-vz-text{text-transform:uppercase;text-decoration:underline}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="z"] .lw-vz-punkte{border-bottom:0.25mm dotted var(--vz-akzent,#5b3a29)}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="z"] .lw-vz-seite{font-weight:700}
+/* A2-01 · V1 Sandband je Kapitel, ohne Füllzeichen (Füllzeichen wählbar) */
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v1"] .lw-vz-eintrag[data-ebene="1"]{background:#efe4d2;padding:1mm 2mm;border-radius:2mm;margin-top:2mm;font-weight:700}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v1"] .lw-vz-eintrag[data-ebene="2"],:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v1"] .lw-vz-eintrag[data-ebene="3"],:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v1"] .lw-vz-eintrag[data-ebene="4"]{font-weight:400;padding-left:6mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v1"] .lw-vz-eintrag[data-ebene="3"],:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v1"] .lw-vz-eintrag[data-ebene="4"]{padding-left:10mm;font-size:10pt;color:#555}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v1"] .lw-vz-seite{font-weight:700;color:var(--vz-akzent,#70330d)}
+/* A2-01 · V2 Kapitelnummer im Kreis */
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v2"] .lw-vz-eintrag[data-ebene="1"]{align-items:center;gap:2.5mm;font-weight:700;margin-top:1.5mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v2"] .lw-vz-eintrag[data-ebene="1"] .lw-vz-nr{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:6.2mm;height:6.2mm;border-radius:50%;background:var(--vz-akzent,#eca204);color:#391809;font-size:9pt}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v2"] .lw-vz-eintrag[data-ebene="2"],:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v2"] .lw-vz-eintrag[data-ebene="3"],:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v2"] .lw-vz-eintrag[data-ebene="4"]{font-weight:400}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v2"] .lw-vz-eintrag:not([data-ebene="1"]) .lw-vz-nr{color:#8b4303}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v2"] .lw-vz-punkte{border-bottom:0.25mm dotted #bbb}
+/* A2-01 · V3 Farbbalken je Kapitel */
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v3"] .lw-vz-eintrag{padding-left:2.5mm;border-left:1.6mm solid #391809}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v3"] .lw-vz-eintrag[data-ebene="1"]{font-weight:700;margin-top:2mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v3"] .lw-vz-eintrag[data-ebene="1"][data-kap="1"]{border-left-color:#8b4303}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v3"] .lw-vz-eintrag[data-ebene="1"][data-kap="2"]{border-left-color:#eca204}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v3"] .lw-vz-eintrag[data-ebene="1"][data-kap="3"]{border-left-color:#70330d}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v3"] .lw-vz-eintrag[data-ebene="1"][data-kap="4"]{border-left-color:#b99268}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v3"] .lw-vz-eintrag:not([data-ebene="1"]){border-left-color:#efe4d2;font-weight:400;padding-left:5mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v3"] .lw-vz-eintrag[data-ebene="3"],:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v3"] .lw-vz-eintrag[data-ebene="4"]{padding-left:9mm;font-size:10pt;color:#555}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v3"] .lw-vz-seite{font-weight:700;color:var(--vz-akzent,inherit)}
+/* A2-03 · V4 zweispaltig, Nummer im Kasten */
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v4"]{column-count:2;column-gap:6mm;column-rule:0.25mm solid var(--vz-akzent,#2e4a66)}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v4"] .lw-vz-titel,:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v4"] .lw-vz-legende{column-span:all}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v4"] .lw-vz-eintrag{break-inside:avoid;font-size:10pt;padding-left:0;gap:1.5mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v4"] .lw-vz-eintrag[data-ebene="1"]{font-weight:700;margin-top:1.5mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v4"] .lw-vz-eintrag:not([data-ebene="1"]){font-weight:400;padding-left:1.5mm}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v4"] .lw-vz-eintrag[data-ebene="1"] .lw-vz-nr{border:0.25mm solid #000;padding:0 1.2mm;min-width:6mm;text-align:center;box-sizing:border-box}
+:is(.lw-seite,.lw-vz-probe) .lw-verzeichnis[data-stil="v4"] .lw-vz-seite{color:var(--vz-akzent,#2e4a66);font-weight:700}
+/* Nachschlagen-Auswahlfenster */
+.lw-ns-gruppe{font-size:var(--fs-lead,14px);font-weight:600;margin:12px 0 6px}
+.lw-ns-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.lw-ns-kachel{display:flex;flex-direction:column;gap:4px;text-align:left;padding:8px;border:1px solid var(--linie-leise,#ddd);border-radius:8px;background:var(--buehne,#fff);cursor:pointer;font:inherit;color:inherit}
+.lw-ns-kachel:hover,.lw-ns-kachel:focus-visible{outline:2px solid var(--auswahl-strich,#764A21)}
+.lw-ns-name{font-weight:600}
+.lw-ns-text{font-size:.85em;opacity:.75}
+.lw-ns-mini{background:#fff;color:#222;font-size:7px;line-height:1.3;padding:4px;min-height:70px;overflow:hidden}
+.lw-ns-mini-tab{width:100%;border-collapse:collapse;table-layout:fixed}
+.lw-ns-mini-tab td,.lw-ns-mini-tab th{padding:2px 3px;overflow:hidden;text-align:left;vertical-align:middle}
+.lw-ns-mini-abs[data-fett="1"]{font-weight:700}
+.lw-ns-mini-punkt::before{content:"\2022 "}
+/* == /vz == */
