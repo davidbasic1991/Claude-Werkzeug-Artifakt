@@ -1,7 +1,7 @@
 /* == 59-lp-export.js: Lernpfad-Dokumente in Word, PowerPoint, Suche und Sprachprüfung (Paket E) ==
    Spezifikation: docs/LERNPFAD-SPEZ.md («LW-Modell eines Lernpfad-Dokuments»). Blöcke { typ:'lp', art, props } tragen Studio-Text
    ({ absaetze: [{ laeufe: [{ text, marken }] }] }); die Exporte und die Textsuche kennen nur Werkzeug-Blöcke.
-   LW.lpExport.flach(doc)           -> Kopie, in der jeder lp-Block zu gewöhnlichen Blöcken (absatz, tabelle, bild, kasten, verzeichnis) wurde
+   LW.lpExport.flach(doc, opt)      -> Kopie, in der jeder lp-Block zu gewöhnlichen Blöcken (absatz, tabelle, bild, kasten, verzeichnis) wurde
    LW.lpExport.htmlStellen(block)   -> [{ html, setze(neu) }] für lp-Blöcke (Suchen, Ersetzen, Zählen, Sprache); schreibt in props zurück
    LW.lpExport.stelleRef(stelle)    -> Objekt mit Eigenschaft html (lesen und schreiben) für Code, der ein Objekt mit .html erwartet
    LW.lpExport.vorwaermen(doc)      -> Promise: liest die Bildmasse (Medien sind roh gespeichert); danach stimmt das Seitenverhältnis in flach()
@@ -88,7 +88,16 @@
     }
     if (l && l.verweis) return esc(verweisText(l.verweis, k));
     if (l && l.nummer) return esc(nummerText(l.nummer, k));
-    return '';   // Symbol, Feld: kein Text
+    /* Symbol: nur mit flach(doc, { symbole: true }) als Marke span[data-lp-sym=Index in d.lpSymbole] mit U+FFFC (kein leerer Span, LW.saeubern liesse ihn fallen);
+       ohne die Option (Vorgabe) bleibt es wie bisher ohne Text, damit Aufrufer, die die Marke nicht kennen, keinen Platzhalter zeigen */
+    if (l && l.symbol && k && k.sym && typeof l.symbol.asset === 'string') {
+      var mid = k.sym.med[l.symbol.asset];
+      if (mid) {
+        if (k.sym.nr[l.symbol.asset] == null) { k.sym.nr[l.symbol.asset] = k.sym.tab.length; k.sym.tab.push({ asset: l.symbol.asset, medienId: mid, name: String(l.symbol.name || '') }); }
+        return '<span data-lp-sym="' + k.sym.nr[l.symbol.asset] + '">\uFFFC</span>';
+      }
+    }
+    return '';   // Symbol ohne Medium, Feld: kein Text
   }
   function absatzHtml(a, k) { return ((a && a.laeufe) || []).map(function (l) { return laufHtml(l, k); }).join(''); }
   function textListe(t, k) {
@@ -342,10 +351,12 @@
   };
 
   /* ---------- flach ---------- */
-  X.flach = function (doc) {
+  /* opt.symbole: Symbol-Läufe bleiben als Marke <span data-lp-sym="i">\uFFFC</span> im html erhalten; d.lpSymbole[i] = { asset, medienId, name } */
+  X.flach = function (doc, opt) {
     var d = LW.story && LW.story.kopie ? LW.story.kopie(doc) : kopie(doc);   // Story-sicher (06b-story.js)
     if (!d.lernpfad) return d;
     var k = rechne(d);
+    if (opt && opt.symbole) k.sym = { tab: [], nr: {}, med: (d.lernpfad && d.lernpfad.medien) || {} };
     (d.seiten || []).forEach(function (s) {
       k.seiteId = (s.lp && s.lp.id) || s.id;
       (s.rahmen || []).forEach(function (r) {
@@ -358,6 +369,7 @@
     var rd = d.raender || {};
     if (!(rd.o > 0 || rd.r > 0 || rd.u > 0 || rd.l > 0)) d.raender = { o: 15, r: 15, u: 15, l: 15 };   // Lernpfad-Seiten haben Rand 0, Word braucht einen
     d.lpFlach = true;
+    if (k.sym) d.lpSymbole = k.sym.tab;
     delete d.lernpfad;
     return d;
   };
