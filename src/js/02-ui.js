@@ -100,7 +100,8 @@
     /* Sandglas-Pille mit dunkler Schrift; Fehler in Bordeaux. Jede Art hat ihr Symbol (nicht nur die Farbe unterscheidet). */
     var t = el('div', { class: 'lw-toast lw-toast--' + (art || 'ok') + ' lw-glas' + (sorte === 'fehler' ? '' : ' lw-glas--sand') + (ruhig() ? '' : ' lw-herein'), role: art === 'fehler' ? 'alert' : 'status' },
       [ui.sym(opt.symbol || (sorte === 'ok' ? 'haken' : sorte === 'hinweis' ? 'hilfe' : 'warnung')), el('span', { class: 'lw-toast-text', text: text })]);
-    var rest = bleibt ? 0 : dauer || Math.min(12000, 5000 + 60 * text.length);
+    /* 29.11.2026 (Endprüfung): kürzer, höchstens 8 s; lange Meldungen standen bis 12 s und lagen über später geöffneten Dialogen */
+    var rest = bleibt ? 0 : dauer || Math.min(8000, 4000 + 45 * text.length);
     var uhr = null, start = 0, maus = false, fokus = false, fokusVorher = null;
     function laufen() {
       if (bleibt || uhr || maus || fokus || !t.parentNode) return;
