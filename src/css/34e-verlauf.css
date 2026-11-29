@@ -11,3 +11,6 @@
 .lw-verlauf-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .lw-verlauf-zeile.ist-aktiv .lw-verlauf-name{font-weight:700}
 .lw-verlauf-zeit{flex:none;opacity:.75}
+/* D3: Klappliste am Verlauf-Knopf im Kopf (Glas wie die anderen Menüs) */
+.lw-verlauf-klapp{position:fixed;z-index:60;width:300px;max-height:min(70vh,520px);overflow:auto;padding:6px}
+.lw-verlauf-klapp-titel{padding:4px 8px 6px;font-size:var(--fs-mini,12px);opacity:.8}

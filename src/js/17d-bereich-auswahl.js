@@ -399,6 +399,14 @@
     }, [quelleId]);
   }
 
+  /* D2 (Entscheid David 29.11.): «Auswahl» steht nicht dauernd in der rechten Leiste, sondern erscheint nur, wenn man ihn aufruft
+     (Band «Auswahlbereich», ⌘K), wie in PowerPoint. Wechselt man auf einen anderen Reiter, verschwindet er wieder; unten angedockt bleibt er. */
+  var aufgerufen = false;
+  function istUnten() { return !!(LW.bereiche && LW.bereiche.gestapelt && LW.bereiche.gestapelt() === 'auswahl'); }
+  LW.an('panel-reiter', function (d) {
+    if (aufgerufen && d && d.id && d.id !== 'auswahl') { aufgerufen = false; LW.melde('bereiche-neu', { id: 'auswahl' }); }
+  });
+
   /* Bereich in O-07 registrieren (Symbol «master» aus 05-symbole.js: gestapelte Ebenen) */
   if (LW.bereiche && LW.bereiche.registriere) {
     LW.bereiche.registriere({
@@ -407,6 +415,7 @@
       symbol: 'master',
       prio: 30,
       sig: true,
+      sichtbarWenn: function () { return aufgerufen || istUnten(); },
       zeichne: zeichne
     });
   }
@@ -422,6 +431,7 @@
       return !!(offen && akt);
     },
     ausfuehren: function () {
+      if (!aufgerufen) { aufgerufen = true; LW.melde('bereiche-neu', { id: 'auswahl' }); }
       if (LW.bereiche) LW.bereiche.zeige('auswahl');
       else if (LW.zeigePanel) LW.zeigePanel('auswahl');
       return true;

@@ -201,24 +201,18 @@
       symbol: 'vorlagen',
       prio: 25,
       sig: true,
+      /* D1 (Entscheid David 29.11.): kein Reiter mehr in der rechten Leiste, die Formatvorlagen stehen oben im Band.
+         Der Bereich bleibt angemeldet (Andocken unten und Tests), erscheint aber nicht als Reiter. */
+      sichtbarWenn: function () { return false; },
       zeichne: zeichne
     });
   }
 
-  /* Befehl zum Öffnen des Formatvorlagen-Bereichs (für Menüband O-04 und Befehlsfeld) */
+  /* D1: Der Befehl bleibt für Band (14c, 14f) und alte Aufrufe, öffnet aber das Fenster «Formatvorlagen» (vorlagen.verwalten, 12-text.js).
+     In ⌘K nicht doppelt (versteckt), dort steht «Formatvorlagen» schon. */
   LW.befehl('formatvorlagen.bereich', {
-    titel: 'Bereich Formatvorlagen',
-    aktiv: function () { return LW.zustand.doc ? true : 'Öffne zuerst ein Dokument.'; },
-    gedrueckt: function () {
-      var b = LW.glas && LW.glas.bereiche && LW.glas.bereiche.rechts;
-      var offen = !b || b.istOffen();
-      var akt = LW.bereiche && (LW.bereiche.aktuell() === 'formatvorlagen' || LW.bereiche.gestapelt() === 'formatvorlagen');
-      return !!(offen && akt);
-    },
-    ausfuehren: function () {
-      if (LW.bereiche) LW.bereiche.zeige('formatvorlagen');
-      else if (LW.zeigePanel) LW.zeigePanel('formatvorlagen');
-      return true;
-    }
+    titel: 'Formatvorlagen', versteckt: true,
+    aktiv: function () { return LW.befehle['vorlagen.verwalten'] ? LW.befehlAktiv('vorlagen.verwalten') : 'Öffne zuerst ein Dokument.'; },
+    ausfuehren: function () { return LW.fuehreAus('vorlagen.verwalten'); }
   });
 })();
