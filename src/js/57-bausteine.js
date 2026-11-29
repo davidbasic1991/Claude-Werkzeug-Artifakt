@@ -349,6 +349,6 @@
     ausfuehren: function () { return sichern(); }
   });
 
-  LW.bausteine = { laden: lade, eingebaute: eingebauteListe, MAX_BLOECKE: MAX_BLOECKE, MAX_BAUSTEINE: MAX_BAUSTEINE };
+  LW.bausteine = { laden: lade, eingebaute: eingebauteListe, einfuegen: function (bs) { return einfuegen(bs); }, MAX_BLOECKE: MAX_BLOECKE, MAX_BAUSTEINE: MAX_BAUSTEINE };
   LW.funktionEcht('W30', 'bausteine.zeigen');
 })();

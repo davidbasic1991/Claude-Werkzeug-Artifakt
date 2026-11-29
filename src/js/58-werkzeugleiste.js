@@ -127,8 +127,9 @@
 
   var AKTIONEN = {
     stift: function () { return befehl('zeichnen.zeigen'); },
-    bild: function () { return befehl('bild.frei'); },
-    bausteine: function () { return befehl('varianten.zeigen'); },
+    /* 29.11.2026: «Bilder» und «Bausteine» öffnen das gemeinsame Einfüge-Panel (58b-einfuegepanel.js) */
+    bild: function () { return LW.einfuegePanel ? LW.einfuegePanel.umschalten('bilder') : befehl('bild.frei'); },
+    bausteine: function () { return LW.einfuegePanel ? LW.einfuegePanel.umschalten() : befehl('varianten.zeigen'); },
     seite: function (e) { return e && e.shiftKey && LW.befehle['seitenvorlage.zeigen'] ? befehl('seitenvorlage.zeigen') : befehl('seite.neu'); },
     uebertragen: function () { var r = befehl('format.uebertragen'); zeichne(); return r; }
   };
@@ -141,8 +142,8 @@
     { id: 'form', name: 'Form zeichnen', taste: null, art: 'gruppe', gruppe: 'form', bearbeiten: true, unter: FORM_OPTIONEN },
     { id: 'stift', name: 'Stift', taste: null, art: 'aktion', sym: 'stift', zusatz: 'Vorführung mit Stift starten' },
     null,
-    { id: 'bild', name: 'Bilder', taste: null, art: 'menu', sym: 'bild', zusatz: 'Eigenes Bild oder Material wie Fotos und Icons' },
-    { id: 'bausteine', name: 'Bausteine', taste: null, art: 'aktion', bearbeiten: true, sym: 'bibliothek', zusatz: 'Kästen, Lernpfad, Felder und Tabellen aus deinen Dossiers' },
+    { id: 'bild', name: 'Bilder', taste: null, art: 'aktion', sym: 'bild', zusatz: 'Bilder und Material im Einfüge-Panel' },
+    { id: 'bausteine', name: 'Einfügen', taste: null, art: 'aktion', bearbeiten: true, sym: 'bibliothek', zusatz: 'Alles Einfügbare: Kästen, Lernpfad, Felder, Tabellen, Schaubilder, Symbole …' },
     { id: 'seite', name: 'Leere Seite einfügen', taste: null, art: 'aktion', bearbeiten: true, sym: 'seite', zusatz: 'Umschalt: Seitenvorlage wählen' },
     null,
     { id: 'uebertragen', name: 'Format übertragen', taste: null, art: 'schalter', bearbeiten: true, sym: 'uebertragen' },
