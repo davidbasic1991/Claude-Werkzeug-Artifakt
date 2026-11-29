@@ -130,7 +130,7 @@
       });
     });
     var tb = { id: LW.neueId('b'), typ: 'tabelle', kopfzeilen: T.kopfzeilen || 0, spalten: (T.spalten || zeilen[0].map(function () { return 1; })).slice(), zeilen: zeilen };
-    if (T.abw) tb.abw = JSON.parse(JSON.stringify(T.abw));
+    if (T.abw) tb.abw = tabAbw(T.abw);
     if (T.stil) tb.stil = T.stil;
     tb.bs = mark; return tb;
   }
@@ -147,6 +147,9 @@
     neu.forEach(function (r) { if (r) r.bs = JSON.parse(JSON.stringify(mark)); });
     return neu;
   }
+
+  /* Tabellenformat: das Dokument kennt die Kopffläche als «kopf» (06c LW.zellFormat); «kopfFuellung» (frühere Brief-Angabe) wird übersetzt */
+  function tabAbw(a) { var o = JSON.parse(JSON.stringify(a)); if (o.kopfFuellung && !o.kopf) o.kopf = o.kopfFuellung; delete o.kopfFuellung; return o; }
 
   /* ---------- Einfügen ---------- */
   function ort() {
@@ -218,7 +221,7 @@
           b.vorlage = id;
         } else if (t.tabelle && b.typ === 'tabelle') {
           var T = t.tabelle;
-          if (T.abw) b.abw = JSON.parse(JSON.stringify(T.abw)); else delete b.abw;
+          if (T.abw) b.abw = tabAbw(T.abw); else delete b.abw;
           (b.zeilen || []).forEach(function (z, r) {
             var tz = T.zeilen[Math.min(r, T.zeilen.length - 1)] || [];
             z.forEach(function (c, ci) {
@@ -336,7 +339,7 @@
             var lin = a.linie || ta.linie;
             var iv = a.innenV != null ? a.innenV : (ta.innenV != null ? ta.innenV : 3), ih = a.innenH != null ? a.innenH : (ta.innenH != null ? ta.innenH : 5);
             td.setAttribute('style', 'padding:' + iv + 'pt ' + ih + 'pt;overflow-wrap:anywhere;vertical-align:' + (a.senkrecht || 'top') + ';text-align:' + (a.ausrichtung || 'left') + ';' +
-              ((a.fuellung || (r < (T.kopfzeilen || 0) ? ta.kopfFuellung : null)) ? 'background:' + (a.fuellung || ta.kopfFuellung) + ';' : '') +
+              ((a.fuellung || (r < (T.kopfzeilen || 0) ? (ta.kopf || ta.kopfFuellung) : null)) ? 'background:' + (a.fuellung || ta.kopf || ta.kopfFuellung) + ';' : '') +
               'color:' + (a.farbe || (r < (T.kopfzeilen || 0) ? ta.kopfText : null) || '#2A1A10') + ';' + (a.fett ? 'font-weight:700;' : 'font-weight:400;') +
               (lin === 'keine' || ta.linienbreite === 0 ? 'border:none;' : 'border:' + (ta.linienbreite || 0.75) + 'pt solid ' + (lin || '#E2D3C3') + ';'));
             if (c.cs > 1) td.colSpan = c.cs; if (c.rs > 1) td.rowSpan = c.rs;
