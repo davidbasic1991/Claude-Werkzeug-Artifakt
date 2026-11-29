@@ -41,6 +41,8 @@ var pw = require('playwright'), teil = process.argv[2] || 'alle';
     await p.evaluate(function () { LW.fuehreAus('verlauf.zeigen'); }); await p.waitForTimeout(300);
     await p.click('.lw-verlauf-klapp .lw-verlauf-liste button'); await p.waitForTimeout(400);
     pruefe('D3 Klick auf Ursprung springt zurück', await p.evaluate(function () { return LW.verlaufListe().stand === 0; }));
+    pruefe('D3 Nach dem Sprung bleibt die Liste offen (man sieht den neuen Stand)', await p.evaluate(function () { return !!document.querySelector('.lw-verlauf-klapp'); }));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   }
   if (teil === 'd3' || teil === 'alle') {
     await p.evaluate(function () { if (document.querySelector('[data-verlauf-knopf]')) return; var s = document.getElementById('lw-kopf-suche'); s.parentNode.insertBefore(LW.verlaufKnopf(), s); });   // Opus A setzt ihn im Kopf selbst (16-rahmen.js); nur ohne ihn einsetzen
