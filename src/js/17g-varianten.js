@@ -340,7 +340,7 @@
             var td = document.createElement(r < (T.kopfzeilen || 0) ? 'th' : 'td'), a = c.abw || {}, ta = T.abw || {};
             var lin = a.linie || ta.linie;
             var iv = a.innenV != null ? a.innenV : (ta.innenV != null ? ta.innenV : 3), ih = a.innenH != null ? a.innenH : (ta.innenH != null ? ta.innenH : 5);
-            td.setAttribute('style', 'padding:' + iv + 'pt ' + ih + 'pt;overflow-wrap:anywhere;vertical-align:' + (a.senkrecht || 'top') + ';text-align:' + (a.ausrichtung || 'left') + ';' +
+            td.setAttribute('style', 'padding:' + iv + 'pt ' + ih + 'pt;overflow-wrap:break-word;hyphens:auto;vertical-align:' + (a.senkrecht || 'top') + ';text-align:' + (a.ausrichtung || 'left') + ';' +
               ((a.fuellung || (r < (T.kopfzeilen || 0) ? (ta.kopf || ta.kopfFuellung) : null)) ? 'background:' + (a.fuellung || ta.kopf || ta.kopfFuellung) + ';' : '') +
               'color:' + (a.farbe || (r < (T.kopfzeilen || 0) ? ta.kopfText : null) || '#2A1A10') + ';' + (a.fett ? 'font-weight:700;' : 'font-weight:400;') +
               (lin === 'keine' || ta.linienbreite === 0 ? 'border:none;' : 'border:' + (ta.linienbreite || 0.75) + 'pt solid ' + (lin || '#E2D3C3') + ';'));
