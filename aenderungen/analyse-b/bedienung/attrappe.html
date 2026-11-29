@@ -1,11 +1,7 @@
-<!doctype html>
-<html lang="de-CH">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lernwerkzeug Attrappe</title>
 <style>
 :root{
+  color-scheme:dark;
   --aussen:#35302d; --innen:#443c38; --flaeche:#4e4541; --linie:rgba(232,223,210,.22);
   --text:#E8DFD2; --text-2:#c9bdb0; --braun:#8C5832; --braun-h:#7A4A29; --braun-text:#F6EBDD; --fokus:#E8A27A;
   --neu:#3FA66B;
@@ -20,7 +16,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .haupt:hover{background:var(--braun-h)}
 .rand{border-color:var(--linie)}
 svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.app{display:grid;grid-template-rows:auto auto 1fr auto;height:100vh;gap:8px;padding:8px}
+.app{display:grid;grid-template-rows:auto auto 1fr auto;height:100%;min-width:1180px;min-height:640px;gap:8px;padding:8px}
 .glas{background:var(--innen);border:1px solid var(--linie);border-radius:14px}
 
 /* Kopf */
@@ -133,8 +129,6 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
 #band.zu .band-inhalt{display:none!important}
 .toast{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);background:var(--flaeche);border:1px solid var(--linie);padding:8px 14px;border-radius:999px;z-index:60;display:none}
 </style>
-</head>
-<body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <symbol id="i-pfeil" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></symbol>
  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14"/></symbol>
@@ -158,7 +152,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
  <symbol id="i-start" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
 </svg>
 
-<div class="app">
+<div id="rahmen" style="height:100%;overflow:auto"><div class="app">
  <!-- KOPF -->
  <header id="kopf" class="glas">
   <div class="logo" title="Lernwerkzeug">L</div>
@@ -258,7 +252,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stro
   <button aria-label="Verkleinern">−</button><input type="range" min="40" max="200" value="100" id="zoom" aria-label="Zoom"><button aria-label="Vergrössern">+</button><span id="zoomWert">100 %</span>
   <button title="Seite einpassen">Einpassen</button>
  </footer>
-</div>
+</div></div>
 
 <div class="dialog" id="exportDialog" role="dialog" aria-label="Exportieren"><div class="fenster">
  <h2 style="margin:0 0 4px">Exportieren</h2><div style="color:var(--text-2)">Wohin soll das Dokument?</div>
@@ -489,5 +483,3 @@ $('#rechtsKl').addEventListener('click',function(){var z=$('.mitte').classList.t
 zeichneBand(); zeichneLinks(); zeichneRechts(); zeichneSchublade();
 })();
 </script>
-</body>
-</html>
