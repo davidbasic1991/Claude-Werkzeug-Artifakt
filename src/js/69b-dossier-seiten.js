@@ -124,6 +124,19 @@
     z.felder2(18.9, 232, 172.2, 15.5, 14, fo);
     return z;
   }
+  /* Titelseiten mit eingerücktem, rundem Bild (Muster a1.html «Titelseiten» A und B): LS-Pille, Titel, Untertitel, rundes Bildfenster, Felder.
+     Das Bild ist ein Bildrahmen mit bildstil «rund» (z.b radius, auf 20 mm begrenzt); die Fläche dahinter hat die Farbe des Musters. */
+  function bildfenster(z, o) {
+    var P = o.P, w = o.welt, g = o.gross;
+    if (o.kopf) z.f(0, 0, 210, 46.2, { fuell: P.beige, radius: [0, 0, 16.8, 16.8], name: 'Fläche Kopf' });   // Muster: unten gewölbter Kopf, hier mit rundem statt elliptischem Rand
+    z.t(18.9, 18.9, g ? 56 : 52, g ? 20 : 18, [[S('ls', w, 'Titelseite Marke ' + o.name, g ? 30 : 28, W_, { fett: true, ausrichtung: 'mitte' }), 'LS 1.05']], { fuell: P.akzent, radius: 99, vertikal: 'mitte', name: 'Marke' });
+    z.t(18.9, g ? 47.3 : 45.4, 172, 46, [[S('titel', w, 'Titelseite Titel ' + o.name, g ? 49 : 52, P.dunkel, { fett: true, zeilenhoehe: 1.08 }), TXT.titel]], { name: 'Titel' });
+    z.t(18.9, 99, 172, 25, [[S('sub', w, 'Titelseite Untertitel ' + o.name, 24, o.subFarbe, { zeilenhoehe: 1.3, fett: !!o.subFett }), TXT.sub]], { name: 'Untertitel' });
+    z.f(18.9, 132.7, 172.2, 83, { fuell: o.bildGrund, radius: o.ecken, name: 'Fläche Bildgrund' });
+    z.b(18.9, 132.7, 172.2, 83, { radius: o.ecken, name: 'Titelbild' });
+    z.felder2(18.9, 232, 172.2, 15.5, 14, o.felder);
+    return z;
+  }
   function balken(z, o) {
     var P = PAL.petrol, w = 'petrol', fo = { kontur: P.mittel, kw: 0.8 };
     z.f(0, 0, 19, 297, { fuell: P.mittel, name: 'Fläche Balken' });
@@ -191,6 +204,10 @@
   def('ts-deckblatt-c', T, 'Deckblatt Zusammenfassung', 'Beige Seite mit grossem gestricheltem Rahmen: «Fachliche Zusammenfassung» (Familie C, Muster A3-02·C).', 'A3-02·C', 'C', false, function (z) {
     var P = C(); return deckblatt(z, { P: P, welt: 'c', grund: P.beige }); });
   def('ts-nacht', T, 'Titelseite Nachtbraun', 'Dunkle Seite mit gelber Marke, Titel, Bild und Feldern (Muster A2-V4).', 'A2-V4', 'A', false, function (z) { return nacht(z, { bild: true }); });
+  def('ts-bildfenster-a', T, 'Karte mit Bildfenster A', 'Weisse Seite mit beigem Kopf, brauner Marke, Titel, rundem Bildfenster und Feldern mit beigem Rand (Familie A, Muster A2-01·A).', 'A2-01·A', 'A', false, function (z) {
+    var P = A(); return bildfenster(z, { P: P, welt: 'bfa', name: 'Bildfenster A', kopf: true, subFarbe: '#3a3a3a', bildGrund: '#e2ddd5', ecken: 14.7, felder: { fuell: '#faf5ea', kontur: '#e0cfb0', kw: 1.1, radius: 6.3 } }); });
+  def('ts-bildfenster-b', T, 'Karte mit Bildfenster B', 'Weisse Seite mit grosser brauner Marke, Titel, olivem Untertitel, rundem Bildfenster und Feldern als Pillen (Familie B, Muster A2-01·B).', 'A2-01·B', 'B', false, function (z) {
+    var P = Bp(); return bildfenster(z, { P: P, welt: 'bfb', name: 'Bildfenster B', gross: true, subFarbe: P.oliv, subFett: true, bildGrund: '#e3e2dd', ecken: 12.6, felder: { fuell: P.olivhell, radius: 99 } }); });
   def('ts-balken-petrol', T, 'Titelseite Balken Petrol', 'Petrolfarbener Balken links, grosse Nummer, Titel und Bild (Muster A2-V5).', 'A2-V5', 'frei', false, function (z) { return balken(z, { bild: true }); });
   def('ts-bild-oben', T, 'Titelseite Bild oben', 'Bild über der oberen Seitenhälfte, gelbe Marke, Titel und Felder (Muster A2-V6).', 'A2-V6', 'frei', false, function (z) { return bildkopf(z, {}); });
 
@@ -427,7 +444,8 @@
     function deko(e, o) {
       if (o.fuell) e.style.backgroundColor = o.fuell;
       if (o.kontur) e.style.border = Math.max(1, Math.round((o.kw || 1) * 0.6)) + 'px ' + (o.art === 'gestrichelt' ? 'dashed' : 'solid') + ' ' + o.kontur;
-      if (o.radius) e.style.borderRadius = o.radius >= 50 ? '999px' : (o.radius / sp.W * 100) + 'cqw';
+      if (Array.isArray(o.radius)) e.style.borderRadius = o.radius.map(function (r) { return (r / sp.W * 100) + 'cqw'; }).join(' ');
+      else if (o.radius) e.style.borderRadius = o.radius >= 50 ? '999px' : (o.radius / sp.W * 100) + 'cqw';
     }
     sp.teile.forEach(function (t) {
       var o = t.o || {}, e;
