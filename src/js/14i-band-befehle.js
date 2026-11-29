@@ -6,7 +6,9 @@
    - text.groesse-plus / text.groesse-minus (Schriftgrösse schrittweise grösser/kleiner, Word-Staffel)
    - vorlage.abstand (Abstand davor/danach in pt an der Formatvorlage)
    - zoom.100 / zoom.einpassen (Ansicht / Zoom)
-   Hinweis: Absatzschattierung, Absatzrahmen und Absatz-Sortieren direkt am einzelnen Absatz warten auf Kern (K-05). */
+   - absatz.rahmen-oben / -unten / -beide / -kein (D6 Stufe 1: Rahmenlinie oben/unten am Absatz, block.rahmenlinie 'o'|'u'|'ou')
+   Hinweis: Absatzschattierung und Absatz-Sortieren direkt am einzelnen Absatz warten auf Kern (K-05). Rahmen links/rechts/alle/aussen,
+   horizontale Linie und «Rahmen und Schattierung…» folgen in D6 Stufe 2. */
 (function () {
   'use strict';
   var LW = window.LW, E = LW.editor, ui = LW.ui;
@@ -47,6 +49,39 @@
       return LW.aendereBloecke('Blocksatz', function (b) { b.ausrichtung = 'block'; });
     }
   });
+
+  /* ---------- D6 Stufe 1: Rahmenlinien oben/unten am Absatz ---------- */
+  /* Zustand des ersten markierten Absatzes: 'o' | 'u' | 'ou' | '' (kein Rahmen). Für «gedrückt» im Menü/Band. */
+  LW.rahmenlinieAktuell = function () {
+    var a = E.auswahl(), f = a.blockIds && a.blockIds[0] && LW.block(a.blockIds[0]);
+    var r = f && f.block && f.block.typ === 'absatz' ? f.block.rahmenlinie : '';
+    return r === 'o' || r === 'u' || r === 'ou' ? r : '';
+  };
+  function rahmenBefehl(id, titel, teil) {
+    LW.befehl(id, {
+      titel: titel, aktiv: imText,
+      gedrueckt: function () {
+        var r = LW.rahmenlinieAktuell();
+        return teil === 'o' ? r === 'o' || r === 'ou' : teil === 'u' ? r === 'u' || r === 'ou' : teil === 'ou' ? r === 'ou' : false;
+      },
+      ausfuehren: function () {
+        E.syncAusDom();
+        var r = LW.rahmenlinieAktuell(), ziel;   // wie Word: der erste Absatz der Markierung entscheidet über Ein/Aus, gilt dann für alle
+        if (teil === '') ziel = '';
+        else if (teil === 'ou') ziel = r === 'ou' ? '' : 'ou';
+        else {
+          var hat = { o: r === 'o' || r === 'ou', u: r === 'u' || r === 'ou' };
+          hat[teil] = !hat[teil];
+          ziel = (hat.o ? 'o' : '') + (hat.u ? 'u' : '');
+        }
+        return LW.aendereBloecke(titel, function (b) { if (ziel) b.rahmenlinie = ziel; else delete b.rahmenlinie; });
+      }
+    });
+  }
+  rahmenBefehl('absatz.rahmen-oben', 'Rahmenlinie oben', 'o');
+  rahmenBefehl('absatz.rahmen-unten', 'Rahmenlinie unten', 'u');
+  rahmenBefehl('absatz.rahmen-beide', 'Rahmenlinien oben und unten', 'ou');
+  rahmenBefehl('absatz.rahmen-kein', 'Kein Rahmen', '');
 
   /* ---------- NO-04: Durchgestrichen, Tiefgestellt, Hochgestellt ---------- */
   function tagAktiv(tag) {

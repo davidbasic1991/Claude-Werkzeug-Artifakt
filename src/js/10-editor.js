@@ -60,6 +60,7 @@
     p.innerHTML = LW.saeubern(block.html) || '<br>';
     setzeListenAttr(p, block, eintraege, i, kontext);
     if (block.ausrichtung) p.setAttribute('data-aus', block.ausrichtung);
+    if (block.rahmenlinie === 'o' || block.rahmenlinie === 'u' || block.rahmenlinie === 'ou') p.setAttribute('data-rl', block.rahmenlinie);   // D6: Rahmenlinie oben/unten
     if (block.zeilenhoehe) { p.setAttribute('data-zh', String(block.zeilenhoehe)); p.style.lineHeight = String(block.zeilenhoehe); }   // direkter Zeilenabstand dieses Absatzes
     setzeFassung(p, block);
     if (LW.verankerung) LW.verankerung.blockAnwenden(p, block, kontext);   // Runde 7 (13i-anker.js): Platz für verankerte Objekte «über dem Text» und «in der Zeile»
@@ -499,6 +500,8 @@
           b.liste = l;
         } else b.liste = null;
         b.ausrichtung = k.getAttribute('data-aus') || null;
+        var rl = k.getAttribute('data-rl');
+        if (rl === 'o' || rl === 'u' || rl === 'ou') b.rahmenlinie = rl; else delete b.rahmenlinie;   // D6
         var zh = parseFloat(k.getAttribute('data-zh'));
         if (zh >= 1 && zh <= 2.5) b.zeilenhoehe = Math.round(zh * 100) / 100; else delete b.zeilenhoehe;
         var fa = k.getAttribute('data-fassung');

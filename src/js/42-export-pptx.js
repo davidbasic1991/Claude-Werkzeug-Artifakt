@@ -1927,8 +1927,15 @@
   }
 
   /* Was PowerPoint nicht als echte Funktion kennt, sagt das Werkzeug klar */
+  /* D6: Absätze mit Rahmenlinie oben/unten (block.rahmenlinie). PowerPoint-Absätze kennen keinen Rahmen; es wird nichts gezeichnet, der Verlust wird gemeldet. */
+  function rahmenlinienSatz(doc) {
+    var n = 0;
+    if (LW.dossier && LW.dossier.jederBlock) LW.dossier.jederBlock(doc, function (b) { if (b && b.typ === 'absatz' && b.rahmenlinie) n++; });
+    return n ? (n === 1 ? 'Eine Rahmenlinie an einem Absatz fehlt' : n + ' Rahmenlinien an Absätzen fehlen') + ' in der PowerPoint-Datei; PowerPoint kennt keine Absatzrahmen.' : '';
+  }
   function dossierMeldungen(doc) {
-    var hatRef = false, hatVz = false;
+    var hatRef = false, hatVz = false, rl = rahmenlinienSatz(doc);
+    if (rl) meldungen.push(rl);
     LW.dossier.jederBlock(doc, function (b) {
       if (b.typ === 'verzeichnis') hatVz = true;
       LW.dossier.htmlStellen(b).forEach(function (st) { if (st.html.indexOf('data-lw-ref') >= 0) hatRef = true; });
@@ -1982,6 +1989,7 @@
       if (r && r.typ === 'text' && (+r.drehung || 0) % 360 !== 0 && LW.rahmenBloecke(r, doc).some(function (b) { return b && (b.typ === 'tabelle' || b.typ === 'bild' || b.typ === 'feld'); })) dreh++;
     }); });
     if (dreh) out.push((dreh === 1 ? 'Ein gedrehter Textrahmen mit Tabelle, Bild oder Feld steht' : dreh + ' gedrehte Textrahmen mit Tabelle, Bild oder Feld stehen') + ' in PowerPoint ungedreht.');
+    var rls = rahmenlinienSatz(doc); if (rls) out.push(rls);   // D6
     if (LW.pptx.animationenSchreiben === false && (doc.seiten || []).some(function (s) { return s && Array.isArray(s.animationen) && s.animationen.length; })) out.push('Die Animationen sind in der PowerPoint-Datei nicht enthalten.');   // :1949
     return out;
   };

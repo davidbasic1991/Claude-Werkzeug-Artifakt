@@ -693,6 +693,10 @@
     if (vor && vor.length) o.children = vor.concat(o.children);   // X-01a: verankerte Objekte der Seite am ersten Absatz, der auf ihr beginnt
     var al = ausrichtung(D, block.ausrichtung);
     if (al) o.alignment = al;
+    if (block.rahmenlinie === 'o' || block.rahmenlinie === 'u' || block.rahmenlinie === 'ou') {   // D6: <w:pBdr> top/bottom einfach 0.75pt (sz 6 = 6/8 pt), Abstand 1pt; die Bibliothek ordnet pBdr schemagerecht ein
+      var lin = { style: D.BorderStyle.SINGLE, size: 6, space: 1, color: 'auto' };
+      o.border = {}; if (block.rahmenlinie !== 'u') o.border.top = lin; if (block.rahmenlinie !== 'o') o.border.bottom = lin;
+    }
     if (liste) { o.numbering = { reference: liste.ref, level: liste.level }; if (liste.instance !== undefined) o.numbering.instance = liste.instance; }   // instance: nur Listen mit Definition (EX-NF01)
     if (extra) Object.assign(o, extra);
     if (+block.zeilenhoehe) o.spacing = Object.assign({}, o.spacing, { line: Math.round(+block.zeilenhoehe * 240), lineRule: 'auto' });   // direkter Zeilenabstand des Absatzes

@@ -548,6 +548,8 @@
         var kn = schalter(kind1(a.ppr, 'keepNext')), kl = schalter(kind1(a.ppr, 'keepLines'));
         if (kn !== null) tok.push(kn ? 'kn1' : 'kn0');
         if (kl !== null) tok.push(kl ? 'kl1' : 'kl0');
+        var rl = rahmenlinieLesen(a.ppr);   // D6: einfache Linie oben/unten
+        if (rl) tok.push('rl' + rl);
       }
       if (a.sekt >= 0 && a.sekt + 1 < sects.length && plan[a.sekt + 1].art !== 'fort') tok.push('sec' + (a.sekt + 1));
       (fehlt[i] || []).forEach(function (k) { tok.push('fr' + k); });
@@ -563,6 +565,17 @@
       markiert++;
     });
     return { xml: markiert ? new XMLSerializer().serializeToString(dom) : null, abschnitte: sects, plan: plan, rahmen: rahmen, bilder: bilder, listen: listen };
+  }
+
+  /* D6: <w:pBdr> mit einfacher Linie oben und/oder unten -> 'o' | 'u' | 'ou' | ''. Andere Arten (doppelt, gepunktet ...) und Seitenlinien bleiben aussen vor. */
+  function rahmenlinieLesen(ppr) {
+    var bd = ppr ? kind1(ppr, 'pBdr') : null, r = '';
+    if (!bd) return '';
+    [['top', 'o'], ['bottom', 'u']].forEach(function (x) {
+      var k = kind1(bd, x[0]), v = k ? att(k, 'val') : null;
+      if (v === 'single') r += x[1];
+    });
+    return r;
   }
 
   /* word/_rels/document.xml.rels -> { rId: Ziel } für Bilder (Type endet auf /image) */
@@ -859,7 +872,7 @@
   /* ---------- X-01c: Marker am Absatzanfang (siehe dokumentPlan) ---------- */
   function wahl(ctx, std) { return ctx.vor || std; }
   function markerNehmen(k, ctx) {
-    var tok = { vorlage: null, pb: false, kn: undefined, kl: undefined, sec: 0, fr: [], fb: [], nl: null };
+    var tok = { vorlage: null, pb: false, kn: undefined, kl: undefined, rl: '', sec: 0, fr: [], fb: [], nl: null };
     var w = document.createTreeWalker(k, NodeFilter.SHOW_TEXT, { acceptNode: function (t) {   // nur der eigene Text, nicht der verschachtelter Listen
       for (var q = t.parentNode; q && q !== k; q = q.parentNode) if (q.nodeType === 1 && /^(UL|OL)$/.test(q.tagName)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
@@ -874,6 +887,7 @@
         else if (c === 'pb') tok.pb = true;
         else if (c === 'kn1' || c === 'kn0') tok.kn = c === 'kn1';
         else if (c === 'kl1' || c === 'kl0') tok.kl = c === 'kl1';
+        else if ((z = /^rl(o|u|ou)$/.exec(c))) tok.rl = z[1];
         else if ((z = /^sec(\d+)$/.exec(c))) tok.sec = +z[1];
         else if ((z = /^fr(\d+)$/.exec(c))) tok.fr.push(+z[1]);
         else if ((z = /^fb(\d+)$/.exec(c))) tok.fb.push('b' + z[1]);   // freies Bild: eigener Schlüssel «b<k>» in ankerBlock
@@ -888,12 +902,12 @@
     if (tok.pb) ctx.pend.seiteVorher = true;
     tok.fr.forEach(function (r) { ctx.pend.rahmen.push(r); });
     tok.fb.forEach(function (r) { ctx.pend.rahmen.push(r); });
-    ctx.pend.kn = tok.kn; ctx.pend.kl = tok.kl;
+    ctx.pend.kn = tok.kn; ctx.pend.kl = tok.kl; ctx.pend.rl = tok.rl;
     ctx.vor = tok.vorlage;
   }
   function markerNachher(tok, items, vorher, ctx) {
     var p = ctx.pend;
-    ctx.vor = null; p.kn = p.kl = undefined;
+    ctx.vor = null; p.kn = p.kl = undefined; p.rl = '';
     // Ein leerer Absatz, an dem ein Textfeld hängt, bleibt als leerer Absatz stehen (das Textfeld braucht seine Seite)
     if (tok.fr.length && !items.slice(vorher).some(function (x) { return x.typ === 'absatz'; })) {
       var leerA = LW.neuerBlock(tok.vorlage || 'standard', ''); pendingAnwenden(leerA, ctx); items.push(leerA);
@@ -913,6 +927,7 @@
     var p = ctx.pend;
     if (p.seiteVorher) { b.umbruch = Object.assign({}, b.umbruch, { seiteVorher: true }); p.seiteVorher = false; ctx.umbrueche++; }
     if (p.kn !== undefined || p.kl !== undefined) { ctx.direkt[b.id] = { kn: p.kn, kl: p.kl }; p.kn = p.kl = undefined; }
+    if (p.rl) { b.rahmenlinie = p.rl; p.rl = ''; }   // D6
     if (p.abschnitt) { b.abschnitt = p.abschnitt; p.abschnitt = null; }
     while (p.rahmen.length) ctx.ankerBlock[p.rahmen.shift()] = b.id;
   }
@@ -1494,7 +1509,7 @@
       var tot = new DOMParser().parseFromString('<!DOCTYPE html><html><body>' + res.value + '</body></html>', 'text/html');
       var ctx = { noteNr: {}, noteFid: {}, notenListen: [], fussnoten: {}, tabellen: 0, bilderInTabellen: 0, bilder: 0, bilderOhneAlt: 0, medien: {}, bildFehler: {},
         noten: 0, endnoten: 0, notenOhneZiffer: 0, verzeichnisse: 0, beschriftungen: 0, ankerZiel: {}, offeneAnker: null, ankerGut: 0, ankerWeg: 0,
-        neu: !W.alt && !!zip.stile, stile: zip.stile, plan: zip.plan, benutztZ: {}, pend: { seiteVorher: false, kn: undefined, kl: undefined, abschnitt: null, rahmen: [] }, direkt: {}, ankerBlock: {},
+        neu: !W.alt && !!zip.stile, stile: zip.stile, plan: zip.plan, benutztZ: {}, pend: { seiteVorher: false, kn: undefined, kl: undefined, rl: '', abschnitt: null, rahmen: [] }, direkt: {}, ankerBlock: {},
         umbrueche: 0, abschnitte: 0, abschnittUmbrueche: 0, direktAbweichend: 0, vor: null, nrIds: {}, nrDefs: {}, nrNeu: 0 };
       var items = [];
       Array.prototype.forEach.call(tot.body.children, function (k) { blockBauen(k, items, ctx); });
