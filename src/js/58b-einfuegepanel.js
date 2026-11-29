@@ -155,12 +155,14 @@
       });
       liste.appendChild(sek);
       var m = el('button', { type: 'button', class: 'lw-ep-marke', text: k.name });
-      m.addEventListener('click', function () { sek.scrollIntoView({ block: 'start' }); fuelleBald(); });
+      m.addEventListener('click', function () { zuSektion(sek); });
       marken.appendChild(m);
     });
     if (!liste.firstChild) liste.appendChild(el('p', { class: 'lw-ep-leer', text: 'Nichts gefunden. Versuch ein anderes Wort.' }));
     fuelleBald();
   }
+  /* nur die Liste rollen, nie das Panel selbst (scrollIntoView verschob sonst Kopf und Sprungmarken) */
+  function zuSektion(sek) { if (!panel || !sek) return; panel.rolle.scrollTop = sek.offsetTop; panel.el.scrollTop = 0; fuelleBald(); }
   function lage() {
     if (!panel) return;
     var wl = document.getElementById('lw-werkzeugleiste'), r = wl ? wl.getBoundingClientRect() : { right: 60, top: 120, bottom: window.innerHeight - 40 };
@@ -178,7 +180,7 @@
   P.zeige = function (kat) {
     if (!panel) baue();
     lage();
-    if (kat && KAT[kat]) setTimeout(function () { var s = panel && panel.liste.querySelector('[data-kat="' + kat + '"]'); if (s) s.scrollIntoView({ block: 'start' }); fuelleBald(); }, 30);
+    if (kat && KAT[kat]) setTimeout(function () { var s = panel && panel.liste.querySelector('[data-kat="' + kat + '"]'); if (s) zuSektion(s); }, 30);
     return true;
   };
   P.umschalten = function (kat) { if (panel && !kat) { P.zu(); return; } P.zeige(kat); };
@@ -193,7 +195,8 @@
     var d = el('aside', { class: 'lw-einfuegepanel lw-glas lw-glas--vorn', role: 'complementary', 'aria-label': 'Einfügen', id: 'lw-einfuegepanel' }, [
       el('div', { class: 'lw-ep-kopf' }, [el('h2', { text: 'Einfügen' }), zu]), suche, marken, rolle,
       el('p', { class: 'lw-ep-tipp', text: 'Klicken fügt an der Schreibmarke ein. Ziehen fügt dort ein, wo du loslässt.' })]);
-    (document.getElementById('lw-menues') || document.body).appendChild(d);
+    /* unter der Dialog-Ebene (#lw-dialoge z 50), über der Arbeitsfläche: offene Dialoge liegen damit über dem Panel */
+    document.body.appendChild(d);
     panel = { el: d, suche: suche, liste: liste, marken: marken, haeufigEl: haeufigEl, haeufigBox: haeufigBox, lage: lage, rolle: rolle };
     rolle.addEventListener('scroll', fuelleBald, { passive: true });
     suche.addEventListener('input', zeichneSpaeter);
