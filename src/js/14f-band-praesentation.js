@@ -489,7 +489,7 @@
         ], { name: 'Designs', sym: 'bibliothek', prio: 2, fest: true }),
         G('varianten-pr', [
           T({ f: 'P4', gr: 'g', kurz: 'Farben & Design', tipp: 'Designfarben und Hintergrund anpassen', taste: 'TC' }),
-          T({ f: 'W17', gr: 'g', kurz: 'Formatvorlagen', tipp: 'Formatvorlagen und Schriften verwalten', taste: 'TF' }),
+          T({ f: 'W17', gr: 'g', kurz: 'Format­vorlagen', name: 'Formatvorlagen', tipp: 'Formatvorlagen und Schriften verwalten', taste: 'TF' }),
           T({ b: 'formatvorlagen.bereich', gr: 'g', kurz: 'Stilbereich', name: 'Formatvorlagen-Bereich', sym: 'vorlagen', tipp: 'Bereich Formatvorlagen rechts öffnen', taste: 'FV' })
         ], { name: 'Varianten', sym: 'palette', prio: 4 }),
         G('anpassen-pr', [

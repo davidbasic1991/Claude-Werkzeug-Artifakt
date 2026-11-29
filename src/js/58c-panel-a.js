@@ -116,13 +116,22 @@
     });
     return s;
   }
+  /* Rückmeldung nach dem Einfügen einer Form (die Form-Befehle melden selbst nichts); art = «Form», «Linie», «Pfeil» … */
+  function meldeForm(art, erfolg) {
+    if (erfolg) ui.toast(art + ' eingefügt. Doppelklick darauf: bearbeiten.', 'ok');
+    return erfolg;
+  }
+  function formArt(e) {
+    if (LW.formen.istLinie && LW.formen.istLinie(e.form)) return 'Linie';
+    return { 'Pfeile': 'Pfeil', 'Sprechblasen': 'Sprechblase', 'Klammern und Linien': 'Klammer' }[e.gruppe] || 'Form';
+  }
   function anmeldenFormen() {
     var F = LW.formen; if (!F || !F.eintraege || !F.pfad || !LW.befehle['form.einfuegen']) return;
     var ok = befehlOk('form.einfuegen');
     F.eintraege().forEach(function (e) {
       reg('formen', { id: 'fo:' + e.id, name: e.name, gruppe: e.gruppe, aktiv: ok, suchwoerter: (e.woerter || '') + ' ' + e.gruppe + ' ' + String(e.id).replace(/-/g, ' ') + ' Form',
         vorschau: function () { return huelle(function () { return formSvg(e.form, e.b, e.h, { fuell: FARBE, strich: FARBE, deck: 0.25, lw: 1.2 }); }); },
-        einfuegen: function () { return LW.fuehreAus('form.einfuegen', e.id); } });
+        einfuegen: function () { return meldeForm(formArt(e), LW.fuehreAus('form.einfuegen', e.id)); } });
     });
     if (!F.nummernkreis || !F.dossierPfeile || !F.dossierEinfuegen) return;
     var FAM = { A: 'Lernpfad 1.05', B: 'Lernpfad 2.06', C: 'Dossier' };
@@ -134,7 +143,7 @@
             var a = f === 'C' ? 'color:' + o.linie + ';border:1.5px solid ' + o.linie + ';background:#fff;border-radius:3px' : 'color:#fff;background:' + o.fuellung + ';border-radius:50%';
             return el('div', { class: 'lw-ep-symbol' }, [el('span', { style: 'display:inline-grid;place-items:center;width:34px;height:34px;font-weight:700;font-size:15px;' + a, text: String(n) })]);
           },
-          einfuegen: function () { return !!F.dossierEinfuegen(o.form, o); } });
+          einfuegen: function () { return meldeForm('Nummernkreis', !!F.dossierEinfuegen(o.form, o)); } });
       })(n);
       F.dossierPfeile(f).forEach(function (p) {
         reg('formen', { id: 'fo:pf:' + f + ':' + p.id, name: p.name, gruppe: 'Pfeile und Trennzeichen · ' + FAM[f], aktiv: ok, suchwoerter: 'Pfeil Weiter Richtung Prozess Kreislauf Trennzeichen Schritt ' + FAM[f],
@@ -144,7 +153,7 @@
             box.appendChild(s); if (p.o.text) box.appendChild(el('span', { style: 'position:absolute;font-size:9px;font-weight:700;color:#fff', text: p.o.text })); box.style.position = 'relative';
             return box;
           },
-          einfuegen: function () { return !!F.dossierEinfuegen(p.form, p.o); } });
+          einfuegen: function () { return meldeForm(p.o.text && !p.o.fuellung && !p.o.linie ? 'Trennzeichen' : 'Pfeil', !!F.dossierEinfuegen(p.form, p.o)); } });
       });
     });
   }

@@ -372,42 +372,44 @@
       T({ f: 'W20', gr: 'g', kurz: 'Tabelle', sym: 'tabelle', geteilt: true, menu: menuTabelle, deckt: ['tabelle.einfuegen', 'tabelle.beschriftung', 'verzeichnis.einfuegen'],
         tipp: 'Tabelle (Pfeil: einfügen, Beschriftung, Verzeichnis, fertige Tabellen)', taste: 'TA' })
     ], { name: 'Tabelle', sym: 'tabelle', prio: 2 }));
-    g.push(G('illustrationen', [
-      panelKnopf('bilder', 'Bilder', 'bild', 'Bilder und Material im Einfüge-Panel', 'BI'),
-      panelKnopf('formen', 'Formen', 'formen', 'Formen und Pfeile (Pfeil: Linie, Pfeil, Rechteck …)', 'FO', { geteilt: true, menu: menuFormen, deckt: ['form.einfuegen'] }),
-      panelKnopf('schaubilder', 'Schaubild', 'organigramm', 'Schaubilder im Einfüge-Panel (Pfeil: bearbeitbar oder als Bild)', 'SC', { geteilt: true, menu: menuSchaubild2, deckt: ['schaubild.dossier', 'schaubild.einfuegen'] }),
-      panelKnopf('diagramme', 'Diagramm', 'diagramm-balken', 'Diagramme im Einfüge-Panel (Pfeil: aus Zahlen oder aus Text)', 'DG', { geteilt: true, menu: menuDiagramm, deckt: ['diagramm.einfuegen', 'mermaid.einfuegen'] }),
-      panelKnopf('symbole', 'Piktogramm', 'mat-smiley', 'Piktogramme und Symbole im Einfüge-Panel', 'PK')
-    ], { name: 'Illustrationen', sym: 'bild', prio: 5 }));
+    var ill = [
+      panelKnopf('bilder', 'Bilder', 'bild', 'Bilder und Material im Einfüge-Panel', 'BI', { gr: 'k' }),
+      panelKnopf('formen', 'Formen', 'formen', 'Formen und Pfeile (Pfeil: Linie, Pfeil, Rechteck …)', 'FO', { gr: 'k', geteilt: true, menu: menuFormen, deckt: ['form.einfuegen'] }),
+      panelKnopf('schaubilder', 'Schaubild', 'organigramm', 'Schaubilder im Einfüge-Panel (Pfeil: bearbeitbar oder als Bild)', 'SC', { gr: 'k', geteilt: true, menu: menuSchaubild2, deckt: ['schaubild.dossier', 'schaubild.einfuegen'] }),
+      panelKnopf('diagramme', 'Diagramm', 'diagramm-balken', 'Diagramme im Einfüge-Panel (Pfeil: aus Zahlen oder aus Text)', 'DG', { gr: 'k', geteilt: true, menu: menuDiagramm, deckt: ['diagramm.einfuegen', 'mermaid.einfuegen'] }),
+      panelKnopf('symbole', 'Piktogramm', 'mat-smiley', 'Piktogramme und Symbole im Einfüge-Panel', 'PK', { gr: 'k' })
+    ];
+    g.push(G('illustrationen', [{ stapel: ill.slice(0, 3) }, { stapel: ill.slice(3) }], { name: 'Illustrationen', sym: 'bild', prio: 5 }));
     g.push(G('bausteine', [
       panelKnopf('text', 'Bausteine', 'bausteine', 'Bausteine im Einfüge-Panel (Pfeil: Auswahl sichern, eigene Bausteine, Dossier-Bausteine)', 'BA',
         { geteilt: true, menu: menuBausteine, deckt: ['baustein.speichern', 'bausteine.zeigen', 'varianten.zeigen'] }),
     ], { name: 'Bausteine', sym: 'bausteine', prio: 4 }));
     g.push(G(pr ? 'text-pr' : 'text', [
       T({ b: 'textrahmen.neu', gr: 'g', kurz: 'Textfeld', sym: 'k-rahmen', taste: 'TX' }),
-      T({ b: 'autotext.einfuegen', gr: 'g', kurz: 'Textbaustein (AutoText)', sym: 'textbaustein', geteilt: true, menu: menuAutotext, deckt: ['autotext.zeigen'], tipp: 'Textbaustein einfügen (F3); Pfeil: AutoText verwalten', taste: 'TB' })
+      T({ b: 'autotext.einfuegen', gr: 'g', kurz: 'Textbaustein', name: 'Textbaustein (AutoText)', sym: 'textbaustein', geteilt: true, menu: menuAutotext, deckt: ['autotext.zeigen'], tipp: 'Textbaustein einfügen (F3); Pfeil: AutoText verwalten', taste: 'TB' })
     ], { name: 'Text', sym: 'textbaustein', prio: 3 }));
-    var fe = [T({ f: 'W29', gr: 'g', kurz: 'Ausfüllfelder', sym: 'feld', geteilt: true, menu: menuFelder, taste: 'FD' })];
-    if (!pr) fe.push(T({ f: 'W31', gr: 'g', kurz: 'Seriendruck', taste: 'SD' }));   /* bei Folien kein Seriendruck (Freigabe 7) */
-    g.push(G(pr ? 'felder-pr' : 'felder', fe, { name: 'Felder und Lerncheck', sym: 'feld', prio: 6 }));
-    g.push(G('nachschlagen', [
-      panelKnopf('verzeichnisse', 'Nachschlagen', 'buch-offen', 'Glossar, Literatur, Sprungkarten, Verzeichnisse (Pfeil: einzeln einfügen)', 'NS',
-        { geteilt: true, menu: menuNachschlagen2, deckt: ['nachschlagen.galerie', 'glossar.einfuegen', 'literatur.einfuegen', 'sprungkarten.einfuegen', 'verzeichnis.zeigen'] })
-    ], { name: 'Nachschlagen', sym: 'buch-offen', prio: 6 }));
-    var vk = [T({ b: 'link.einfuegen', gr: 'g', kurz: 'Link', sym: 'verbindung', geteilt: true, menu: menuLinks, deckt: ['verweis.einfuegen', 'sprungknopf.einfuegen', 'verweise.zeigen', 'spruenge.zeigen'],
+    var fe = [T({ f: 'W29', gr: 'k', kurz: 'Ausfüllfelder', sym: 'feld', geteilt: true, menu: menuFelder, taste: 'FD' })];
+    if (!pr) fe.push(T({ f: 'W31', gr: 'k', kurz: 'Seriendruck', sym: 'brief', taste: 'SD' }));   /* bei Folien kein Seriendruck (Freigabe 7) */
+    var kom = T({ b: 'kommentar.neu', gr: 'k', kurz: 'Kommentar', sym: 'sprechblase', taste: 'KO' });
+    if (pr) fe.push(kom);
+    g.push(G(pr ? 'felder-pr' : 'felder', [{ stapel: fe }], { name: 'Felder und Lerncheck', sym: 'feld', prio: 6 }));
+    var ns = panelKnopf('verzeichnisse', 'Nachschlagen', 'buch-offen', 'Glossar, Literatur, Sprungkarten, Verzeichnisse (Pfeil: einzeln einfügen)', 'NS',
+      { gr: 'k', geteilt: true, menu: menuNachschlagen2, deckt: ['nachschlagen.galerie', 'glossar.einfuegen', 'literatur.einfuegen', 'sprungkarten.einfuegen', 'verzeichnis.zeigen'] });
+    var vk = [T({ b: 'link.einfuegen', gr: 'k', kurz: 'Link', sym: 'verbindung', geteilt: true, menu: menuLinks, deckt: ['verweis.einfuegen', 'sprungknopf.einfuegen', 'verweise.zeigen', 'spruenge.zeigen'],
       tipp: 'Link einfügen (Pfeil: Querverweis, Sprungknopf, Links, Sprünge und Verweise)', taste: 'LI' })];
-    if (pr) vk.push({ stapel: [T({ b: 'sprungknopf.einfuegen', gr: 'k', kurz: 'Sprungknopf', sym: 'pfeil-rechts', taste: 'SK' })] });   /* Freigabe 7: bei Folien sichtbar */
-    g.push(G(pr ? 'verknuepfungen-pr' : 'verknuepfungen', vk, { name: 'Verknüpfen', sym: 'verbindung', prio: 6 }));
-    g.push(G(pr ? 'kommentar-pr' : 'kommentar', [
-      T({ b: 'kommentar.neu', gr: 'g', kurz: 'Kommentar', sym: 'sprechblase', taste: 'KO' })
-    ], { name: 'Kommentare', sym: 'sprechblase', prio: 8 }));
+    if (pr) vk.push(T({ b: 'sprungknopf.einfuegen', gr: 'k', kurz: 'Sprungknopf', sym: 'pfeil-rechts', taste: 'SK' }));   /* Freigabe 7: bei Folien sichtbar */
+    vk.push(ns);
+    if (!pr) vk.push(kom);
+    g.push(G(pr ? 'verknuepfungen-pr' : 'verknuepfungen', [{ stapel: vk }], { name: 'Verknüpfen und Nachschlagen', sym: 'verbindung', prio: 6 }));
     g.push(G(pr ? 'kopffuss-pr' : 'kopffuss', [
       pr ? T({ f: 'P5', gr: 'g', kurz: 'Foliennummer', taste: 'FN' }) : T({ f: 'W22', gr: 'g', kurz: 'Kopf- und Fusszeile', geteilt: true, menu: menuKopfFuss, taste: 'KF' })
     ], { name: 'Kopf- und Fusszeile', sym: 'kopffuss', prio: 5 }));
     g.push(G(pr ? 'symbole-pr' : 'symbole', [
-      T({ f: 'P14', gr: 'g', kurz: 'Video und Ton', sym: 'video', tipp: 'Video oder Ton einfügen', taste: 'VT' }),
-      T({ f: 'W34', gr: 'g', kurz: 'Formel', taste: 'FL' }),
-      T({ b: 'sonderzeichen.zeigen', gr: 'g', kurz: 'Sonderzeichen', name: 'Sonderzeichen', tipp: 'Sonderzeichen einfügen', taste: 'SZ' })
+      { stapel: [
+        T({ f: 'P14', gr: 'k', kurz: 'Video und Ton', sym: 'video', tipp: 'Video oder Ton einfügen', taste: 'VT' }),
+        T({ f: 'W34', gr: 'k', kurz: 'Formel', taste: 'FL' }),
+        T({ b: 'sonderzeichen.zeigen', gr: 'k', kurz: 'Sonderzeichen', name: 'Sonderzeichen', tipp: 'Sonderzeichen einfügen', taste: 'SZ' })
+      ] }
     ], { name: 'Medien und Symbole', sym: 'omega', prio: 7 }));
     return g;
   }
@@ -481,7 +483,7 @@
 
         G('formatvorlagen', [
           { katalog: 'formatvorlagen', taste: 'L' },
-          T({ f: 'W17', gr: 'g', kurz: 'Formatvorlagen', tipp: 'Formatvorlagen verwalten', taste: 'FV' }),
+          T({ f: 'W17', gr: 'g', kurz: 'Format­vorlagen', name: 'Formatvorlagen', tipp: 'Formatvorlagen verwalten', taste: 'FV' }),
           T({ b: 'zeichenvorlage.setzen', gr: 'g', kurz: 'Zeichen', name: 'Zeichenvorlage', tipp: 'Zeichenvorlage auf den markierten Text anwenden', sym: 'beschriftung', pfeil: true, menu: menuZeichenvorlagen, deckt: ['zeichenvorlagen.verwalten'], taste: 'ZV' })
           /* «Zeichenvorlagen verwalten» steht nur noch im Menü am Knopf «Zeichen» (Vorschlag Band, Freigabe 29.11.2026) */
         ], { name: 'Formatvorlagen', sym: 'vorlagen', prio: 6 }),
@@ -505,13 +507,13 @@
 
         G('farben', [
           T({ f: 'P4', gr: 'g', kurz: 'Farben und Design', tipp: 'Designfarben anpassen', taste: 'TC' }),
-          T({ f: 'W17', gr: 'g', kurz: 'Formatvorlagen', tipp: 'Formatvorlagen und Schriften verwalten', taste: 'TF' })
+          T({ f: 'W17', gr: 'g', kurz: 'Format­vorlagen', name: 'Formatvorlagen', tipp: 'Formatvorlagen und Schriften verwalten', taste: 'TF' })
         ], { name: 'Farben und Schriften', sym: 'palette', prio: 5 }),
 
         /* L1 (Word: Entwurf > Seitenhintergrund): beide Befehle öffnen einen Dialog, daher einfache Knöpfe */
         G('seitenhintergrund', [
           T({ b: 'seite.farbe', gr: 'g', kurz: 'Seitenfarbe', sym: 'palette', tipp: 'Hintergrundfarbe aller Seiten wählen', taste: 'SF' }),
-          T({ b: 'seite.wasserzeichen', gr: 'g', kurz: 'Wasserzeichen', sym: 'welle', tipp: 'Wasserzeichen hinter den Seitentext legen', taste: 'WZ' })
+          T({ b: 'seite.wasserzeichen', gr: 'g', kurz: 'Wasser­zeichen', name: 'Wasserzeichen', sym: 'welle', tipp: 'Wasserzeichen hinter den Seitentext legen', taste: 'WZ' })
         ], { name: 'Seitenhintergrund', sym: 'palette', prio: 6 })
       ]
     },
@@ -566,44 +568,48 @@
           }
         ], { name: 'Absatz', sym: 'einzug', prio: 4 }),
 
-        G('umbruch', [
-          T({ b: 'absatz.seitenumbruch', gr: 'g', kurz: 'Seitenumbruch davor', sym: 'k-seitenumbruch', gedrueckt: function () { return umbruchAn('seiteVorher'); }, taste: 'SU' }),
-          T({ b: 'absatz.abschnitt', gr: 'g', kurz: 'Abschnitt davor', tipp: 'Abschnittsumbruch davor (neuer Abschnitt im Textfluss)', sym: 'trennung', gedrueckt: function () { return abschnittAn(); }, taste: 'SN' }),
-          T({ b: 'absatz.zusammenhalten', gr: 'g', kurz: 'Nicht vom nächsten Absatz trennen', sym: 'k-absaetze-halten', gedrueckt: function () { return umbruchAn('keepNext'); }, taste: 'ZH' })
-        ], { name: 'Umbrüche', sym: 'k-seitenumbruch', prio: 5 }),
+        G('umbruch', [{ stapel: [
+          T({ b: 'absatz.seitenumbruch', gr: 'k', kurz: 'Seitenumbruch', tipp: 'Seitenumbruch davor', sym: 'k-seitenumbruch', gedrueckt: function () { return umbruchAn('seiteVorher'); }, taste: 'SU' }),
+          T({ b: 'absatz.abschnitt', gr: 'k', kurz: 'Abschnitt', tipp: 'Abschnittsumbruch davor (neuer Abschnitt im Textfluss)', sym: 'trennung', gedrueckt: function () { return abschnittAn(); }, taste: 'SN' }),
+          T({ b: 'absatz.zusammenhalten', gr: 'k', kurz: 'Nicht trennen', name: 'Nicht vom nächsten Absatz trennen', tipp: 'Nicht vom nächsten Absatz trennen', sym: 'k-absaetze-halten', gedrueckt: function () { return umbruchAn('keepNext'); }, taste: 'ZH' })
+        ] }], { name: 'Umbrüche', sym: 'k-seitenumbruch', prio: 5 }),
 
-        G('textfluss', [
-          T({ b: 'fluss.umschalten', gr: 'g', kurz: 'Textfluss', tipp: 'Textfluss ein- oder ausschalten: Text läuft über die Seiten weiter (gedrückt = ein)', sym: 'k-rahmen-verkettet', gedrueckt: function () { return flussAn(); }, deckt: ['fluss.einschalten', 'fluss.ausschalten'], taste: 'FE' }),
-          T({ b: 'fluss.verbinden', gr: 'g', kurz: 'Seiten verbinden', tipp: 'Seiten zu einem Textstrom verbinden (mit Vorschau)', sym: 'd-kette', taste: 'FS' })
-        ], { name: 'Textfluss', sym: 'k-rahmen-verkettet', prio: 6 }),
+        G('textfluss', [{ stapel: [
+          T({ b: 'fluss.umschalten', gr: 'k', kurz: 'Textfluss', tipp: 'Textfluss ein- oder ausschalten: Text läuft über die Seiten weiter (gedrückt = ein)', sym: 'k-rahmen-verkettet', gedrueckt: function () { return flussAn(); }, deckt: ['fluss.einschalten', 'fluss.ausschalten'], taste: 'FE' }),
+          T({ b: 'fluss.verbinden', gr: 'k', kurz: 'Seiten verbinden', tipp: 'Seiten zu einem Textstrom verbinden (mit Vorschau)', sym: 'd-kette', taste: 'FS' })
+        ] }], { name: 'Textfluss', sym: 'k-rahmen-verkettet', prio: 6 }),
 
         G('anordnen', [
-          T({ b: 'objekt.vorn', gr: 'g', kurz: 'Ganz nach vorn', sym: 'k-ebene-vor', geteilt: true, menu: menuEbeneVorn, taste: 'AF' }),
-          T({ b: 'objekt.hinten', gr: 'g', kurz: 'Ganz nach hinten', sym: 'k-ebene-zurueck', geteilt: true, menu: menuEbeneHinten, taste: 'AE' }),
-          T({ f: 'P8', gr: 'g', kurz: 'Ausrichten', taste: 'AA' }),
+          { stapel: [
+            T({ b: 'objekt.vorn', gr: 'k', kurz: 'Nach vorn', name: 'Ganz nach vorn', sym: 'k-ebene-vor', geteilt: true, menu: menuEbeneVorn, taste: 'AF' }),
+            T({ b: 'objekt.hinten', gr: 'k', kurz: 'Nach hinten', name: 'Ganz nach hinten', sym: 'k-ebene-zurueck', geteilt: true, menu: menuEbeneHinten, taste: 'AE' }),
+            T({ f: 'P8', gr: 'k', kurz: 'Ausrichten', taste: 'AA' })
+          ] },
           {
             stapel: [
               T({ b: 'objekt.gruppieren', gr: 'k', kurz: 'Gruppieren', sym: 'k-gruppieren', taste: 'AG' }),
               T({ b: 'objekt.gruppe-aufheben', gr: 'k', kurz: 'Aufheben', sym: 'k-gruppe-auf', taste: 'AU' }),
-              T({ b: 'auswahlbereich.zeigen', gr: 'k', kurz: 'Auswahlbereich', sym: 'master', tipp: 'Auswahlbereich rechts öffnen (alle Objekte der Seite)', taste: 'AB' })
+              T({ b: 'auswahlbereich.zeigen', gr: 'k', kurz: 'Auswahl', name: 'Auswahlbereich', sym: 'master', tipp: 'Auswahlbereich rechts öffnen (alle Objekte der Seite)', taste: 'AB' })
             ]
           },
-          T({ b: 'ausrichten.drehen90', gr: 'g', kurz: 'Drehen', sym: 'k-dreh-rechts', geteilt: true, menu: menuDrehen, taste: 'AY' }),
-          T({ b: 'objekt.anker-inline', gr: 'g', kurz: 'Verankern', tipp: 'Objekt am Text verankern (Pfeil: Mit Text in Zeile, Über dem Text, An Absatz verankert, Anker lösen)', sym: 'k-in-text', geteilt: true, menu: menuVerankern, taste: 'AV' })
+          { stapel: [
+            T({ b: 'ausrichten.drehen90', gr: 'k', kurz: 'Drehen', sym: 'k-dreh-rechts', geteilt: true, menu: menuDrehen, taste: 'AY' }),
+            T({ b: 'objekt.anker-inline', gr: 'k', kurz: 'Verankern', tipp: 'Objekt am Text verankern (Pfeil: Mit Text in Zeile, Über dem Text, An Absatz verankert, Anker lösen)', sym: 'k-in-text', geteilt: true, menu: menuVerankern, taste: 'AV' })
+          ] }
         ], { name: 'Anordnen', sym: 'ausrichten', prio: 6 }),
 
-        G('objektformate', [
-          T({ b: 'objektformat.neu', arg: { art: 'objekt' }, gr: 'g', kurz: 'Objektformat', tipp: 'Objektformat: neu aus Auswahl, anwenden, bearbeiten, lösen', sym: 'vorlagen', geteilt: true, menu: menuObjektformat, taste: 'OF' }),
-          T({ b: 'objektformat.neu', arg: { art: 'tabelle' }, gr: 'g', kurz: 'Tabellenformat', name: 'Tabellenformat', tipp: 'Tabellenformat: neu aus der Tabelle, anwenden, bearbeiten, lösen', sym: 'tabelle-stil', geteilt: true, menu: menuTabellenformat, taste: 'TF' }),
-          T({ b: 'objektformat.neu', arg: { art: 'zelle' }, gr: 'g', kurz: 'Zellenformat', name: 'Zellenformat', tipp: 'Zellenformat: neu aus der Zelle, anwenden, bearbeiten, lösen', sym: 'raster', geteilt: true, menu: menuZellenformat, taste: 'ZF' })
-        ], { name: 'Objektformate', sym: 'vorlagen', prio: 7 })
+        G('objektformate', [{ stapel: [
+          T({ b: 'objektformat.neu', arg: { art: 'objekt' }, gr: 'k', kurz: 'Objekt', name: 'Objektformat', tipp: 'Objektformat: neu aus Auswahl, anwenden, bearbeiten, lösen', sym: 'vorlagen', geteilt: true, menu: menuObjektformat, taste: 'OF' }),
+          T({ b: 'objektformat.neu', arg: { art: 'tabelle' }, gr: 'k', kurz: 'Tabelle', name: 'Tabellenformat', tipp: 'Tabellenformat: neu aus der Tabelle, anwenden, bearbeiten, lösen', sym: 'tabelle-stil', geteilt: true, menu: menuTabellenformat, taste: 'TF' }),
+          T({ b: 'objektformat.neu', arg: { art: 'zelle' }, gr: 'k', kurz: 'Zelle', name: 'Zellenformat', tipp: 'Zellenformat: neu aus der Zelle, anwenden, bearbeiten, lösen', sym: 'raster', geteilt: true, menu: menuZellenformat, taste: 'ZF' })
+        ] }], { name: 'Objektformate', sym: 'vorlagen', prio: 7 })
       ]
     },
 
     {
       id: 'referenzen', name: 'Referenzen', taste: 'S', gruppen: [
         G('inhaltsverzeichnis', [
-          T({ f: 'W23', gr: 'g', kurz: 'Inhaltsverzeichnis', geteilt: true, menu: menuVerzeichnis, taste: 'T' })
+          T({ f: 'W23', gr: 'g', kurz: 'Inhalts­verzeichnis', name: 'Inhaltsverzeichnis', geteilt: true, menu: menuVerzeichnis, taste: 'T' })
         ], { name: 'Inhaltsverzeichnis', sym: 'gliederung', prio: 2, fest: true }),
 
         G('fussnoten', [
@@ -635,34 +641,38 @@
     {
       id: 'ueberpruefen', name: 'Überprüfen', taste: 'Ü', gruppen: [
         G('dokumentpruefung', [
-          T({ f: 'W1', gr: 'g', kurz: 'Rechtschreibung', taste: 'S' }),
+          T({ f: 'W1', gr: 'g', kurz: 'Recht­schreibung', name: 'Rechtschreibung', taste: 'S' }),
           {
             stapel: [
-              T({ f: 'W3', gr: 's', taste: 'G' }),
-              T({ f: 'W6', gr: 's', taste: 'E' }),
-              T({ f: 'W7', gr: 's', taste: 'W' })
+              T({ f: 'W3', gr: 'k', kurz: 'Grammatik', taste: 'G' }),
+              T({ f: 'W6', gr: 'k', kurz: 'Thesaurus', taste: 'E' }),
+              T({ f: 'W7', gr: 'k', kurz: 'Wörter zählen', taste: 'W' })
             ]
           },
           {
             stapel: [
               T({ f: 'W8', gr: 'k', kurz: 'Lesbarkeit', taste: 'LB' }),
-              T({ b: 'stilsuche.zeigen', gr: 'k', kurz: 'Stilsuche', taste: 'SS' })
+              T({ b: 'stilsuche.zeigen', gr: 'k', kurz: 'Stilsuche', taste: 'SS' }),
+              T({ b: 'pruefregeln.zeit', gr: 'k', kurz: 'Zeitbilanz', taste: 'ZB' })
             ]
           },
-          T({ f: 'W35', gr: 'g', kurz: 'Barrierefreiheit', taste: 'A' }),
-          T({ b: 'pruefregeln.zeigen', gr: 'g', kurz: 'Prüfregeln', taste: 'PR' }),
           {
             stapel: [
-              T({ b: 'pruefregeln.zeit', gr: 'k', kurz: 'Zeitbilanz', taste: 'ZB' }),
+              T({ f: 'W35', gr: 'k', kurz: 'Barrierefreiheit', taste: 'A' }),
+              T({ b: 'pruefregeln.zeigen', gr: 'k', kurz: 'Prüfregeln', taste: 'PR' }),
               T({ b: 'pruefregeln.lernziele', gr: 'k', kurz: 'Lernziele', taste: 'LZ' })
             ]
           }
         ], { name: 'Prüfen', sym: 'abc-haken', prio: 2, fest: true }),
 
         G('sprache', [
-          T({ f: 'W9', gr: 'g', kurz: 'Laut vorlesen', taste: 'V' }),
-          T({ f: 'W10', gr: 'g', kurz: 'Übersetzen', taste: 'L' }),
-          T({ f: 'W2', gr: 'g', kurz: 'Sprache', taste: 'U' }),
+          {
+            stapel: [
+              T({ f: 'W9', gr: 'k', kurz: 'Laut vorlesen', taste: 'V' }),
+              T({ f: 'W10', gr: 'k', kurz: 'Übersetzen', taste: 'L' }),
+              T({ f: 'W2', gr: 'k', kurz: 'Sprache', taste: 'U' })
+            ]
+          },
           /* Wunsch David 29.11.2026: «Autokorrektur» ein/aus wandert in die Einstellungen (Opus B, Gruppe «Schreiben»); über ⌘K bleibt sie auffindbar */
           {
             stapel: [

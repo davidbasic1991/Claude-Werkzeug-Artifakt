@@ -177,6 +177,8 @@
   }
 
   /* ---------- Design-Katalog fuer Reiter «Entwurf» ---------- */
+  /* Kurznamen fuer die schmalen Design-Kacheln (voller Name steht im Namensschild) */
+  var DESIGN_KURZ = { 'Weiss klassisch': 'Weiss', 'Rahmen dunkel': 'Dunkel' };
   function baueDesignKachel(d, gewaehlt, beiWahl) {
     var f = d.farben || {};
     var k = el('button', {
@@ -191,7 +193,7 @@
         el('span', { class: 'lw-katalog-design-balken', style: { backgroundColor: f.akzent || '#8F3E2E' } }),
         el('span', { class: 'lw-katalog-design-text', style: { color: f.text || '#2C100E' }, text: 'AaBb' })
       ]),
-      el('span', { class: 'lw-katalog-name', text: d.name })
+      el('span', { class: 'lw-katalog-name', text: d.kurz || DESIGN_KURZ[d.name] || d.name })
     ]);
     k.addEventListener('mousedown', function (e) { e.preventDefault(); });
     k.addEventListener('click', function () { beiWahl(d.name); });
