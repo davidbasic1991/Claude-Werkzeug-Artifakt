@@ -381,7 +381,7 @@
         if (!g) { ok(null); return; }
         bildEl.onload = function () { try { g.drawImage(bildEl, 0, 0, 256, 256); ok(c.toDataURL('image/png')); } catch (e) { ok(null); } };
         bildEl.onerror = function () { ok(null); };
-        bildEl.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO_SVG);
+        bildEl.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LW.farben ? LOGO_SVG.split('#321E06').join(LW.farben.logo()) : LOGO_SVG);   // Logo in der Farbe der Oberfläche
       } catch (e) { ok(null); }
     });
   }
@@ -471,10 +471,14 @@
     if (!App.da()) return true;
     LW.befehle['app.sicherung-jetzt'].versteckt = false;
     try {
-      if (D.app && D.app.dock && D.app.dock.setIcon) symbolAusLogo().then(function (logo) {
-        var bild = logo || zeichneSymbol();
-        if (bild) return D.app.dock.setIcon(bild);
-      }).catch(function (e) { console.warn('App-Symbol:', msg(e)); });
+      var setzeSymbol = function () {
+        if (D.app && D.app.dock && D.app.dock.setIcon) symbolAusLogo().then(function (logo) {
+          var bild = logo || zeichneSymbol();
+          if (bild) return D.app.dock.setIcon(bild);
+        }).catch(function (e) { console.warn('App-Symbol:', msg(e)); });
+      };
+      setzeSymbol();
+      LW.an('farbe', setzeSymbol);   // App-Symbol folgt der Farbe der Oberfläche
     } catch (e) { console.warn('App-Symbol:', msg(e)); }
     return startOk.then(baueMenue).then(function () { return setzeMenueleiste(false); }).then(function () { return true; });
   }).catch(function (e) { console.warn('App-Anschluss:', msg(e)); return true; });

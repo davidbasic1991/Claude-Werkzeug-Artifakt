@@ -1,0 +1,116 @@
+/* Espresso
+   id: espresso (gilt nur, wenn body data-farbe="espresso" trägt, zusammen mit data-stimmung="Warmgrau")
+   Idee: Alles in Brauntönen einer Familie: schwarzbrauner Grund, Flächen und Band eine Stufe heller, warmes Creme als Schrift. Das kräftige Braun trägt nur Gewähltes und die Hauptknöpfe; das Glas bleibt als feiner Rand ohne weisse Lichtkanten.
+   Hauptfarben: Grund #140D07, Fläche/Dialog #22160D, Band/Menü #2B1C10, Schrift #F1E6D6, Gewählt #4F3118 (Band #5C3B1E), Hauptknopf #6A4423, Fokus #F2C58A
+   Kontrast (WCAG 2.x, nachgerechnet; Text/Fläche ab 4.5:1, Ränder/Fokus ab 3:1):
+   Schrift auf Fläche/Dialog: 14.3:1  (#F1E6D6 auf #22160D)
+   Schrift auf Band/Menü: 13.3:1  (#F1E6D6 auf #2B1C10)
+   Schrift auf Gewählt: 9.5:1  (#F1E6D6 auf #4F3118)
+   Schrift auf Gewählt im Band: 8.1:1  (#F1E6D6 auf #5C3B1E)
+   Schrift auf Hauptknopf: 6.9:1  (#F1E6D6 auf #6A4423)
+   Schrift auf Hauptknopf Hover: 5.5:1  (#F1E6D6 auf #7A5230)
+   Tooltip-Schrift: 8.1:1  (#F1E6D6 auf #5B3C22)
+   Toast-Schrift: 14.3:1  (#F1E6D6 auf #22160D)
+   Fehler-Toast-Schrift: 9.5:1  (#F1E6D6 auf #4F3118)
+   Schrift im Eingabefeld: 15.4:1  (#F1E6D6 auf #170F08)
+   gesperrte Schrift auf Fläche: 6.2:1  (#F1E6D6 62% auf #22160D = #A2978A auf #22160D)
+   Fokusring auf Fläche: 11.0:1  (#F2C58A auf #22160D)
+   Fokusring auf Band: 10.3:1  (#F2C58A auf #2B1C10)
+   Rand Bedienelement (--linie) auf Fläche: 4.5:1  (#F1E6D6 50% auf #22160D = #8A7E72 auf #22160D)
+   Rand Eingabefeld (--feld-linie) auf Feld: 4.8:1  (#F1E6D6 50% auf #22160D = #8A7E72 auf #170F08)
+   Abgeleitet aus den Foto-Varianten (V1.css), Farbwerte unverändert; alle Selektoren zusätzlich mit [data-farbe="espresso"]. */
+
+html:has(body[data-stimmung="Warmgrau"][data-farbe="espresso"]){background:#140D07!important}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"]{
+  /* Glas-Farbton und Flächen */
+  --aussen:34,22,13; --innen:43,28,16;
+  --deck-aussen:.95; --deck-innen:.95; --deck-tisch:.55;
+  --deck-vorn-innen:.98; --deck-vorn-aussen:.98; --deck-fenster:.98;
+  --grund:#22160D; --buehne:rgba(20,13,7,.5);
+  --raum-grund:#140D07; --m1:#1A110A; --m2:#170F08; --m3:#1C130B; --m4:#120B06;
+  --kachel:rgba(241,230,214,.05); --tief:rgba(10,6,3,.45); --flaeche-erhoeht:rgba(241,230,214,.06);
+  --rahmen:#140D07; --rahmen-2:rgba(241,230,214,.10); --rahmen-text:#F1E6D6; --rahmen-text-2:#F1E6D6;
+  --linie:rgba(241,230,214,.50); --linie-leise:rgba(241,230,214,.10);
+  --trennstrich:linear-gradient(transparent,rgba(241,230,214,.18),transparent);
+  --trennstrich-quer:linear-gradient(90deg,transparent,rgba(241,230,214,.18),transparent);
+  /* Schrift */
+  --text:#F1E6D6; --text-2:#F1E6D6; --text-3:var(--text); --t-aus:rgba(241,230,214,.62);
+  --ok:#F1E6D6; --sperre:#F5C9B8; --sperre-f:rgba(110,50,25,.55); --hinweis:#F2D9A8; --hinweis-f:rgba(241,230,214,.07);
+  --fokus:#F2C58A; --fokus-rahmen:#F2C58A; --fokus-auf-sand:#F2C58A;
+  /* Felder */
+  --feld:rgba(10,6,3,.45); --feld-rand:rgba(241,230,214,.30); --feld-linie:rgba(241,230,214,.50);
+  /* Akzent: das eine Material fürs Gewählte */
+  --wg-braun:#4F3118;
+  --sand:91,60,34; --sand-farbe:#5B3C22; --auf-sand:#F1E6D6;
+  --sand-leiste:#22160D; --sand-aktiv:#4F3118;
+  --bordeaux:#4F3118; --auf-bordeaux:#F1E6D6;
+  --akzent:#7A5230; --akzent-hover:#7A5230; --auf-akzent:#F1E6D6; --akzent-rahmen:#7A5230;
+  --auswahl:rgba(241,230,214,.10); --auswahl-strich:#7A5230;
+  /* Tiefe */
+  --ring:inset 0 0 0 1px rgba(241,230,214,.28);
+  --glanz:inset 0 0 0 1px rgba(241,230,214,.06);
+  --dicke:inset 0 0 0 1px rgba(241,230,214,.06);
+  --schatten-karte:inset 0 0 0 1px rgba(241,230,214,.06),0 4px 10px -8px rgba(0,0,0,.55);
+  --tiefe-1:var(--dicke),0 8px 18px -12px rgba(0,0,0,.6);
+  --tiefe-2:var(--dicke),0 2px 4px rgba(0,0,0,.18),0 16px 30px -18px rgba(0,0,0,.7);
+  --tiefe-3:var(--dicke),0 6px 12px rgba(0,0,0,.25),0 30px 56px -20px rgba(0,0,0,.8);
+  --schatten-menue:var(--tiefe-3); --schatten-dialog:var(--tiefe-3); --schatten-toast:var(--tiefe-3);
+}
+/* Knopf-Schrauben (96b liest diese Werte) */
+body[data-stimmung="Warmgrau"][data-farbe="espresso"]{--wg-k:#3A2412;--wg-k-hover:#3A2412;--wg-k-rand:rgba(241,230,214,.50);--wg-k-text:#F1E6D6;
+  --wg-h:#6A4423;--wg-h-hover:#7A5230;--wg-h-text:#F1E6D6;
+  --wg-a:#4F3118;--wg-a-hover:#5C3B1E;--wg-a-text:#F1E6D6;--wg-a-ring:inset 0 0 0 1px rgba(241,230,214,.28)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"],
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] :is(.lw-menu,.lw-dialog,.lw-glas){--t-aus:rgba(241,230,214,.62)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] *{--schein:0}   /* keine weisse Lichtscheibe beim Überfahren */
+
+/* Hauptknopf (Exportieren) und Überfahren: Ränder neu (96b hat sie hart cremeweiss) */
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] :is(.lw-knopf--haupt,#lw-kopf #lw-kopf-aktion .lw-knopf--haupt):not([aria-disabled="true"],:disabled){background-color:var(--wg-h);color:var(--wg-h-text);border-color:rgba(241,230,214,.35)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] :is(.lw-knopf--haupt,#lw-kopf #lw-kopf-aktion .lw-knopf--haupt):hover:not([aria-disabled="true"],:disabled){background-color:var(--wg-h-hover);color:var(--wg-h-text);border-color:rgba(241,230,214,.65);box-shadow:none}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] :is(.lw-knopf:not(.lw-knopf--haupt,.lw-knopf--sperre),.lw-bo-knopf--g,.lw-bo-knopf--k,.lw-segment button,.lw-symbolknopf,.lw-wl-knopf,.lw-st-btn,.lw-bo-knopf--s,.lw-knopf--leise):hover:not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-disabled="true"],:disabled){box-shadow:none}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] :is(.lw-knopf,.lw-bo-knopf--g,.lw-bo-knopf--k):focus-visible:not([aria-pressed="true"],.lw-knopf--haupt){border-color:var(--wg-k)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] :is(.lw-knopf,.lw-symbolknopf,.lw-bo-knopf,.lw-wl-knopf,.lw-st-btn):focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] #lw-band-o-reiter>.lw-bo-tab[aria-selected="true"]::after{background:transparent}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-fv-eintrag.ist-aktiv{border-color:#7A5230;box-shadow:inset 3px 0 0 #7A5230,var(--schatten-karte)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-toast:not(.lw-glas){border-color:rgba(241,230,214,.50)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-sprung{background-color:var(--wg-h);color:var(--wg-h-text);border-color:rgba(241,230,214,.35)}
+
+/* Band */
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] #lw-band{background-color:transparent;background-image:none;box-shadow:none;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] #lw-band-o-inhalt{background-color:#2B1C10;border-radius:18px;padding:4px 8px;margin:0 2px 2px;
+  --text:#F1E6D6; --text-2:#F1E6D6; --text-3:#F1E6D6;
+  --linie:rgba(241,230,214,.50); --fokus:#F2C58A; --fokus-rahmen:#F2C58A;
+  --feld:rgba(10,6,3,.40); --feld-rand:rgba(241,230,214,.30); --feld-linie:rgba(241,230,214,.50); --kachel:rgba(241,230,214,.05);
+  --trennstrich:linear-gradient(transparent,rgba(241,230,214,.18),transparent);
+  --wg-k:rgba(241,230,214,.10); --wg-k-hover:rgba(241,230,214,.14); --wg-k-text:#F1E6D6;
+  --wg-a:#5C3B1E; --wg-a-hover:#6A4423; --wg-a-text:#F1E6D6; --wg-a-ring:inset 0 0 0 1px rgba(241,230,214,.30);
+  --auf-sand:#F1E6D6; --aus:.62}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] #lw-band-o-inhalt :is(.lw-bo-knopf,.lw-knopf,.lw-segment button)[aria-pressed="true"]:focus-visible{outline:2px solid var(--fokus);outline-offset:1px;box-shadow:inset 0 0 0 1px rgba(241,230,214,.30)}
+
+/* Glas: Platte, Kante, Raum */
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-glas{border-color:rgba(241,230,214,.10);-webkit-backdrop-filter:blur(10px) saturate(100%) brightness(1);backdrop-filter:blur(10px) saturate(100%) brightness(1)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-glas--aussen{background-image:none}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-glas.lw-glas--tisch{-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-glas--vorn,
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-glas--fenster,
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-sb.lw-frei{-webkit-backdrop-filter:blur(14px) saturate(100%) brightness(1);backdrop-filter:blur(14px) saturate(100%) brightness(1)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-glas--sand{background-color:var(--sand-leiste);color:var(--text);border:1px solid rgba(241,230,214,.10)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-glas--sand .lw-strich{background:var(--trennstrich)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-glas::after{background:linear-gradient(rgba(241,230,214,.10),rgba(241,230,214,.10));padding:1px}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] [data-tipp]::after{background:rgb(var(--sand));color:var(--text);border-color:rgba(241,230,214,.50)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-gleiter{box-shadow:inset 0 0 0 1px rgba(241,230,214,.28),0 4px 8px -6px rgba(0,0,0,.6)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-sb>.lw-griff::after{background:rgba(241,230,214,.30)}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-sb>.lw-griff:hover::after,
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-sb>.lw-griff:focus-visible::after,
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-sb.lw-zieht>.lw-griff::after{background:#C9A57A}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-lasche::before{background:#C9A57A}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-zone--seiten button{border-color:rgba(241,230,214,.50);border-left-color:#C9A57A}
+body[data-stimmung="Warmgrau"][data-farbe="espresso"] .lw-katalog-kachel[aria-selected="true"]{border-color:#7A5230;box-shadow:0 0 0 1px rgba(241,230,214,.45)}
+
+
+
+/* Formatvorlagen-Kacheln zeigen eine Vorschau auf Papier und bleiben hell (gilt für alle Farben). */
+body[data-farbe="espresso"] .lw-katalog-kachel{background:#FBF8F3 !important;background-color:#FBF8F3 !important;color:#1E140B !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+body[data-farbe="espresso"] .lw-katalog-kachel *{color:inherit}
+
+/* MUSTER: #140D07 #22160D #6A4423 */

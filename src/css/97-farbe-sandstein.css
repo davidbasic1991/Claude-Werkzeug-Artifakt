@@ -1,0 +1,117 @@
+/* Sandstein
+   id: sandstein (gilt nur, wenn body data-farbe="sandstein" trägt, zusammen mit data-stimmung="Warmgrau")
+   Idee: Mittlere, warme Sand- und Taupe-Töne wie matter Stein mit dunkler Schrift; Band, Seitenleisten und Felder sind eine Stufe heller als die Aussenflächen. Ein Braun (#321E06) mit Cremeschrift trägt Gewähltes und den Hauptknopf; matt, ohne Glanz und ohne Glas.
+   Hauptfarben: Aussen #BFB3A3, Innen/Band/Menü #CDC2B4, Feld #DDD4C8, Bühne #A89C8C, Schrift #22180F, Linie #5E5245, Akzent #321E06 (Schrift darauf #F3EADF)
+   Kontrast (WCAG 2.x, nachgerechnet; Text/Fläche ab 4.5:1, Ränder/Fokus ab 3:1):
+   Schrift auf Aussenfläche: 8.5:1  (#22180F auf #BFB3A3)
+   Schrift auf Innenfläche/Band/Menü/Dialog: 9.9:1  (#22180F auf #CDC2B4)
+   Schrift auf Bühne: 6.5:1  (#22180F auf #A89C8C)
+   Schrift im Eingabefeld: 11.9:1  (#22180F auf #DDD4C8)
+   Schrift auf Hover: 7.3:1  (#22180F auf #B3A696)
+   Schrift auf Gewählt/Hauptknopf: 13.3:1  (#F3EADF auf #321E06)
+   Schrift auf Hauptknopf Hover: 10.4:1  (#F3EADF auf #4A2E10)
+   Tooltip-Schrift: 13.3:1  (#F3EADF auf #321E06)
+   Toast-Schrift: 13.3:1  (#F3EADF auf #321E06)
+   gesperrte Schrift auf Aussenfläche: 5.0:1  (#4A3E31 auf #BFB3A3)
+   Fehlerfarbe auf Aussenfläche: 5.0:1  (#7A1F0C auf #BFB3A3)
+   Hinweisfarbe auf Aussenfläche: 5.0:1  (#5A3A00 auf #BFB3A3)
+   Braun auf Innenfläche (Akzent): 9.0:1  (#321E06 auf #CDC2B4)
+   Fokusring #22180F auf Aussenfläche: 8.5:1  (#22180F auf #BFB3A3)
+   Rand Bedienelement (--linie) auf Aussenfläche: 3.7:1  (#5E5245 auf #BFB3A3)
+   Rand Bedienelement (--linie) auf Innenfläche: 4.3:1  (#5E5245 auf #CDC2B4)
+   Rand Eingabefeld (--feld-linie) auf Feld: 5.2:1  (#5E5245 auf #DDD4C8)
+   Abgeleitet aus den Foto-Varianten (V7.css), Farbwerte unverändert; alle Selektoren zusätzlich mit [data-farbe="sandstein"]. */
+
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"]{
+  color-scheme:light;
+  --wg-braun:#321E06;
+  --aussen:191,179,163; --innen:205,194,180;
+  --deck-aussen:1; --deck-innen:1; --deck-tisch:1; --deck-vorn-innen:1; --deck-vorn-aussen:1; --deck-fenster:1;
+  --sand:50,30,6; --sand-farbe:#321E06; --auf-sand:#F3EADF;
+  --sand-leiste:#321E06; --sand-aktiv:#321E06; --sand-knopf:#321E06;
+  --bordeaux:#321E06; --auf-bordeaux:#F3EADF;
+  --akzent:#321E06; --akzent-hover:#321E06; --auf-akzent:#F3EADF; --akzent-rahmen:#321E06;
+  --auswahl:rgba(50,30,6,.14); --auswahl-strich:#321E06;
+  --ring:none; --glanz:none;
+  --kachel:rgba(255,255,255,.30);
+  --tief:rgba(50,30,6,.10);
+  --trennstrich:linear-gradient(transparent,rgba(34,24,15,.32),transparent);
+  --trennstrich-quer:linear-gradient(90deg,transparent,rgba(34,24,15,.32),transparent);
+  --rahmen:#BFB3A3; --rahmen-2:rgba(34,24,15,.10); --rahmen-text:#22180F; --rahmen-text-2:#22180F;
+  --grund:#CDC2B4; --buehne:#A89C8C; --flaeche-erhoeht:rgba(255,255,255,.35); --linie-leise:rgba(34,24,15,.20);
+  --linie:#5E5245;
+  --text:#22180F; --text-2:#22180F; --text-3:#22180F; --t-aus:#4A3E31; --aus:.6;
+  --fokus:#22180F; --fokus-rahmen:#22180F; --fokus-auf-sand:#F3EADF;
+  --sperre:#7A1F0C; --sperre-f:rgba(122,31,12,.12);
+  --hinweis:#5A3A00; --hinweis-f:rgba(90,58,0,.12);
+  --ok:#22180F; --ok-f:rgba(34,24,15,.06);
+  --feld:#DDD4C8; --feld-rand:#9A8C7B; --feld-linie:#5E5245;
+  --raum-grund:#A89C8C; --m1:#A89C8C; --m2:#A89C8C; --m3:#A89C8C; --m4:#A89C8C;
+  --dicke:0 0 0 0 transparent;
+  --tiefe-1:none;
+  --tiefe-2:0 1px 0 rgba(34,24,15,.10);
+  --tiefe-3:0 2px 3px rgba(34,24,15,.18),0 14px 28px -16px rgba(34,24,15,.45);
+  --schatten-menue:var(--tiefe-3); --schatten-dialog:var(--tiefe-3); --schatten-toast:var(--tiefe-3);
+  --wg-k:#B3A696; --wg-k-hover:#B3A696; --wg-k-rand:#5E5245; --wg-k-text:#22180F;
+  --wg-h:#321E06; --wg-h-hover:#4A2E10; --wg-h-text:#F3EADF;
+  --wg-a:#321E06; --wg-a-hover:#4A2E10; --wg-a-text:#F3EADF; --wg-a-ring:none;
+}
+html:has(body[data-stimmung="Warmgrau"][data-farbe="sandstein"]){background:#A89C8C}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"]{background-color:#A89C8C;color:#22180F}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"],
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] :is(.lw-menu,.lw-dialog,.lw-glas){--t-aus:#4A3E31}
+
+/* Matt: kein Glas, keine Lichtkante, keine Unschärfe */
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] #lw-raum{background:#A89C8C}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] #lw-raum i{display:none}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-glas,
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-sb.lw-frei{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:rgba(34,24,15,.22);background-image:none}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-glas::after{background:none!important}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-glas.lw-glas--tisch{background-color:#A89C8C;border-color:transparent;box-shadow:none}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-glas--sand{background-color:#321E06;color:#F3EADF;border:1px solid #321E06}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-glas--sand .lw-strich{background:linear-gradient(transparent,rgba(243,234,223,.45),transparent)}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-glas--sand :focus-visible{outline-color:#F3EADF}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] #lw-app::after{background:#22180F}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-zone--seiten button{border-color:rgba(34,24,15,.30);border-left-color:#321E06}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-sb>.lw-griff::after{background:rgba(34,24,15,.45)}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-gleiter{box-shadow:none}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] :is(.lw-w,.lw-knopf,.lw-symbolknopf,.lw-band-knopf,.lw-sl-eintrag,.lw-karte-offen,#lw-schiene button,.lw-segment button,[role="tab"],#lw-pfad button,.lw-licht,.lw-menu-eintrag,.lw-bf-eintrag){background-image:none}
+
+/* Knöpfe: Hover eine Stufe dunkler als die Fläche, Gewähltes und Hauptknopf braun mit Cremeschrift */
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] :is(.lw-knopf:not(.lw-knopf--haupt,.lw-knopf--sperre),.lw-bo-knopf--g,.lw-bo-knopf--k,.lw-segment button,.lw-symbolknopf,.lw-wl-knopf,.lw-st-btn,.lw-bo-knopf--s,.lw-knopf--leise):hover:not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-disabled="true"],:disabled){background-color:#B3A696;color:#22180F;box-shadow:inset 0 0 0 1px #5E5245}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] #lw-werkzeugleiste .lw-wl-knopf:hover:not([aria-pressed="true"],[aria-disabled="true"]){background-color:#B3A696;color:#22180F}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] :is(.lw-knopf--haupt,#lw-kopf #lw-kopf-aktion .lw-knopf--haupt):not([aria-disabled="true"],:disabled){background-color:#321E06;color:#F3EADF;border-color:#321E06}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] :is(.lw-knopf--haupt,#lw-kopf #lw-kopf-aktion .lw-knopf--haupt):hover:not([aria-disabled="true"],:disabled){background-color:#4A2E10;border-color:#4A2E10;box-shadow:none}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-sprung,
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-toast:not(.lw-glas){border-color:#321E06}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-fv-eintrag.ist-aktiv{border-color:#321E06;box-shadow:inset 3px 0 0 #321E06,var(--schatten-karte)}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-segment{background-color:#DDD4C8;border-color:#5E5245}
+
+/* Band: Innenfarbe #CDC2B4, wie die Seitenleisten, nur durch feine Linie getrennt */
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] #lw-band{background-color:#CDC2B4;background-image:none;box-shadow:none;border-color:rgba(34,24,15,.22)}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] #lw-band-o-inhalt{background-color:#CDC2B4;border-radius:0;padding:4px 8px;margin:0;
+  --text:#22180F; --text-2:#22180F; --text-3:#22180F; --linie:#5E5245; --fokus:#22180F; --fokus-rahmen:#22180F;
+  --feld:#DDD4C8; --feld-rand:#9A8C7B; --feld-linie:#5E5245; --kachel:rgba(255,255,255,.30);
+  --trennstrich:linear-gradient(transparent,rgba(34,24,15,.32),transparent);
+  --wg-k:#B3A696; --wg-k-hover:#B3A696; --wg-k-text:#22180F;
+  --wg-a:#321E06; --wg-a-hover:#4A2E10; --wg-a-text:#F3EADF; --wg-a-ring:none; --auf-sand:#F3EADF; --aus:.6}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] #lw-band-o-inhalt :is(.lw-bo-knopf,.lw-knopf,.lw-segment button)[aria-pressed="true"]:focus-visible{outline:none;box-shadow:0 0 0 2px #CDC2B4,0 0 0 4px #22180F}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] #lw-band-o-reiter>.lw-bo-tab[aria-selected="true"]::after{background:transparent}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] #lw-band-o-inhalt :is(.lw-bo-knopf,.lw-knopf,.lw-segment button,.lw-symbolknopf):hover:not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-disabled="true"],:disabled){background-color:#B3A696;color:#22180F;box-shadow:none}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] #lw-band :is(.lw-bo-knopf--g,.lw-bo-knopf--k):not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],:hover,:focus-visible){border-color:transparent;color:#22180F}
+
+/* Kacheln */
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-katalog-kachel{background-color:#DDD4C8;border-color:rgba(34,24,15,.25)}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-katalog-kachel:hover{border-color:#5E5245}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"] .lw-katalog-kachel[aria-selected="true"]{border-color:#321E06;box-shadow:0 0 0 2px #321E06}
+
+
+/* Formatvorlagen-Kacheln zeigen eine Vorschau auf Papier und bleiben hell (gilt für alle Farben). */
+body[data-farbe="sandstein"] .lw-katalog-kachel{background:#FBF8F3 !important;background-color:#FBF8F3 !important;color:#1E140B !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+body[data-farbe="sandstein"] .lw-katalog-kachel *{color:inherit}
+
+/* Ergänzung für helle Farben: Aufklapp-Pfeil der Auswahlfelder dunkel (Standard ist hell, auf hellem Feld unsichtbar) und helle Bildlaufleisten/Formularelemente. */
+html:has(body[data-stimmung="Warmgrau"][data-farbe="sandstein"]){color-scheme:light}
+body[data-stimmung="Warmgrau"][data-farbe="sandstein"]{--t-pfeil:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%2322180F' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")}
+
+/* MUSTER: #A89C8C #BFB3A3 #321E06 */

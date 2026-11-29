@@ -64,7 +64,7 @@
   };
 
   /* ---------- Raum und Stimmung ---------- */
-  G.stimmungen = ['Warmgrau', 'Abend', 'Kamin', 'Nebel'];   // B15: «Warmgrau» (Muster 11c, Entscheid David) ist die Vorgabe; die alten bleiben wählbar
+  G.stimmungen = ['Warmgrau'];   // Wunsch David 29.11.2026: die alten Stimmungen fallen weg; die Farbe wählt man jetzt über LW.farben (03b-farben.js)
   G.stimmung = function () { return doc.body.getAttribute('data-stimmung') || 'Warmgrau'; };
   if (doc.body && !doc.body.getAttribute('data-stimmung')) doc.body.setAttribute('data-stimmung', 'Warmgrau');
   G.setzeStimmung = function (name) {
@@ -72,6 +72,7 @@
     doc.body.setAttribute('data-stimmung', name); LW.melde('stimmung', name); return true;
   };
   G.naechsteStimmung = function () {
+    if (LW.farben) return LW.farben.naechste();
     var n = G.stimmungen[(G.stimmungen.indexOf(G.stimmung()) + 1) % G.stimmungen.length];
     G.setzeStimmung(n); return n;
   };
