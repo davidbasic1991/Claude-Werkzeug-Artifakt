@@ -1,26 +1,68 @@
-/* 93-claude-chat.css: Claude-Chat im Bereich «Claude-Hilfen» (D9). Farben nur über die Werte aus 00-werte.css. */
-.lw-hilfe-p-titel{margin:6px 3px 0;font-size:12px;line-height:16px;font-weight:700}
-.lw-chat{display:flex;flex-direction:column;gap:8px;min-width:0}
-.lw-chat-wahl{display:flex;gap:6px;min-width:0}
-.lw-chat-wahl .lw-auswahl{flex:1 1 0;min-width:0;width:auto}
-.lw-chat-sieht{margin:0;font-size:12px;line-height:16px}
-.lw-chat-grund{display:flex;align-items:flex-start;gap:7px;margin:0;font-size:12px;line-height:16px}
-.lw-chat-grund>.lw-sym{flex:none;width:14px;height:14px;margin-top:1px}
-.lw-chat-verlauf{display:flex;flex-direction:column;gap:8px;min-height:80px;max-height:340px;overflow-y:auto;padding:2px}
-.lw-chat-leer{margin:0;font-size:12px;line-height:16px}
+/* 93-claude-chat.css: Claude-Bereich im rechten Reiter «Claude-Hilfen» (D9), aufgebaut wie das Claude-Fenster in Word.
+   Farben und Masse nur über die Werte aus 00-werte.css (heller und dunkler Modus gelten damit von selbst). Akzent: Sand (--sand-aktiv / --auf-sand). */
+.lw-cc{position:relative;display:flex;flex-direction:column;gap:var(--a2);min-width:0;height:100%;min-height:440px}
+.lw-panel-blatt:has(>.lw-cc){height:100%}
+.lw-cc-kopf{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--a2);padding:0 2px}
+.lw-cc-titel{margin:0;font-size:var(--fs-lead);line-height:var(--lh-lead);font-weight:700;color:var(--text)}
+.lw-cc-leiste{flex:none;position:relative;display:flex;justify-content:flex-end;gap:2px}
+.lw-cc-knopf{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text);cursor:pointer}
+.lw-cc-knopf:hover:not(:disabled){background-color:var(--flaeche-erhoeht)}
+.lw-cc-knopf:focus-visible,.lw-cc-pille:focus-visible,.lw-cc-modell:focus-visible,.lw-cc-senden:focus-visible,.lw-cc-eintrag:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-cc-knopf:disabled{opacity:var(--aus,.5);cursor:default}
+.lw-cc-knopf--rund{box-shadow:inset 0 0 0 1px var(--linie-leise)}
+.lw-cc-sym{width:16px;height:16px;display:block}
+.lw-cc-mitte{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+/* Startansicht: Stern, Frage, Pillen, viel Luft */
+.lw-cc-start{flex:1 1 auto;display:none;flex-direction:column;align-items:center;justify-content:center;gap:var(--a4);text-align:center;padding:0 2px 24px}
+.lw-cc--start .lw-cc-start{display:flex}
+.lw-cc--start .lw-chat-verlauf{display:none}
+.lw-cc-stern{width:44px;height:44px;color:var(--sand-farbe,var(--akzent))}
+.lw-cc-frage{margin:0;font-size:var(--fs-titel);line-height:var(--lh-titel);font-weight:700;color:var(--text)}
+.lw-cc-pillen{display:flex;flex-direction:column;align-items:center;gap:var(--a2);width:100%}
+.lw-cc-pille{max-width:100%;padding:7px 14px;border:1px solid var(--linie);border-radius:var(--r-pille);background:transparent;color:var(--text);font:inherit;font-size:var(--fs-klein);line-height:var(--lh-klein);cursor:pointer;white-space:normal}
+.lw-cc-pille:hover{background-color:var(--flaeche-erhoeht)}
+.lw-cc-pille[aria-disabled="true"]{opacity:var(--aus,.5);cursor:default}
+.lw-cc-pille--klein{padding:4px 12px}
+.lw-cc-pille--haupt{background-color:var(--sand-aktiv);color:var(--auf-sand);border-color:transparent}
+.lw-cc-pille--haupt:hover{background-color:var(--sand-aktiv);filter:brightness(1.06)}
+/* Verlauf */
+.lw-chat-verlauf{flex:1 1 auto;display:flex;flex-direction:column;gap:var(--a2);min-height:0;overflow-y:auto;padding:2px}
 .lw-chat-nachricht{display:flex;flex-direction:column;gap:6px;max-width:92%;padding:8px 10px;border-radius:var(--r2);overflow-wrap:anywhere}
 .lw-chat-nachricht--ich{align-self:flex-end;background-color:var(--auswahl);color:var(--text);border:1px solid var(--auswahl-strich)}
 .lw-chat-nachricht--claude{align-self:flex-start;background-color:var(--flaeche-erhoeht);color:var(--text)}
 .lw-chat-text{white-space:pre-wrap;font-size:13px;line-height:18px}
 .lw-chat-knoepfe{display:flex;flex-wrap:wrap;gap:6px}
+/* Fuss */
+.lw-cc-fuss{flex:none;display:flex;flex-direction:column;gap:6px}
 .lw-chat-fehler{margin:0;font-size:12px;line-height:16px}
-.lw-chat-zeile{display:flex;align-items:flex-end;gap:6px}
-.lw-chat-eingabe{flex:1 1 auto;min-height:44px;max-height:140px;resize:vertical}
-.lw-chat-senden{flex:none}
-.lw-chat--aus .lw-chat-verlauf,.lw-chat--aus .lw-chat-zeile,.lw-chat--aus .lw-chat-wahl{opacity:var(--aus,.5)}
-/* schmaler Bereich (ab ca. 190 px): Auswahlen untereinander, Eingabe über die ganze Breite, Senden darunter rechts */
-.lw-chat-wahl{flex-wrap:wrap}
-.lw-chat-wahl .lw-auswahl{flex:1 1 100%;width:100%}
-.lw-chat-zeile{flex-direction:column;align-items:stretch}
-.lw-chat-eingabe{width:100%;box-sizing:border-box;min-height:56px}
-.lw-chat-senden{align-self:flex-end}
+.lw-chat-fehler.lw-cc-fehler--grund{color:var(--hinweis)}
+.lw-cc-ki{margin:0;text-align:center;font-size:11px;line-height:14px;color:var(--text-2)}
+.lw-cc-feld{display:flex;flex-direction:column;gap:2px;padding:6px 6px 4px 10px;border:1px solid var(--feld-linie);border-radius:var(--r3);background-color:var(--feld);box-shadow:var(--t-feld-schatten,none)}
+.lw-cc-feld:focus-within{border-color:var(--fokus)}
+.lw-cc-eingabezeile{display:flex;align-items:flex-end;gap:6px}
+.lw-cc-eingabe{flex:1 1 auto;min-width:0;min-height:40px;max-height:140px;padding:6px 0;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:inherit;font-size:13px;line-height:18px;overflow-y:auto}
+.lw-cc-eingabe::placeholder{color:var(--text-2);opacity:.75}
+.lw-cc-senden{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;margin-bottom:2px;padding:0;border:0;border-radius:50%;background-color:var(--sand-aktiv);color:var(--auf-sand);cursor:pointer}
+.lw-cc-senden:hover{filter:brightness(1.06)}
+.lw-cc-senden[aria-disabled="true"]{opacity:var(--aus,.5);cursor:default}
+.lw-cc-werkzeuge{display:flex;align-items:center;justify-content:space-between;gap:4px;position:relative}
+.lw-cc-links,.lw-cc-rechts{position:relative;display:flex;align-items:center;gap:0;min-width:0}
+.lw-cc-rechts{flex:1 1 auto;justify-content:flex-end}
+.lw-cc-werkzeuge .lw-cc-knopf{width:24px;height:24px}
+.lw-cc-modell{display:inline-flex;align-items:center;gap:1px;min-width:0;max-width:none;height:28px;padding:0 2px;border:0;border-radius:var(--r-pille);background:transparent;color:var(--text);font:inherit;font-size:11px;font-weight:600;line-height:16px;cursor:pointer}
+.lw-cc-modell>.lw-cc-sym{width:12px;height:12px;flex:none}
+.lw-cc-modell>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-cc-modell:hover:not(:disabled){background-color:var(--flaeche-erhoeht)}
+.lw-cc-modell:disabled{opacity:var(--aus,.5);cursor:default}
+.lw-chat--aus .lw-cc-feld{opacity:var(--aus,.5)}
+/* Menüs */
+.lw-cc-menue{position:absolute;z-index:30;top:100%;left:0;min-width:180px;max-width:240px;margin-top:4px;padding:6px;display:flex;flex-direction:column;gap:1px;border-radius:var(--r2);background-color:var(--grund);color:var(--text);box-shadow:0 10px 28px -8px rgba(0,0,0,.55),inset 0 0 0 1px var(--linie-leise)}
+.lw-cc-menue--oben{top:auto;bottom:100%;margin:0 0 4px}
+.lw-cc-menue--rechts{left:auto;right:0}
+.lw-cc-menue-titel{padding:4px 8px 2px;font-size:var(--fs-klein);line-height:var(--lh-klein);color:var(--text-2);font-weight:700}
+.lw-cc-eintrag{display:flex;align-items:center;gap:8px;width:100%;padding:7px 8px;border:0;border-radius:var(--r1);background:transparent;color:var(--text);font:inherit;font-size:var(--fs-klein);line-height:var(--lh-klein);text-align:left;cursor:pointer}
+.lw-cc-eintrag:hover{background-color:var(--flaeche-erhoeht)}
+.lw-cc-eintrag[aria-disabled="true"]{opacity:var(--aus,.5)}
+.lw-cc-eintrag>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-cc-haken{flex:none;width:14px;height:14px}
+.lw-cc-notiz{margin:0;padding:6px 8px;font-size:var(--fs-klein);line-height:var(--lh-klein);color:var(--text)}

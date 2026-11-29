@@ -1,6 +1,7 @@
 /* == 58b-einfuegepanel.js: EIN Einfüge-Panel als Seitenspalte neben der Werkzeugleiste (Wunsch David 29.11.2026). ==
-   Oben «Häufig genutzt» (lernt aus der Nutzung, sinnvolle Vorgaben), darunter alle einfügbaren Dinge nach Kategorien mit Vorschau,
-   Suchfeld, Sprungmarken. Klick = an der Schreibmarke einfügen, Ziehen = an der Stelle einfügen, wo man loslässt.
+   Zweistufig (Wunsch David 29.11.2026, Vorbild Menü «Einfügen» in Word): Stufe 1 = nur die Kategorien (mit Symbol und Anzahl) und eine kompakte Zeile «Häufig genutzt»;
+   Stufe 2 = die Galerie der Kategorie, klappt beim Darüberfahren (200 ms) oder Klicken seitlich neben dem Panel auf. Suche zeigt Treffer aller Kategorien direkt.
+   Tastatur: Pfeile bewegen, Enter/Pfeil rechts öffnet, Esc/Pfeil links zurück, Esc in Stufe 1 schliesst. Klick = an der Schreibmarke einfügen, Ziehen = an der Stelle einfügen, wo man loslässt.
    Das Band «Einfügen» und die Werkzeugleiste öffnen dasselbe Panel (LW.einfuegePanel.zeige(kategorie)); keine doppelten Listen.
 
    API (auch für Opus A):
@@ -86,7 +87,8 @@
     var gs = LW.gesperrt && LW.gesperrt(); if (gs && e.kat !== 'eigene') { ui.toast(gs, 'hinweis'); return; }
     var r; try { r = e.einfuegen(); } catch (er) { console.error('Einfüge-Panel', e.id, er); ui.toast('Das liess sich nicht einfügen.', 'fehler'); return; }
     zaehlen(e.id);
-    if (panel && panel.haeufigEl) setTimeout(zeichneHaeufig, 50);
+    if (panel && panel.kat) schliesseKat();   /* wie in Word: nach der Wahl klappt die Galerie zu, damit das Eingefügte nicht darunter liegt; Stufe 1 bleibt */
+    if (panel && panel.haeufigEl) setTimeout(function () { if (panel) zeichneHaeufig(); }, 50);
     return r;
   }
   /* Ziehen: Schreibmarke an die Stelle unter dem Mauszeiger setzen, dann einfügen */
@@ -103,10 +105,23 @@
     return true;
   }
 
-  /* ---------- Panel ---------- */
-  var panel = null, uhr = null;
-  /* Liste UND «Häufig genutzt» neu: Namen und Vorschau kommen immer aus dem aktuellen Eintrag, entfernte fallen weg */
-  function zeichneSpaeter() { clearTimeout(uhr); uhr = setTimeout(function () { if (panel) { zeichneHaeufig(); zeichneListe(); } }, 120); }
+  /* ---------- Panel: Stufe 1 (Kategorien) und Stufe 2 (Galerie, klappt seitlich neben der Liste auf) ---------- */
+  var panel = null, uhr = null, hoverUhr = null;
+  var HOVER_WARTE = 200;
+  var KAT_SYMBOL = { text: 'kasten', lernpfad: 'ziel', felder: 'feld', tabellen: 'tabelle', verzeichnisse: 'liste-nummer', seiten: 'seite', schaubilder: 'organigramm',
+    diagramme: 'diagramm-balken', symbole: 'stern', formen: 'formen', bilder: 'bild', eigene: 'bausteine' };
+  /* Liste UND «Häufig genutzt» UND offene Galerie neu: Namen und Vorschau kommen immer aus dem aktuellen Eintrag, entfernte fallen weg */
+  function zeichneSpaeter() { clearTimeout(uhr); uhr = setTimeout(zeichneAlles, 120); }
+  function zeichneAlles() {
+    if (!panel) return;
+    var a = document.activeElement, id = null, kat = null;
+    if (a && panel.el.contains(a)) { id = a.getAttribute('data-id'); kat = a.getAttribute('data-kat'); }
+    zeichneHaeufig(); zeichneListe(); if (panel.kat) zeichneFlyout(true);
+    if (id || kat) {
+      var neu = Array.prototype.filter.call(panel.el.querySelectorAll('.lw-ep-kachel, .lw-ep-zeile'), function (x) { return (id && x.getAttribute('data-id') === id) || (kat && x.getAttribute('data-kat') === kat); })[0];
+      if (neu) neu.focus({ preventScroll: true });
+    }
+  }
   function vorschauVon(e) {
     if (typeof e.vorschau === 'function') {
       try { var v = e.vorschau(); if (v) return v; } catch (er) { console.error('Vorschau', e.id, er); }
@@ -114,101 +129,217 @@
     var box = el('div', { class: 'lw-ep-symbol' }); box.appendChild(ui.sym(e.symbol || 'plus')); return box;
   }
   function kachel(e) {
-    var k = el('button', { type: 'button', class: 'lw-ep-kachel', title: e.name + ' einfügen (klicken oder ziehen)', draggable: 'true', 'data-id': e.id });
+    var k = el('button', { type: 'button', class: 'lw-ep-kachel', role: 'menuitem', tabindex: '-1', title: e.name + ' einfügen (klicken oder ziehen)', draggable: 'true', 'data-id': e.id });
     var bild = el('div', { class: 'lw-ep-bild' });
     k.appendChild(bild); k.appendChild(el('span', { class: 'lw-ep-name', text: e.name }));
     k.__eintrag = e;
     k.addEventListener('click', function () { ausfuehren(e); });
-    k.addEventListener('dragstart', function (ev) { ev.dataTransfer.setData('text/x-lw-einfuegen', e.id); ev.dataTransfer.effectAllowed = 'copy'; });
+    /* beim Ziehen die Galerie durchsichtig und «durchlässig» machen, damit man auf die Seite dahinter loslassen kann */
+    k.addEventListener('dragstart', function (ev) {
+      ev.dataTransfer.setData('text/x-lw-einfuegen', e.id); ev.dataTransfer.effectAllowed = 'copy';
+      setTimeout(function () { if (panel) panel.el.classList.add('lw-ep-zieht'); }, 0);
+    });
+    k.addEventListener('dragend', function () { if (panel) panel.el.classList.remove('lw-ep-zieht'); });
     return k;
   }
   /* Vorschauen erst zeichnen, wenn die Kachel in Sichtweite kommt (über 500 Kacheln) */
   var fuellUhr = null;
   function fuelleSichtbare() {
     if (!panel) return;
-    var box = panel.rolle.getBoundingClientRect(), oben = box.top - 300, unten = box.bottom + 600;
     Array.prototype.forEach.call(panel.el.querySelectorAll('.lw-ep-kachel'), function (k) {
-      var b = k.firstChild; if (!b || b.firstChild || !k.__eintrag) return;
-      var r = k.getBoundingClientRect(); if (r.bottom < oben || r.top > unten) return;
+      var b = k.firstChild; if (!b || b.firstChild || !k.__eintrag || k.offsetParent === null) return;
+      var rl = k.closest('.lw-ep-scroll'), box = (rl || panel.el).getBoundingClientRect(), r = k.getBoundingClientRect();
+      if (r.bottom < box.top - 300 || r.top > box.bottom + 600) return;
       b.appendChild(vorschauVon(k.__eintrag));
     });
   }
   function fuelleBald() { clearTimeout(fuellUhr); fuellUhr = setTimeout(fuelleSichtbare, 60); }
+  /* Roving tabindex: pro Bereich genau ein Tab-Halt, Pfeile bewegen darin */
+  function rove(bereich, ziel) {
+    var items = bereich.querySelectorAll('.lw-ep-kachel, .lw-ep-zeile'); if (!items.length) return;
+    ziel = ziel && bereich.contains(ziel) ? ziel : items[0];
+    Array.prototype.forEach.call(items, function (x) { x.setAttribute('tabindex', x === ziel ? '0' : '-1'); });
+  }
 
   function zeichneHaeufig() {
     if (!panel) return;
     var h = panel.haeufigEl; h.textContent = '';
-    P.haeufig(12).forEach(function (e) { h.appendChild(kachel(e)); });
-    fuelleBald();
+    P.haeufig(4).forEach(function (e) { h.appendChild(kachel(e)); });
+    rove(panel.haeufigBox); fuelleBald();
+  }
+  function nachKategorie(q) {
+    var nach = {}; alle().forEach(function (e) {
+      if (q && (e.name + ' ' + (e.suchwoerter || '') + ' ' + KAT[e.kat].name).toLowerCase().indexOf(q) < 0) return;
+      (nach[e.kat] = nach[e.kat] || []).push(e);
+    });
+    return nach;
+  }
+  /* Kacheln einer Kategorie, nach Gruppen mit Zwischenüberschrift */
+  function gruppiert(ziel, es) {
+    var gr = null, raster = null;
+    es.forEach(function (e) {
+      if (e.gruppe !== gr || !raster) {
+        gr = e.gruppe; if (gr) ziel.appendChild(el('h4', { class: 'lw-ep-g', text: gr }));
+        raster = el('div', { class: 'lw-ep-raster' }); ziel.appendChild(raster);
+      }
+      raster.appendChild(kachel(e));
+    });
   }
   function zeichneListe() {
-    var q = (panel.suche.value || '').trim().toLowerCase(), liste = panel.liste;
-    liste.textContent = '';
-    var nachKat = {}; alle().forEach(function (e) {
-      if (q && (e.name + ' ' + (e.suchwoerter || '') + ' ' + KAT[e.kat].name).toLowerCase().indexOf(q) < 0) return;
-      (nachKat[e.kat] = nachKat[e.kat] || []).push(e);
-    });
-    panel.haeufigBox.hidden = !!q;
-    var marken = panel.marken; marken.textContent = '';
-    P.KATEGORIEN.forEach(function (k) {
-      var es = nachKat[k.id]; if (!es || !es.length) return;
-      var sek = el('section', { class: 'lw-ep-kat', 'data-kat': k.id }, [el('h3', { class: 'lw-ep-h', text: k.name + ' (' + es.length + ')' })]);
-      var gr = null, raster = null;
-      es.forEach(function (e) {
-        if (e.gruppe !== gr || !raster) {
-          gr = e.gruppe; if (gr) sek.appendChild(el('h4', { class: 'lw-ep-g', text: gr }));
-          raster = el('div', { class: 'lw-ep-raster' }); sek.appendChild(raster);
-        }
-        raster.appendChild(kachel(e));
+    var q = (panel.suche.value || '').trim().toLowerCase(), nach = nachKategorie(q);
+    panel.stufe1.hidden = !!q; panel.suchRolle.hidden = !q;
+    if (q) {
+      if (panel.kat) schliesseKat();
+      var sr = panel.suchRolle; sr.textContent = '';
+      P.KATEGORIEN.forEach(function (k) {
+        var es = nach[k.id]; if (!es || !es.length) return;
+        var sek = el('section', { class: 'lw-ep-kat', 'data-kat': k.id }, [el('h3', { class: 'lw-ep-h', text: k.name + ' (' + es.length + ')' })]);
+        gruppiert(sek, es); sr.appendChild(sek);
       });
-      liste.appendChild(sek);
-      var m = el('button', { type: 'button', class: 'lw-ep-marke', text: k.name });
-      m.addEventListener('click', function () { zuSektion(sek); });
-      marken.appendChild(m);
+      if (!sr.firstChild) sr.appendChild(el('p', { class: 'lw-ep-leer', text: 'Nichts gefunden. Versuch ein anderes Wort.' }));
+      rove(sr); fuelleBald(); return;
+    }
+    var l = panel.katListe; l.textContent = '';
+    P.KATEGORIEN.forEach(function (k) {
+      var n = (nach[k.id] || []).length; if (!n) return;
+      var z = el('button', { type: 'button', class: 'lw-ep-zeile', role: 'menuitem', tabindex: '-1', 'aria-haspopup': 'true', 'aria-expanded': panel.kat === k.id ? 'true' : 'false', 'data-kat': k.id }, [
+        el('span', { class: 'lw-ep-zsym' }, ui.sym(KAT_SYMBOL[k.id] || 'plus')), el('span', { class: 'lw-ep-zname', text: k.name }),
+        el('span', { class: 'lw-ep-zahl', text: String(n) }), el('span', { class: 'lw-ep-zpfeil' }, ui.sym('chevron-rechts'))]);
+      if (panel.kat === k.id) z.classList.add('lw-ep-zeile--an');
+      z.addEventListener('click', function (ev) { clearTimeout(hoverUhr); oeffneKat(k.id); if (ev.detail === 0) fokusErste(); });
+      z.addEventListener('pointerenter', function (ev) {
+        if (ev.pointerType !== 'mouse' || panel.kat === k.id) return;
+        clearTimeout(hoverUhr); hoverUhr = setTimeout(function () { if (panel && z.matches(':hover')) oeffneKat(k.id); }, HOVER_WARTE);
+      });
+      z.addEventListener('pointerleave', function () { clearTimeout(hoverUhr); });
+      l.appendChild(z);
     });
-    if (!liste.firstChild) liste.appendChild(el('p', { class: 'lw-ep-leer', text: 'Nichts gefunden. Versuch ein anderes Wort.' }));
-    fuelleBald();
+    rove(l, l.querySelector('.lw-ep-zeile--an')); fuelleBald();
   }
-  /* nur die Liste rollen, nie das Panel selbst (scrollIntoView verschob sonst Kopf und Sprungmarken) */
-  function zuSektion(sek) { if (!panel || !sek) return; panel.rolle.scrollTop = sek.offsetTop; panel.el.scrollTop = 0; fuelleBald(); }
+  function markiereZeilen() {
+    if (!panel) return;
+    Array.prototype.forEach.call(panel.katListe.querySelectorAll('.lw-ep-zeile'), function (z) {
+      var an = z.getAttribute('data-kat') === panel.kat;
+      z.classList.toggle('lw-ep-zeile--an', an); z.setAttribute('aria-expanded', an ? 'true' : 'false');
+    });
+  }
+  /* Stufe 2: Inhalt einer Kategorie in der Galerie neben dem Panel */
+  function zeichneFlyout(behalteRolle) {
+    var id = panel.kat, k = KAT[id], es = (nachKategorie('')[id]) || [], fr = panel.flyRolle, pos = fr.scrollTop;
+    panel.flyKopfName.textContent = k.name + ' (' + es.length + ')'; panel.flyout.setAttribute('aria-label', k.name);
+    fr.textContent = ''; gruppiert(fr, es);
+    panel.flyout.hidden = false; rove(fr);
+    fr.scrollTop = behalteRolle ? pos : 0; fuelleBald();
+  }
+  function oeffneKat(id) {
+    if (!panel || !KAT[id]) return;
+    if (panel.suche.value) { panel.suche.value = ''; zeichneListe(); }
+    panel.kat = id; markiereZeilen(); zeichneFlyout(false);
+  }
+  function schliesseKat() {
+    if (!panel) return;
+    panel.kat = null; panel.el.classList.remove('lw-ep-zieht'); panel.flyout.hidden = true; panel.flyRolle.textContent = ''; markiereZeilen();
+  }
+  function fokusErste() { var t = panel && panel.flyRolle.querySelector('.lw-ep-kachel'); if (t) t.focus(); }
+  function zurueckZuStufe1() {
+    var id = panel.kat; schliesseKat();
+    var z = id && panel.katListe.querySelector('[data-kat="' + id + '"]'); if (z) { rove(panel.katListe, z); z.focus(); }
+  }
+  /* Pfeiltasten: nächster Eintrag in der Richtung (nach Lage auf dem Bildschirm, gilt für Liste und Raster) */
+  function nachbar(items, cur, richtung) {
+    var r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, best = null, bd = 1e9;
+    items.forEach(function (x) {
+      if (x === cur || x.offsetParent === null) return;
+      var b = x.getBoundingClientRect(), dx = b.left + b.width / 2 - cx, dy = b.top + b.height / 2 - cy, ok = false, d = 0;
+      if (richtung === 'ArrowRight') { ok = dx > 4 && Math.abs(dy) < r.height / 2; d = dx; }
+      else if (richtung === 'ArrowLeft') { ok = dx < -4 && Math.abs(dy) < r.height / 2; d = -dx; }
+      else if (richtung === 'ArrowDown') { ok = dy > 4 && b.top >= r.bottom - r.height * 0.5; d = (b.top - r.top) * 3 + Math.abs(dx); }
+      else if (richtung === 'ArrowUp') { ok = dy < -4 && b.bottom <= r.top + r.height * 0.5; d = (r.top - b.top) * 3 + Math.abs(dx); }
+      if (ok && d < bd) { bd = d; best = x; }
+    });
+    return best;
+  }
+  function onTaste(ev) {
+    if (!panel) return;
+    var t = ev.target, k = ev.key, flyout = panel.flyout;
+    if (k === 'Escape') {
+      ev.preventDefault(); ev.stopPropagation();
+      if (t === panel.suche && panel.suche.value) { panel.suche.value = ''; zeichneListe(); return; }
+      if (flyout.contains(t)) { zurueckZuStufe1(); return; }
+      P.zu(); return;
+    }
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(k) < 0) return;
+    if (t === panel.suche) {
+      if (k === 'ArrowDown') { var e0 = panel.suchRolle.hidden ? panel.katListe.querySelector('.lw-ep-zeile') : panel.suchRolle.querySelector('.lw-ep-kachel'); if (e0) { ev.preventDefault(); e0.focus(); } }
+      return;
+    }
+    if (!t.closest || !t.closest('.lw-ep-zeile, .lw-ep-kachel')) return;
+    ev.preventDefault();
+    var imFly = flyout.contains(t), bereich = imFly ? panel.flyRolle : panel.suchRolle.hidden ? panel.stufe1 : panel.suchRolle;
+    if (t.classList.contains('lw-ep-zeile') && (k === 'ArrowRight')) { oeffneKat(t.getAttribute('data-kat')); fokusErste(); return; }
+    var items = Array.prototype.slice.call(bereich.querySelectorAll('.lw-ep-kachel, .lw-ep-zeile')), ziel = null;
+    if (k === 'Home') ziel = items[0]; else if (k === 'End') ziel = items[items.length - 1]; else ziel = nachbar(items, t, k);
+    if (ziel) { ziel.focus(); return; }
+    if (imFly && k === 'ArrowLeft') { zurueckZuStufe1(); return; }
+    if (k === 'ArrowUp' && !imFly) panel.suche.focus();
+  }
   function lage() {
     if (!panel) return;
     var wl = document.getElementById('lw-werkzeugleiste'), r = wl ? wl.getBoundingClientRect() : { right: 60, top: 120, bottom: window.innerHeight - 40 };
-    var top = Math.max(8, r.top), h = Math.max(260, window.innerHeight - top - 48);
-    panel.el.style.left = Math.round(r.right + 6) + 'px'; panel.el.style.top = Math.round(top) + 'px'; panel.el.style.height = Math.round(h) + 'px';
+    var top = Math.max(8, r.top), h = Math.max(260, window.innerHeight - top - 48), links = Math.round(r.right + 6);
+    panel.el.style.left = links + 'px'; panel.el.style.top = Math.round(top) + 'px'; panel.el.style.height = Math.round(h) + 'px';
+    var frei = window.innerWidth - (links + panel.el.offsetWidth + 6) - 12;
+    panel.flyout.style.width = Math.max(240, Math.min(480, frei)) + 'px';
   }
   P.offen = function () { return !!panel; };
   P.zu = function () {
     if (!panel) return;
+    clearTimeout(hoverUhr);
     window.removeEventListener('resize', panel.lage);
     document.removeEventListener('dragover', panel.ueber, true); document.removeEventListener('drop', panel.fallen, true);
+    document.removeEventListener('pointerdown', panel.aussen, true);
     panel.el.remove(); panel = null;
     LW.melde && LW.melde('einfuegepanel', false);
   };
+  /* zeige(kat): Panel öffnen; mit Kategorie klappt gleich deren Galerie (Stufe 2) auf */
   P.zeige = function (kat) {
     if (!panel) baue();
     lage();
-    if (kat && KAT[kat]) setTimeout(function () { var s = panel && panel.liste.querySelector('[data-kat="' + kat + '"]'); if (s) zuSektion(s); }, 30);
+    if (kat && KAT[kat]) oeffneKat(kat);
     return true;
   };
   P.umschalten = function (kat) { if (panel && !kat) { P.zu(); return; } P.zeige(kat); };
   function baue() {
     var suche = el('input', { type: 'search', class: 'lw-ep-suche', id: 'lw-ep-suche', placeholder: 'Suchen: Kasten, Tabelle, Pfeil …', 'aria-label': 'Einfügbares suchen' });
     var zu = ui.symbolknopf('schliessen', 'Panel schliessen', function () { P.zu(); });
-    var haeufigEl = el('div', { class: 'lw-ep-raster lw-ep-haeufig' });
-    var haeufigBox = el('section', { class: 'lw-ep-kat' }, [el('h3', { class: 'lw-ep-h', text: 'Häufig genutzt' }), haeufigEl]);
-    var marken = el('div', { class: 'lw-ep-marken', role: 'navigation', 'aria-label': 'Kategorien' });
-    var liste = el('div', { class: 'lw-ep-liste' });
-    var rolle = el('div', { class: 'lw-ep-rolle' }, [haeufigBox, liste]);
+    var haeufigEl = el('div', { class: 'lw-ep-raster lw-ep-haeufig', role: 'group', 'aria-label': 'Häufig genutzt' });
+    var haeufigBox = el('section', { class: 'lw-ep-kat lw-ep-haeufigbox' }, [el('h3', { class: 'lw-ep-h', text: 'Häufig genutzt' }), haeufigEl]);
+    var katListe = el('div', { class: 'lw-ep-katliste', role: 'menu', 'aria-label': 'Einfügen: Kategorien' });
+    var stufe1 = el('div', { class: 'lw-ep-stufe1 lw-ep-scroll' }, [katListe, haeufigBox]);
+    var suchRolle = el('div', { class: 'lw-ep-suchrolle lw-ep-scroll', role: 'menu', 'aria-label': 'Suchergebnisse', hidden: 'hidden' });
+    var flyKopfName = el('span', { class: 'lw-ep-flyname' });
+    var zurueck = el('button', { type: 'button', class: 'lw-ep-zurueck', 'aria-label': 'Zurück zu den Kategorien', title: 'Zurück zu den Kategorien (Esc)' }, [ui.sym('pfeil-links'), el('span', { text: 'Zurück' })]);
+    var flyRolle = el('div', { class: 'lw-ep-flyrolle lw-ep-scroll', role: 'menu' });
+    var flyout = el('div', { class: 'lw-ep-flyout lw-glas lw-glas--vorn', hidden: 'hidden', role: 'group' }, [el('div', { class: 'lw-ep-flykopf' }, [zurueck, flyKopfName]), flyRolle]);
     var d = el('aside', { class: 'lw-einfuegepanel lw-glas lw-glas--vorn', role: 'complementary', 'aria-label': 'Einfügen', id: 'lw-einfuegepanel' }, [
-      el('div', { class: 'lw-ep-kopf' }, [el('h2', { text: 'Einfügen' }), zu]), suche, marken, rolle,
-      el('p', { class: 'lw-ep-tipp', text: 'Klicken fügt an der Schreibmarke ein. Ziehen fügt dort ein, wo du loslässt.' })]);
+      el('div', { class: 'lw-ep-kopf' }, [el('h2', { text: 'Einfügen' }), zu]), suche, stufe1, suchRolle,
+      el('p', { class: 'lw-ep-tipp', text: 'Klicken fügt an der Schreibmarke ein. Ziehen fügt dort ein, wo du loslässt.' }), flyout]);
     /* unter der Dialog-Ebene (#lw-dialoge z 50), über der Arbeitsfläche: offene Dialoge liegen damit über dem Panel */
     document.body.appendChild(d);
-    panel = { el: d, suche: suche, liste: liste, marken: marken, haeufigEl: haeufigEl, haeufigBox: haeufigBox, lage: lage, rolle: rolle };
-    rolle.addEventListener('scroll', fuelleBald, { passive: true });
+    panel = { el: d, suche: suche, katListe: katListe, stufe1: stufe1, suchRolle: suchRolle, haeufigEl: haeufigEl, haeufigBox: haeufigBox, lage: lage,
+      flyout: flyout, flyRolle: flyRolle, flyKopfName: flyKopfName, kat: null };
+    [stufe1, suchRolle, flyRolle].forEach(function (r) { r.addEventListener('scroll', fuelleBald, { passive: true }); });
+    zurueck.addEventListener('click', function () { zurueckZuStufe1(); });
     suche.addEventListener('input', zeichneSpaeter);
-    d.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); P.zu(); } });
+    /* der Tab-Halt wandert mit dem Fokus */
+    d.addEventListener('focusin', function (ev) {
+      var t = ev.target, b = t.closest && t.closest('.lw-ep-katliste, .lw-ep-haeufigbox, .lw-ep-suchrolle, .lw-ep-flyrolle');
+      if (b && t.matches('.lw-ep-kachel, .lw-ep-zeile')) rove(b, t);
+    });
+    d.addEventListener('keydown', onTaste);
+    /* Klick ausserhalb (auf die Seite) klappt nur die Galerie zu; das Panel bleibt */
+    panel.aussen = function (ev) { if (panel && panel.kat && !panel.el.contains(ev.target)) schliesseKat(); };
+    document.addEventListener('pointerdown', panel.aussen, true);
     panel.ueber = function (ev) { if (ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], 'text/x-lw-einfuegen') >= 0 && ev.target.closest && ev.target.closest('#lw-seiten')) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; } };
     panel.fallen = function (ev) {
       var id = ev.dataTransfer && ev.dataTransfer.getData('text/x-lw-einfuegen'); if (!id) return;

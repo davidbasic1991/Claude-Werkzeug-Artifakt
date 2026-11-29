@@ -257,7 +257,7 @@
   }
   function zeichneInhalt(id, blatt, ohneKopf) {
     var def = LW.bereiche && LW.bereiche.finde ? LW.bereiche.finde(id) : null;
-    if (!ohneKopf) {
+    if (!ohneKopf && !(id === 'claude' && LW.claudeChat)) {   // Claude-Bereich hat seinen eigenen Kopf «Claude» wie in Word
       blatt.appendChild(el('h2', { class: 'lw-panel-kopfzeile', text: def ? def.name : id }));
     }
     if (id === 'eigenschaften') zeichneEigenschaften(blatt);
