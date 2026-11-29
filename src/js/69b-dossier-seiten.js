@@ -119,7 +119,7 @@
     z.t(18.9, 18.9, 52, 18, [[S('ls', w, 'Titelseite Marke Nacht', 28, P.grund, { fett: true, ausrichtung: 'mitte' }), 'LS 1.05']], { fuell: P.gelb, radius: 4, vertikal: 'mitte', name: 'Marke' });
     z.t(18.9, o.bild ? 45.4 : 100, 172, 46, [[S('titel', w, 'Titelseite Titel Nacht', 52, P.hell, { fett: true, zeilenhoehe: 1.08 }), TXT.titel]], { name: 'Titel' });
     z.t(18.9, o.bild ? 99 : 150, 172, 25, [[S('sub', w, 'Titelseite Untertitel Nacht', 24, P.hell, { zeilenhoehe: 1.3 }), TXT.sub]], { name: 'Untertitel' });
-    if (o.bild) { z.f(18.9, 132.7, 172.2, 83, { fuell: P.feld, radius: 6.3, name: 'Fläche Bildgrund' }); z.b(18.9, 132.7, 172.2, 83, { name: 'Titelbild' }); }
+    if (o.bild) { z.f(18.9, 132.7, 172.2, 83, { fuell: P.feld, radius: 6.3, name: 'Fläche Bildgrund' }); z.b(18.9, 132.7, 172.2, 83, { radius: 6.3, name: 'Titelbild' }); }
     else z.f(18.9, 196, 60, 1.2, { fuell: P.gelb, name: 'Fläche Strich' });
     z.felder2(18.9, 232, 172.2, 15.5, 14, fo);
     return z;
@@ -398,6 +398,7 @@
       } else if (t.k === 'b') {
         m = mass(t);
         r = { id: LW.neueId('r'), typ: 'bild', platzhalter: null, rolle: 'frei', bloecke: [], x: m[0], y: m[1], b: m[2], h: m[3], medienId: null, alt: '', dekorativ: true };
+        if (o.radius) r.bildstil = { maske: 'rund', ecken: Math.min(o.radius, 20) };   // runde Ecken über den Bildstil (60b-bildstil.js), nicht über rahmen.stil: stil machte das Bild «mit Zusatzdaten»
         s.rahmen.push(r);   // ohne stil und name: sonst gilt das Bild als «mit Zusatzdaten» und lässt sich nicht ersetzen (60-bilder.js B.fremd)
       } else if (t.k === 'o') {
         m = mass(t);
