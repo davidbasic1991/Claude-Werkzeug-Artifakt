@@ -302,14 +302,20 @@
     if (v.versal === 'gross') c += 'text-transform:uppercase;';
     if (v.laufweite) c += 'letter-spacing:' + v.laufweite + 'pt;';
     if (v.ausrichtung === 'mitte') c += 'text-align:center;';
+    if (v.einzugLinks) c += 'margin-left:' + v.einzugLinks * 0.82 + 'mm;';
+    if (v.einzugRechts) c += 'margin-right:' + v.einzugRechts * 0.82 + 'mm;';
+    if (v.einzugErste) c += 'text-indent:' + v.einzugErste * 0.82 + 'mm;';
     if (v.davor) c += 'margin-top:' + v.davor * 0.82 + 'pt;';
     if (v.danach) c += 'margin-bottom:' + v.danach * 0.82 + 'pt;';
     return c;
   }
   V.vorschau = function (artId, sTeil) {
-    var def = artNach[artId], s = voll(def, sTeil), box = el('div', { class: 'lw-var-vorschau' });
+    var def = artNach[artId], s = voll(def, sTeil);
+    if (def && typeof def.vorschau === 'function') { var eigen = def.vorschau(s, V); if (eigen) return eigen; }   /* eigene Vorschau einer Art (z. B. Objekte) */
+    var box = el('div', { class: 'lw-var-vorschau' });
     var vorher = null;
     bauen(def, s).forEach(function (t) {
+      if (t.objekte) { var ph = document.createElement('p'); ph.textContent = '(' + (t.name || t.rolle) + ')'; ph.setAttribute('style', 'margin:0;font-size:8pt;color:#8A7060'); box.appendChild(ph); vorher = null; return; }
       if (t.absatz) {
         var v = t.absatz.vorlage || {}, p = document.createElement('p');
         p.setAttribute('style', vorlageStil(v)); p.innerHTML = LW.saeubern(t.absatz.html || '') || '&nbsp;';
