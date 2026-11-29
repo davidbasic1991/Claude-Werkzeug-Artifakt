@@ -118,6 +118,8 @@
     ids.forEach(function (id) { if (out.indexOf(id) < 0) out.push(id); });
     alle.forEach(function (r) { if (r.gruppe && out.indexOf(r.id) >= 0) gr[L.oberste(seite, r.gruppe)] = 1; });
     alle.forEach(function (r) { if (r.gruppe && gr[L.oberste(seite, r.gruppe)] && out.indexOf(r.id) < 0) out.push(r.id); });
+    var pos = {}; alle.forEach(function (r, i) { pos[r.id] = i; });   // Seitenreihenfolge: Doppelklick trifft den oberen Text in Gruppen (G1, Schaubilder)
+    out.sort(function (x, y) { return (pos[x] == null ? 1e9 : pos[x]) - (pos[y] == null ? 1e9 : pos[y]); });
     return out;
   };
   /* Rahmenliste -> Einheiten: eine (oberste) Gruppe oder ein einzelnes Objekt ist je eine Einheit [[r, r], [r], …] */
