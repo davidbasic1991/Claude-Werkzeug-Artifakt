@@ -18,3 +18,9 @@
 .lw-chat-eingabe{flex:1 1 auto;min-height:44px;max-height:140px;resize:vertical}
 .lw-chat-senden{flex:none}
 .lw-chat--aus .lw-chat-verlauf,.lw-chat--aus .lw-chat-zeile,.lw-chat--aus .lw-chat-wahl{opacity:var(--aus,.5)}
+/* schmaler Bereich (ab ca. 190 px): Auswahlen untereinander, Eingabe über die ganze Breite, Senden darunter rechts */
+.lw-chat-wahl{flex-wrap:wrap}
+.lw-chat-wahl .lw-auswahl{flex:1 1 100%;width:100%}
+.lw-chat-zeile{flex-direction:column;align-items:stretch}
+.lw-chat-eingabe{width:100%;box-sizing:border-box;min-height:56px}
+.lw-chat-senden{align-self:flex-end}
