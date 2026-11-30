@@ -2,7 +2,7 @@
    Aufruf: node material-bau/werkzeug/test-blattdesign-word.js   (aus dem Ordner des Lernwerkzeugs)
    Geprüft (ganze Datei mit docx): Kennung «LW-BlattDesign» in docProps/custom.xml (E13 b) und ihr Lesen im Import (LW.wordImport._blattKennung);
    Schmuck als Bilder mit dem Namen «Schmuck (Blatt-Design) …» hinter dem Text; Titelmarke als Absatzlinie unten (E14 a); Nummer des Auftrags mit Fläche
-   (numbering.xml); Infokasten ohne Kopfzeile, Linien oben/unten (Bauhaus) und zwei Spalten; Seite 1 und Folgeseiten (E7 b).
+   (numbering.xml); Infokasten ohne Kopfzeile (leer: trotzdem eine Zeile), Linien oben/unten (Bauhaus) und zwei Spalten; Seite 1 und Folgeseiten (E7 b).
    Ohne Blatt-Design: dieselbe XML wie die alte 45-export-word.js (mit LW_ALT_45=<Datei> verglichen; sonst übersprungen). NICHT geprüft: Word selbst. */
 'use strict';
 var fs = require('fs'), vm = require('vm'), path = require('path');
@@ -112,7 +112,7 @@ var bl = function () { return [
   { id: 't', typ: 'absatz', vorlage: 'titel', html: 'Titel' },
   { id: 'k', typ: 'kasten', art: 'info', text: '', eintraege: [{ titel: '', text: 'a' }, { titel: '', text: 'b' }, { titel: '', text: 'c' }, { titel: '', text: 'd' }] },
   { id: 'a', typ: 'absatz', vorlage: 'auftrag', html: 'Auftrag' }]; };
-var dv = mitDesign(L, 'blatt-vektor', bl(), 2), db = mitDesign(L, 'blatt-bauhaus', bl(), 1);
+var dv = mitDesign(L, 'blatt-vektor', bl(), 2), db = mitDesign(L, 'blatt-bauhaus', bl().concat([{ id: 'k2', typ: 'kasten', art: 'info', text: '', eintraege: [{ titel: '', text: '' }, { titel: '', text: '' }] }]), 1);
 teile(neu, dv).then(function (x) {
   pruefe('Kennung in docProps/custom.xml: LW-BlattDesign = blatt-vektor;1', /name="LW-BlattDesign"[^>]*>\s*<vt:lpwstr>blatt-vektor;1<\/vt:lpwstr>/.test(x.cu));
   gleich('Import liest die Kennung', L.wordImport && L.wordImport._blattKennung ? L.wordImport._blattKennung(x.cu) : null, { id: 'blatt-vektor', fassung: 1 });
@@ -129,6 +129,7 @@ teile(neu, dv).then(function (x) {
   pruefe('Bauhaus: Kennung blatt-bauhaus;1', /<vt:lpwstr>blatt-bauhaus;1<\/vt:lpwstr>/.test(x.cu));
   pruefe('Bauhaus: Infokasten mit Linie oben und unten (161616)', /<w:top w:val="single" w:color="161616" w:sz="15"\/>|<w:top [^>]*w:color="161616"[^>]*w:sz="15"/.test(x.doc) && /<w:bottom [^>]*w:color="161616"[^>]*w:sz="15"|<w:bottom w:val="single" w:color="161616" w:sz="15"/.test(x.doc));
   pruefe('Bauhaus: Titel mit Linie unten (Marke rechts: Linie 161616)', /<w:name w:val="(?:Title|Titel)"\/>(?:(?!<\/w:style>)[\s\S])*<w:bottom [^>]*w:color="161616"/.test(x.st));
+  pruefe('Leerer Infokasten: jede Tabelle hat mindestens eine Zeile (Word)', x.doc.split('<w:tbl>').slice(1).every(function (t) { return t.slice(0, t.indexOf('</w:tbl>')).indexOf('<w:tr') >= 0; }));
   pruefe('Bauhaus: Titelschrift Jost benannt', /w:ascii="Jost"/.test(x.st));
   /* ohne Blatt-Design wie bisher */
   if (!alt) { console.log('(Vergleich mit alter 45-export-word.js übersprungen: LW_ALT_45 nicht gesetzt)'); return null; }

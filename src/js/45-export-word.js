@@ -516,7 +516,9 @@
     });
     // Blatt-Designs: Nummer des Auftrags (stil.bausteine.nummer) mit Fläche und Schriftfarbe; Kreis oder Quadrat kennt die Word-Nummerierung nicht
     var bn = doc.blattDesign && doc.stil && doc.stil.bausteine && doc.stil.bausteine.nummer, bf = bn && bn.flaeche ? farbHex(doc, bn.flaeche, null) : null;
-    if (bf) lv[0].style.run = { color: farbHex(doc, bn.text, 'FFFFFF'), bold: true, shading: { type: D.ShadingType.CLEAR, color: 'auto', fill: bf } };
+    // nur wenn allein die Vorlage «auftrag» Ebene 0 nutzt (sonst bekämen andere gezählte Überschriften dieselbe Fläche wie im Editor nicht)
+    var nurAuftrag = Object.keys(doc.vorlagen || {}).every(function (id) { var x = doc.vorlagen[id]; return !x || x.nummer !== '1' || id === 'auftrag'; });
+    if (bf && nurAuftrag) lv[0].style.run = { color: farbHex(doc, bn.text, 'FFFFFF'), bold: true, shading: { type: D.ShadingType.CLEAR, color: 'auto', fill: bf } };
     return { reference: 'lw-ueberschrift', levels: lv };
   }
   var FEST = { titel: ['Title', 'Title'], u1: ['Heading1', 'heading 1'], u2: ['Heading2', 'heading 2'], u3: ['Heading3', 'heading 3'], u4: ['Heading4', 'heading 4'] };
@@ -1315,6 +1317,7 @@
       zeile(pa);
     });
     if (zweiSpalten && (spalteL.length || spalteR.length)) zeileZwei(spalteL, spalteR);
+    if (!rows.length) zeile([para([])]);   // Kasten ohne Kopf und ohne Inhalt (z. B. leerer Infokasten): eine leere Zeile, Word braucht mindestens eine
     if (p.loesung) {
       var strich = { style: D.BorderStyle.DASHED, size: 6, color: F.rand };
       var lp = para([reintext('Lösung: ', { bold: true })].concat(lauf(p.loesung)));

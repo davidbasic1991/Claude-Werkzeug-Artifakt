@@ -72,7 +72,9 @@
   function hatSchmuck(doc) { return liste(doc && doc.master).some(function (r) { return r && r.schmuck; }); }
   M.hatSchmuck = hatSchmuck;
   function schmuckAufSeite(doc, seite, l) {
-    var si = (doc.seiten || []).indexOf(seite), f = (LW.seitenFormat && si >= 0 ? LW.seitenFormat(doc, si) : null) || doc.format || { b: 210, h: 297 };
+    var si = (doc.seiten || []).indexOf(seite);
+    if (si < 0 && seite && seite.id) (doc.seiten || []).forEach(function (s, i) { if (si < 0 && s && s.id === seite.id) si = i; });   // Kopie einer Seite: über die id
+    var f = (LW.seitenFormat && si >= 0 ? LW.seitenFormat(doc, si) : null) || doc.format || { b: 210, h: 297 };
     var dx = (+f.b || 210) - 210, dy = (+f.h || 297) - 297, out = [];
     l.forEach(function (r) {
       if (!r || !r.schmuck) { out.push(r); return; }

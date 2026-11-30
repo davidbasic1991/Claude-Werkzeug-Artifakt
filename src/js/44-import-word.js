@@ -1562,11 +1562,15 @@
        (LW.blattDesign, Opus A); die Schmuckbilder hat dokumentPlan schon weggelassen. Fehlt das Design in der App, bleibt das Dokument wie gelesen. */
     var designSetzen = Promise.resolve();
     if (zip.blattDesign && LW.blattDesign && LW.blattDesign.aufDoc && (!LW.blattDesign.finde || LW.blattDesign.finde(zip.blattDesign.id))) {
-      var bdId = zip.blattDesign.id;
+      var bdId = zip.blattDesign.id, BDF = ['vorlagen', 'stil', 'farben', 'designFarben', 'design', 'master', 'objektformate', 'blattDesign', 'vorlagenpaket', 'raender'], sicher = {};
+      BDF.forEach(function (k) { sicher[k] = d[k] === undefined ? undefined : JSON.parse(JSON.stringify(d[k])); });
       designSetzen = Promise.resolve(LW.blattDesign.vorbereiten ? LW.blattDesign.vorbereiten(d, bdId) : null).then(function (medien) {
         LW.blattDesign.aufDoc(d, bdId, { raender: false, medien: medien || undefined });
         ber.blattDesign = bdId;
-      }).catch(function (e) { console.error('LW Word-Import: Blatt-Design', e); });
+      }).catch(function (e) {   // halb angewendet: das Dokument bleibt so, wie es aus Word gelesen wurde
+        console.error('LW Word-Import: Blatt-Design', e);
+        BDF.forEach(function (k) { if (sicher[k] === undefined) delete d[k]; else d[k] = sicher[k]; });
+      });
     }
     return designSetzen.then(function () { return LW.ablage.speichern(d); }).then(function () {
       if (!offen) return null;
