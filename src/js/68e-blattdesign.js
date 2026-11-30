@@ -19,6 +19,11 @@
   BD.liste = function () { return Array.isArray(LW.blattDesignDaten) ? LW.blattDesignDaten.filter(gueltig) : []; };
   BD.finde = function (id) { if (id && typeof id === 'object') return gueltig(id) ? id : null; return BD.liste().filter(function (p) { return p.id === id; })[0] || null; };
   BD.aktuell = function (doc) { doc = doc || LW.zustand.doc; var b = doc && doc.blattDesign; return b && typeof b === 'object' && typeof b.id === 'string' ? b : null; };
+  /* Formatvorlagen-Galerie (Ziel 4): mit Blatt-Design zuerst die Vorlagen des Designs (Marke ausDesign), dann die übrigen in ihrer Reihenfolge */
+  BD.ordne = function (liste, doc) {
+    var b = BD.aktuell(doc); if (!b || !Array.isArray(liste)) return liste;
+    return liste.filter(function (v) { return v && v.ausDesign === b.id; }).concat(liste.filter(function (v) { return !v || v.ausDesign !== b.id; }));
+  };
   /* Blatt-Designs gibt es nur für die Art «Dokument», nicht für Präsentationen und Lernpfad-Dossiers (E8 a, E22 a) */
   BD.passt = function (doc) { return !!(doc && doc.art === 'dokument' && !doc.lernpfad); };
 
@@ -65,6 +70,14 @@
   }
   /* Bilder des Schmucks (datenUrl) vor dem Anwenden als Medien ablegen -> Promise<{ index: medienId }>. Gemerkt je Dokument und Paket. */
   var medienCache = {};
+  /* data:-Adresse (base64 oder Text, z. B. data:image/svg+xml;utf8,<svg…>) -> Medium */
+  function bildAusDatenUrl(url, name) {
+    var m = /^data:([^;,]+)((?:;[^;,]*)*),(.*)$/.exec(String(url || ''));
+    if (!m) return Promise.reject(new Error('Das Bild lässt sich nicht lesen.'));
+    if (/;base64/.test(m[2])) return LW.medien.ausDataUrl(url, name);
+    var text; try { text = decodeURIComponent(m[3]); } catch (e) { text = m[3]; }
+    return LW.medien.ausBlob(new Blob([text], { type: m[1] }), name);
+  }
   BD.vorbereiten = function (doc, id) {
     var p = BD.finde(id); if (!p || !doc) return Promise.resolve({});
     var key = doc.id + '|' + p.id + '|' + (p.fassung || 1);
@@ -73,7 +86,7 @@
     (p.schmuck || []).forEach(function (r, i) {
       if (!r || r.typ !== 'bild' || !r.datenUrl || !LW.medien) return;
       kette = kette.then(function () {
-        return LW.medien.ausDataUrl(r.datenUrl, p.name + ' Schmuck').then(function (m) { return LW.medien.speichere(m, doc.id); }).then(function (m) { out[i] = m.id; })
+        return bildAusDatenUrl(r.datenUrl, p.name + ' Schmuck').then(function (m) { return LW.medien.speichere(m, doc.id); }).then(function (m) { out[i] = m.id; })
           .catch(function (e) { console.error('LW Blatt-Design: Bild des Schmucks', e); });
       });
     });

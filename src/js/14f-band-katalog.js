@@ -109,6 +109,7 @@
 
     function zeichne() {
       var vorlagen = LW.vorlagenListe ? LW.vorlagenListe() : [];
+      if (LW.blattDesign && LW.blattDesign.ordne) vorlagen = LW.blattDesign.ordne(vorlagen);   /* Arbeitsblatt-Designs (Ziel 4): Vorlagen des Designs zuerst */
       var akt = aktuelleVorlageEindeutig();
       var grund = LW.befehlAktiv ? LW.befehlAktiv('vorlage.setzen') : true;
       var gesperrt = grund !== true;
@@ -154,6 +155,7 @@
     auf.addEventListener('mousedown', function (e) { e.preventDefault(); });
     auf.addEventListener('click', function () {
       var vorlagen = LW.vorlagenListe ? LW.vorlagenListe() : [];
+      if (LW.blattDesign && LW.blattDesign.ordne) vorlagen = LW.blattDesign.ordne(vorlagen);   /* Arbeitsblatt-Designs (Ziel 4): Vorlagen des Designs zuerst */
       var akt = aktuelleVorlageEindeutig();
       var kacheln = vorlagen.map(function (v) { return baueVorlageKachel(v, v.id === akt, anwenden); });
       var verw = el('button', { type: 'button', class: 'lw-knopf lw-knopf--ghost lw-knopf--klein', text: 'Formatvorlagen verwalten …' });
@@ -168,7 +170,8 @@
         k.addEventListener('click', function () { if (k.getAttribute('aria-disabled') === 'true') return; schliesseGalerie(); LW.fuehreAus(id); });
         fuss.appendChild(k);
       });
-      oeffneGalerie(auf, 'Formatvorlagen', kacheln, fuss);
+      var bdA = LW.blattDesign && LW.blattDesign.aktuell ? LW.blattDesign.aktuell() : null;
+      oeffneGalerie(auf, bdA ? 'Formatvorlagen · Design ' + (bdA.name || bdA.id) : 'Formatvorlagen', kacheln, fuss);
     });
 
     LW.bandO.aktualisiererHinzu(zeichne);

@@ -108,6 +108,9 @@ pruefe('16-rahmen: Kartenreihe nur bei Dokument, «Leeres Blatt / Mit Musterblat
 pruefe('16-rahmen: LW.neu mit opt.blatt legt Bilder vorher ab', ra.indexOf('BD.vorbereiten(doc, blatt.id)') > 0 && ra.indexOf('BD.musterblatt(doc, blatt.id)') > 0);
 var fv = lies('js/17c-bereich-formatvorlagen.js');
 pruefe('17c: Empfohlen zeigt zuerst die Vorlagen des Designs (Ziel 4)', fv.indexOf("v.ausDesign === bd") > 0 && fv.indexOf("'Design: '") > 0);
+pruefe('14f: Formatvorlagen im Band mit Vorlagen des Designs zuerst (Ziel 4)', (lies('js/14f-band-katalog.js').match(/LW\.blattDesign\.ordne\(vorlagen\)/g) || []).length === 2);
+var o1 = BD.ordne([{ id: 'a' }, { id: 'b', ausDesign: 'x' }], { blattDesign: { id: 'x' } });
+pruefe('ordne: Vorlagen des Designs zuerst, ohne Design unverändert', o1[0].id === 'b' && BD.ordne([{ id: 'a' }], {}).length === 1);
 pruefe('14c: Knopf «Blatt-Design» im Band', lies('js/14c-band-daten.js').indexOf("b: 'blattdesign.zeigen'") > 0);
 var rf = JSON.parse(lies('REIHENFOLGE.json'));
 pruefe('REIHENFOLGE: 68e nach 68b, CSS da', rf.indexOf('js/68e-blattdesign.js') > rf.indexOf('js/68b-vorlagenpakete.js') && rf.indexOf('css/68e-blattdesign.css') > 0);
