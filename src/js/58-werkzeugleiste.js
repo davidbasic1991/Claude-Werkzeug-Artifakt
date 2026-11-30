@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   var LW = window.LW, ui = LW.ui, E = LW.editor;
-  var MODI = ['auswahl', 'text', 'textrahmen', 'form', 'abstand', 'hand', 'lupe'];
+  var MODI = ['auswahl', 'text', 'textrahmen', 'form', 'abstand', 'hand', 'lupe', 'zauberstab-bild', 'zauberstab-objekte'];   // Zauberstäbe: 59c/59d (Wunsch David 30.11.2026)
   var PT_JE_MM = 72 / 25.4;
   var STUFEN = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];   // Zoomstufen des Studios (band.js ZOOM_STUFEN)
   var TIPP_MS = 300, LANG_MS = 400, BLAETTER_ANTEIL = 0.87;
@@ -22,7 +22,7 @@
   var gehalten = false, seit = 0, rueck = false, mausDa = false;           // Leertaste: gehalten, Zeit, Umschalt, Mausdruck dazwischen
   var modus = 'auswahl', vorher = null;   // vorher: Art vor der vorübergehenden Hand (Leertaste)
   var aktiveFormId = 'rechteck';
-  var gruppenWahl = { text: 'text', form: 'rechteck', ansicht: 'lupe' };
+  var gruppenWahl = { text: 'text', form: 'rechteck', ansicht: 'lupe', zauberstab: 'zauberstab-bild' };
   var leiste = null, knoepfe = {}, reihenfolge = [];
   var fl = null;                           // #lw-arbeitsflaeche
   var griff = null, luecke = null, zieht = null, cssText = '';
@@ -37,7 +37,9 @@
     seite: '<path d="M6.5 3.5h7l4 4v13h-11z"/><path d="M13.5 3.5v4h4"/><path d="M12 11.5v6"/><path d="M9 14.5h6"/>',
     uebertragen: '<rect x="4" y="4.5" width="12" height="5" rx="1.2"/><path d="M16 7h3v5h-7v2.5"/><rect x="10.5" y="14.5" width="3" height="5.5" rx="1"/>',
     hand: '<path d="M8 13V6.5a1.4 1.4 0 0 1 2.8 0V11"/><path d="M10.8 10.5V5a1.4 1.4 0 0 1 2.8 0v5.5"/><path d="M13.6 10.5V6.5a1.4 1.4 0 0 1 2.8 0v7.5a6 6 0 0 1-6 6h-.6a5 5 0 0 1-4.1-2.2L4.3 14.4a1.4 1.4 0 0 1 2.2-1.7L8 14.3"/>',
-    lupe: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path d="M8 10.5h5"/><path d="M10.5 8v5"/>'
+    lupe: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><path d="M8 10.5h5"/><path d="M10.5 8v5"/>',
+    zauberstab: '<path d="M4.5 19.5l10-10"/><path d="M13 8l3 3"/><path d="M17 3.5v3"/><path d="M15.5 5h3"/><path d="M20 9.5v2"/><path d="M19 10.5h2"/><path d="M10 3.5v2"/><path d="M9 4.5h2"/>',
+    zauberstabObjekte: '<path d="M4.5 19.5l10-10"/><path d="M13 8l3 3"/><rect x="15" y="3" width="5" height="5" rx="1"/><circle cx="19" cy="14" r="2.2"/>'
   };
   function symbol(name) {
     if (!SYM[name]) return ui.sym(name);
@@ -68,6 +70,8 @@
     if (FORM_OPTIONEN.some(function (f) { return f.form === gf; })) { gruppenWahl.form = gf; aktiveFormId = gf; }
     var ga = LW.ablage.gemerkt('werkzeug-gruppe-ansicht', 'lupe');
     if (['lupe', 'hand'].indexOf(ga) >= 0) gruppenWahl.ansicht = ga;
+    var gz = LW.ablage.gemerkt('werkzeug-gruppe-zauberstab', 'zauberstab-bild');
+    if (['zauberstab-bild', 'zauberstab-objekte'].indexOf(gz) >= 0) gruppenWahl.zauberstab = gz;
   }
 
   /* ---------- Arten ---------- */
@@ -77,6 +81,7 @@
       vorher = null;
       if (['text', 'textrahmen', 'abstand'].indexOf(neu) >= 0) merkeGruppe('text', neu);
       else if (['lupe', 'hand'].indexOf(neu) >= 0) merkeGruppe('ansicht', neu);
+      else if (['zauberstab-bild', 'zauberstab-objekte'].indexOf(neu) >= 0) merkeGruppe('zauberstab', neu);
     }
     if (neu === modus) { zeichne(); return true; }
     modus = neu;
@@ -88,7 +93,7 @@
   }
   function waehleArt(neu) {
     if (!inEditor()) return false;
-    if ((neu === 'textrahmen' || neu === 'form' || neu === 'abstand') && !bearbeitbar()) {
+    if ((neu === 'textrahmen' || neu === 'form' || neu === 'abstand' || neu === 'zauberstab-bild' || neu === 'zauberstab-objekte') && !bearbeitbar()) {
       ui.toast(typeof LW.gesperrt() === 'string' ? LW.gesperrt() : 'Das geht gerade nicht.', 'hinweis');
       return false;
     }
@@ -120,6 +125,11 @@
     { id: 'textrahmen', name: 'Textrahmen zeichnen', taste: null, sym: 'textfeld', bearbeiten: true, zusatz: 'Auf der Seite aufziehen oder klicken' },
     { id: 'abstand', name: 'Lücke', taste: 'U', sym: 'abstand', bearbeiten: true, zusatz: 'Abstand zum nächsten Block: ziehen oder Pfeiltasten, Umschalt in 5 mm' }
   ];
+  /* Zauberstäbe (Wunsch David 30.11.2026): W wie Photoshop (Bildpixel), Y wie Illustrator (Objekte gleicher Farbe). Verhalten: 59c / 59d. */
+  var ZAUBER_OPTIONEN = [
+    { id: 'zauberstab-bild', name: 'Zauberstab für Bilder', taste: 'W', sym: 'zauberstab', bearbeiten: true, zusatz: 'Ähnliche Farben im Bild wählen: Klick neu, ⇧ dazu, ⌥ weg' },
+    { id: 'zauberstab-objekte', name: 'Zauberstab für Objekte', taste: 'Y', sym: 'zauberstabObjekte', bearbeiten: true, zusatz: 'Objekte mit ähnlicher Farbe wählen: Klick neu, ⇧ dazu, ⌥ weg' }
+  ];
   var ANSICHT_OPTIONEN = [
     { id: 'lupe', name: 'Lupe', taste: 'Z', sym: 'lupe', zusatz: 'Klick vergrössert, Alt-Klick verkleinert' },
     { id: 'hand', name: 'Hand', taste: 'H', sym: 'hand' }
@@ -139,6 +149,7 @@
     { id: 'auswahl', name: 'Auswahl', taste: 'V', art: 'modus', sym: 'auswahl' },
     { id: 'text', name: 'Text', taste: 'T', art: 'gruppe', gruppe: 'text', unter: TEXT_OPTIONEN },
     { id: 'form', name: 'Form zeichnen', taste: null, art: 'gruppe', gruppe: 'form', bearbeiten: true, unter: FORM_OPTIONEN },
+    { id: 'zauberstab', name: 'Zauberstab', taste: 'W', art: 'gruppe', gruppe: 'zauberstab', bearbeiten: true, unter: ZAUBER_OPTIONEN },
     { id: 'stift', name: 'Stift', taste: null, art: 'aktion', sym: 'stift', zusatz: 'Vorführung mit Stift starten' },
     null,
     { id: 'bausteine', name: 'Einfügen', taste: null, art: 'aktion', bearbeiten: true, sym: 'bibliothek', zusatz: 'Alles Einfügbare: Bilder und Material, Kästen, Lernpfad, Felder, Tabellen, Schaubilder, Formen, Symbole …' },
@@ -606,7 +617,7 @@
     if (a.id === 'lw-arbeitsflaeche' || a.matches('.lw-rahmen, [data-lp-edit]')) return true;   // Schreibstellen: tippt() urteilt über die Schreibmarke
     return !a.matches(BEDIENBAR);
   }
-  var ART_VON_TASTE = { v: 'auswahl', t: 'text', u: 'abstand', h: 'hand', z: 'lupe' };
+  var ART_VON_TASTE = { v: 'auswahl', t: 'text', u: 'abstand', h: 'hand', z: 'lupe', w: 'zauberstab-bild', y: 'zauberstab-objekte' };
   var escFrei = null, escPinsel = false;
   function beiTaste(e) {
     if (e.key === 'Alt') document.body.setAttribute('data-lw-alt', 'an');
@@ -625,7 +636,7 @@
     if (e.shiftKey) return;                       // ⇧T ist nicht «Text»
     var art = ART_VON_TASTE[e.key.length === 1 ? e.key.toLowerCase() : ''];
     if (!art) return;
-    if (art === 'abstand' && !bearbeitbar()) return;   // gesperrt: U bleibt eine gewöhnliche Taste
+    if ((art === 'abstand' || art === 'zauberstab-bild' || art === 'zauberstab-objekte') && !bearbeitbar()) return;   // gesperrt: U, W, Y bleiben gewöhnliche Tasten
     e.preventDefault();
     if (e.repeat || gehalten || art === modus) return;
     waehleArt(art);
