@@ -1,4 +1,4 @@
-/* test-zeilenlaenge.js: A10 – Vorgabe «Ohne Vorlage»: Standardtext 12 pt, Seitenränder links/rechts 35 mm (A4), damit etwa 60 bis 70 Zeichen je Zeile stehen.
+/* test-zeilenlaenge.js: A10 – Vorgabe «Ohne Vorlage»: Standardtext 12 pt, Seitenränder wie Davids Word-Vorlage (oben 25, unten 20, links/rechts 25 mm; Wunsch 30.11.2026, vorher 35 mm für 60 bis 70 Zeichen).
    Rechnung: mittlere Zeichenbreite Inter ≈ 0,5 em (gemessen: 165 mm bei 11 pt ≈ 85 Zeichen). Reine Prüfung, kein Browser.
    Aufruf: node material-bau/werkzeug/test-zeilenlaenge.js */
 'use strict';
@@ -22,9 +22,9 @@ pruefe('Eichung: alte Vorgabe 11 pt, 165 mm ≈ 85 Zeichen (' + zeichen(alt).toF
 
 var neu = LW.neuesDokument('Neu', 'dokument', { ohneVorlage: true });
 gleich('Ohne Vorlage: Standard 12 pt', neu.vorlagen.standard.groesse, 12);
-gleich('Ohne Vorlage: Ränder o/r/u/l', neu.raender, { o: 20, r: 35, u: 20, l: 35 });
-gleich('Ohne Vorlage: Satzspiegel 140 mm', neu.seiten[0].rahmen[0].b, 140);
-pruefe('Ohne Vorlage: 60 bis 70 Zeichen je Zeile (' + zeichen(neu).toFixed(1) + ')', zeichen(neu) >= 60 && zeichen(neu) <= 70);
+gleich('Ohne Vorlage: Ränder o/r/u/l', neu.raender, { o: 25, r: 25, u: 20, l: 25 });
+gleich('Ohne Vorlage: Satzspiegel 160 mm', neu.seiten[0].rahmen[0].b, 160);
+pruefe('Ohne Vorlage: 70 bis 80 Zeichen je Zeile wie in Word (' + zeichen(neu).toFixed(1) + ')', zeichen(neu) >= 70 && zeichen(neu) <= 80);
 gleich('Ohne Vorlage: Überschrift 1 unverändert', neu.vorlagen.u1.groesse, 18);
 
 /* ohne Option (Vorlagenpaket, Importe, Lernpfad): unverändert */

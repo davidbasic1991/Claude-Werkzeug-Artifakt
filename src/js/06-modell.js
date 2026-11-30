@@ -247,8 +247,8 @@
     });
     return s;
   };
-  /* A10: opt.ohneVorlage (nur Dokument, nur wenn kein Vorlagenpaket gewählt ist, setzt LW.neu): Standardtext 12 pt, Ränder links/rechts 35 mm = Satzspiegel 140 mm,
-     etwa 66 Zeichen je Zeile (Inter ≈ 0,5 em je Zeichen). Ohne die Option bleibt alles wie bisher (Pakete, Importe, Lernpfad, Präsentation). */
+  /* A10: opt.ohneVorlage (nur Dokument, nur wenn kein Vorlagenpaket gewählt ist, setzt LW.neu): Standardtext 12 pt, Ränder wie Davids Word-Vorlage
+     (oben 25, unten 20, links/rechts 25 mm = Satzspiegel 160 mm; vorher 35 mm links/rechts). Ohne die Option bleibt alles wie bisher (Pakete, Importe, Lernpfad, Präsentation). */
   LW.neuesDokument = function (titel, art, opt) {
     art = art === 'praesentation' ? 'praesentation' : 'dokument';
     var doc = {
@@ -258,7 +258,7 @@
       vorlagen: LW.standardVorlagen(), seiten: [],
       sprache: 'de-CH', erstellt: LW.jetzt(), geaendert: LW.jetzt(), v: 2   /* v3 erst mit Stories (K-01d) */
     };
-    if (opt && opt.ohneVorlage && art === 'dokument') { doc.raender = { o: 20, r: 35, u: 20, l: 35 }; doc.vorlagen.standard.groesse = 12; }
+    if (opt && opt.ohneVorlage && art === 'dokument') { doc.raender = { o: 25, r: 25, u: 20, l: 25 }; doc.vorlagen.standard.groesse = 12; }   // Wunsch David 30.11.2026: Ränder wie seine Word-Vorlage (Normal.dotm: oben 2,5, unten 2,0, links/rechts 2,5 cm)
     doc.seiten.push(LW.neueSeite(doc, art === 'praesentation' ? 'titel' : 'text'));
     return doc;
   };
