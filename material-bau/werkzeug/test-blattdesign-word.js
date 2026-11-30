@@ -132,9 +132,19 @@ teile(neu, dv).then(function (x) {
   pruefe('Leerer Infokasten: jede Tabelle hat mindestens eine Zeile (Word)', x.doc.split('<w:tbl>').slice(1).every(function (t) { return t.slice(0, t.indexOf('</w:tbl>')).indexOf('<w:tr') >= 0; }));
   pruefe('Bauhaus: Titelschrift Jost benannt', /w:ascii="Jost"/.test(x.st));
   /* ohne Blatt-Design wie bisher */
-  if (!alt) { console.log('(Vergleich mit alter 45-export-word.js übersprungen: LW_ALT_45 nicht gesetzt)'); return null; }
+  /* Goldene Prüfsummen (SHA-256) der alten 45-export-word.js (Stand f7640fc, vor den Blatt-Designs) für dasselbe Dokument ohne Design */
+  var GOLD = { doc: 'bd345ea85ee6b76a2c35dee4ad90257bd4ba4f97bffdadbc01c4842e457a8079', st: '101f3f2fa1e731aa9282034b9b5374bf79f4103c2933208e900989a5614cd206', nu: 'd43f91d198b44f2e28dcfd70912cc106e6f60a198ab674baa6905048d3494717', cu: '8ec73cc7ce297e42cc652a1d1884d4ffb18ffa0ba7a6502a36f8da90d1be61a1' }, sha = function (x) { return require('crypto').createHash('sha256').update(x).digest('hex'); };
+  var dg = function (U) { var d = U.LW.neuesDokument('M', 'dokument'); d.id = 'gold'; d.titel = 'M'; d.seiten[0].rahmen[0].bloecke = [{ id: 't', typ: 'absatz', vorlage: 'titel', html: 'T' }, { id: 'k', typ: 'kasten', art: 'merken', text: 'x' }, { id: 'a', typ: 'absatz', vorlage: 'standard', html: 'a' }]; return d; };
+  var goldWeg = teile(neu, dg(neu)).then(function (g) {
+    if (process.env.LW_GOLD_AUSGEBEN) console.log(JSON.stringify({ doc: sha(normal(g.doc)), st: sha(g.st), nu: sha(g.nu), cu: sha(g.cu) }));
+    pruefe('Ohne Blatt-Design: document.xml byte-gleich wie vor den Blatt-Designs (Prüfsumme)', sha(normal(g.doc)) === GOLD.doc);
+    pruefe('Ohne Blatt-Design: styles.xml byte-gleich (Prüfsumme)', sha(g.st) === GOLD.st);
+    pruefe('Ohne Blatt-Design: numbering.xml byte-gleich (Prüfsumme)', sha(g.nu) === GOLD.nu);
+    pruefe('Ohne Blatt-Design: custom.xml byte-gleich (Prüfsumme)', sha(g.cu) === GOLD.cu);
+  });
+  if (!alt) { console.log('(Vergleich mit alter 45-export-word.js übersprungen: LW_ALT_45 nicht gesetzt)'); return goldWeg; }
   var d0 = function (U) { var d = U.LW.neuesDokument('M', 'dokument'); d.seiten[0].rahmen[0].bloecke = [{ id: 't', typ: 'absatz', vorlage: 'titel', html: 'T' }, { id: 'k', typ: 'kasten', art: 'merken', text: 'x' }, { id: 'a', typ: 'absatz', vorlage: 'standard', html: 'a' }]; return d; };
-  return Promise.all([teile(neu, d0(neu)), teile(alt, d0(alt))]).then(function (x) {
+  return goldWeg.then(function () { return Promise.all([teile(neu, d0(neu)), teile(alt, d0(alt))]); }).then(function (x) {
     pruefe('Ohne Blatt-Design: document.xml gleich wie mit der alten Datei', normal(x[0].doc) === normal(x[1].doc));
     pruefe('Ohne Blatt-Design: styles.xml gleich', x[0].st === x[1].st);
     pruefe('Ohne Blatt-Design: numbering.xml gleich', x[0].nu === x[1].nu);
