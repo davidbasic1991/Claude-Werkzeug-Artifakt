@@ -74,6 +74,105 @@
   }
   FF.farbeAnPunkt = farbeAnPunkt;
 
+  /* ---------- Seitenbild für die App-interne Pipette ----------
+     Das DOM allein kennt nur Flächenfarben. Dünne Linien, Rahmenkanten, Schmuck und Text trifft die Pipette erst im gerechneten Bild
+     der Seite: Klon der Seite in einem SVG mit foreignObject, mit allen Stilregeln, den Merkmalen der Elternelemente (Designfarben,
+     data-Attribute) und den benutzten Schriften als data:-Adresse. Wie 59-lp-pdf.js, aber ohne die Seite zu verändern.
+     Lässt der Browser das Bild nicht auslesen (Safari: foreignObject macht die Leinwand unlesbar), bleibt farbeAnPunkt (DOM). */
+  /* Bildgrösse = Seite in Bildschirmpixeln (Zoom und Retina), damit Linien dort liegen, wo der Bildschirm sie zeigt; mindestens 2-fach */
+  function rasterSkala(s) {
+    var q = s.getBoundingClientRect(), b = s.offsetWidth || 1;
+    return Math.max(2, Math.min(6, q.width / b * (window.devicePixelRatio || 1)));
+  }
+  var schriftCache = {};   // URL -> Promise(data:-Adresse)
+  function xmlAttr(v) { return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+  function alsDataUrl(url) {
+    if (!schriftCache[url]) {
+      schriftCache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) {
+        return new Promise(function (ok, fehl) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = fehl; fr.readAsDataURL(b); });
+      });
+      schriftCache[url].catch(function () { delete schriftCache[url]; });
+    }
+    return schriftCache[url];
+  }
+  function seiteUnter(cx, cy) {
+    var e = document.elementFromPoint(cx, cy);
+    return e && e.closest ? e.closest('.lw-seite') : null;
+  }
+  function seitenRaster(s) {
+    var regeln = [], faces = [], fam = {};
+    var alle = [s].concat(Array.prototype.slice.call(s.querySelectorAll('*')));
+    alle.forEach(function (e) { getComputedStyle(e).fontFamily.split(',').forEach(function (f) { fam[f.replace(/["']/g, '').trim().toLowerCase()] = 1; }); });
+    Array.prototype.forEach.call(document.styleSheets, function (sh) {
+      var rs; try { rs = sh.cssRules; } catch (e) { return; }   // fremdes Blatt
+      Array.prototype.forEach.call(rs, function (r) {
+        if (r.type === 1 || r.type === 4 || r.type === 12) { regeln.push(r.cssText); return; }   // Stil, @media, @supports
+        if (r.type !== 5) return;                                                               // @font-face: nur benutzte Familien
+        if (!fam[String(r.style.fontFamily).replace(/["']/g, '').trim().toLowerCase()]) return;
+        var m = /url\(["']?([^"')]+)["']?\)/.exec(r.style.getPropertyValue('src'));
+        if (!m) return;
+        faces.push(alsDataUrl(new URL(m[1], sh.href || location.href).href).then(function (d) {
+          return r.cssText.replace(/url\([^)]*\)/, 'url(' + d + ')').replace(/font-display:\s*\w+;?/, '');   // ohne «swap»: sonst zeichnet das Bild die Ersatzschrift
+        }, function () { return ''; }));
+      });
+    });
+    return Promise.all(faces).then(function (fl) {
+      var klon = s.cloneNode(true), kalle = [klon].concat(Array.prototype.slice.call(klon.querySelectorAll('*')));
+      alle.forEach(function (e, i) {
+        try {
+          if (e.tagName === 'IMG' && e.naturalWidth > 0 && !/^data:/.test(e.currentSrc || e.src)) {
+            var c = document.createElement('canvas'); c.width = e.naturalWidth; c.height = e.naturalHeight;
+            c.getContext('2d').drawImage(e, 0, 0); kalle[i].setAttribute('src', c.toDataURL());
+          } else if (e.tagName === 'CANVAS') {
+            var im = document.createElement('img'); im.setAttribute('src', e.toDataURL());
+            im.setAttribute('style', e.getAttribute('style') || ''); im.className = e.className; kalle[i].parentNode.replaceChild(im, kalle[i]);
+          }
+        } catch (x) { /* Bild ohne Zugriff: bleibt leer */ }
+      });
+      var b = s.offsetWidth, h = s.offsetHeight, sk = rasterSkala(s);
+      var neutral = ';display:block!important;position:relative!important;left:0!important;top:0!important;margin:0!important;padding:0!important;border:0!important;' +
+        'transform:none!important;zoom:1!important;width:' + b + 'px!important;height:' + h + 'px!important;min-width:0!important;min-height:0!important;' +
+        'overflow:visible!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;filter:none!important;';
+      klon.setAttribute('style', (klon.getAttribute('style') || '') + ';position:absolute!important;left:0!important;top:0!important;margin:0!important;transform:none!important;zoom:1!important;');
+      var auf = '', zu = '';
+      for (var p = s.parentElement; p; p = p.parentElement) {   // Elternkette bis <html>: Klassen, data-Attribute, CSS-Variablen bleiben, die Box wird neutral
+        var tag = p.tagName.toLowerCase(), at = '';
+        Array.prototype.forEach.call(p.attributes, function (a) { if (a.name !== 'style' && /^[a-z][\w:.-]*$/i.test(a.name)) at += ' ' + a.name + '="' + xmlAttr(a.value) + '"'; });
+        auf = '<' + tag + at + ' style="' + xmlAttr((p.getAttribute('style') || '') + neutral) + '">' + auf;
+        zu += '</' + tag + '>';
+      }
+      var css = fl.join('\n') + '\n' + regeln.join('\n').replace(/:root\b/g, 'html');
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + b + '" height="' + h + '"><foreignObject x="0" y="0" width="100%" height="100%">' +
+        '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + b + 'px;height:' + h + 'px;position:relative;overflow:hidden">' +
+        '<style><![CDATA[' + css.replace(/\]\]>/g, '') + ']]></style>' + auf +
+        new XMLSerializer().serializeToString(klon).replace(/^<([a-z0-9]+) xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"/i, '<$1') +
+        zu + '</div></foreignObject></svg>';
+      return new Promise(function (ok, fehl) {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(b * sk)); cv.height = Math.max(1, Math.round(h * sk));
+            var g = cv.getContext('2d'); g.drawImage(img, 0, 0, cv.width, cv.height);
+            g.getImageData(0, 0, 1, 1);   // wirft, wenn der Browser das Bild nicht auslesen lässt
+            ok({ seite: s, g: g, b: cv.width, h: cv.height });
+          } catch (e) { fehl(e); }
+        };
+        img.onerror = function () { fehl(new Error('Seitenbild nicht lesbar')); };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      });
+    });
+  }
+  /* Farbe aus dem Seitenbild; null, wenn der Punkt dort durchsichtig ist */
+  function rasterFarbe(r, cx, cy) {
+    var q = r.seite.getBoundingClientRect();
+    if (!(q.width > 0 && q.height > 0) || cx < q.left || cy < q.top || cx >= q.right || cy >= q.bottom) return null;
+    var x = Math.floor((cx - q.left) / q.width * r.b), y = Math.floor((cy - q.top) / q.height * r.h);
+    var d = r.g.getImageData(klemme(x, 0, r.b - 1), klemme(y, 0, r.h - 1), 1, 1).data;
+    return d[3] > 0 ? F.formatHex255(d[0], d[1], d[2]) : null;
+  }
+  FF.seitenRaster = seitenRaster;
+  FF.rasterFarbe = rasterFarbe;
+
   /* Pipette starten: wo der Browser EyeDropper kennt, diesen nehmen; sonst App-interne Pipette */
   function startePipette(beiFarbe, beiEnde) {
     if (typeof window.EyeDropper === 'function') {
@@ -99,8 +198,30 @@
     var punkt = lupe.querySelector('.lw-ff-lupe-punkt');
     var text = lupe.querySelector('.lw-ff-lupe-text');
     var letzteHex = null;
+    var geklickt = false;
+    var raster = [];   // [{ seite, p: Promise, r: Ergebnis | null, fehler }] je Seite, nur solange die Pipette läuft
 
+    function rasterVon(s) {
+      for (var i = 0; i < raster.length; i++) if (raster[i].seite === s) return raster[i];
+      var e = { seite: s, r: null, fehler: false };
+      e.p = seitenRaster(s).then(function (r) { e.r = r; return r; }, function () { e.fehler = true; return null; });
+      raster.push(e);
+      return e;
+    }
+    /* Bilder und Leinwände liest farbeAnPunkt genau; sonst das Seitenbild; wo keines da ist (Safari, ausserhalb der Seite), das DOM */
+    function farbeHier(cx, cy) {
+      var ziel = document.elementFromPoint(cx, cy), s = seiteUnter(cx, cy);
+      if (s && ziel && ziel.tagName !== 'IMG' && ziel.tagName !== 'CANVAS') {
+        var e = rasterVon(s);
+        if (e.r) { var hx = rasterFarbe(e.r, cx + 0.25, cy + 0.25); if (hx) return hx; }   // +¼ px: so deckt sich das Seitenbild am besten mit dem Bildschirm (gemessen)
+      }
+      return farbeAnPunkt(cx, cy);
+    }
+
+    var beendet = false;
     function aufraeumen() {
+      if (beendet) return;   // Esc während des Wartens auf das Seitenbild: nur einmal aufräumen
+      beendet = true;
       document.body.classList.remove('lw-ff-pipette-aktiv');
       document.removeEventListener('mousemove', beiMove, true);
       document.removeEventListener('mousedown', beiKlick, true);
@@ -111,7 +232,7 @@
     function beiMove(ev) {
       lupe.style.left = Math.min(window.innerWidth - 180, ev.clientX + 16) + 'px';
       lupe.style.top = Math.max(8, ev.clientY - 36) + 'px';
-      var hex = farbeAnPunkt(ev.clientX, ev.clientY);
+      var hex = farbeHier(ev.clientX, ev.clientY);
       if (hex) {
         letzteHex = hex;
         punkt.style.backgroundColor = hex;
@@ -121,9 +242,17 @@
     function beiKlick(ev) {
       ev.preventDefault();
       ev.stopPropagation();
-      var hex = farbeAnPunkt(ev.clientX, ev.clientY) || letzteHex;
-      aufraeumen();
-      if (hex) beiFarbe(hex, 'intern');
+      if (geklickt) return;   // während des Wartens auf das Seitenbild zählt nur der erste Klick
+      geklickt = true;
+      var cx = ev.clientX, cy = ev.clientY, s = seiteUnter(cx, cy);
+      var warte = s ? rasterVon(s).p : Promise.resolve(null);
+      // Seitenbild noch in Arbeit: kurz darauf warten (höchstens 3 s), dann am Klickpunkt lesen
+      Promise.race([warte, new Promise(function (ok) { setTimeout(ok, 3000); })]).then(function () {
+        if (beendet) return;   // inzwischen mit Esc abgebrochen
+        var hex = farbeHier(cx, cy) || letzteHex;
+        aufraeumen();
+        if (hex) beiFarbe(hex, 'intern');
+      });
     }
     function beiTaste(ev) {
       if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); aufraeumen(); }

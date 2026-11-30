@@ -154,6 +154,18 @@
     if (!(pp > 0 && ir.width > 0 && ir.height > 0)) return null;
     return { x: (ir.left - sr.left) / pp, y: (ir.top - sr.top) / pp, b: ir.width / pp, h: ir.height / pp, drehung: 0, einpassen: 'einpassen' };
   }
+  /* Ist das Bild als Objekt gewählt, liegen Griffkasten, Griffe und Drehknopf darüber: der Klick geht dann an das Element darunter */
+  function bildElementUnter(e) {
+    var t = e.target;
+    if (findeBild(t) || !(t && t.closest && t.closest('.lw-griff-kasten,.lw-griff,.lw-dreh'))) return t;
+    var stapel = document.elementsFromPoint ? document.elementsFromPoint(e.clientX, e.clientY) : [];
+    for (var i = 0; i < stapel.length; i++) {
+      var s = stapel[i];
+      if (s.closest && s.closest('.lw-griff-kasten,.lw-griff,.lw-dreh')) continue;
+      if (findeBild(s)) return s;
+    }
+    return t;
+  }
   function rahmenGedreht(arg, ziel) {   // Bild im Text eines gedrehten Rahmens: Lage nicht sicher bestimmbar
     if (!arg.blockId) return false;
     var rEl = ziel.closest('.lw-rahmen[data-rahmen]'), f = rEl ? O.finde(rEl.getAttribute('data-rahmen')) : null;
@@ -205,9 +217,9 @@
   function beiKlick(e) {
     var g = LW.gesperrt();
     if (g) { ui.toast(typeof g === 'string' ? g : 'Das geht gerade nicht.', 'hinweis'); return; }
-    var info = findeBild(e.target);
+    var ziel = bildElementUnter(e), info = findeBild(ziel);
     if (!info) { loesche(); return; }
-    if (rahmenGedreht(info.arg, e.target)) { ui.toast('Dieses Bild liegt im Text eines gedrehten Rahmens. Dort geht der Zauberstab nicht.', 'hinweis'); return; }
+    if (rahmenGedreht(info.arg, ziel)) { ui.toast('Dieses Bild liegt im Text eines gedrehten Rahmens. Dort geht der Zauberstab nicht.', 'hinweis'); return; }
     var z = info.z, mid = mediumIdVon(z), lage = lageVon(z, info.seiteEl);
     if (!mid || !lage) { ui.toast('Das Bild ist gerade nicht zu sehen.', 'hinweis'); return; }
     var rect = info.seiteEl.getBoundingClientRect(), pp = pxJeMm();
