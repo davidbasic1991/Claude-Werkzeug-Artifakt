@@ -1,0 +1,28 @@
+# Davids Entscheidungen zum PLAN.md (Arbeitsblatt-Designs)
+
+Entschieden am 30.11.2026, über die Leitung. Gilt für Etappe 2 und 3. Nummern wie in PLAN.md, Abschnitt 11.
+
+| Nr. | Entscheidung | Bedeutung |
+|---|---|---|
+| E1 | **K** | Werte des Designs werden beim Anwenden ins Dokument kopiert (wie Vorlagenpakete heute). Kein Verweis, ein Dokument ändert sich nie von selbst. |
+| E2 | **b** | Von Hand geänderte Formatvorlagen bleiben beim Wechsel; die Meldung nach dem Wechsel nennt sie. |
+| E3 | **b** | Vorlagen des alten Designs, die im neuen fehlen: unbenutzte werden entfernt, benutzte bleiben. |
+| E4 | **c** | Schalter beim Anwenden/Wechsel «Seitenränder des Designs übernehmen». **Vorgabe: aus** (Ränder bleiben). |
+| E5 | **a** | Blatt-Designs nur als eigene Kartenreihe im Dialog «Neues Dokument», nicht zusätzlich in der Liste «Vorlage». |
+| E6 | **c** | Beim Anlegen wählbar: leeres Blatt im Design oder Blatt mit dem Musterblatt-Gerüst (Kopf, Titel, Infokasten, Auftrag, Selbsteinschätzung) als bearbeitbare Bausteine. |
+| E7 | **b** | Seite 1 mit vollem Schmuck, Folgeseiten schlichter (je Design festgelegt). |
+| E8 | **a** | Blatt-Designs nur für Dokumente (A4), nicht für Präsentationen. |
+| E9 | **M** | Seitenschmuck als Musterobjekte mit Marke `rahmen.schmuck` (nicht anklickbar, auf jeder Seite, Bearbeiten nur in der Musteransicht). Keine Ebene «Schmuck». |
+| E10 | **a** | Eine Form der Auftragsnummer je Design. |
+| E11 | **b** | Schmuck, den Formen nicht nachbilden (z. B. Retro-Streifensonne, später Verläufe/Schatten), kommt als Bild. |
+| E12 | **b** | Jeder Schmuck mindestens 5 mm vom Blattrand; die Vorbilder werden dafür nach innen verschoben. |
+| E13 | **b** | Word-Export schreibt eine Kennung des Designs; der Import erkennt sie, setzt das Design neu und lässt die Schmuckbilder weg. |
+| E14 | **a** | Feine Titelmarken in Word als Absatzlinie. |
+| E15 | **c** | Für Mac-Schriften ohne Datei eine weitere freie Schrift als Datei aufnehmen, die dem Vorbild nahekommt (Etappe 2: Ersatz für Futura bei 01-bauhaus). Editor, PDF und andere Geräte zeigen dann dieselbe Schrift. |
+| E16 | **a** | Bausteine aus bestehenden Blöcken (Absatz, Kasten, Tabelle, Feld), Aussehen aus dem Design. Keine neuen Blocktypen. |
+| E17 | **b** | Neue Kastenart `info` nur für den Infokasten; «Merken»-Kästen bleiben unberührt. |
+| E18 | **a** | Schmuck hängt an Seitenecken bzw. -kanten und rückt bei anderem Format oder Querformat mit; Bänder werden so breit wie die Seite. |
+
+## Bereinigungen im Plan (Leitung)
+- Abschnitt 12 nennt Tabstopps mit Füllzeichen «ungeprüft». Sie bestehen (Opus B hat sie gebaut, PLAN 4.2 nennt 12-text.js:716). Gilt als gelesen.
+- Abschnitt 8 «Schmuck auf eigener gesperrter Ebene» entfällt: Mit E9 M liegt der Schmuck als Musterobjekt. `13-objekte.js` wird darum nicht geändert.
