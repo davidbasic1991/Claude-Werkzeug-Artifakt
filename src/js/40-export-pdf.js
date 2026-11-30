@@ -743,6 +743,54 @@
       }
       return { x: r.left - L, y: r.top - T, w: r.width, h: r.height, bw: w, c: c, art: art, rad: rad, kontur: true, e: eb };
     }
+    /* Farbeimer im PDF (Opus B, AUFTRAG-OPUS-B): Verlauf, Bild und Struktur auf Textrahmen, Tabellenzellen und Absätzen. Im Editor ein CSS-Hintergrund
+       (LW.fuellung.anElement bzw. Vorlagen-CSS), den das PDF nicht liest. Hier: welche Füllung aus dem Modell gehört zu einem Element, das im Editor einen
+       solchen Hintergrund zeigt. Nur dann (sonst null): Elemente ohne Farbeimer-Füllung bleiben im PDF wie vorher. */
+    var fuellBloecke = null;
+    function blockVon(id) {
+      if (!id) return null;
+      if (!fuellBloecke) {
+        fuellBloecke = {};
+        var rein = function (l) { (l || []).forEach(function (b) { if (b && b.id && !fuellBloecke[b.id]) fuellBloecke[b.id] = b; }); };
+        (seite.rahmen || []).concat(masterListe).forEach(function (r) { if (r) rein(LW.rahmenBloecke ? LW.rahmenBloecke(r, doc) : []); });   // auch Ketten (Anteil des Rahmens)
+      }
+      return fuellBloecke[id] || null;
+    }
+    /* Zelle zu einem td: wie 30-tabellen.js dekoriere (Zeile = rows-Index, Spalte = k-te nicht verbundene Zelle der Zeile) */
+    function zelleVon(td) {
+      var t = td.closest('table[data-block]'), tr = td.parentNode, b = t && blockVon(t.getAttribute('data-block'));
+      if (!b || b.typ !== 'tabelle' || !b.zeilen || !tr || tr.rowIndex == null) return null;
+      var zeile = b.zeilen[tr.rowIndex]; if (!zeile) return null;
+      var cs = [], ci;
+      for (ci = 0; ci < zeile.length; ci++) if (zeile[ci] && !zeile[ci].weg) cs.push(ci);
+      var k = td.cellIndex, c = cs[k] === undefined ? k : cs[k];
+      return zeile[c] || null;
+    }
+    function fuellArtVon(e, cs) {
+      if (!LW.fuellung || !LW.fuellung.normArt || !e.getAttribute) return null;
+      var bildAttr = e.getAttribute('data-fuell-bild');
+      if ((!cs.backgroundImage || cs.backgroundImage === 'none') && !bildAttr) return null;
+      var art = null, wert = null, vonVorlage = false;
+      if (e.parentNode === s && e.classList.contains('lw-rahmen')) {
+        var inf = ebenen[ebeneVon.get(e)], r = inf && inf.rahmen;
+        if (r && !inf.objekt && r.stil && r.stil.fuellungArt) { art = r.stil.fuellungArt; wert = r.stil.fuellung; }
+      } else if (e.tagName === 'TD' || e.tagName === 'TH') {
+        var z = zelleVon(e);
+        if (z && z.abw && z.abw.fuellungArt) { art = z.abw.fuellungArt; wert = z.abw.fuellung; }
+      } else if (e.hasAttribute('data-block') || e.hasAttribute('data-vorlage')) {
+        var b = blockVon(e.getAttribute('data-block')), vid = e.getAttribute('data-vorlage');
+        if (b && b.flaecheArt) { art = b.flaecheArt; wert = b.flaeche; }
+        else if (vid && doc.vorlagen && doc.vorlagen[vid]) {
+          var v = (LW.vorlageWerte && LW.vorlageWerte(doc, vid)) || doc.vorlagen[vid];
+          if (v && v.flaecheArt) { art = v.flaecheArt; wert = v.flaeche; vonVorlage = true; }
+        }
+      }
+      var a = art ? LW.fuellung.normArt(art) : null;
+      if (!a) return null;
+      if (a.art === 'bild' && (vonVorlage || !bildAttr)) return null;   // Bild zeigt der Editor nur über anElement (nicht über Vorlagen-CSS)
+      if (a.art !== 'bild' && (!cs.backgroundImage || cs.backgroundImage === 'none')) return null;
+      return { a: a, wert: wert };
+    }
     Array.prototype.forEach.call(s.children, function (k, i) {
       var inf = ebenen[i];
       if (inf.rahmen) {
@@ -826,12 +874,17 @@
       var bg = farbe(cs.backgroundColor), eb = ebene(e);
       /* Blatt-Designs (Etappe 3, 90er/3D): harter Schatten eines Kastens (box-shadow ohne Unschärfe) als Fläche darunter, vor der Fläche des Kastens */
       var hs = doc.blattDesign && !inline && e.classList && e.classList.contains('lw-kasten') ? hartSchattenLesen(cs.boxShadow) : null;
+      var fa = inline ? null : fuellArtVon(e, cs), sk = 1;   // Farbeimer: Füllung aus dem Modell; sk = gemessene px je CSS-px (Zoom des Behälters)
+      if (fa && e.offsetWidth > 0) sk = e.getBoundingClientRect().width / e.offsetWidth;
+      var halb = fa && (e.tagName === 'TD' || e.tagName === 'TH') && e.closest('table') && getComputedStyle(e.closest('table')).borderCollapse === 'collapse' ? 0.5 : 1;   // zusammenfallende Zellränder: das Innenfeld beginnt in der Mitte des Rands
       rects.forEach(function (r) {
         if (r.width < 0.01 || r.height < 0.01) return;
         var rad = inline ? null : eckenRadien(cs, r.width, r.height), rund = hatRadius(rad);
         if (hs) d.flaechen.push({ x: r.left - L + hs.x, y: r.top - T + hs.y, w: r.width, h: r.height, c: hs.c, e: eb, rad: rund ? rad : null });
         if (bg && bg.a > 0) d.flaechen.push({ x: r.left - L, y: r.top - T, w: r.width, h: r.height, c: bg, e: eb, rad: rund ? rad : null });
         if (inline) return;
+        if (fa) d.flaechen.push({ x: r.left - L, y: r.top - T, w: r.width, h: r.height, e: eb, rad: rund ? rad : null, fa: fa,
+          rand: [parseFloat(cs.borderTopWidth) || 0, parseFloat(cs.borderRightWidth) || 0, parseFloat(cs.borderBottomWidth) || 0, parseFloat(cs.borderLeftWidth) || 0].map(function (v) { return v * sk * halb; }), sk: sk });   // Farbeimer
         var kon = rund ? konturGleich(cs, r, eb, rad) : null;   // Runde 6: abgerundete Rahmen mit gleicher Kontur als eine Linie um den Pfad
         if (kon) d.linien.push(kon); else randSeiten(cs, r, eb, d.linien);
       });
@@ -1222,6 +1275,57 @@
     return [sx, 0, 0, sy, cx - sx * cx, cy - sy * cy];
   }
   function anwenden(m, p) { return m ? { x: m[0] * p.x + m[2] * p.y + m[4], y: m[1] * p.x + m[3] * p.y + m[5] } : p; }
+  /* Farbeimer im PDF (Opus B): Verlauf und Struktur einer Fläche als PNG in der Grösse der Fläche (Rahmenbox), nach den Regeln des CSS im Editor
+     (63f verlaufCss/css: Verlauf «100% 100%» ohne Wiederholung im Innenfeld, Winkel wie linear-gradient, radial «circle» bis zur fernsten Ecke;
+     Struktur: Hintergrundfarbe über die ganze Box, Kachel ab der Innenecke). LW.fuellungExport.alsPngDataUrl rechnet Winkel und Radius wie für Formen
+     und malt die Kachel in Bildpunkten; darum hier eigens. pro = Bildpunkte je gemessenem px. */
+  function fuellRaster(doc, f, pro) {
+    var Fu = LW.fuellung, a = f.fa.a;
+    var W = Math.max(2, Math.round(f.w * pro)), H = Math.max(2, Math.round(f.h * pro));
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), sx = W / f.w, sy = H / f.h, rd = f.rand || [0, 0, 0, 0];
+    var ix = rd[3] * sx, iy = rd[0] * sy, iw = Math.max(0, W - (rd[1] + rd[3]) * sx), ih = Math.max(0, H - (rd[0] + rd[2]) * sy);
+    if (a.art === 'verlauf') {
+      var grd;
+      if (a.form === 'radial') {
+        grd = g.createRadialGradient(ix + iw / 2, iy + ih / 2, 0, ix + iw / 2, iy + ih / 2, Math.max(1, Math.sqrt(iw * iw + ih * ih) / 2));
+      } else {
+        var t = a.winkel * Math.PI / 180, dx = Math.sin(t), dy = -Math.cos(t), lg = Math.abs(iw * dx) + Math.abs(ih * dy), mx = ix + iw / 2, my = iy + ih / 2;
+        grd = g.createLinearGradient(mx - dx * lg / 2, my - dy * lg / 2, mx + dx * lg / 2, my + dy * lg / 2);
+      }
+      /* CSS mischt zwischen Stopps mit vorab multiplizierter Deckkraft, das Canvas nicht: bei verschiedener Deckkraft Zwischenstopps nach der CSS-Regel */
+      var sts = a.stopps.map(function (st) { return { p: Math.max(0, Math.min(1, st.pos / 100)), c: Fu.parseHex255(Fu.loeseFarbe(doc, st.farbe, '#9A4A22')) || [154, 74, 34], d: st.deckkraft == null ? 1 : st.deckkraft }; });
+      var rgba = function (c, d) { return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + Math.round(d * 1000) / 1000 + ')'; };
+      sts.forEach(function (st, i) {
+        grd.addColorStop(st.p, rgba(st.c, st.d));
+        var nx = sts[i + 1];
+        if (!nx || Math.abs(nx.d - st.d) < 0.001 || nx.p - st.p < 0.0001) return;
+        for (var k = 1; k < 24; k++) {
+          var t = k / 24, d = st.d * (1 - t) + nx.d * t, c = [0, 1, 2].map(function (j) { return d > 0 ? (st.c[j] * st.d * (1 - t) + nx.c[j] * nx.d * t) / d : st.c[j] * (1 - t) + nx.c[j] * t; });
+          grd.addColorStop(st.p + (nx.p - st.p) * t, rgba(c, d));
+        }
+      });
+      g.fillStyle = grd; g.fillRect(ix, iy, iw, ih);
+      return Promise.resolve(c.toDataURL('image/png'));
+    }
+    if (a.art !== 'struktur') return Promise.resolve(null);
+    var fg = Fu.loeseFarbe(doc, a.farbe, '#2C100E'), bg = Fu.loeseFarbe(doc, a.hintergrund, '#FFFFFF'), gr = Fu.strukturDef(a.muster).gr;
+    var kach = gr * (f.sk || 1) * sx, N = Math.max(1, Math.ceil(kach));
+    return new Promise(function (ja, nein) {
+      var im = new Image();
+      im.onload = function () {
+        var k = document.createElement('canvas'); k.width = N; k.height = N;
+        k.getContext('2d').drawImage(im, 0, 0, N, N);
+        var mu = g.createPattern(k, 'repeat');
+        if (mu.setTransform && typeof DOMMatrix === 'function') mu.setTransform(new DOMMatrix().translate(ix, iy).scale(kach / N));
+        g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        g.fillStyle = mu; g.fillRect(0, 0, W, H);
+        ja(c.toDataURL('image/png'));
+      };
+      im.onerror = function () { nein(new Error('Struktur')); };
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Fu.strukturSvg(a.muster, fg, bg));
+    });
+  }
   function zeichneSeite(pdf, page, d, fonts, metrik, extra) {
     var L = window.PDFLib, B = page.getWidth(), H = page.getHeight(), F = B / d.breite;
     function X(v) { return v * F; }
@@ -1253,7 +1357,28 @@
       ops.push(L.stroke(), L.popGraphicsState());
       page.pushOperators.apply(page, ops);
     }
+    /* Farbeimer: Füllung als Bild (Verlauf, Struktur) oder Medium (Bild gestreckt/gekachelt), an der (runden) Box zugeschnitten. Text kommt danach, bleibt Text. */
+    function fuellFlaeche(r) {
+      var a = r.fa.a, rd = r.rand || [0, 0, 0, 0];
+      if (!r.img && !r.ent) return;
+      page.pushOperators.apply(page, [L.pushGraphicsState()].concat(rundOps(L, X(r.x), Y(r.y + r.h), r.w * F, r.h * F, (r.rad || [0, 0, 0, 0]).map(function (v) { return v * F; })), [L.clip(), L.endPath()]));
+      if (r.img) page.drawImage(r.img, { x: X(r.x), y: Y(r.y + r.h), width: r.w * F, height: r.h * F });
+      else {
+        var ix = r.x + rd[3], iy = r.y + rd[0], iw = Math.max(0.01, r.w - rd[1] - rd[3]), ih = Math.max(0.01, r.h - rd[0] - rd[2]), ent = r.ent;
+        var eins = function (x, y, w, h) {
+          if (ent.kind === 'svg') svgZeichne(page, L, ent.modell, X(x), Y(y), w * F, h * F, F, deckF);
+          else page.drawImage(ent.img, { x: X(x), y: Y(y + h), width: w * F, height: h * F });
+        };
+        if (a.einpassen !== 'kacheln') eins(ix, iy, iw, ih);
+        else {
+          var tw = r.kachel.w, th = r.kachel.h, x0 = ix - Math.ceil((ix - r.x) / tw) * tw, y0 = iy - Math.ceil((iy - r.y) / th) * th;
+          for (var yy = y0; yy < r.y + r.h; yy += th) for (var xx = x0; xx < r.x + r.w; xx += tw) eins(xx, yy, tw, th);
+        }
+      }
+      page.pushOperators(L.popGraphicsState());
+    }
     function rechteck(r) {
+      if (r.fa) return fuellFlaeche(r);
       if (r.rad && hatRadius(r.rad)) return rundFuellen(r);
       page.drawRectangle({ x: X(r.x), y: Y(r.y + r.h), width: r.w * F, height: r.h * F, color: L.rgb(r.c.r, r.c.g, r.c.b), opacity: r.c.a * deckF, borderWidth: 0 });
     }
@@ -1804,6 +1929,25 @@
             var g = svgRasterGroesse(it.w * F, it.h * F);
             arbeit.push(LW.objekte.svgZuPng(it.roh, g.b, g.h).then(function (png) { return pdf.embedPng(png.bytes); }).then(function (img) { it.img = img; z.svgRaster++; if (g.gedeckelt) z.svgGedeckelt++; }, function () { /* bleibt leer */ }));
             it.roh = null;
+          });
+          // Farbeimer (Opus B): Verlauf/Struktur als PNG (etwa 220 dpi, höchstens 2400 Bildpunkte je Seite), Bild als Medium wie Blockbilder
+          m.flaechen.forEach(function (f) {
+            if (!f.fa) return;
+            if (f.fa.a.art === 'bild') {
+              arbeit.push(medienEintrag(f.fa.a.medienId, function (med) { return f.fa.a.einpassen === 'kacheln' ? Math.max(1, (med.bpx || 1) * (f.sk || 1)) * F : Math.max(f.w, 1) * F; }).then(function (e) {
+                if (e === 'fehlt' || e === 'kaputt') { z.fuellBildFehlt = (z.fuellBildFehlt || 0) + 1; return; }
+                if (f.fa.a.einpassen === 'kacheln') {
+                  var kw = Math.max(1, e.nb || 1) * (f.sk || 1), kh = Math.max(1, e.nh || 1) * (f.sk || 1);
+                  if ((f.w / kw) * (f.h / kh) > 2500) { var fak = Math.sqrt((f.w / kw) * (f.h / kh) / 2500); kw *= fak; kh *= fak; }   // sehr kleine Kacheln: höchstens 2500 je Fläche
+                  f.kachel = { w: kw, h: kh };
+                }
+                f.ent = e;
+              }));
+              return;
+            }
+            var pro = F * 220 / 72, gross = Math.max(f.w, f.h) * pro;
+            if (gross > 2400) pro *= 2400 / gross;
+            arbeit.push(fuellRaster(doc, f, pro).then(function (url) { return url ? pdf.embedPng(url) : null; }).then(function (img) { if (img) { f.img = img; z.fuellungen = (z.fuellungen || 0) + 1; } }, function (err) { console.warn('LW PDF Füllung', err); }));
           });
           // Zeichen ohne Glyphe
           m.zeichen.forEach(function (zc) {
