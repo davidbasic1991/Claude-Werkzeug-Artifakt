@@ -139,6 +139,31 @@ Grundlage: `aenderungen/arbeitsblatt-designs/PLAN.md` (9edd09a) und `ENTSCHEIDUN
 - Word-Kennung (E13 b, Opus B): Der Export schreibt die Id und die Fassung. Der Import ruft `LW.blattDesign.vorbereiten(doc, id)` und danach `LW.blattDesign.aufDoc(doc, id, { raender: false, medien })` und lässt die Schmuckbilder aus der Word-Datei weg.
 - Schriftersatz (E15 c): B nimmt die freie Schrift als Datei auf und nennt A den Namen. Das Paket nennt die freie Schrift direkt in `schriftTitel` (kein Mac-Name), damit Editor, PDF und Word dieselbe Schrift zeigen.
 
+**Nachtrag Etappe 3 (30.11.2026, geschrieben von Opus A, Felder abgesprochen mit Opus B).** Alle Felder sind freiwillig; fehlt eines, bleibt alles wie bisher. Längen in pt, wenn nicht anders genannt.
+- `LW.blattDesignHilfe` (Opus B, 68d): `{ v, rechteck, form, vorlagen, muster, checkFormate, TAB, TB, … }`. Weitere Datendateien (68f, Opus A) bauen damit dasselbe Musterblatt und dieselben Grundvorlagen und hängen ihre Pakete mit `LW.blattDesignDaten.push(…)` an. Fehlt die Hilfe, lädt 68f nichts.
+- `stil.bausteine.nummer`:
+  - `form` zusätzlich `'abgerundet'` (Quadrat, Eckenradius 1.6 mm)
+  - `schatten: { farbe, x, y }`: harter Versatz ohne Unschärfe. Im PDF ist das eine versetzte Form darunter, in Word fällt er weg.
+  - `svg` (SVG-Text, nur ASCII): Form als Zeichnung, z. B. Tropfen, Perlenring oder Raute. Im Editor ein Hintergrundbild, im PDF dahinter; in Word nur die Fläche `flaeche`.
+  - `groesse` (em, Vorgabe 1.75)
+  - `textOben` (em): die Zahl sitzt tiefer
+  - Die Nummer steht immer aufrecht (`font-style: normal`).
+- `stil.bausteine.marken[id]`:
+  - `form` zusätzlich `'bild'`, mit `svg`
+  - `lage` zusätzlich `'oben'` (eigene Zeile, mittig) und `'beide'` (links und rechts vom Text; ohne `svg` und mit `linie` sind es Linien bis zum Rand)
+  - `breite` auch `'voll'`
+  - `linie.doppelt: true`: zwei Linien; in Word eine doppelte Absatzlinie
+- `stil.kaesten[art]`:
+  - `schatten: { farbe, x, y }`: hart. Im PDF eine Fläche darunter, in Word fällt er weg.
+  - `rundung` (mm): Eckenradius. `0` heisst ausdrücklich eckig.
+- `schmuck[i].vollSeite: true`: Rahmen um das ganze Blatt. Der Abstand x/y bleibt, die Grösse folgt dem Seitenformat.
+- Neue Ersatzschriften (E15 c, Opus B):
+  - 'Nunito' für Arial Rounded MT Bold (05-3d)
+  - 'Nunito Sans' für Avenir Next
+  - 'Belleza' für Optima, nur Regular
+  - 'Cinzel' für Copperplate
+- Die Kartenreihe «Blatt-Design» im Dialog «Neues Dokument» scrollt waagrecht (Opus A, 68e.css), damit der Dialog bei zehn Designs gleich hoch bleibt.
+
 ## Schriften
 - Century Gothic: Dateien als Nebendateien `schriften/centurygothic.ttf`, `schriften/centurygothic_bold.ttf` (Quelle `P/schriften-neu/`), `@font-face` mit `font-display: swap`; im PDF-Export eingebettet (fontkit liegt bei), sobald eine Vorlage oder Direktformatierung die Schrift verlangt; in Word und PowerPoint der Name.
 - Für kontrastierende Varianten und andere Designs braucht es weitere **freie** Schriften (SIL Open Font License oder Apache), als Nebendateien unter `schriften/` (Quelle: offizielles Repo der Schrift oder `fonts.google.com`-Repo `google/fonts` auf GitHub; nur Schriftdateien und Lizenztext laden, nichts ausführen). Vorschlag (Paket «editor» beschafft und prüft Lizenz): eine Antiqua (z. B. Source Serif 4 oder Lora), eine Slab oder Zeitungsschrift (z. B. Merriweather oder Bitter), eine gut lesbare Grotesk (Atkinson Hyperlegible Next), eine geometrische (z. B. Poppins oder Jost), eine schmale Titelschrift (z. B. Oswald oder Barlow Condensed), eine Schreibmaschinen-/Mono-Schrift (z. B. IBM Plex Mono). Je Schrift normal und fett (kursiv, wenn klein genug), TTF oder WOFF2 für den Bildschirm und TTF für das PDF. Gesamtgrenze Schriften: 6 MB. Lizenztexte nach `P/material/lizenzen/schrift-<name>.txt` und in die Liste «Bausteine des Werkzeugs» der Seite «Quellen und Lizenzen».
