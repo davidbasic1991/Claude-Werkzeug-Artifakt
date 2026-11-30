@@ -33,6 +33,7 @@ LW.seitenFormat = function (doc, si) { return (doc.formate && doc.formate[si]) |
 lade(k, '67b-muster.js');
 var D = LW.blattDesignDaten, MEINE = ['blatt-80er', 'blatt-90er', 'blatt-3d'];
 pruefe('68f hängt drei Designs an (80er, 90er, 3D)', D.length === vorher + 3 && D.slice(vorher).map(function (p) { return p.id; }).join() === MEINE.join());
+if (D.length < vorher + 3) { console.log(fehler + ' Fehler: Designs aus 68f nicht geladen (fehlt LW.blattDesignHilfe in 68d?)'); process.exit(1); }
 var alleIds = D.map(function (p) { return p.id; });
 pruefe('Design-Ids eindeutig', alleIds.every(function (id, i) { return alleIds.indexOf(id) === i; }));
 
