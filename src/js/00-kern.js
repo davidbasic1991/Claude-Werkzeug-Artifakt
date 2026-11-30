@@ -622,6 +622,10 @@
     return t;
   };
   LW.verlaufLeeren = function () { verlauf.rueck = []; verlauf.vor = []; meldeVerlauf(); };
+  /* Dokument-Tabs (16c-tabs.js, Auftrag David 30.11.2026): Verlauf des verlassenen Dokuments abgeben und beim Zurückkehren wieder einsetzen.
+     Die Schritte halten den Seitenstand vorher/nachher als Text; sie passen, solange das Dokument genau im Stand zurückkommt, in dem es ging. */
+  LW.verlaufNehmen = function () { var v = { rueck: verlauf.rueck, vor: verlauf.vor }; verlauf.rueck = []; verlauf.vor = []; meldeVerlauf(); return v; };
+  LW.verlaufEinsetzen = function (v) { verlauf.rueck = v && v.rueck ? v.rueck.slice() : []; verlauf.vor = v && v.vor ? v.vor.slice() : []; meldeVerlauf(); };
   /* Wunsch Mitarbeiter 1 (M1-4 «fluss.verbinden»): nach einer Probe mit LW.aendern + LW.rueckgaengig die Wiederholen-Schritte verwerfen,
      damit ⇧⌘Z die Probe nicht ohne Rückfrage ausführt. Gibt die Zahl der verworfenen Schritte zurück. */
   LW.verlaufVorVerwerfen = function () { var n = verlauf.vor.length; if (n) { verlauf.vor = []; meldeVerlauf(); } return n; };

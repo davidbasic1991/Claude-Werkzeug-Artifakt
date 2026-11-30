@@ -232,9 +232,13 @@
   function setzeDoc(doc) {
     speicherFehlerVorbei();   // die Meldung (B4, Konflikt, «bleibt offen») gehört zum Dokument, das jetzt geht
     if (doc && LW.htmlDossier && LW.htmlDossier.offen()) LW.htmlDossier.wegnehmen();   // ein normales Dokument nimmt die Original-Ansicht weg (sofort, ohne Ansichtswechsel)
+    var altDoc = LW.zustand.doc;
+    /* Dokument-Tabs (16c): den Verlauf des verlassenen Dokuments parken, statt ihn zu verwerfen */
+    if (altDoc && LW.dokTabs && LW.dokTabs.parke) LW.dokTabs.parke(altDoc, LW.verlaufNehmen());
     LW.zustand.doc = doc;
     LW.zustand.seitenId = doc && doc.seiten.length ? doc.seiten[0].id : null;
     LW.verlaufLeeren();
+    if (doc && LW.dokTabs && LW.dokTabs.hole) { var vk = LW.dokTabs.hole(doc); if (vk) LW.verlaufEinsetzen(vk); }
     ungespeichert = false; letzteFassung = Date.now(); aenderungenSeitFassung = 0;
     LW.melde('doc-geladen', doc);
     setzeSpeicher(doc ? 'gespeichert' : 'leer');
@@ -491,6 +495,15 @@
     }).catch(function (err) { meldeFehler('Das Dokument liess sich nicht löschen', err); });
   }
   /* Die Bibliothek mit Papierkorb, Gruppen und Filtern zeichnet 41-bibliothek-plus.js; ohne dieses Modul gilt die einfache Ansicht unten. */
+  /* Dokument-Tabs (16c): das offene Dokument speichern und schliessen; ging das Speichern nicht, bleibt es offen (Rückgabe false) */
+  LW.dokumentSchliessen = function () {
+    if (!LW.zustand.doc) return Promise.resolve(true);
+    function nochmal() { LW.dokumentSchliessen(); }
+    return allesGespeichert().then(function (ok) {
+      if (!ok) { bleibtOffen(nochmal, 'Schliessen'); return false; }
+      setzeDoc(null); zeichneKopf(); LW.zeigeAnsicht('bibliothek'); return true;
+    }).catch(function (e) { meldeFehler('Das Dokument liess sich nicht schliessen', e); return false; });
+  };
   LW.bibliothekKern = {
     kopiere: kopiere, benenneUm: benenneUm, kopf: function () { zeichneKopf(); },
     /* schliesst das offene Dokument, wenn es dieses ist (ohne Rückfrage, es wurde gespeichert oder wird verworfen) */
@@ -546,6 +559,7 @@
     s.textContent = '';
     s.parentNode.parentNode.setAttribute('data-zustand', zustand);
     LW.zustand.speicher = zustand;
+    if (vorher !== zustand) LW.melde('speicher', zustand);   // Dokument-Tabs (16c): Punkt «nicht gespeichert» am Tab
     if (zustand === 'leer' || !doc) return;
     if (zustand === 'gespeichert') { s.appendChild(ui.sym('haken')); s.appendChild(el('span', { text: 'Gespeichert ' + LW.uhr() })); }   // wo gespeichert wird, steht rechts in #lw-status-ort
     else if (zustand === 'offen') s.appendChild(el('span', { text: 'Nicht gespeichert' }));

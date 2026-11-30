@@ -1,0 +1,30 @@
+/* == 16c-tabs.css == */
+/* 16c-tabs: Leiste mit Dokument-Tabs im Editor, unter dem Menüband. Gleiche Sprache wie die Kopfleiste: dunkles Glas, Pillen.
+   Nur Variablen aus 00-werte.css. Aktiver Tab = Sandfläche mit dunkler Schrift (hoher Kontrast), die anderen Sand auf Braun. */
+.lw-tabs{flex:none;display:flex;align-items:center;gap:var(--a1);min-height:40px;padding:var(--a1);margin:0;border-radius:var(--r-pille);
+  background-color:rgba(var(--aussen),var(--deck-aussen));box-shadow:inset 0 0 0 1px var(--rahmen-2);
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;font-size:var(--fs-klein);line-height:var(--lh-klein);font-weight:var(--fett-grund);color:var(--text)}
+.lw-tabs[hidden]{display:none}
+.lw-tab{position:relative;flex:0 1 220px;min-width:96px;display:flex;align-items:center;gap:var(--a2);height:32px;padding:0 var(--a1) 0 var(--a3);
+  border-radius:var(--r-pille);color:var(--text);cursor:pointer;user-select:none;-webkit-user-select:none;white-space:nowrap}
+.lw-tab:hover{background-color:var(--rahmen-2)}
+.lw-tab:focus-visible{outline:2px solid var(--fokus);outline-offset:-2px}
+.lw-tab .lw-sym{width:var(--sym-m);height:var(--sym-m);flex:none}
+.lw-tab-titel{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lw-tab-punkt{flex:none;width:8px;height:8px;border-radius:50%;background-color:var(--hinweis)}
+.lw-tab-zu{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:inherit}
+.lw-tab-zu .lw-sym{width:var(--sym-s);height:var(--sym-s)}
+.lw-tab-zu:hover{background-color:var(--auswahl)}
+.lw-tab-zu:focus-visible{outline:2px solid var(--fokus);outline-offset:-2px}
+/* aktiver Tab */
+.lw-tab--aktiv{background-color:var(--sand-aktiv);color:var(--auf-sand);font-weight:var(--fett-titel)}
+.lw-tab--aktiv:hover{background-color:var(--sand-aktiv)}
+.lw-tab--aktiv:focus-visible,.lw-tab--aktiv .lw-tab-zu:focus-visible{outline-color:var(--fokus-auf-sand)}
+.lw-tab--aktiv .lw-tab-punkt{background-color:var(--bordeaux)}
+.lw-tab--aktiv .lw-tab-zu:hover{background-color:rgba(var(--aussen),.14)}
+/* Ziehen: der gezogene Tab wird leiser, an der Einfügestelle steht eine senkrechte Linie */
+.lw-tab--zieht{opacity:.5}
+.lw-tab--vor::before,.lw-tab--nach::after{content:"";position:absolute;top:2px;bottom:2px;width:2px;border-radius:1px;background-color:var(--akzent-rahmen);pointer-events:none}
+.lw-tab--vor::before{left:-3px}
+.lw-tab--nach::after{right:-3px}
+@media (prefers-reduced-motion:no-preference){.lw-tab{transition:background-color .12s}}
