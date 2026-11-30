@@ -546,6 +546,12 @@
       function emu(pos) { var o = pos ? kind1(pos, 'posOffset') : null, v = o ? parseFloat(o.textContent) : NaN; return pos && pos.getAttribute('relativeFrom') === 'page' && isFinite(v) ? v / 36000 : null; }
       var x = emu(ph), y = emu(pv), b = ex ? parseFloat(ex.getAttribute('cx')) / 36000 : NaN, h = ex ? parseFloat(ex.getAttribute('cy')) / 36000 : NaN;
       var pfad = rid && info.rels ? info.rels[rid] : null;
+      // Blatt-Designs (E13 b): Schmuck des Designs (Name «Schmuck (Blatt-Design) …», 45-export-word.js) fällt weg, wenn die Datei die Kennung trägt; das Design setzt ihn neu
+      if (info.blattDesign && dp && String(dp.getAttribute('name') || '').indexOf('Schmuck (Blatt-Design)') === 0) {
+        for (var n0 = an.parentNode; n0; n0 = n0.parentNode) if (n0.localName === 'drawing') { bildWeg.push(n0); break; }
+        info.schmuckWeg = (info.schmuckWeg || 0) + 1;
+        return;
+      }
       var r = { k: bilder.length, absatz: p && p._top ? p : null, x: x, y: y, b: b, h: h, rid: rid, pfad: pfad, alt: dp ? String(dp.getAttribute('descr') || dp.getAttribute('title') || '') : '', dekorativ: false };
       r.ok = !!(r.absatz && pfad && x !== null && y !== null && isFinite(b) && isFinite(h) && b > 0 && h > 0);
       if (!r.ok) return;
@@ -633,6 +639,14 @@
     return out;
   }
   function bildPfad(ziel) { return /^\//.test(ziel) ? ziel.slice(1) : 'word/' + ziel; }
+  /* Blatt-Designs (E13 b): Kennung «LW-BlattDesign» = '<id>;<fassung>' aus docProps/custom.xml (45-export-word.js) oder null */
+  function blattKennung(x) {
+    var m = /<property\b[^>]*\bname="LW-BlattDesign"[^>]*>\s*<vt:lpwstr>([^<]*)<\/vt:lpwstr>/.exec(String(x || ''));
+    if (!m) return null;
+    var t = m[1].split(';'), id = String(t[0] || '').trim();
+    return /^[a-z0-9-]{1,60}$/.test(id) ? { id: id, fassung: +t[1] || 1 } : null;
+  }
+  W._blattKennung = blattKennung;   // für material-bau/werkzeug/test-blattdesign-word.js
   /* Öffnet das ZIP, prüft, dass es ein Word-Dokument ist, und liest, was mammoth nicht übernimmt. */
   function untersuche(bytes) {
     return LW.ladeSkript('lib/jszip.min.js').then(function () { return window.JSZip.loadAsync(bytes); }).then(function (zip) {
@@ -672,7 +686,9 @@
         if (mm >= 1 && mm <= 100 && Math.abs(mm - LW.STANDARD_TAB) > 0.05 && Math.abs(mm - 12.7) > 0.05) info.standardTab = mm;   // 12,5 mm = Vorgabe des Werkzeugs, 12,7 mm (720 Twips) = Vorgabe von Word
       }));
       var nuf = zip.file('word/numbering.xml');
-      var planen = W.alt ? Promise.resolve() : Promise.all([stf ? stf.async('string') : '', doku.async('string'), nuf ? nuf.async('string') : '', relLesen]).then(function (a) {
+      var cuf = zip.file('docProps/custom.xml');
+      var planen = W.alt ? Promise.resolve() : Promise.all([stf ? stf.async('string') : '', doku.async('string'), nuf ? nuf.async('string') : '', relLesen, cuf ? cuf.async('string') : '']).then(function (a) {
+        info.blattDesign = blattKennung(a[4]);
         info.stile = stileZuordnen(stileLesen(a[0]));
         try { info.numbering = nummerierungLesen(a[2]); } catch (e) { console.error('LW Word-Import: Nummerierung', e); info.numbering = null; }
         var p = null;
@@ -1542,7 +1558,17 @@
     var offen = opt.oeffnen !== false;
     if (rahmen.length && !offen) ber.ergebnis = rahmenSetzen(d, rahmen, ctx.ankerBlock, null, true);   // ohne Öffnen gibt es keinen Fluss: alle Rahmen auf die erste Seite
     if (bilder.length && !offen) ber.bilderFrei = bilderSetzen(d, bilder, ctx.ankerBlock, null);
-    return LW.ablage.speichern(d).then(function () {
+    /* Blatt-Designs (E13 b): Trägt die Datei die Kennung (docProps/custom.xml «LW-BlattDesign», 45-export-word.js), wird das Design neu gesetzt
+       (LW.blattDesign, Opus A); die Schmuckbilder hat dokumentPlan schon weggelassen. Fehlt das Design in der App, bleibt das Dokument wie gelesen. */
+    var designSetzen = Promise.resolve();
+    if (zip.blattDesign && LW.blattDesign && LW.blattDesign.aufDoc && (!LW.blattDesign.finde || LW.blattDesign.finde(zip.blattDesign.id))) {
+      var bdId = zip.blattDesign.id;
+      designSetzen = Promise.resolve(LW.blattDesign.vorbereiten ? LW.blattDesign.vorbereiten(d, bdId) : null).then(function (medien) {
+        LW.blattDesign.aufDoc(d, bdId, { raender: false, medien: medien || undefined });
+        ber.blattDesign = bdId;
+      }).catch(function (e) { console.error('LW Word-Import: Blatt-Design', e); });
+    }
+    return designSetzen.then(function () { return LW.ablage.speichern(d); }).then(function () {
       if (!offen) return null;
       return LW.oeffne(d.id);
     }).then(function () {

@@ -60,8 +60,35 @@
     var weg = {}, out = [];
     (seite.rahmen || []).forEach(function (r) { if (r && r.vonMuster) weg[r.vonMuster] = 1; });
     kette.forEach(function (k) { liste(M.hole(doc, k)).forEach(function (r) { if (r && !weg[r.id]) out.push(r); }); });
-    return out;
+    if (seite.musterSeite || !hatSchmuck(doc)) return out;
+    /* Blatt-Designs (E21 b): Schmuck des Standardmusters auch auf Seiten mit einem Muster ohne Standard-Basis */
+    if (kette.indexOf(STANDARD) < 0) out = liste(doc.master).filter(function (r) { return r && r.schmuck && !weg[r.id]; }).concat(out);
+    return schmuckAufSeite(doc, seite, out);
   };
+  /* ---------- Blatt-Designs: Schmuck (rahmen.schmuck, Vertrag 3 Fassung 3; Opus B) ----------
+     schmuckSeite 'erste' nur auf der ersten Seite des Dokuments, 'folge' nur auf den übrigen (E7 b). anker: Ecke bzw. Kante, an der der Rahmen
+     hängt; bei anderem Seitenformat rückt er mit (E18 a; die Daten sind in mm auf A4 hoch). vollBreite: Band so breit wie die Seite minus 2 × 5 mm.
+     Ergebnis: Kopien der versetzten Rahmen (gleiche id); das Muster selbst bleibt unverändert. Die Musteransicht zeigt die Rahmen wie gespeichert. */
+  function hatSchmuck(doc) { return liste(doc && doc.master).some(function (r) { return r && r.schmuck; }); }
+  M.hatSchmuck = hatSchmuck;
+  function schmuckAufSeite(doc, seite, l) {
+    var si = (doc.seiten || []).indexOf(seite), f = (LW.seitenFormat && si >= 0 ? LW.seitenFormat(doc, si) : null) || doc.format || { b: 210, h: 297 };
+    var dx = (+f.b || 210) - 210, dy = (+f.h || 297) - 297, out = [];
+    l.forEach(function (r) {
+      if (!r || !r.schmuck) { out.push(r); return; }
+      if (r.schmuckSeite === 'erste' && si > 0) return;
+      if (r.schmuckSeite === 'folge' && si === 0) return;
+      if (!dx && !dy && !r.vollBreite) { out.push(r); return; }
+      var k = klon(r), a = r.anker || 'ol';
+      if (a === 'or' || a === 'ur' || a === 'r') k.x = LW.rund(r.x + dx);
+      if (a === 'ul' || a === 'ur' || a === 'u') k.y = LW.rund(r.y + dy);
+      if (a === 'o' || a === 'u') k.x = LW.rund(r.x + dx / 2);
+      if (a === 'l' || a === 'r') k.y = LW.rund(r.y + dy / 2);
+      if (r.vollBreite && (a === 'o' || a === 'u')) { k.x = 5; k.b = LW.rund(Math.max(1, (+f.b || 210) - 10)); }
+      out.push(k);
+    });
+    return out;
+  }
   /* Hintergrundwert (Rolle oder Farbe) aus der Kette: das nächste Muster von hinten, das einen hat; sonst null */
   M.hintergrundWert = function (doc, seite) {
     var kette = M.musterVon(doc, seite);
@@ -329,7 +356,7 @@
     var zeichneAlt = E.rendereSeite;
     E.rendereSeite = function (seite, opt) {
       var doc = (opt && opt.doc) || LW.zustand.doc;
-      var braucht = doc && seite && (seite.musterSeite || seite.muster || (seite.rahmen || []).some(function (r) { return r && r.vonMuster; }));
+      var braucht = doc && seite && (seite.musterSeite || seite.muster || hatSchmuck(doc) || (seite.rahmen || []).some(function (r) { return r && r.vonMuster; }));
       if (!braucht || Object.isFrozen(doc)) return zeichneAlt.apply(this, arguments);
       var hatte = eigenschaft(doc, 'master'), alt = doc.master;
       doc.master = { hintergrund: alt && alt.hintergrund != null ? alt.hintergrund : null, elemente: M.musterElemente(doc, seite) };

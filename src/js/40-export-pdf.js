@@ -155,6 +155,20 @@
     return buf;
   }
 
+  /* Blatt-Designs (E12 b): Seitennummern (ab 1), auf denen Schmuck (rahmen.schmuck) näher als 5 mm am Blattrand liegt; die Design-Daten halten 5 mm ein */
+  function blattDruckrand(doc) {
+    var out = [];
+    if (!doc || !doc.blattDesign || !LW.muster || !LW.muster.musterElemente) return out;
+    (doc.seiten || []).forEach(function (s, i) {
+      var f = (LW.seitenFormat ? LW.seitenFormat(doc, i) : null) || doc.format || { b: 210, h: 297 };
+      var nah = LW.muster.musterElemente(doc, s).some(function (r) {
+        return r && r.schmuck && Math.min(+r.x, +r.y, f.b - r.x - r.b, f.h - r.y - r.h) < 4.95;
+      });
+      if (nah) out.push(i + 1);
+    });
+    return out;
+  }
+  LW.pdfDruckrand = blattDruckrand;   // für Test und Kartenauswahl (68e)
   /* TrueType-Schriften je Schnitt, einmal je Sitzung gebaut (die Umwandlung dauert einen Moment) */
   var ttfCache = {};
   function ttfSchnitt(kursiv, fett) {
@@ -577,16 +591,51 @@
       var sp = el('span', { class: 'lw-pdf-nr', text: text });
       ['display', 'position', 'left', 'top', 'width', 'marginRight', 'paddingRight', 'color', 'fontWeight', 'fontStyle', 'fontSize', 'fontFamily', 'letterSpacing', 'textTransform', 'textAlign', 'whiteSpace']
         .forEach(function (k) { sp.style[k] = vor[k]; });
+      if (doc.blattDesign) sp = blattNummer(sp, vor);   // Blatt-Designs: Nummer als Form (Fläche, Rand, Rundung, Ring)
       p.classList.add('lw-pdf-ohne-vor');
       p.insertBefore(sp, p.firstChild);
     });
+    /* Blatt-Designs (Opus B, Vertrag 3 Fassung 3): Marken an Vorlagen (stil.bausteine.marken) sind im Editor ::before/::after ohne Text.
+       Das PDF liest keine Pseudo-Elemente; darum hier echte Elemente mit demselben berechneten Stil (Fläche und Ränder zeichnet das PDF dann wie sonst). */
+    var marken = doc.blattDesign && doc.stil && doc.stil.bausteine && doc.stil.bausteine.marken;
+    if (marken && typeof marken === 'object') Object.keys(marken).forEach(function (vid) {
+      Array.prototype.forEach.call(s.querySelectorAll('p.lw-b[data-vorlage="' + String(vid).replace(/[^a-zA-Z0-9_-]/g, '') + '"]'), function (p) {
+        [['::before', 'lw-pdf-ohne-vor', true], ['::after', 'lw-pdf-ohne-nach', false]].forEach(function (w) {
+          var ps = getComputedStyle(p, w[0]);
+          if (!ps.content || ps.content === 'none' || ps.content === 'normal' || !/^["']{2}$/.test(ps.content) || p.classList.contains(w[1])) return;
+          var sp = el('span', { class: 'lw-pdf-marke' }); boxKopie(sp, ps);
+          p.classList.add(w[1]);
+          if (w[2]) p.insertBefore(sp, p.firstChild); else p.appendChild(sp);
+        });
+      });
+    });
+    function boxKopie(sp, cs) {
+      ['display', 'boxSizing', 'width', 'minWidth', 'height', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf', 'verticalAlign', 'alignItems', 'justifyContent',
+        'marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'backgroundColor',
+        'borderTopWidth', 'borderTopStyle', 'borderTopColor', 'borderRightWidth', 'borderRightStyle', 'borderRightColor', 'borderBottomWidth', 'borderBottomStyle', 'borderBottomColor',
+        'borderLeftWidth', 'borderLeftStyle', 'borderLeftColor', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius', 'lineHeight']
+        .forEach(function (k) { sp.style[k] = cs[k]; });
+    }
+    /* Nummer eines Auftrags (stil.bausteine.nummer) als Form; der Ring (im Editor box-shadow) wird ein umrandeter Kreis um die Nummer */
+    function blattNummer(sp, vor) {
+      boxKopie(sp, vor);
+      var n = doc.stil && doc.stil.bausteine && doc.stil.bausteine.nummer, g = n && n.ring && typeof n.ring === 'object' ? n.ring : null;
+      var gb = g ? +g.breite || 0 : 0, ga = g ? +g.abstand || 0 : 0, gf = g && LW.farbe ? LW.farbe(doc, g.farbe, null) : null;
+      if (!gb || !gf) return sp;
+      var hulle = el('span', { class: 'lw-pdf-ring' });
+      hulle.style.cssText = 'display:inline-flex;box-sizing:border-box;border-radius:50%;vertical-align:' + vor.verticalAlign + ';margin-right:' + vor.marginRight + ';padding:' + ga + 'pt;border:' + gb + 'pt solid ' + gf + ';background:#FFFFFF';
+      sp.style.marginRight = '0'; sp.style.marginLeft = '0'; sp.style.verticalAlign = 'top';
+      hulle.appendChild(sp);
+      return hulle;
+    }
     var lpUnterlage = LW.lpPdf ? LW.lpPdf.vorbereiten(s, seite, doc, behaelter) : null;   // Haken Lernpfad (59-lp-pdf.js): Seite als Bild unterlegen
     /* Ebenen: jedes Kind der Seite (Masterelemente, Rahmen in Stapelfolge, Foliennummer, Kopf- und Fusszeile …) ist eine Ebene.
        Gezeichnet wird Ebene für Ebene, so deckt ein Objekt einen Textrahmen dahinter ab und umgekehrt (wie in der Anzeige).
        Gemessen wird ungedreht; die Drehung setzt das PDF beim Zeichnen um die Mitte des Rahmens. */
     var masterListe = (doc.master && doc.master.elemente) || [], ebenen = [], ebeneVon = new Map();
     // K-09: weitere Muster (seite.muster, mit Basis) zeichnet der Kern über LW.muster; hier dieselben Objekte zum Wiederfinden
-    if (LW.muster && LW.muster.musterElemente) masterListe = masterListe.concat(LW.muster.musterElemente(doc, seite));
+    // Blatt-Designs: musterElemente zuerst, denn Schmuck kommt dort je Seite versetzt (anker, vollBreite) an; gesucht wird der erste Treffer
+    if (LW.muster && LW.muster.musterElemente) masterListe = LW.muster.musterElemente(doc, seite).concat(masterListe);
     // Runde 3: Elemente der Layouts (doc.stil.folie.layouts[..].elemente) zeichnet der Kern wie Masterelemente; hier dieselbe Suche nach dem Rahmen
     var lays = doc.stil && doc.stil.folie && doc.stil.folie.layouts;
     if (lays && typeof lays === 'object') {
@@ -1573,6 +1622,7 @@
         '.lw-pdf-mess .lw-seite .lw-feld{flex-direction:row}.lw-pdf-mess .lw-seite .lw-feld[data-art="mehrzeilig"]{flex-direction:column}' +
         '.lw-pdf-mess .lw-seite .lw-feld>span:first-child{font-weight:inherit;color:inherit}' +
         '.lw-pdf-mess .lw-pdf-ohne-vor::before{content:none !important}' +
+        '.lw-pdf-mess .lw-pdf-ohne-nach::after{content:none !important}' +
         KASTEN_CSS;
       stil = el('style', { id: 'lw-pdf-vorlagen', text: LW.vorlagenCss(doc).split('.lw-seite [data-vorlage').join('.lw-pdf-mess .lw-seite [data-vorlage') + feldCss });
       document.head.appendChild(stil);
@@ -1742,6 +1792,8 @@
         return seite(0).then(function () {
           aufraeumen();
           fort(n, 'Links, Lesezeichen und Felder');
+          var randNah = blattDruckrand(doc);   // Blatt-Designs (E12 b): Schmuck, den jemand näher als 5 mm an den Blattrand geschoben hat
+          if (randNah.length) hinweise.push('Seitenschmuck liegt auf ' + (randNah.length === 1 ? 'Seite ' : 'den Seiten ') + randNah.join(', ') + ' näher als 5 mm am Blattrand. Viele Drucker drucken dort nicht; dieser Teil kann beim Drucken fehlen.');
           if (z.standard) hinweise.push('Gewählte Schriften (Arial, Verdana, Georgia, Times New Roman, Courier New) stehen im PDF als Helvetica, Times oder Courier, den Standardschriften jedes PDF-Programms. In der Datei eingebettet ' + (Object.keys(z.schriftEcht).length ? 'sind Inter und ' + Object.keys(z.schriftEcht).sort().map(function (nm) { return '«' + nm + '»'; }).join(', ') + '.' : 'ist nur Inter.'));
           Object.keys(z.schriftFehler).sort().forEach(function (nm) { hinweise.push('Die Schrift «' + nm + '» liess sich nicht laden. Der Text in dieser Schrift steht im PDF in Inter. Lade die Seite neu und versuche es noch einmal; hilft das nicht, fehlt die Schriftdatei im Ordner «schriften» neben dem Werkzeug.'); });
           if (z.unbekannt) hinweise.push(z.unbekannt === 1 ? 'Ein Inhalt, den diese Fassung des Werkzeugs nicht kennt, fehlt im PDF (an seiner Stelle bleibt Platz frei).' : z.unbekannt + ' Inhalte, die diese Fassung des Werkzeugs nicht kennt, fehlen im PDF (an ihrer Stelle bleibt Platz frei).');

@@ -17,6 +17,7 @@
   var LW = window.LW, ui = LW.ui, el = ui.el;
   var P = LW.einfuegePanel = {};
   P.KATEGORIEN = [
+    { id: 'arbeitsblatt', name: 'Arbeitsblatt' },   // Blatt-Designs (30.11.2026): Bausteine aus 68d-blattdesigns-daten.js
     { id: 'text', name: 'Text und Kästen' }, { id: 'lernpfad', name: 'Lernpfad und Wegweiser' }, { id: 'felder', name: 'Felder und Lerncheck' },
     { id: 'tabellen', name: 'Tabellen' }, { id: 'verzeichnisse', name: 'Verzeichnisse und Nachschlagen' }, { id: 'seiten', name: 'Titel- und Trennseiten' },
     { id: 'schaubilder', name: 'Schaubilder' }, { id: 'diagramme', name: 'Diagramme' }, { id: 'symbole', name: 'Piktogramme und Symbole' },
