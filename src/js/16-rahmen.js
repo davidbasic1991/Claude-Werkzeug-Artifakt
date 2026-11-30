@@ -184,7 +184,8 @@
     var a = LW.zustand.ansicht;
     zeichnePfad();
     zeichneWerkzeug();
-    modus.hidden = a !== 'editor';
+    /* Entscheid David 30.11.2026 (C): Umschalter «Bearbeiten | Vorschau» nicht mehr im Kopf; die Vorschau Lernende gibt es im Reiter Ansicht und über ⌘K (ansicht.lernende) */
+    modus.hidden = true;
     akt.textContent = '';
     /* M21: Rückweg ins offene Dokument (früher Knopf «Editor» der Schiene) */
     if ((a === 'bibliothek' || a === 'funktionen') && LW.zustand.doc) {
@@ -221,6 +222,11 @@
     Array.prototype.forEach.call(document.querySelectorAll('#lw-modus [data-modus]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-modus') === m ? 'true' : 'false'); });
     LW.melde('modus', m);
   };
+  LW.befehl('ansicht.lernende', {
+    titel: 'Vorschau Lernende', tipp: 'So sehen Lernende das Dokument. Zurück über «Zurück zum Bearbeiten».',
+    aktiv: function () { return !LW.zustand.doc ? 'Öffne zuerst ein Dokument.' : LW.zustand.modus === 'lernende' ? 'Die Vorschau Lernende ist schon offen.' : true; },
+    ausfuehren: function () { LW.setzeModus('lernende'); return true; }
+  });
 
   /* ---------- Dokument öffnen, anlegen, schliessen ---------- */
   function setzeDoc(doc) {
@@ -731,7 +737,7 @@
     /* A16: Das «?» der Statuszeile ist weg; Hilfe gibt es nur noch im Kopf (dasselbe Menü). */
     /* A7: Rückweg aus der Vorschau Lernende; der Fokus geht danach auf «Bearbeiten» im Umschalter */
     var zurueck = document.getElementById('lw-vorschau-zurueck');
-    if (zurueck) zurueck.addEventListener('click', function () { LW.setzeModus('bearbeiten'); var b = document.querySelector('#lw-modus [data-modus="bearbeiten"]'); if (b) b.focus(); });
+    if (zurueck) zurueck.addEventListener('click', function () { LW.setzeModus('bearbeiten'); var z = fokusZiel(LW.zustand.ansicht); if (z) fokussiere(z); });
     /* C5: «Zum Inhalt springen» führt auf die Hauptfläche der offenen Ansicht */
     var sprung = document.querySelector('.lw-sprung');
     if (sprung) sprung.addEventListener('click', function (e) { var z = fokusZiel(LW.zustand.ansicht); if (z && z.getClientRects().length) { e.preventDefault(); fokussiere(z); } });

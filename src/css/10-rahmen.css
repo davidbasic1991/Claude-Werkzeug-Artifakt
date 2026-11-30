@@ -37,7 +37,8 @@ html.lw-titel-aus #lw-kopf :is(button,a,input,select,textarea,label,nav,[role="b
 #lw-kopf-werkzeug,#lw-kopf-aktion{display:flex;align-items:center;gap:8px;flex:none}
 #lw-kopf-werkzeug:empty,#lw-kopf-aktion:empty{display:none}
 .lw-marke{flex:none;display:flex;align-items:center}
-.lw-logo{display:block;width:32px;height:32px;border-radius:9px;box-shadow:0 0 0 1px rgba(230,211,181,.35),0 3px 8px rgba(0,0,0,.4)}
+/* Kopf (Entscheid David 30.11.2026, B): nur das Zeichen, ohne Kachel, Ring und Schatten */
+.lw-logo{display:block;width:30px;height:30px;overflow:visible}
 
 /* ===== Mitte: linke Kapsel und Bühne ===== */
 #lw-mitte{display:flex;gap:var(--abstand);min-height:0;min-width:0;position:relative}

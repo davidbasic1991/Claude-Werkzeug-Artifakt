@@ -39,7 +39,9 @@
   function faerbeLogo(hex) {
     var st = doc.getElementById('lw-logo-farbe');
     if (!st) { st = doc.createElement('style'); st.id = 'lw-logo-farbe'; doc.head.appendChild(st); }
-    st.textContent = '#bs-hg stop{stop-color:' + hex + ' !important}';
+    /* Kopf-Zeichen ohne Kachel (Entscheid David 30.11.2026): auf hellen Oberflächen ganz in der dunklen Logofarbe, sonst wäre es unsichtbar */
+    st.textContent = '#bs-hg stop{stop-color:' + hex + ' !important}' +
+      'body.lw-farbe-hell #bs-z-w stop,body.lw-farbe-hell #bs-z-g stop{stop-color:' + hex + ' !important}';
     var link = doc.querySelector('link[rel="icon"]');
     if (!link) return;
     try {
