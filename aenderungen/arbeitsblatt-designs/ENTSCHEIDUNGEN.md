@@ -1,4 +1,4 @@
-# Davids Entscheidungen zum PLAN.md (Arbeitsblatt-Designs)
+# Davids Entscheidungen zum PLAN.md (Arbeitsblatt-Designs), E1–E22
 
 Entschieden am 30.11.2026, über die Leitung. Gilt für Etappe 2 und 3. Nummern wie in PLAN.md, Abschnitt 11.
 
@@ -22,7 +22,10 @@ Entschieden am 30.11.2026, über die Leitung. Gilt für Etappe 2 und 3. Nummern 
 | E16 | **a** | Bausteine aus bestehenden Blöcken (Absatz, Kasten, Tabelle, Feld), Aussehen aus dem Design. Keine neuen Blocktypen. |
 | E17 | **b** | Neue Kastenart `info` nur für den Infokasten; «Merken»-Kästen bleiben unberührt. |
 | E18 | **a** | Schmuck hängt an Seitenecken bzw. -kanten und rückt bei anderem Format oder Querformat mit; Bänder werden so breit wie die Seite. |
+| E19 | **a** | Blöcke mit eigener Farbe (Varianten-Tabellen, Verzeichnis mit `block.farbe`, Direktformat) behalten ihre Farben beim Wechsel. |
+| E20 | **a** | Ein gewöhnliches Vorlagenpaket oder Farbdesign, das man danach wählt, beendet das Blatt-Design: `doc.blattDesign` und Schmuck mit Marke fallen weg (mit Rückfrage, ⌘Z holt alles zurück). |
+| E21 | **b** | Schmuck auf allen Seiten ausser bei `seite.ohneMaster`, also auch auf Seiten mit anderem Muster. |
+| E22 | **a** | Blatt-Designs nur für Art «Dokument», nicht für Lernpfad-Dossiers. |
 
-## Bereinigungen im Plan (Leitung)
-- Abschnitt 12 nennt Tabstopps mit Füllzeichen «ungeprüft». Sie bestehen (Opus B hat sie gebaut, PLAN 4.2 nennt 12-text.js:716). Gilt als gelesen.
-- Abschnitt 8 «Schmuck auf eigener gesperrter Ebene» entfällt: Mit E9 M liegt der Schmuck als Musterobjekt. `13-objekte.js` wird darum nicht geändert.
+## Bereinigungen im Plan
+Die beiden Widersprüche (Tabstopps «ungeprüft», «Schmuck auf eigener Ebene» unter «Drin») haben Opus A und B in 9edd09a selbst bereinigt. Mit E9 M wird `13-objekte.js` nicht geändert.
