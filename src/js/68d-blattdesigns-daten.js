@@ -45,10 +45,10 @@
       { id: 'm5', typ: 'kasten', art: 'info', text: '', eintraege: [{ titel: '', text: 'erster Punkt' }, { titel: '', text: 'zweiter Punkt' }, { titel: '', text: 'dritter Punkt' }, { titel: '', text: 'vierter Punkt' }] },
       { id: 'm6', typ: 'absatz', vorlage: 'auftrag', html: 'Eine Situation beschreiben' + TAB + '<span data-zv="zeitangabe">Einzelarbeit · 10 Min.</span>' },
       { id: 'm7', typ: 'absatz', vorlage: 'standard', html: 'Beschreibe eine Situation aus deinem Alltag. Wie bist du vorgegangen?' },
-    ].concat(linien('a1-', 6), [
+    ].concat(linien('a1-', 5), [
       { id: 'm9', typ: 'absatz', vorlage: 'auftrag', html: 'Gemeinsam weiterdenken' + TAB + '<span data-zv="zeitangabe">Partnerarbeit · 8 Min.</span>' },
       { id: 'm10', typ: 'absatz', vorlage: 'standard', html: 'Sammelt zu zweit zwei Ideen und haltet sie fest.' },
-    ], linien('a2-', 5), [
+    ], linien('a2-', 4), [
       { id: 'm12', typ: 'absatz', vorlage: 'selbsteinschaetzung', html: 'Wie sicher bist du?' },
       { id: 'm13', typ: 'tabelle', kopfzeilen: 1, spalten: [10, 2, 2, 2], format: checkFormat, zeilen: [
         [zelle(''), mitte('sicher'), mitte('teilweise'), mitte('noch nicht')],
