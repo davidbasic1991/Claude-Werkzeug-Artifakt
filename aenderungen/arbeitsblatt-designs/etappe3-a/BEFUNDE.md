@@ -69,12 +69,10 @@ Das Dokument ist jeweils das Musterblatt des Designs plus 14 Absätze Folgetext,
   | 90er | 5 | 4 |
   | 3D | 3 | 1 |
 
-- **Word-Import:** Das Design wird erkannt (Kennung) und neu angewendet, der Schmuck neu gesetzt: 80er 3, 90er 5, 3D 3. Dabei gehen drei Dinge verloren:
-  - Der Infokasten wird zur Tabelle.
-  - Die Schreiblinien werden zu leeren Absätzen.
-  - Die Selbsteinschätzung verliert ihr Tabellenformat.
-
-  Das gilt genauso für Vektor aus Etappe 2 (gemessen: vorher absatz 10, kasten 1, feld:linie 9, tabelle 1; nachher absatz 20, tabelle 2). Es liegt also am Word-Import (44, Opus B) und nicht an diesen Designs. Opus B ist informiert.
+- **Word-Import:** Das Design wird erkannt (Kennung) und neu angewendet, der Schmuck neu gesetzt: 80er 3, 90er 5, 3D 3.
+  - Bis ac67cc5 wurden dabei der Infokasten zur Tabelle und die Schreiblinien zu leeren Absätzen, und die Selbsteinschätzung verlor ihr Tabellenformat. Das galt für alle Designs.
+  - Opus B hat den Import erweitert (ac67cc5, Entscheid David).
+  - Nachgemessen von Opus A für Vektor, 80er, 90er und 3D: Vor und nach dem Import gleich viele Bausteine (absatz 10, kasten:info 1, feld:linie 9, tabelle 1). Die Bilder «Word-Import» zeigen den neuen Stand.
 - **PDF-Hinweis** bei allen Designs: «☐ hat die Schrift Inter nicht, steht als kleines Bild». So war es schon vorher (vermutet, nicht mit dem alten Stand verglichen).
 
 ## Selbst entschieden (bitte prüfen)
