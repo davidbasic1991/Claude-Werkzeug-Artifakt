@@ -6,6 +6,9 @@
 window.LW = window.LW || {};
 LW.kastenDaten = {
   arten: [
+    /* 30.11.2026 (Arbeitsblatt-Designs, E17 b): Infokasten der Blatt-Designs, Punkteliste ohne Kopf; Aussehen über doc.stil.kaesten.info */
+    { id: 'info', name: 'Infokasten', beschriftung: 'Info', beschriftungHerkunft: 'vorschlag', symbol: 'marke', farbe: 'auswahl', ohneKopf: true,
+      teile: { text: true, liste: 'punkte', loesung: false }, start: { text: '', eintraege: [{ titel: '', text: '' }, { titel: '', text: '' }] }, studio: 'info' },
     { id: 'merken', name: 'Merken', beschriftung: 'Merken', beschriftungHerkunft: 'studio', symbol: 'marke', farbe: 'hinweis',
       teile: { text: true, liste: null, loesung: false }, start: { text: '', eintraege: [] }, studio: 'merken' },
     { id: 'kq', name: 'Kernfrage', beschriftung: 'Kernfrage', beschriftungHerkunft: 'studio', symbol: 'hilfe', farbe: 'akzent',
