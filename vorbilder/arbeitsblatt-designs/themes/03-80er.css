@@ -1,0 +1,11 @@
+/* 03 Synthwave (80er) auf Weiss: Violett, Pink, Cyan-dunkel. Kursiver, gesperrter Titel; kleine Sonne und Gitter nur in den Rändern. */
+:root{--titel:#4B1A7A;--akzent:#C2287F;--ton:#F7F0FB;--linie:#8E7BA8;--tinte:#1E1433}
+.deko.d1{top:0;left:700px;width:70px;height:36px;border-radius:35px 35px 0 0;background:linear-gradient(#F04FA0 0 45%,#fff 45% 52%,#F04FA0 52% 72%,#fff 72% 80%,#7A2BB5 80%)}
+.deko.d2{top:1085px;left:0;width:794px;height:38px;background:repeating-linear-gradient(180deg,rgba(14,138,150,.5) 0 1px,transparent 1px 6px),repeating-linear-gradient(90deg,rgba(14,138,150,.35) 0 1px,transparent 1px 60px)}
+.deko.d3{top:14px;left:62px;width:120px;height:3px;background:linear-gradient(90deg,#0E8A96,#C2287F)}
+h1{font-style:italic;letter-spacing:.06em;color:var(--titel)}
+h2{font-style:italic;letter-spacing:.04em;color:#0E6B75}
+.info{background:#F7F0FB;border-left-color:#C2287F}
+.nr{background:#fff;border:2px solid #0E8A96;color:#4B1A7A;border-radius:6px}
+.check{border:1.5px solid #4B1A7A}
+.check h2{color:#4B1A7A}

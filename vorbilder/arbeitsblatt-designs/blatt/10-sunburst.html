@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de-CH"><head><meta charset="utf-8"><title>Arbeitsblatt-Muster</title>
+<style>
+/* A4 bei 96 dpi: 794 x 1123 px. Looks überschreiben ab THEME. */
+:root{--tinte:#222;--titel:#6e4026;--akzent:#b9814f;--ton:#f5eee7;--linie:#8f8780;
+ --titelschrift:"Century Gothic",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:794px;height:1123px;overflow:hidden;background:#fff}
+body{font:13px/1.5 "Century Gothic",sans-serif;color:var(--tinte);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ab{position:relative;width:794px;height:1123px;padding:48px 62px 40px;display:flex;flex-direction:column;background:#fff;overflow:hidden}
+.kopf{display:flex;align-items:center;gap:14px;min-height:40px}
+.logo{width:52px;height:52px;flex:none}
+.reihe{font-size:11px;line-height:1.4}.reihe b{display:block;font-size:12px}
+.felder{margin-left:auto;display:flex;gap:14px;font-size:11px}
+.feld{display:flex;align-items:flex-end;gap:6px}
+.feld i{display:block;border-bottom:1px solid var(--linie);height:18px;width:130px}
+.feld.datum i{width:72px}
+h1{font:700 31px/1.15 var(--titelschrift);color:var(--titel);margin:24px 0 8px}
+.lead{font-size:13.5px}
+h2{font:700 16px/1.3 var(--titelschrift);color:var(--titel);margin:18px 0 7px}
+.info{background:var(--ton);border-left:5px solid var(--akzent);padding:11px 16px}
+.info ul{padding-left:18px;columns:2;column-gap:28px}
+.auftrag{margin-top:18px}
+.auftrag-kopf{display:flex;align-items:center;gap:10px}
+.nr{width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#fff;border:2px solid var(--akzent);font-weight:700;color:var(--tinte)}
+.auftrag-kopf h2{margin:0}
+.zeit{margin-left:auto;font-size:11px;white-space:nowrap}
+.auftrag p{margin-top:6px}
+.linien i{display:block;height:29px;border-bottom:1px solid var(--linie)}
+.check{margin-top:auto;border:1.5px solid var(--akzent);padding:10px 16px}
+.check h2{margin:0 0 5px;font-size:14px}
+.check table{width:100%;border-collapse:collapse;font-size:12px}
+.check td{padding:3px 0}
+.check td+td,.check th+th{width:62px;text-align:center}
+.check th{font-size:11px;font-weight:700;text-align:left}
+.kasten{display:inline-block;width:13px;height:13px;border:1.5px solid var(--tinte);vertical-align:middle;background:#fff}
+.fusszeile{display:flex;justify-content:space-between;font-size:10px;margin-top:12px}
+/* Schmuck-Haken: leer, ein Look darf sie gestalten (position:absolute, nie hinter Text oder Linien) */
+.deko{position:absolute;pointer-events:none}
+/* ===================== LOOK ===================== */
+/* 10 Sunburst (Abzeichen): Navy und Gold. Doppelrahmen, Strahlenkranz klein in einer Ecke, Siegel-Nummern. */
+:root{--titel:#14284B;--akzent:#8A6212;--ton:#FBF7EC;--linie:#7A7F8C;--tinte:#1A1A1A}
+.ab::before{content:"";position:absolute;left:20px;top:20px;right:20px;bottom:20px;border:2px solid #14284B;pointer-events:none}
+.ab::after{content:"";position:absolute;left:26px;top:26px;right:26px;bottom:26px;border:1px solid #B8860B;pointer-events:none}
+/* Strahlen-Siegel oben mittig: Mittelpunkt auf der äusseren Rahmenlinie, Radius 24px, ganz oberhalb des Kopfs */
+.deko.d2{top:2px;left:373px;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle,#FBF7EC 0 6px,#14284B 6.5px 8px,transparent 8.5px),repeating-conic-gradient(#14284B 0deg 7.5deg,#B8860B 7.5deg 15deg)}
+h1{color:var(--titel);border-bottom:2px solid #B8860B;padding-bottom:4px;letter-spacing:.02em}
+h2{color:#14284B}
+.zeit{color:#5C4208}
+.info{background:#FBF7EC;border:1px solid #B8860B;border-left:5px solid #14284B}
+.nr{width:30px;height:30px;background:#14284B;border:0;color:#FBF7EC;box-shadow:0 0 0 2px #FBF7EC,0 0 0 3.5px #B8860B}
+.check{border:3px double #14284B}
+.check h2{color:#14284B}
+
+</style></head><body>
+<div class="ab">
+ <div class="deko d1"></div><div class="deko d2"></div><div class="deko d3"></div>
+ <header class="kopf"><div class="reihe"><b>Arbeitsblatt 1</b>Betreuungsalltag</div>
+  <div class="felder"><span class="feld">Name <i></i></span><span class="feld datum">Datum <i></i></span></div></header>
+ <h1>Hygiene im Alltag</h1>
+ <p class="lead">Im Betreuungsalltag begegnest du vielen Situationen, in denen Sauberkeit zählt. Gute Hygiene schützt die Kinder, das Team und dich selbst.</p>
+ <h2>Wann wäschst du die Hände?</h2>
+ <div class="info"><ul><li>vor dem Zubereiten von Mahlzeiten</li><li>vor und nach dem Essen</li><li>nach dem Wickeln</li><li>nach der Toilette</li><li>nach dem Spielen draussen</li><li>nach Naseputzen, Husten, Niesen</li></ul></div>
+ <section class="auftrag a1"><div class="auftrag-kopf"><span class="nr">1</span><h2>Eine Situation beschreiben</h2><span class="zeit">Einzelarbeit · 10 Min.</span></div>
+  <p>Beschreibe eine Situation aus deinem Betrieb, in der Hygiene wichtig war. Wie bist du vorgegangen?</p>
+  <div class="linien"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section>
+ <section class="auftrag a2"><div class="auftrag-kopf"><span class="nr">2</span><h2>Gemeinsam weiterdenken</h2><span class="zeit">Partnerarbeit · 8 Min.</span></div>
+  <p>Wie erklärst du einem Kind, warum Händewaschen wichtig ist? Sammelt zwei Ideen.</p>
+  <div class="linien"><i></i><i></i><i></i><i></i><i></i><i></i></div></section>
+ <section class="check"><h2>Wie sicher bist du?</h2><table>
+  <tr><th></th><th>sicher</th><th>teilweise</th><th>noch nicht</th></tr>
+  <tr><td>Ich kann Situationen nennen, in denen ich die Hände wasche.</td><td><span class="kasten"></span></td><td><span class="kasten"></span></td><td><span class="kasten"></span></td></tr>
+  <tr><td>Ich kann Hygiene kindgerecht erklären.</td><td><span class="kasten"></span></td><td><span class="kasten"></span></td><td><span class="kasten"></span></td></tr></table></section>
+ <footer class="fusszeile"><span>Muster zur Gestaltung, nicht für den Unterricht geprüft</span><span>Seite 1 von 1</span></footer>
+</div></body></html>

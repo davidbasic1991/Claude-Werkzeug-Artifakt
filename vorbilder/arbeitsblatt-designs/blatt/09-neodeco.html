@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de-CH"><head><meta charset="utf-8"><title>Arbeitsblatt-Muster</title>
+<style>
+/* A4 bei 96 dpi: 794 x 1123 px. Looks überschreiben ab THEME. */
+:root{--tinte:#222;--titel:#6e4026;--akzent:#b9814f;--ton:#f5eee7;--linie:#8f8780;
+ --titelschrift:"Century Gothic",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:794px;height:1123px;overflow:hidden;background:#fff}
+body{font:13px/1.5 "Century Gothic",sans-serif;color:var(--tinte);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ab{position:relative;width:794px;height:1123px;padding:48px 62px 40px;display:flex;flex-direction:column;background:#fff;overflow:hidden}
+.kopf{display:flex;align-items:center;gap:14px;min-height:40px}
+.logo{width:52px;height:52px;flex:none}
+.reihe{font-size:11px;line-height:1.4}.reihe b{display:block;font-size:12px}
+.felder{margin-left:auto;display:flex;gap:14px;font-size:11px}
+.feld{display:flex;align-items:flex-end;gap:6px}
+.feld i{display:block;border-bottom:1px solid var(--linie);height:18px;width:130px}
+.feld.datum i{width:72px}
+h1{font:700 31px/1.15 var(--titelschrift);color:var(--titel);margin:24px 0 8px}
+.lead{font-size:13.5px}
+h2{font:700 16px/1.3 var(--titelschrift);color:var(--titel);margin:18px 0 7px}
+.info{background:var(--ton);border-left:5px solid var(--akzent);padding:11px 16px}
+.info ul{padding-left:18px;columns:2;column-gap:28px}
+.auftrag{margin-top:18px}
+.auftrag-kopf{display:flex;align-items:center;gap:10px}
+.nr{width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#fff;border:2px solid var(--akzent);font-weight:700;color:var(--tinte)}
+.auftrag-kopf h2{margin:0}
+.zeit{margin-left:auto;font-size:11px;white-space:nowrap}
+.auftrag p{margin-top:6px}
+.linien i{display:block;height:29px;border-bottom:1px solid var(--linie)}
+.check{margin-top:auto;border:1.5px solid var(--akzent);padding:10px 16px}
+.check h2{margin:0 0 5px;font-size:14px}
+.check table{width:100%;border-collapse:collapse;font-size:12px}
+.check td{padding:3px 0}
+.check td+td,.check th+th{width:62px;text-align:center}
+.check th{font-size:11px;font-weight:700;text-align:left}
+.kasten{display:inline-block;width:13px;height:13px;border:1.5px solid var(--tinte);vertical-align:middle;background:#fff}
+.fusszeile{display:flex;justify-content:space-between;font-size:10px;margin-top:12px}
+/* Schmuck-Haken: leer, ein Look darf sie gestalten (position:absolute, nie hinter Text oder Linien) */
+.deko{position:absolute;pointer-events:none}
+/* ===================== LOOK ===================== */
+/* Neo-Deco: Stufenrahmen ums Blatt, Achteck-Felder, Rauten-Nummern, Sonnenfächer */
+:root{--tinte:#14241f;--titel:#0c4437;--gold:#a77c22;--linie:#68736f;
+ --titelschrift:Copperplate,"Century Gothic",sans-serif}
+.ab{padding-top:50px}
+.kopf{padding-bottom:12px;border-bottom:1.5px solid var(--titel);box-shadow:0 3px 0 #fff,0 4px 0 var(--gold)}
+.logo{width:56px;height:56px}
+.reihe b{font:700 13.5px/1.5 Copperplate,sans-serif;color:var(--titel);letter-spacing:.05em}
+.feld i{border-bottom:1px solid var(--titel);width:122px}.feld.datum i{width:68px}
+h1{font-size:30px;letter-spacing:.035em;text-align:center;margin:12px 0 9px}
+h1::before{content:"";display:block;width:120px;height:31px;margin:0 auto 3px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22120%22%20height%3D%2231%22%20viewBox%3D%220%200%20120%2031%22%20%3E%3Cpath%20d%3D%22M60%2030L2.0%2030.0%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M60%2030L4.0%2022.8%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M60%2030L9.8%2016.0%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M60%2030L19.0%2010.2%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M60%2030L31.0%205.8%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M60%2030L45.0%203.0%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M60%2030L60.0%202.0%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M60%2030L75.0%203.0%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M60%2030L89.0%205.8%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M60%2030L101.0%2010.2%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M60%2030L110.2%2016.0%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M60%2030L116.0%2022.8%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M60%2030L118.0%2030.0%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M44%2030A16%2016%200%200%201%2076%2030Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%230c4437%22%20stroke-width%3D%221.8%22/%3E%3Cpath%20d%3D%22M52%2030A8%208%200%200%201%2068%2030Z%22%20fill%3D%22%23a77c22%22/%3E%3C/svg%3E") center/contain no-repeat}
+h2{font-size:17px;letter-spacing:.02em}
+.ab>h2{display:flex;align-items:center;gap:11px;margin:13px 0 7px}
+.ab>h2::after{content:"";flex:1;height:3px;border-top:1.5px solid var(--gold);border-bottom:1px solid var(--gold);height:5px}
+.info{background:none;border:12px solid transparent;border-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2248%22%20height%3D%2248%22%20viewBox%3D%220%200%2048%2048%22%20%3E%3Cpath%20d%3D%22M12%201H36L47%2012V36L36%2047H12L1%2036V12Z%22%20fill%3D%22none%22%20stroke%3D%22%230c4437%22%20stroke-width%3D%222%22/%3E%3Cpath%20d%3D%22M13.5%204.5H34.5L43.5%2013.5V34.5L34.5%2043.5H13.5L4.5%2034.5V13.5Z%22%20fill%3D%22none%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221%22/%3E%3C/svg%3E") 14 / 12px / 0 stretch;padding:0 8px}
+.info ul{column-rule:1px solid var(--gold);column-gap:36px}
+.info li::marker{content:"\25C6\00a0\00a0";color:var(--gold);font-size:.75em}
+.auftrag{margin-top:14px}
+.auftrag-kopf{gap:12px}
+.nr{width:42px;height:42px;margin:-4px 0;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2244%22%20height%3D%2244%22%20viewBox%3D%220%200%2044%2044%22%20%3E%3Cpath%20d%3D%22M22%202L42%2022L22%2042L2%2022Z%22%20fill%3D%22%230c4437%22/%3E%3Cpath%20d%3D%22M22%206.500L37.500%2022L22%2037.500L6.500%2022Z%22%20fill%3D%22none%22%20stroke%3D%22%23e8c877%22%20stroke-width%3D%221.2%22/%3E%3C/svg%3E") center/contain no-repeat;color:#fff;font:700 19px/1 Copperplate,sans-serif}
+.auftrag-kopf::after{content:"";order:1;flex:1;height:3px;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);height:5px}
+.auftrag-kopf .zeit{order:2;margin-left:0;border:7px solid transparent;border-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2248%22%20height%3D%2248%22%20viewBox%3D%220%200%2048%2048%22%20%3E%3Cpath%20d%3D%22M12%201H36L47%2012V36L36%2047H12L1%2036V12Z%22%20fill%3D%22none%22%20stroke%3D%22%230c4437%22%20stroke-width%3D%222%22/%3E%3Cpath%20d%3D%22M13.5%204.5H34.5L43.5%2013.5V34.5L34.5%2043.5H13.5L4.5%2034.5V13.5Z%22%20fill%3D%22none%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221%22/%3E%3C/svg%3E") 14 / 9px / 0 stretch;padding:0 6px}
+.auftrag p{margin-top:9px}
+.check{border:13px solid transparent;border-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2248%22%20height%3D%2248%22%20viewBox%3D%220%200%2048%2048%22%20%3E%3Cpath%20d%3D%22M12%201H36L47%2012V36L36%2047H12L1%2036V12Z%22%20fill%3D%22none%22%20stroke%3D%22%230c4437%22%20stroke-width%3D%222%22/%3E%3Cpath%20d%3D%22M13.5%204.5H34.5L43.5%2013.5V34.5L34.5%2043.5H13.5L4.5%2034.5V13.5Z%22%20fill%3D%22none%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221%22/%3E%3C/svg%3E") 14 / 13px / 0 stretch;padding:0 8px}
+.check h2{text-align:center;font-size:15px}
+.check h2::before,.check h2::after{content:"\25C6";font-size:9px;color:var(--gold);margin:0 10px;vertical-align:2px}
+.check th{border-bottom:1px solid var(--gold)}
+.check tr+tr+tr td{border-top:1px solid #d3c299}
+.check td{padding:4px 0}
+.kasten{width:12px;height:12px;border-color:var(--titel);border-width:1.6px;transform:rotate(45deg)}
+.fusszeile{margin-top:7px;padding:0 6px}
+.d1{left:0;top:0;width:794px;height:1123px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22794%22%20height%3D%221123%22%20viewBox%3D%220%200%20794%201123%22%20%3E%3Cpath%20d%3D%22M42%2018H752v8h8v8h8v8h8V1081h-8v8h-8v8h-8v8H42v-8h-8v-8h-8v-8h-8V42h8v-8h8v-8h8Z%22%20fill%3D%22none%22%20stroke%3D%22%230c4437%22%20stroke-width%3D%221.8%22/%3E%3Cpath%20d%3D%22M47%2023H747v8h8v8h8v8h8V1076h-8v8h-8v8h-8v8H47v-8h-8v-8h-8v-8h-8V47h8v-8h8v-8h8Z%22%20fill%3D%22none%22%20stroke%3D%22%23a77c22%22%20stroke-width%3D%221%22/%3E%3Cpath%20d%3D%22M29%2023L35%2029L29%2035L23%2029Z%22%20fill%3D%22%23a77c22%22/%3E%3Cpath%20d%3D%22M765%2023L771%2029L765%2035L759%2029Z%22%20fill%3D%22%23a77c22%22/%3E%3Cpath%20d%3D%22M29%201088L35%201094L29%201100L23%201094Z%22%20fill%3D%22%23a77c22%22/%3E%3Cpath%20d%3D%22M765%201088L771%201094L765%201100L759%201094Z%22%20fill%3D%22%23a77c22%22/%3E%3C/svg%3E") 0 0/794px 1123px no-repeat}
+
+</style></head><body>
+<div class="ab">
+ <div class="deko d1"></div><div class="deko d2"></div><div class="deko d3"></div>
+ <header class="kopf"><div class="reihe"><b>Arbeitsblatt 1</b>Betreuungsalltag</div>
+  <div class="felder"><span class="feld">Name <i></i></span><span class="feld datum">Datum <i></i></span></div></header>
+ <h1>Hygiene im Alltag</h1>
+ <p class="lead">Im Betreuungsalltag begegnest du vielen Situationen, in denen Sauberkeit zählt. Gute Hygiene schützt die Kinder, das Team und dich selbst.</p>
+ <h2>Wann wäschst du die Hände?</h2>
+ <div class="info"><ul><li>vor dem Zubereiten von Mahlzeiten</li><li>vor und nach dem Essen</li><li>nach dem Wickeln</li><li>nach der Toilette</li><li>nach dem Spielen draussen</li><li>nach Naseputzen, Husten, Niesen</li></ul></div>
+ <section class="auftrag a1"><div class="auftrag-kopf"><span class="nr">1</span><h2>Eine Situation beschreiben</h2><span class="zeit">Einzelarbeit · 10 Min.</span></div>
+  <p>Beschreibe eine Situation aus deinem Betrieb, in der Hygiene wichtig war. Wie bist du vorgegangen?</p>
+  <div class="linien"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section>
+ <section class="auftrag a2"><div class="auftrag-kopf"><span class="nr">2</span><h2>Gemeinsam weiterdenken</h2><span class="zeit">Partnerarbeit · 8 Min.</span></div>
+  <p>Wie erklärst du einem Kind, warum Händewaschen wichtig ist? Sammelt zwei Ideen.</p>
+  <div class="linien"><i></i><i></i><i></i><i></i><i></i><i></i></div></section>
+ <section class="check"><h2>Wie sicher bist du?</h2><table>
+  <tr><th></th><th>sicher</th><th>teilweise</th><th>noch nicht</th></tr>
+  <tr><td>Ich kann Situationen nennen, in denen ich die Hände wasche.</td><td><span class="kasten"></span></td><td><span class="kasten"></span></td><td><span class="kasten"></span></td></tr>
+  <tr><td>Ich kann Hygiene kindgerecht erklären.</td><td><span class="kasten"></span></td><td><span class="kasten"></span></td><td><span class="kasten"></span></td></tr></table></section>
+ <footer class="fusszeile"><span>Muster zur Gestaltung, nicht für den Unterricht geprüft</span><span>Seite 1 von 1</span></footer>
+</div></body></html>

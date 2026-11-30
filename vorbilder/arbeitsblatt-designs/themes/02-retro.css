@@ -1,0 +1,11 @@
+/* 02 Retro (70er): Petrol, Senf, Orange, Braun. Streifenband oben und unten, Sonne oben rechts, runde Badges. */
+:root{--titel:#1F5C5C;--akzent:#B44521;--ton:#FBF3E4;--linie:#8A7560}
+.deko.d1{top:0;left:0;width:794px;height:12px;background:linear-gradient(#1F5C5C 0 3px,#E8A41C 3px 6px,#E2622B 6px 9px,#5A2E1A 9px 12px)}
+.deko.d2{top:12px;left:700px;width:60px;height:30px;border-radius:30px 30px 0 0;background:repeating-linear-gradient(#E2622B 0 4px,#E8A41C 4px 8px)}
+.deko.d3{top:1111px;left:0;width:794px;height:12px;background:linear-gradient(#5A2E1A 0 3px,#E2622B 3px 6px,#E8A41C 6px 9px,#1F5C5C 9px 12px)}
+h1{color:var(--titel)}
+h2{color:#5A2E1A}
+.info{background:#FBF3E4;border-left-color:#B44521}
+.nr{background:#1F5C5C;border:0;color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #E2622B}
+.check{border:2px solid #1F5C5C}
+.check h2{color:#1F5C5C}

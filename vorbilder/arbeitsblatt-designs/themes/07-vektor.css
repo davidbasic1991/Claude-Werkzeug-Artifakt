@@ -1,0 +1,14 @@
+/* 07 Vektor (geometrisch): Dunkelblau, Amber, Koralle. Eckige Nummern, Raster-Eckmarken, Dreiecke, klare Balken. */
+:root{--titel:#0F3D5E;--akzent:#0F3D5E;--ton:#F2F5F8;--linie:#5C6F80;--tinte:#1B232B}
+.deko.d1{top:20px;left:20px;width:22px;height:22px;border-top:2px solid #0F3D5E;border-left:2px solid #0F3D5E}
+.deko.d2{top:20px;left:752px;width:22px;height:22px;border-top:2px solid #0F3D5E;border-right:2px solid #0F3D5E}
+.deko.d3{top:1083px;left:0;width:40px;height:40px;background:#E0604E;clip-path:polygon(0 0,0 100%,100% 100%)}
+.ab::before{content:"";position:absolute;right:20px;bottom:20px;width:22px;height:22px;border-bottom:2px solid #0F3D5E;border-right:2px solid #0F3D5E}
+h1{color:var(--titel)}
+h1::after{content:"";display:block;width:64px;height:6px;background:#E8A317;margin-top:8px}
+h2{color:#0F3D5E}
+.auftrag{border-top:2px solid #0F3D5E;padding-top:8px}
+.info{background:#F2F5F8;border-left:10px solid #0F3D5E}
+.nr{width:28px;height:28px;background:#0F3D5E;border:0;border-radius:0;color:#fff}
+.check{border:2px solid #0F3D5E;border-top:8px solid #E8A317}
+.check h2{color:#0F3D5E}

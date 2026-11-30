@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de-CH"><head><meta charset="utf-8"><title>Arbeitsblatt-Muster</title>
+<style>
+/* A4 bei 96 dpi: 794 x 1123 px. Looks überschreiben ab THEME. */
+:root{--tinte:#222;--titel:#6e4026;--akzent:#b9814f;--ton:#f5eee7;--linie:#8f8780;
+ --titelschrift:"Century Gothic",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:794px;height:1123px;overflow:hidden;background:#fff}
+body{font:13px/1.5 "Century Gothic",sans-serif;color:var(--tinte);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ab{position:relative;width:794px;height:1123px;padding:48px 62px 40px;display:flex;flex-direction:column;background:#fff;overflow:hidden}
+.kopf{display:flex;align-items:center;gap:14px;min-height:40px}
+.logo{width:52px;height:52px;flex:none}
+.reihe{font-size:11px;line-height:1.4}.reihe b{display:block;font-size:12px}
+.felder{margin-left:auto;display:flex;gap:14px;font-size:11px}
+.feld{display:flex;align-items:flex-end;gap:6px}
+.feld i{display:block;border-bottom:1px solid var(--linie);height:18px;width:130px}
+.feld.datum i{width:72px}
+h1{font:700 31px/1.15 var(--titelschrift);color:var(--titel);margin:24px 0 8px}
+.lead{font-size:13.5px}
+h2{font:700 16px/1.3 var(--titelschrift);color:var(--titel);margin:18px 0 7px}
+.info{background:var(--ton);border-left:5px solid var(--akzent);padding:11px 16px}
+.info ul{padding-left:18px;columns:2;column-gap:28px}
+.auftrag{margin-top:18px}
+.auftrag-kopf{display:flex;align-items:center;gap:10px}
+.nr{width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#fff;border:2px solid var(--akzent);font-weight:700;color:var(--tinte)}
+.auftrag-kopf h2{margin:0}
+.zeit{margin-left:auto;font-size:11px;white-space:nowrap}
+.auftrag p{margin-top:6px}
+.linien i{display:block;height:29px;border-bottom:1px solid var(--linie)}
+.check{margin-top:auto;border:1.5px solid var(--akzent);padding:10px 16px}
+.check h2{margin:0 0 5px;font-size:14px}
+.check table{width:100%;border-collapse:collapse;font-size:12px}
+.check td{padding:3px 0}
+.check td+td,.check th+th{width:62px;text-align:center}
+.check th{font-size:11px;font-weight:700;text-align:left}
+.kasten{display:inline-block;width:13px;height:13px;border:1.5px solid var(--tinte);vertical-align:middle;background:#fff}
+.fusszeile{display:flex;justify-content:space-between;font-size:10px;margin-top:12px}
+/* Schmuck-Haken: leer, ein Look darf sie gestalten (position:absolute, nie hinter Text oder Linien) */
+.deko{position:absolute;pointer-events:none}
+/* ===================== LOOK ===================== */
+/* Liquid: keine geraden Kanten bei den Formen. Tropfen-Nummern, Wellen, weiche Glaskapseln */
+:root{--tinte:#1c1a3a;--titel:#2c2a8c;--tuerkis:#117f8e;--violett:#6b2aa6;--pink:#b6317f;--linie:#6c6b82;
+ --titelschrift:"Avenir Next","Century Gothic",sans-serif}
+.logo{width:58px;height:58px}
+.feld{border:1.5px solid #8f8ccc;border-radius:30px;padding:2px 14px 7px}
+.feld i{width:110px}.feld.datum i{width:58px}.felder{gap:9px}
+.kopf{position:relative;padding-bottom:20px}
+.kopf::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22670%22%20height%3D%2226%22%20viewBox%3D%220%200%20670%2026%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2014C90%20-4%20170%2026%20290%2013S500%200%20670%2012%22%20fill%3D%22none%22%20stroke%3D%22%231593a3%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M0%2018C110%204%20190%2030%20300%2018S520%208%20670%2018%22%20fill%3D%22none%22%20stroke%3D%22%237a2fb0%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") center/100% 100% no-repeat}
+h1{font-size:34px;margin:12px 0 8px;letter-spacing:-.005em}
+h2{font-weight:700;font-size:17px}
+.ab>h2{margin:16px 0 8px;align-self:flex-start;padding-bottom:9px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2260%22%20height%3D%2214%22%20viewBox%3D%220%200%2060%2014%22%20%3E%3Cpath%20d%3D%22M0%207%20Q15%201%2030%207%20T60%207%22%20fill%3D%22none%22%20stroke%3D%22%234440b8%22%20stroke-width%3D%222.2%22/%3E%3C/svg%3E") left bottom/30px 8px repeat-x}
+.info{border:2px solid transparent;border-radius:46px 18px 46px 18px/38px 18px 38px 18px;padding:12px 24px;
+ background:linear-gradient(150deg,#f1fcfd,#fff 45%,#fdf2fb) padding-box,linear-gradient(115deg,#117f8e,#4b55e8 50%,#b6317f) border-box}
+.info li::marker{color:var(--tuerkis);font-size:1.25em}
+.auftrag{margin-top:18px}
+.auftrag-kopf{gap:15px}
+.nr{position:relative;isolation:isolate;width:34px;height:34px;border:0;background:none;color:#fff;font:700 16px/1 "Avenir Next",sans-serif;padding-top:2px}
+.nr::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50% 0 50% 50%;transform:rotate(-45deg);background:linear-gradient(200deg,#117f8e,#3b3fc4)}
+.a2 .nr::before{background:linear-gradient(200deg,#4b3fc4,#8e2a9a)}
+.zeit{border:1.5px solid #8f8ccc;border-radius:30px;padding:3px 14px;background:linear-gradient(#fff,#eef0ff)}
+.auftrag p{margin-top:8px}
+.check{border:2px solid transparent;border-radius:34px;padding:10px 26px 9px;
+ background:linear-gradient(#fff,#fff) padding-box,linear-gradient(115deg,#117f8e,#4b55e8 50%,#b6317f) border-box}
+.check h2{font-size:15px}
+.check tr+tr td{border-top:1.5px dotted #8f8ccc}
+.check td{padding:4px 0}
+.kasten{width:15px;height:15px;border-radius:50%;border-color:#2c2a8c;border-width:1.8px}
+.deko{border-radius:50%;border:1.6px solid #4b55e8;background:radial-gradient(circle at 32% 28%,#fff 0 18%,#d9f6fb 40%,#c9ccff 100%)}
+.d1{right:21px;top:122px;width:28px;height:28px}
+.d2{right:46px;top:155px;width:13px;height:13px;border-color:#b6317f}
+.d3{left:21px;bottom:46px;width:22px;height:22px;border-color:#117f8e;box-shadow:12px 20px 0 -6px #c9ccff}
+
+</style></head><body>
+<div class="ab">
+ <div class="deko d1"></div><div class="deko d2"></div><div class="deko d3"></div>
+ <header class="kopf"><div class="reihe"><b>Arbeitsblatt 1</b>Betreuungsalltag</div>
+  <div class="felder"><span class="feld">Name <i></i></span><span class="feld datum">Datum <i></i></span></div></header>
+ <h1>Hygiene im Alltag</h1>
+ <p class="lead">Im Betreuungsalltag begegnest du vielen Situationen, in denen Sauberkeit zählt. Gute Hygiene schützt die Kinder, das Team und dich selbst.</p>
+ <h2>Wann wäschst du die Hände?</h2>
+ <div class="info"><ul><li>vor dem Zubereiten von Mahlzeiten</li><li>vor und nach dem Essen</li><li>nach dem Wickeln</li><li>nach der Toilette</li><li>nach dem Spielen draussen</li><li>nach Naseputzen, Husten, Niesen</li></ul></div>
+ <section class="auftrag a1"><div class="auftrag-kopf"><span class="nr">1</span><h2>Eine Situation beschreiben</h2><span class="zeit">Einzelarbeit · 10 Min.</span></div>
+  <p>Beschreibe eine Situation aus deinem Betrieb, in der Hygiene wichtig war. Wie bist du vorgegangen?</p>
+  <div class="linien"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></section>
+ <section class="auftrag a2"><div class="auftrag-kopf"><span class="nr">2</span><h2>Gemeinsam weiterdenken</h2><span class="zeit">Partnerarbeit · 8 Min.</span></div>
+  <p>Wie erklärst du einem Kind, warum Händewaschen wichtig ist? Sammelt zwei Ideen.</p>
+  <div class="linien"><i></i><i></i><i></i><i></i><i></i><i></i></div></section>
+ <section class="check"><h2>Wie sicher bist du?</h2><table>
+  <tr><th></th><th>sicher</th><th>teilweise</th><th>noch nicht</th></tr>
+  <tr><td>Ich kann Situationen nennen, in denen ich die Hände wasche.</td><td><span class="kasten"></span></td><td><span class="kasten"></span></td><td><span class="kasten"></span></td></tr>
+  <tr><td>Ich kann Hygiene kindgerecht erklären.</td><td><span class="kasten"></span></td><td><span class="kasten"></span></td><td><span class="kasten"></span></td></tr></table></section>
+ <footer class="fusszeile"><span>Muster zur Gestaltung, nicht für den Unterricht geprüft</span><span>Seite 1 von 1</span></footer>
+</div></body></html>

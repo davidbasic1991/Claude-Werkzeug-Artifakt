@@ -1,0 +1,28 @@
+/* 3D: jede Einheit ist eine erhabene Karte mit fester Unterkante; Nummern als Goldkugeln */
+:root{--tinte:#1d1d33;--titel:#23236b;--gold:#c98a16;--kante:#aaa9cf;--rand:#77769f;--linie:#6e6d7c;
+ --titelschrift:"Arial Rounded MT Bold","Century Gothic",sans-serif}
+.logo{width:58px;height:58px;filter:drop-shadow(0 4px 3px rgba(24,24,80,.35))}
+.reihe b{font-size:13px;color:var(--titel)}
+.feld{border:1.5px solid var(--rand);border-radius:9px;padding:3px 10px 7px;background:#fff;box-shadow:inset 0 3px 4px rgba(35,35,107,.16)}
+.feld i{width:116px;border-bottom:1px solid var(--linie)}.feld.datum i{width:62px}
+.felder{gap:10px}
+h1{font-weight:400;font-size:35px;margin:19px 0 9px;text-shadow:1px 1px 0 #e6b24a,2px 2px 0 #d9a032,3px 3px 0 #b98420,5px 6px 5px rgba(24,24,80,.2)}
+h2{font-weight:400;font-size:16.5px}
+.ab>h2{margin:15px 0 8px}
+.info{background:linear-gradient(#fff,#f4f4fb);border:1.5px solid var(--rand);border-radius:13px;padding:9px 18px;box-shadow:0 5px 0 var(--kante),0 10px 12px rgba(24,24,80,.16)}
+.auftrag{margin-top:17px;border:1.5px solid var(--rand);border-radius:13px;padding:9px 16px 11px;box-shadow:0 5px 0 var(--kante),0 10px 12px rgba(24,24,80,.16);position:relative}
+.auftrag-kopf{gap:12px}
+.nr{width:37px;height:37px;border:1px solid #8a5a08;color:#1d1300;font:400 19px/1 var(--titelschrift);
+ background:radial-gradient(circle at 34% 28%,#fffbe8 0,#ffe08a 24%,#f3b63a 62%,#c8861c 100%);box-shadow:0 4px 3px rgba(80,50,0,.35),inset -2px -3px 5px rgba(110,64,0,.4)}
+.zeit{border:1.5px solid var(--rand);border-radius:20px;padding:2px 12px;background:linear-gradient(#fff,#ececf7);box-shadow:0 3px 0 var(--kante)}
+.auftrag p{margin-top:7px}
+.check{border:1.5px solid #8a6414;border-radius:13px;padding:9px 18px 8px;background:#fff;box-shadow:0 5px 0 #d9a032,0 10px 12px rgba(80,50,0,.18);margin-bottom:5px}
+.check h2{font-size:15px}
+.check tr+tr td{border-top:1px solid #c9c8da}
+.check td{padding:4px 0}
+.kasten{width:15px;height:15px;border-radius:4px;box-shadow:inset 0 2px 3px rgba(35,35,107,.22),0 2px 0 var(--kante)}
+.fusszeile{margin-top:9px}
+.deko{border-radius:50%;background:radial-gradient(circle at 34% 28%,#fffbe8 0,#ffe08a 22%,#f0b236 62%,#b67612 100%);box-shadow:0 5px 5px rgba(24,24,80,.3)}
+.d1{right:24px;top:119px;width:25px;height:25px}
+.d2{right:55px;top:108px;width:11px;height:11px}
+.d3{left:20px;top:18px;width:15px;height:15px;background:radial-gradient(circle at 34% 28%,#fff 0,#b9c4ff 25%,#4a52c8 75%,#23236b 100%)}

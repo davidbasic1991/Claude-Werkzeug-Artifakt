@@ -1,0 +1,13 @@
+/* 04 Memphis (90er): Tuerkis, Violett, Pink, Gelb. Zickzack-Band, Punkte, Dreiecke am Rand, harte versetzte Schatten. */
+:root{--titel:#3B1F7A;--akzent:#7B2FF7;--ton:#E8FBF8;--linie:#6B5B8C;--tinte:#1D1433}
+.deko.d1{top:12px;left:0;width:794px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 11 L6 3 L12 11 L18 3 L24 11 L30 3 L36 11 L42 3 L48 11' fill='none' stroke='%237B2FF7' stroke-width='2.4'/%3E%3C/svg%3E") repeat-x}
+.deko.d2{top:120px;left:752px;width:30px;height:90px;background:radial-gradient(circle,#FF5DA2 1.8px,transparent 2.3px) 0 0/10px 10px}
+.deko.d3{top:1104px;left:0;width:794px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='14'%3E%3Cpath d='M0 3 L6 11 L12 3 L18 11 L24 3 L30 11 L36 3 L42 11 L48 3' fill='none' stroke='%23FF5DA2' stroke-width='2.4'/%3E%3C/svg%3E") repeat-x}
+.ab::before{content:"";position:absolute;left:0;top:560px;width:0;height:0;border-top:24px solid transparent;border-bottom:24px solid transparent;border-left:26px solid #2EC4B6}
+.ab::after{content:"";position:absolute;right:0;top:700px;width:0;height:0;border-top:20px solid transparent;border-bottom:20px solid transparent;border-right:24px solid #FFD23F}
+h1{color:var(--titel)}
+h2{color:#6A22D6}
+.info{background:#E8FBF8;border:2px solid #1D1433;border-left:5px solid #7B2FF7;box-shadow:6px 6px 0 #FF5DA2}
+.nr{background:#FFD23F;border:2px solid #1D1433;border-radius:0;color:#1D1433;box-shadow:3px 3px 0 #2EC4B6}
+.check{border:2px solid #1D1433;box-shadow:6px 6px 0 #2EC4B6}
+.check h2{color:#3B1F7A}

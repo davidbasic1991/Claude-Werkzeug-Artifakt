@@ -1,0 +1,39 @@
+/* Bauhaus: Raster, schwarze Balken, Quadrat / Kreis / Dreieck in den Grundfarben */
+:root{--tinte:#161616;--titel:#161616;--rot:#c52d19;--blau:#1f4e9c;--gelb:#f2b705;--linie:#6f6f6f;
+ --titelschrift:Futura,"Century Gothic",sans-serif}
+.kopf{border-bottom:5px solid #161616;padding-bottom:10px;position:relative}
+.kopf::after{content:"";position:absolute;left:0;bottom:-5px;width:66px;height:5px;background:var(--blau)}
+.logo{width:56px;height:56px}
+.reihe{border-left:3px solid #161616;padding-left:11px}
+.reihe b{font-family:var(--titelschrift);text-transform:uppercase;letter-spacing:.08em}
+.feld i{border-bottom:1.5px solid #161616}
+h1{font-size:38px;letter-spacing:-.01em;margin:20px 0 9px;display:flex;align-items:center;gap:16px}
+h1::after{content:"";flex:1;height:14px;background:linear-gradient(90deg,var(--rot) 0 14px,transparent 14px) right/100% 100% no-repeat;border-bottom:2px solid #161616;align-self:flex-end;margin-bottom:11px}
+h2{font-size:16.5px}
+.ab>h2{display:flex;align-items:center;gap:9px}
+.ab>h2::before{content:"";width:15px;height:15px;background:var(--gelb);border:2px solid #161616;border-radius:50%}
+.info{background:none;border:0;border-top:2.5px solid #161616;border-bottom:2.5px solid #161616;padding:10px 0;position:relative}
+.info ul{list-style:square;padding-left:20px;column-gap:44px;column-rule:2.5px solid #161616}
+.info li::marker{color:var(--blau);font-size:1.15em}
+.auftrag{margin-top:17px}
+.auftrag-kopf{gap:12px;border-bottom:1.5px solid #161616;padding-right:0}
+.nr{width:36px;height:36px;border:0;border-radius:0;color:#fff;font:700 19px/1 Futura,sans-serif}
+.a1 .nr{background:var(--rot)}
+.a2 .nr{background:var(--blau);border-radius:50% 50% 0 0;height:36px;padding-top:4px;align-self:flex-end}
+.a1 .nr{align-self:flex-end}
+.auftrag-kopf h2{align-self:center;padding:5px 0}
+.zeit{align-self:flex-end;background:#161616;color:#fff;padding:3px 10px 3px;font-weight:700}
+.a2 .zeit{background:#fff;color:#161616;border:1.5px solid #161616;border-bottom:0}
+.auftrag p{margin-top:8px}
+.check{border:0;border-top:8px solid #161616;border-bottom:2.5px solid #161616;padding:8px 0 7px 0;position:relative}
+.check::before{content:"";position:absolute;left:0;top:-8px;width:120px;height:8px;background:var(--rot)}
+.check h2{font-size:15px;text-transform:uppercase;letter-spacing:.05em}
+.check td+td,.check th+th{border-left:1.5px solid #161616}
+.check tr+tr td{border-top:1px solid #8a8a8a}
+.check td{padding:4px 0}
+.kasten{width:15px;height:15px;border-width:2px}
+.fusszeile{margin-top:11px}
+/* Eckdreieck, Randkreis, Fussbalken */
+.d1{left:0;top:0;width:34px;height:34px;background:var(--rot);clip-path:polygon(0 0,100% 0,0 100%)}
+.d2{right:22px;top:22px;width:20px;height:20px;border-radius:50%;background:var(--gelb);border:2px solid #161616}
+.d3{left:0;bottom:0;width:794px;height:9px;background:linear-gradient(90deg,var(--blau) 0 62px,#161616 62px 238px,transparent 238px)}

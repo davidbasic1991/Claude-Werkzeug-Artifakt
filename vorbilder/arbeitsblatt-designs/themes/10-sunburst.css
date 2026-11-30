@@ -1,0 +1,13 @@
+/* 10 Sunburst (Abzeichen): Navy und Gold. Doppelrahmen, Strahlenkranz klein in einer Ecke, Siegel-Nummern. */
+:root{--titel:#14284B;--akzent:#8A6212;--ton:#FBF7EC;--linie:#7A7F8C;--tinte:#1A1A1A}
+.ab::before{content:"";position:absolute;left:20px;top:20px;right:20px;bottom:20px;border:2px solid #14284B;pointer-events:none}
+.ab::after{content:"";position:absolute;left:26px;top:26px;right:26px;bottom:26px;border:1px solid #B8860B;pointer-events:none}
+/* Strahlen-Siegel oben mittig: Mittelpunkt auf der äusseren Rahmenlinie, Radius 24px, ganz oberhalb des Kopfs */
+.deko.d2{top:2px;left:373px;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle,#FBF7EC 0 6px,#14284B 6.5px 8px,transparent 8.5px),repeating-conic-gradient(#14284B 0deg 7.5deg,#B8860B 7.5deg 15deg)}
+h1{color:var(--titel);border-bottom:2px solid #B8860B;padding-bottom:4px;letter-spacing:.02em}
+h2{color:#14284B}
+.zeit{color:#5C4208}
+.info{background:#FBF7EC;border:1px solid #B8860B;border-left:5px solid #14284B}
+.nr{width:30px;height:30px;background:#14284B;border:0;color:#FBF7EC;box-shadow:0 0 0 2px #FBF7EC,0 0 0 3.5px #B8860B}
+.check{border:3px double #14284B}
+.check h2{color:#14284B}
