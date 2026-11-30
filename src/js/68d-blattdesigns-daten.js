@@ -183,6 +183,7 @@
     { id: 'linien', name: 'Schreiblinien', ids: ['a1-1', 'a1-2', 'a1-3', 'a1-4'], such: 'schreiblinien linien antwort' },
     { id: 'check', name: 'Selbsteinschätzung', ids: ['m12', 'm13'], such: 'selbsteinschätzung sicher teilweise noch nicht' }
   ];
+  var MB = 'bloecke';   // Feld von paket.muster (Vertrag 3, Fassung 3), kein Rahmen: nicht über LW.rahmenBloecke
   function aktuellesPaket() {
     var d = LW.zustand && LW.zustand.doc, id = d && d.blattDesign && d.blattDesign.id;
     for (var i = 0; i < LW.blattDesignDaten.length; i++) if (LW.blattDesignDaten[i].id === id) return LW.blattDesignDaten[i];
@@ -194,7 +195,7 @@
       aktiv: function () { return aktuellesPaket() ? true : 'Nur in einem Dokument mit Blatt-Design (Gestaltung > Blatt-Design).'; },
       einfuegen: function () {
         var p = aktuellesPaket(); if (!p || !LW.bausteine) return false;
-        var bl = JSON.parse(JSON.stringify(p.muster.bloecke.filter(function (b) { return t.ids.indexOf(b.id) >= 0; })));
+        var bl = JSON.parse(JSON.stringify(p.muster[MB].filter(function (b) { return t.ids.indexOf(b.id) >= 0; })));
         return LW.bausteine.einfuegen({ name: t.name, bloecke: bl });
       }
     });
