@@ -96,6 +96,49 @@ Wirkung beim Anwenden (`VP.aufDoc`, 68b):
 - Daten: `material-bau/werkzeug/vorlagen_bauen.py` kennt `Z(...)` (Zeichenvorlage) und `ABG(...)` (abgeleitete Absatzvorlage) und setzt `vertrag: 2` selbst. Heute nutzt nur `frei-arbeitsblatt` die Felder (`aufgabe-tipp` auf `aufgabe`, Zeichenvorlagen `z-betont` und `z-merke`, Letztere auf `z-betont`). Test: `material-bau/werkzeug/test-paket-kaskade.js`.
 - Offen (nicht Teil dieses Vertrags): Der Bereich «Formatvorlagen» (`17c`) zeigt «Basiert auf» und Zeichenvorlagen noch nicht an (Paket M2-B).
 
+### Vertrag 3, Fassung 3 (Arbeitsblatt-Designs, 30.11.2026): Blatt-Designs
+Grundlage: `aenderungen/arbeitsblatt-designs/PLAN.md` (9edd09a) und `ENTSCHEIDUNGEN.md` (E1–E22). Geschrieben hat ihn Opus A, bestätigt hat ihn Opus B. Danach ändert niemand die Feldnamen einseitig.
+
+**Daten (Opus B, `src/js/68d-blattdesigns-daten.js`):** `LW.blattDesignDaten = [ paket, … ]`. Ein Paket hat das Format von Vertrag 3 (Fassung 1/2) und dazu folgende Felder:
+
+| Feld | Wert | Bedeutung |
+|---|---|---|
+| `vertrag` | `3` | Pflicht für Blatt-Designs. |
+| `blatt` | `true` | Das Paket ist ein Blatt-Design. Es erscheint **nicht** in `VP.liste()`, der Liste «Vorlage» und dem Dialog «Vorlagen und Designsysteme» (E5 a), sondern nur in der Kartenreihe «Blatt-Design». |
+| `id` | `'blatt-vektor'`, `'blatt-bauhaus'`, `'blatt-retro'` | Ids nur `[a-z0-9-]`. |
+| `fassung` | Zahl, ab 1 | Stand der Design-Daten. Sie wird ins Dokument geschrieben (`doc.blattDesign.fassung`). |
+| `fuer` | `'dokument'` | Nur Dokumente (E8 a, E22 a). |
+| `farben`, `schrift`, `schriftTitel`, `raender`, `vorlagen`, `stil` | wie Fassung 1/2 | `vorlagen` enthält mindestens `titel`, `u1`–`u3`, `standard`, `hinweis`, `kopf-blatt`, `auftrag` sowie die Zeichenvorlage `zeitangabe` (`art: 'zeichen'`). |
+| `stil.kaesten[art]` | dazu freiwillig: `linieOben: { farbe, breite }`, `linieUnten: { farbe, breite }`, `balkenOben: { farbe, hoehe }`, `spalten: 1｜2` | Breite und Höhe in pt. Die Farbe ist Hex, `@rolle` oder `~ton`. Neue Kastenart `info` (E17 b). |
+| `stil.bausteine` | `{ nummer: { form: 'kreis'｜'quadrat'｜'bogen', flaeche, text, rand: { farbe, breite }｜null, ring: { farbe, breite, abstand }｜null } }` | Eine Form je Design (E10 a). |
+| `objektformate` | `{ '<id>': { id, name, art: 'tabelle', basis: null, werte } }` wie `doc.objektformate` (06-modell.js:336) | Das Tabellenformat der Selbsteinschätzung. Beim Anwenden wird es nach `doc.objektformate` kopiert. |
+| `schmuck` | `[ rahmen, … ]` | Musterobjekte im Format von 67-master.js, in mm auf A4 hoch, **mindestens 5 mm vom Blattrand** (E12 b). Zusatzfelder je Rahmen: `anker: 'ol'｜'or'｜'ul'｜'ur'｜'o'｜'u'｜'l'｜'r'` (an welcher Ecke bzw. Kante er hängt, E18 a), `vollBreite: true` (Band so breit wie die Seite minus 2 × 5 mm), `schmuckSeite: 'erste'｜'folge'` (fehlt = alle Seiten; E7 b). Ein Bild (E11 b) ist ein Rahmen `typ: 'bild'` mit `datenUrl: 'data:image/svg+xml;…'` oder `'data:image/png;base64,…'`. Beim Anwenden legt A daraus ein Medium in der Ablage an und setzt `medienId` (gelesen: `rahmenAusPaket` in 68b kennt heute keine Bilddaten). |
+| `muster` | `{ bloecke: [ block, … ] }` | Das Musterblatt-Gerüst (E6 c): fertige Blöcke im Modellformat (absatz mit `vorlage` und `html` inkl. Tabstopps, kasten `art:'info'`, tabelle mit Format, feld). Ids und Feldnamen vergibt A beim Einsetzen neu. Daraus zeichnet A auch die Miniatur. |
+
+**Im Dokument (Opus A setzt, alle Felder freiwillig):**
+- `doc.blattDesign = { id, name, fassung }`. Fehlt es, gilt kein Blatt-Design, und alles bleibt wie bisher (Ziel 6).
+- `doc.vorlagen[id].ausDesign = '<paket-id>'` an jeder Vorlage, die das Design angelegt oder gesetzt hat. Daran erkennt die Galerie die Vorlagen des Designs (17c).
+- `doc.objektformate[id].ausDesign = '<paket-id>'`, ebenso.
+- `doc.master.elemente[i].schmuck = '<paket-id>'`: Schmuck des Designs als Musterobjekt im Muster «standard» (E9 M). `anker`, `vollBreite` und `schmuckSeite` werden mitkopiert.
+- `doc.vorlagenpaket` schreibt `VP.aufDoc` wie bei jedem Paket. Für das Blatt-Design zählt nur `doc.blattDesign`.
+
+**Anwenden und Wechsel (Opus A, 68b/68e):**
+- Ein `LW.aendern`-Schritt.
+- Werte werden kopiert (E1 K).
+- Von Hand geänderte Vorlagen bleiben und werden in der Meldung genannt (E2 b). Erkennung: Der aktuelle Wert unterscheidet sich vom Wert, den das alte Design gesetzt hat.
+- Vorlagen und Objektformate des alten Designs (`ausDesign`), die das neue nicht hat und die kein Block nutzt, fallen weg (E3 b).
+- Ränder nur mit dem Schalter «Seitenränder des Designs übernehmen», Vorgabe aus (E4 c); beim Anlegen gelten sie immer.
+- Schmuck mit Marke wird zuerst entfernt, danach wird der neue eingesetzt.
+- Blöcke werden nie angefasst (E19 a).
+- Ein danach gewähltes Vorlagenpaket oder Farbdesign beendet das Blatt-Design (E20 a): Rückfrage, dann fallen `doc.blattDesign` und der Schmuck mit Marke weg, ⌘Z holt alles zurück.
+
+**Schnittstellen:**
+- `LW.blattDesignCss(doc)` → CSS-Text (Opus B, 68d): Regeln für `stil.bausteine` und die neuen `stil.kaesten`-Felder, nur unter `.lw-seite`. Opus A ruft ihn in `06-modell.js` am Ende des Stil-CSS auf, nur wenn es ihn gibt und `doc.blattDesign` gesetzt ist.
+- Den Schmuck auf den Seiten zeichnet B (E7 b, E18 a, E21 b: alle Seiten ausser `seite.ohneMaster`, auch bei anderem Muster), in Editor, PDF und Word.
+- `LW.blattDesign` (Opus A, 68e): `liste()`, `finde(id)`, `aufDoc(doc, id, opt)` (nur das Modell, für den Word-Import E13 b), `anwenden(id, opt)`, `entfernen()`, `waehlen()`, `musterblatt(doc, id)`.
+- Word-Kennung (E13 b, Opus B): Der Export schreibt die Id und die Fassung. Der Import ruft `LW.blattDesign.aufDoc(doc, id, { raender: false })` und lässt die Schmuckbilder weg.
+- Schriftersatz (E15 c): B nimmt die freie Schrift als Datei auf und nennt A den Namen. Das Paket nennt die freie Schrift direkt in `schriftTitel` (kein Mac-Name), damit Editor, PDF und Word dieselbe Schrift zeigen.
+
 ## Schriften
 - Century Gothic: Dateien als Nebendateien `schriften/centurygothic.ttf`, `schriften/centurygothic_bold.ttf` (Quelle `P/schriften-neu/`), `@font-face` mit `font-display: swap`; im PDF-Export eingebettet (fontkit liegt bei), sobald eine Vorlage oder Direktformatierung die Schrift verlangt; in Word und PowerPoint der Name.
 - Für kontrastierende Varianten und andere Designs braucht es weitere **freie** Schriften (SIL Open Font License oder Apache), als Nebendateien unter `schriften/` (Quelle: offizielles Repo der Schrift oder `fonts.google.com`-Repo `google/fonts` auf GitHub; nur Schriftdateien und Lizenztext laden, nichts ausführen). Vorschlag (Paket «editor» beschafft und prüft Lizenz): eine Antiqua (z. B. Source Serif 4 oder Lora), eine Slab oder Zeitungsschrift (z. B. Merriweather oder Bitter), eine gut lesbare Grotesk (Atkinson Hyperlegible Next), eine geometrische (z. B. Poppins oder Jost), eine schmale Titelschrift (z. B. Oswald oder Barlow Condensed), eine Schreibmaschinen-/Mono-Schrift (z. B. IBM Plex Mono). Je Schrift normal und fett (kursiv, wenn klein genug), TTF oder WOFF2 für den Bildschirm und TTF für das PDF. Gesamtgrenze Schriften: 6 MB. Lizenztexte nach `P/material/lizenzen/schrift-<name>.txt` und in die Liste «Bausteine des Werkzeugs» der Seite «Quellen und Lizenzen».
