@@ -1,1 +1,10 @@
-/* Platzhalter */
+/* 59d: Zauberstab für Objekte */
+body[data-lw-werkzeug="zauberstab-objekte"] #lw-seiten,
+body[data-lw-werkzeug="zauberstab-objekte"] #lw-seiten *{cursor:crosshair!important}
+.lw-zo-kachel .lw-zo-hinweis{margin:0 0 8px;font-size:12px;line-height:17px;color:var(--text-leise,inherit);opacity:.85}
+.lw-zo-zeile{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
+.lw-zo-zeile .lw-schalter-zeile{min-width:0;flex:1 1 auto}
+.lw-zo-wert{display:inline-flex;align-items:center;gap:6px;flex:none}
+.lw-zo-wert .lw-eingabe--zahl{width:64px}
+.lw-zo-wert .lw-eingabe--zahl:disabled{opacity:.5}
+.lw-zo-einheit{min-width:22px;font-size:12px;opacity:.8}

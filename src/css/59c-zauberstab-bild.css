@@ -1,1 +1,31 @@
-/* Platzhalter */
+/* == 59c-zauberstab-bild.css: Zauberstab für Bilder (Cursor, wandernde Striche, Bereich) == */
+
+/* Fadenkreuz über den Seiten, solange das Werkzeug aktiv ist */
+body[data-lw-werkzeug="zauberstab-bild"] .lw-seite,
+body[data-lw-werkzeug="zauberstab-bild"] .lw-seite *{cursor:crosshair !important}
+
+/* Wandernde Striche: Beigabe über dem Bild, nie anklickbar, nie gedruckt */
+.lw-seite .lw-zauberstab-ameisen{position:absolute;pointer-events:none;user-select:none;-webkit-user-select:none;z-index:40;overflow:visible}
+.lw-zauberstab-ameisen svg{position:absolute;overflow:visible;pointer-events:none}
+.lw-zauberstab-ameisen .lw-zb-strich{fill:none;stroke-width:1px;vector-effect:non-scaling-stroke;stroke-dasharray:4 4;shape-rendering:crispEdges}
+.lw-zauberstab-ameisen .lw-zb-strich--schwarz{stroke:#000;stroke-dashoffset:0;animation:lw-zb-wandern-schwarz .6s linear infinite}
+.lw-zauberstab-ameisen .lw-zb-strich--weiss{stroke:#fff;stroke-dashoffset:4;animation:lw-zb-wandern-weiss .6s linear infinite}
+@keyframes lw-zb-wandern-schwarz{to{stroke-dashoffset:-8}}
+@keyframes lw-zb-wandern-weiss{to{stroke-dashoffset:-4}}
+@media (prefers-reduced-motion:reduce){
+  .lw-zauberstab-ameisen .lw-zb-strich{animation:none !important}
+}
+@media print{
+  .lw-zauberstab-ameisen{display:none !important}
+}
+
+/* Bereich rechts */
+.lw-zb-hilfe{margin:0 0 var(--a2,6px);font-size:12px;line-height:17px;opacity:.8}
+.lw-zb-status{margin:0 0 var(--a2,6px);font-size:12px;line-height:17px}
+.lw-zb-einstellungen .lw-feld{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.lw-zb-einstellungen .lw-zb-schalter{justify-content:flex-start;flex-direction:row-reverse}
+.lw-zb-einstellungen .lw-zb-schalter span{flex:1 1 auto}
+.lw-zb-einstellungen .lw-eingabe--zahl{width:84px}
+.lw-zb-aktionen{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.lw-zb-aktionen .lw-knopf{width:100%;min-height:28px;justify-content:center}
+.lw-zb-aktionen .lw-knopf:disabled{opacity:.5;cursor:default}
