@@ -838,12 +838,23 @@
     return new D.Paragraph(o);
   }
 
+  /* Masse eines Blocks (Opus A, 29.11.2026: Tabelle, Kasten, Lernpfad-Baustein skalierbar): block.masse = { b, h } in mm, freiwillig.
+     b = Breite (höchstens Spaltenbreite, mindestens 30 mm, Block links), h = Mindesthöhe (Inhalt nie abgeschnitten). null = wie bisher. */
+  function blockMasse(block, ctx) {
+    var m = block && block.masse; if (!m || typeof m !== 'object') return null;
+    var b = +m.b, h = +m.h, o = {};
+    if (isFinite(b) && b >= 30) o.b = Math.min(ctx.textBreite, twipMm(b));
+    if (isFinite(h) && h > 0) o.h = h;
+    return o.b || o.h ? o : null;
+  }
   function tabelle(D, ctx, block) {
     var zeilen = block.zeilen || [];
+    var masse = blockMasse(block, ctx);
     var sp = (block.spalten && block.spalten.length) ? block.spalten : (zeilen[0] || []).map(function () { return 1; });
     var summe = sp.reduce(function (a, b) { return a + (+b || 0); }, 0) || 1;
-    var gesamt = ctx.textBreite;
+    var gesamt = masse && masse.b ? masse.b : ctx.textBreite;   // Masse: Tabellenbreite, Spalten im bisherigen Verhältnis
     var cw = sp.map(function (a) { return Math.max(200, Math.round(gesamt * (+a || 0) / summe)); });
+    var zeileMinMm = masse && masse.h && zeilen.length ? masse.h / zeilen.length : 0;   // Masse: alle Zeilen gleichmässig höher (Mindesthöhe)
     var kopf = Math.min(block.kopfzeilen || 0, zeilen.length);
     var TF = tabStil(D, ctx.doc, block), keine = { style: D.BorderStyle.NONE, size: 0, color: 'auto' };
     var rand = TF.ohneLinien ? keine : { style: D.BorderStyle.SINGLE, size: TF.size, color: TF.rand };
@@ -890,6 +901,7 @@
         cells.push(new D.TableCell(o));
       });
       var ro = { children: cells, cantSplit: true };
+      if (zeileMinMm > minMm) minMm = zeileMinMm;
       if (minMm) ro.height = { value: Math.round(minMm * 1440 / 25.4), rule: D.HeightRule.ATLEAST };
       if (istKopf) ro.tableHeader = true;
       return new D.TableRow(ro);
@@ -1221,7 +1233,8 @@
     }
     var linie = randGroesse > 0 ? { style: randArt, size: randGroesse, color: F.rand } : { style: D.BorderStyle.NONE, size: 0, color: 'auto' }, keine = { style: D.BorderStyle.NONE, size: 0, color: 'auto' };
     var seite = nurLinks ? keine : linie;   // Randstil «links»: nur die linke Linie
-    var breite = ctx.textBreite, X = function (n, a) { return new D.ImportedXmlComponent(n, a); };
+    var masse = blockMasse(block, ctx);
+    var breite = masse && masse.b ? masse.b : ctx.textBreite, X = function (n, a) { return new D.ImportedXmlComponent(n, a); };   // Masse: Breite des Kastens
     var lang = (p.text.length + p.eintraege.reduce(function (a, e) { return a + e.text.length + e.titel.length; }, 0)) > 2500;   // sehr lange Kästen dürfen umbrechen
     var rows = [], erste = true;
     function lauf(html, extra) {
@@ -1235,7 +1248,7 @@
       var rd = opt.oben ? { top: opt.oben } : {};
       var c = new D.TableCell({ children: absaetze, width: { size: breite, type: D.WidthType.DXA }, shading: { type: D.ShadingType.CLEAR, color: 'auto', fill: F.grund },
         borders: Object.assign({ top: keine, bottom: keine, left: linie, right: seite }, rd), margins: { top: 50, bottom: 50, left: 140, right: 140 } });
-      rows.push(new D.TableRow({ children: [c], cantSplit: !lang }));
+      rows.push({ children: [c], cantSplit: !lang });   // Zeilen erst am Schluss bauen (Masse: Mindesthöhe in der letzten Zeile)
     }
     function para(kinder, extra) {
       if (erste) { kinder = mitMarke(D, ctx, block.id, kinder); erste = false; }
@@ -1273,6 +1286,13 @@
       var lp = para([reintext('Lösung: ', { bold: true })].concat(lauf(p.loesung)));
       zeile([lp], { oben: strich });
     }
+    /* Masse: Mindesthöhe des Kastens. Die Zeilen ausser der letzten sind meist eine Textzeile hoch (geschätzt 7 mm); den Rest bekommt die
+       letzte Zeile als Mindesthöhe («atLeast»), der Inhalt wird nie abgeschnitten. */
+    if (masse && masse.h && rows.length) {
+      var rest = masse.h - 7 * (rows.length - 1);
+      if (rest > 5) rows[rows.length - 1].height = { value: twipMm(rest), rule: D.HeightRule.ATLEAST };
+    }
+    rows = rows.map(function (ro) { return new D.TableRow(ro); });
     var tab = new D.Table({ rows: rows, width: { size: breite, type: D.WidthType.DXA }, columnWidths: [breite], layout: D.TableLayoutType.FIXED,
       borders: { top: seite, bottom: seite, left: linie, right: seite, insideHorizontal: keine, insideVertical: keine } });
     // Alternativtext der Tabelle für Bildschirmleser (docx 9 kennt ihn nicht: Elemente von Hand an w:tblPr)
@@ -2583,6 +2603,21 @@
     }
     return out;
   };
+  /* Lernpfad-Baustein mit masse (lp-Block): flach() wandelt ihn in gewöhnliche Blöcke (59-lp-export.js, nicht diese Datei). Hier wird die Umwandlung
+     kurz umhüllt: Entsteht genau eine Tabelle oder ein Kasten, bekommt sie die Masse ganz; bei mehreren bekommen alle die Breite, die Höhe nur der letzte. */
+  function masseWeiter(blk, aus) {
+    var m = blk && blk.masse; if (!m || typeof m !== 'object' || !Array.isArray(aus)) return aus;
+    var ziele = aus.filter(function (x) { return x && (x.typ === 'tabelle' || x.typ === 'kasten'); });
+    ziele.forEach(function (x, i) { x.masse = { b: m.b }; if (i === ziele.length - 1 && m.h) x.masse.h = m.h; });
+    return aus;
+  }
+  function flachMitMasse(doc) {
+    var X = LW.lpExport, alt = X.wandle;
+    if (typeof alt !== 'function') return X.flach(doc);
+    X.wandle = function (blk) { return masseWeiter(blk, alt.apply(this, arguments)); };
+    try { return X.flach(doc); } finally { X.wandle = alt; }
+  }
+  LW.docxExport._masseWeiter = masseWeiter;   // für material-bau/werkzeug/test-word-masse.js
   LW.docxExport.erzeuge = function (doc) {
     doc = doc || LW.zustand.doc;
     if (!doc) return Promise.reject(new Error('Es ist kein Dokument offen.'));
@@ -2591,7 +2626,7 @@
     var tab = [], sv0 = null;
     return vorlauf.then(function (sv) {
       sv0 = sv; if (sv) { tab = sv.tabelle; doc = sv.doc; }
-      if (doc.lernpfad && LW.lpExport) doc = LW.lpExport.flach(doc);   // Lernpfad-Bausteine als Werkzeug-Blöcke (59-lp-export.js)
+      if (doc.lernpfad && LW.lpExport) doc = flachMitMasse(doc);   // Lernpfad-Bausteine als Werkzeug-Blöcke (59-lp-export.js), Masse weitergegeben
       return vorlagenSymbole(doc, tab).catch(function (e) { if (window.console) console.warn('LW Word Vorlagen-Symbole', e); return doc; });
     }).then(function (d2) {
       doc = d2; symbolVorrat = tab.length ? tab : null;
