@@ -26,6 +26,8 @@ Entschieden am 30.11.2026, über die Leitung. Gilt für Etappe 2 und 3. Nummern 
 | E20 | **a** | Ein gewöhnliches Vorlagenpaket oder Farbdesign, das man danach wählt, beendet das Blatt-Design: `doc.blattDesign` und Schmuck mit Marke fallen weg (mit Rückfrage, ⌘Z holt alles zurück). |
 | E21 | **b** | Schmuck auf allen Seiten ausser bei `seite.ohneMaster`, also auch auf Seiten mit anderem Muster. |
 | E22 | **a** | Blatt-Designs nur für Art «Dokument», nicht für Lernpfad-Dossiers. |
+| E23 | — | (David, 30.11.2026, nach Etappe 2) Ein **neues** Dokument mit Design bekommt die Ränder des Designs, wie heute (z. B. Vektor 1,6 cm). E4 gilt weiter nur für den Wechsel. |
+| E24 | — | (David, 30.11.2026) Im Fenster «Formatvorlagen verwalten» stehen die Vorlagen des Designs **zuerst**, wie in der Galerie im Band. |
 
 ## Bereinigungen im Plan
 Die beiden Widersprüche (Tabstopps «ungeprüft», «Schmuck auf eigener Ebene» unter «Drin») haben Opus A und B in 9edd09a selbst bereinigt. Mit E9 M wird `13-objekte.js` nicht geändert.
