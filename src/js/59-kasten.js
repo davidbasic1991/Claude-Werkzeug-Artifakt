@@ -70,7 +70,7 @@
     var loes = null;
     if (opt.fassung !== 'lern' && t.loesung !== false && typeof block.loesung === 'string' && nurText(block.loesung)) loes = rein(block.loesung);
     return { art: a.id, titel: titel, farbe: FARBEN[a.farbe] ? a.farbe : 'hinweis', symbol: a.symbol || 'warnung', liste: liste,
-      text: t.text === false ? '' : rein(block.text), eintraege: eintraege, loesung: loes };
+      text: t.text === false ? '' : rein(block.text), eintraege: eintraege, loesung: loes, ohneKopf: !!a.ohneKopf };
   };
 
   K.klartext = function (block, opt) {
@@ -93,8 +93,8 @@
       var p = K.teile(block, { fassung: lern ? 'lern' : 'lehr' });
       var d = el('div', { class: 'lw-kasten', 'data-art': p.art, 'data-farbe': p.farbe });
       if (p.liste) d.setAttribute('data-liste', p.liste);
-      d.appendChild(el('div', { class: 'lw-kasten-kopf' }, [ui.sym(p.symbol), el('span', { class: 'lw-kasten-name', text: p.titel })]));
       var a = artOderErsatz(block.art);
+      if (!a.ohneKopf) d.appendChild(el('div', { class: 'lw-kasten-kopf' }, [ui.sym(p.symbol), el('span', { class: 'lw-kasten-name', text: p.titel })]));   // Infokasten (E17 b): ohne Kopf
       if (!a.teile || a.teile.text !== false) {
         var t = el('div', { class: 'lw-kasten-text' });
         htmlInto(t, p.text);
