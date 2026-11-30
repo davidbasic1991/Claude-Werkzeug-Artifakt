@@ -508,7 +508,7 @@ async function haupt() {
     pruefe('Richtung A: Ordner-Verzeichnis hat «ko» nicht wieder als aktiv', !idxA.ko || !!idxA.ko.korb, idxA.ko);
     /* Richtung B: Konto-Eintrag hat eine Änderung, die neuer ist als die Löschung -> zurückholen */
     var kb = JSON.parse(JSON.stringify(kontoJetzt));
-    kb['index'].dokumente.ko.geaendert = '2026-11-30T08:00:00.000Z';
+    kb['index'].dokumente.ko.geaendert = new Date(Date.now() + 3600000).toISOString(); /* neuer als der Löschvermerk (echte Uhrzeit in 03), unabhängig vom Testdatum */
     var w3 = baueWelt(Object.assign({}, o, { behalteOrdner: true, kontoInhalt: kb }));
     await w3.bereit();
     var resB = w3.A.abgleich || {};
