@@ -296,6 +296,14 @@
   }
 
   /* ======================= Messen im DOM ======================= */
+  /* Erster harter Schatten aus einem berechneten box-shadow («rgb(…) 6px 6px 0px 0px»): { x, y, c } in px, sonst null (unscharf, innen oder ohne Versatz) */
+  function hartSchattenLesen(t) {
+    if (!t || t === 'none') return null;
+    var m = /^(rgba?\([^)]*\))\s+(-?[\d.]+)px\s+(-?[\d.]+)px(?:\s+([\d.]+)px)?(?:\s+(-?[\d.]+)px)?(\s+inset)?/.exec(String(t).split(/,(?![^(]*\))/)[0].trim());
+    if (!m || m[6] || (+m[4] || 0) > 0.01 || (+m[5] || 0) !== 0) return null;
+    var c = farbe(m[1]), x = +m[2], y = +m[3];
+    return c && c.a > 0 && (x || y) ? { x: x, y: y, c: c } : null;
+  }
   function farbe(text) {
     var m = /rgba?\(([^)]+)\)/.exec(text || '');
     if (!m) return null;
@@ -604,6 +612,8 @@
           var ps = getComputedStyle(p, w[0]);
           if (!ps.content || ps.content === 'none' || ps.content === 'normal' || !/^["']{2}$/.test(ps.content) || p.classList.contains(w[1])) return;
           var sp = el('span', { class: 'lw-pdf-marke' }); boxKopie(sp, ps);
+          var m = marken[vid];
+          if (m && m.form === 'bild') svgDahinter(sp, m.svg);   // Etappe 3: Marke als Zeichnung (Welle, Rosette, Sonnenfächer)
           p.classList.add(w[1]);
           if (w[2]) p.insertBefore(sp, p.firstChild); else p.appendChild(sp);
         });
@@ -617,13 +627,53 @@
         .forEach(function (k) { sp.style[k] = cs[k]; });
     }
     /* Nummer eines Auftrags (stil.bausteine.nummer) als Form; der Ring (im Editor box-shadow) wird ein umrandeter Kreis um die Nummer */
+    /* Etappe 3: Zeichnung (SVG-Text aus stil.bausteine, im Editor ein Hintergrundbild) als echtes SVG hinter dem Inhalt; das PDF zeichnet Inline-SVG als Vektor */
+    function svgDahinter(sp, t) {
+      if (!LW.blattSvgGueltig || !LW.blattSvgGueltig(t)) return;
+      /* als XML lesen (nicht innerHTML: kein Skript, kein Laden), nur Zeichenelemente und ihre Darstellungsattribute übernehmen */
+      var x = null; try { x = new DOMParser().parseFromString(t, 'image/svg+xml'); } catch (e) { return; }
+      if (!x || !x.documentElement || x.documentElement.nodeName !== 'svg' || x.getElementsByTagName('parsererror').length) return;
+      var NS = 'http://www.w3.org/2000/svg', ERLAUBT = /^(svg|g|path|circle|ellipse|rect|line|polyline|polygon|defs|clipPath)$/, ATTR = /^(viewBox|preserveAspectRatio|d|cx|cy|r|rx|ry|x|y|x1|y1|x2|y2|width|height|points|fill|stroke|stroke-width|stroke-dasharray|stroke-linecap|stroke-linejoin|opacity|fill-opacity|stroke-opacity|transform|id|clip-path)$/;
+      var kopie = function (q) {
+        if (!ERLAUBT.test(q.nodeName)) return null;
+        var z = document.createElementNS(NS, q.nodeName);
+        Array.prototype.forEach.call(q.attributes, function (a) { if (ATTR.test(a.name) && !/url\s*\(\s*['"]?(?!#)/i.test(a.value)) z.setAttribute(a.name, a.value); });
+        Array.prototype.forEach.call(q.children, function (c) { var k = kopie(c); if (k) z.appendChild(k); });
+        return z;
+      };
+      var sv = kopie(x.documentElement); if (!sv) return;
+      sv.setAttribute('width', '100%'); sv.setAttribute('height', '100%'); sv.setAttribute('preserveAspectRatio', 'none');
+      sv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible';
+      sp.style.position = 'relative'; sp.style.backgroundColor = 'transparent';
+      sp.insertBefore(sv, sp.firstChild);
+    }
+    /* Etappe 3 (80er/90er/3D): harter Schatten der Nummer. Das PDF zeichnet Flächen in der Reihenfolge des Baums: darum Schatten und Fläche als
+       eigene Kinder (erst der versetzte Schatten, dann die Fläche mit Rand und Rundung), die Nummer selbst ohne Fläche und Rand */
+    function nummerSchatten(sp, sch) {
+      var css = LW.blattSchatten ? LW.blattSchatten(doc, sch) : '', m = /^(-?[\d.]+)pt (-?[\d.]+)pt 0 0 (.+)$/.exec(css);
+      if (!m) return;
+      var lage = 'position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;border-radius:' + sp.style.borderTopLeftRadius + ' ' + sp.style.borderTopRightRadius + ' ' + sp.style.borderBottomRightRadius + ' ' + sp.style.borderBottomLeftRadius + ';';
+      var sh = el('span', { class: 'lw-pdf-schatten' }); sh.style.cssText = lage + 'transform:none;margin:0;background:' + m[3];
+      sh.style.left = m[1] + 'pt'; sh.style.top = m[2] + 'pt';
+      var fl = el('span', { class: 'lw-pdf-flaeche' }); fl.style.cssText = lage;
+      ['backgroundColor', 'borderTopWidth', 'borderTopStyle', 'borderTopColor', 'borderRightWidth', 'borderRightStyle', 'borderRightColor', 'borderBottomWidth', 'borderBottomStyle', 'borderBottomColor',
+        'borderLeftWidth', 'borderLeftStyle', 'borderLeftColor'].forEach(function (k) { fl.style[k] = sp.style[k]; });
+      sp.style.position = 'relative'; sp.style.backgroundColor = 'transparent';
+      ['Top', 'Right', 'Bottom', 'Left'].forEach(function (k) { sp.style['border' + k + 'Color'] = 'transparent'; });
+      sp.insertBefore(fl, sp.firstChild); sp.insertBefore(sh, fl);
+    }
     function blattNummer(sp, vor) {
       boxKopie(sp, vor);
       var n = doc.stil && doc.stil.bausteine && doc.stil.bausteine.nummer, g = n && n.ring && typeof n.ring === 'object' ? n.ring : null;
+      if (n && n.svg) { svgDahinter(sp, n.svg); return sp; }
+      if (n && n.schatten) nummerSchatten(sp, n.schatten);
       var gb = g ? +g.breite || 0 : 0, ga = g ? +g.abstand || 0 : 0, gf = g && LW.farbe ? LW.farbe(doc, g.farbe, null) : null;
       if (!gb || !gf) return sp;
       var hulle = el('span', { class: 'lw-pdf-ring' });
-      hulle.style.cssText = 'display:inline-flex;box-sizing:border-box;border-radius:50%;vertical-align:' + vor.verticalAlign + ';margin-right:' + vor.marginRight + ';padding:' + ga + 'pt;border:' + gb + 'pt solid ' + gf + ';background:#FFFFFF';
+      /* Im Editor ist der Ring ein Schatten: er nimmt links den Rand (margin-left), rechts den Abstand zum Text und oben/unten keinen Platz. Hier gleich viel Platz wie dort,
+         sonst wird die Zeile breiter als im Editor und der Tabulator zur Zeitangabe bricht um (gemessen: Sunburst, Etappe 3) */
+      var aus = ga + gb;
+      hulle.style.cssText = 'display:inline-flex;box-sizing:border-box;border-radius:50%;vertical-align:' + vor.verticalAlign + ';margin:-' + aus + 'pt calc(' + vor.marginRight + ' - ' + aus + 'pt) -' + aus + 'pt 0;padding:' + ga + 'pt;border:' + gb + 'pt solid ' + gf + ';background:#FFFFFF';
       sp.style.marginRight = '0'; sp.style.marginLeft = '0'; sp.style.verticalAlign = 'top';
       hulle.appendChild(sp);
       return hulle;
@@ -774,9 +824,12 @@
       if (fo.felderAn && e.classList && e.classList.contains('lw-feld-flaeche') && e.parentNode && fo.karte && fo.karte[e.parentNode.getAttribute('data-block')]) return;
       var inline = cs.display === 'inline', rects = inline ? Array.prototype.slice.call(e.getClientRects()) : [e.getBoundingClientRect()];
       var bg = farbe(cs.backgroundColor), eb = ebene(e);
+      /* Blatt-Designs (Etappe 3, 90er/3D): harter Schatten eines Kastens (box-shadow ohne Unschärfe) als Fläche darunter, vor der Fläche des Kastens */
+      var hs = doc.blattDesign && !inline && e.classList && e.classList.contains('lw-kasten') ? hartSchattenLesen(cs.boxShadow) : null;
       rects.forEach(function (r) {
         if (r.width < 0.01 || r.height < 0.01) return;
         var rad = inline ? null : eckenRadien(cs, r.width, r.height), rund = hatRadius(rad);
+        if (hs) d.flaechen.push({ x: r.left - L + hs.x, y: r.top - T + hs.y, w: r.width, h: r.height, c: hs.c, e: eb, rad: rund ? rad : null });
         if (bg && bg.a > 0) d.flaechen.push({ x: r.left - L, y: r.top - T, w: r.width, h: r.height, c: bg, e: eb, rad: rund ? rad : null });
         if (inline) return;
         var kon = rund ? konturGleich(cs, r, eb, rad) : null;   // Runde 6: abgerundete Rahmen mit gleicher Kontur als eine Linie um den Pfad

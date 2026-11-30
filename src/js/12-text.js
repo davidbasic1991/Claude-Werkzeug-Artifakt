@@ -539,7 +539,8 @@
       function vw(v) { return (v && LW.vorlageWerte && LW.vorlageWerte(LW.zustand.doc, v.id || gewaehlt)) || v; }
       function zeichneListe() {
         liste.textContent = '';
-        LW.vorlagenListe().forEach(function (v) {
+        /* E24 (Etappe 3, Bitte Opus A): Vorlagen des Blatt-Designs zuerst, wie in der Galerie im Band; ohne Design unverändert */
+        (LW.blattDesign && LW.blattDesign.ordne ? LW.blattDesign.ordne(LW.vorlagenListe(), LW.zustand.doc) : LW.vorlagenListe()).forEach(function (v) {
           var b = el('button', { type: 'button', class: 'lw-vorlagen-eintrag', role: 'option', 'aria-selected': v.id === gewaehlt ? 'true' : 'false', data: { vorlage: v.id } },
             [el('span', { text: v.name, style: { fontWeight: vw(v).fett ? '700' : '400', fontStyle: vw(v).kursiv ? 'italic' : 'normal' } }), el('small', { text: vw(v).groesse + ' pt' })]);
           b.addEventListener('click', function () { gewaehlt = v.id; zeichneListe(); zeichneForm(); });

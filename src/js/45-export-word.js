@@ -494,11 +494,13 @@
     var m = D && doc && doc.blattDesign && doc.stil && doc.stil.bausteine && doc.stil.bausteine.marken && doc.stil.bausteine.marken[id];
     if (!m || typeof m !== 'object' || (e.paragraph.border && e.paragraph.border.bottom)) return;
     var l = null;
-    if (m.lage === 'unten') l = { farbe: m.farbe, pt: Math.min(6, (+m.hoehe || 1) * 72 / 25.4) };
-    else if (m.lage === 'rechts' && m.linie) l = { farbe: m.linie.farbe, pt: +m.linie.breite || 1 };
+    /* Etappe 3: Zeichnung unter dem Text (Welle) wird eine feine Linie in ihrer Farbe; Doppellinie rechts eine doppelte Absatzlinie.
+       Marken links/oben/beide (Kreis, Rosette, Sonnenfächer, Linien beidseits) kann eine Absatzlinie nicht zeigen: sie fehlen in Word. */
+    if (m.lage === 'unten') l = { farbe: m.farbe, pt: m.form === 'bild' ? 1.5 : Math.min(6, (+m.hoehe || 1) * 72 / 25.4) };
+    else if (m.lage === 'rechts' && m.linie) l = { farbe: m.linie.farbe, pt: +m.linie.breite || 1, doppelt: !!m.linie.doppelt };
     var f = l ? farbHex(doc, l.farbe, null) : null;
     if (!f) return;
-    e.paragraph.border = Object.assign({}, e.paragraph.border, { bottom: { style: D.BorderStyle.SINGLE, size: grenzen(Math.round(l.pt * 8), 2, 96), color: f, space: 4 } });
+    e.paragraph.border = Object.assign({}, e.paragraph.border, { bottom: { style: l.doppelt ? D.BorderStyle.DOUBLE : D.BorderStyle.SINGLE, size: grenzen(Math.round(l.pt * 8), 2, 96), color: f, space: 4 } });
   }
   /* Überschriften-Nummerierung (Feld «nummer»: '1' | '1.1' | '1.1.1' | '1.1.1.1'): eine gemeinsame Word-Liste, Ebene aus der Tiefe der Angabe */
   var NUMMER_EBENE = { '1': 0, '1.1': 1, '1.1.1': 2, '1.1.1.1': 3 };

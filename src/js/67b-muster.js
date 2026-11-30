@@ -67,7 +67,7 @@
   };
   /* ---------- Blatt-Designs: Schmuck (rahmen.schmuck, Vertrag 3 Fassung 3; Opus B) ----------
      schmuckSeite 'erste' nur auf der ersten Seite des Dokuments, 'folge' nur auf den übrigen (E7 b). anker: Ecke bzw. Kante, an der der Rahmen
-     hängt; bei anderem Seitenformat rückt er mit (E18 a; die Daten sind in mm auf A4 hoch). vollBreite: Band so breit wie die Seite minus 2 × 5 mm.
+     hängt; bei anderem Seitenformat rückt er mit (E18 a; die Daten sind in mm auf A4 hoch). vollBreite: Band so breit wie die Seite minus 2 × 5 mm; vollSeite: Rahmen ums Blatt mit festem Randabstand.
      Ergebnis: Kopien der versetzten Rahmen (gleiche id); das Muster selbst bleibt unverändert. Die Musteransicht zeigt die Rahmen wie gespeichert. */
   function hatSchmuck(doc) { return liste(doc && doc.master).some(function (r) { return r && r.schmuck; }); }
   M.hatSchmuck = hatSchmuck;
@@ -80,13 +80,18 @@
       if (!r || !r.schmuck) { out.push(r); return; }
       if (r.schmuckSeite === 'erste' && si > 0) return;
       if (r.schmuckSeite === 'folge' && si === 0) return;
-      if (!dx && !dy && !r.vollBreite) { out.push(r); return; }
+      if (!dx && !dy && !r.vollBreite && !r.vollSeite) { out.push(r); return; }
       var k = klon(r), a = r.anker || 'ol';
       if (a === 'or' || a === 'ur' || a === 'r') k.x = LW.rund(r.x + dx);
       if (a === 'ul' || a === 'ur' || a === 'u') k.y = LW.rund(r.y + dy);
       if (a === 'o' || a === 'u') k.x = LW.rund(r.x + dx / 2);
       if (a === 'l' || a === 'r') k.y = LW.rund(r.y + dy / 2);
       if (r.vollBreite && (a === 'o' || a === 'u')) { k.x = 5; k.b = LW.rund(Math.max(1, (+f.b || 210) - 10)); }
+      /* Etappe 3: Rahmen ums ganze Blatt (Neo-Deco, Sunburst): Abstand zum Rand bleibt x bzw. y, Grösse folgt dem Format */
+      if (r.vollSeite) {
+        var ax = Math.max(0, +r.x || 0), ay = Math.max(0, +r.y || 0);   // fehlende oder negative Werte aus fremden Daten: am Rand, nie grösser als das Blatt
+        k.x = ax; k.y = ay; k.b = LW.rund(Math.max(1, (+f.b || 210) - 2 * ax)); k.h = LW.rund(Math.max(1, (+f.h || 297) - 2 * ay));
+      }
       out.push(k);
     });
     return out;

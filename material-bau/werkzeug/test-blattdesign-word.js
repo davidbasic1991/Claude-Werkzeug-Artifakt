@@ -106,7 +106,7 @@ function normal(x) { return x.replace(/<wp:docPr id="\\d+"/g, '<wp:docPr id="0"'
 var neu = umgebung(path.join(P, 'src/js/45-export-word.js'));
 var alt = process.env.LW_ALT_45 ? umgebung(path.resolve(process.env.LW_ALT_45)) : null;
 var L = neu.LW;
-pruefe('Design-Daten geladen (3 Designs)', L.blattDesignDaten && L.blattDesignDaten.length === 3);
+pruefe('Design-Daten geladen (7 Designs in 68d)', L.blattDesignDaten && L.blattDesignDaten.length === 7);
 pruefe('Muster-Modul geladen', !!(L.muster && L.muster.musterElemente));
 var bl = function () { return [
   { id: 't', typ: 'absatz', vorlage: 'titel', html: 'Titel' },
@@ -149,6 +149,29 @@ teile(neu, dv).then(function (x) {
     pruefe('Ohne Blatt-Design: styles.xml gleich', x[0].st === x[1].st);
     pruefe('Ohne Blatt-Design: numbering.xml gleich', x[0].nu === x[1].nu);
     pruefe('Ohne Blatt-Design: custom.xml gleich', x[0].cu === x[1].cu);
+  });
+}).then(function () {
+  /* Etappe 3 (Opus B): Liquid, Mandala, Neo-Deco, Sunburst */
+  function stilMit(st, name, muster) { var m = new RegExp('<w:name w:val="' + name + '"/>((?:(?!</w:style>)[\\s\\S])*)').exec(st); return !!m && muster.test(m[1]); }
+  return teile(neu, mitDesign(L, 'blatt-liquid', bl().concat([{ id: 'u', typ: 'absatz', vorlage: 'u1', html: 'Ü' }]), 1)).then(function (x) {
+    pruefe('Liquid: Kennung blatt-liquid;1', /<vt:lpwstr>blatt-liquid;1<\/vt:lpwstr>/.test(x.cu));
+    pruefe('Liquid: Welle unter Überschrift 1 wird feine Linie 4440B8 (12 Achtelpunkte)', stilMit(x.st, '(?:heading 1|Überschrift 1)', /<w:bottom [^>]*w:color="4440B8"[^>]*|<w:bottom w:val="single"[^>]*w:sz="12"/));
+    pruefe('Liquid: Nummer mit Fläche 2346A8 (Ersatz für den Tropfen)', /w:fill="2346A8"/.test(x.nu));
+    pruefe('Liquid: Titelschrift Nunito Sans benannt', /w:ascii="Nunito Sans"/.test(x.st));
+    gleich('Liquid: Schmuck (4 Blasen) im Word', (x.doc.match(/<wp:docPr [^>]*name="Schmuck \(Blatt-Design\)[^"]*"/g) || []).length, 4);
+    return teile(neu, mitDesign(L, 'blatt-neodeco', bl().concat([{ id: 'u', typ: 'absatz', vorlage: 'u1', html: 'Ü' }]), 1));
+  }).then(function (x) {
+    pruefe('Neo-Deco: Doppellinie rechts neben Überschrift 1 wird doppelte Absatzlinie A77C22', stilMit(x.st, '(?:heading 1|Überschrift 1)', /<w:bottom w:val="double"[^>]*w:color="A77C22"|<w:bottom [^>]*w:val="double"[^>]*/));
+    pruefe('Neo-Deco: Titelschrift Cinzel benannt', /w:ascii="Cinzel"/.test(x.st));
+    gleich('Neo-Deco: Schmuck (2 Rahmen, 4 Rauten) im Word', (x.doc.match(/<wp:docPr [^>]*name="Schmuck \(Blatt-Design\)[^"]*"/g) || []).length, 6);
+    return teile(neu, mitDesign(L, 'blatt-mandala', bl(), 1));
+  }).then(function (x) {
+    pruefe('Mandala: Titelschrift Belleza benannt', /w:ascii="Belleza"/.test(x.st));
+    pruefe('Mandala: Titel ohne Absatzlinie (Rosetten fehlen in Word)', !stilMit(x.st, '(?:Title|Titel)', /<w:bottom /));
+    return teile(neu, mitDesign(L, 'blatt-sunburst', bl(), 1));
+  }).then(function (x) {
+    pruefe('Sunburst: Nummer mit Fläche 14284B', /w:fill="14284B"/.test(x.nu));
+    pruefe('Sunburst: Titel mit Linie unten B8860B', stilMit(x.st, '(?:Title|Titel)', /<w:bottom [^>]*w:color="B8860B"/));
   });
 }).then(function () {
   console.log((fehler ? fehler + ' Fehler, ' : '') + ok + ' Prüfungen bestanden' + (fehler ? '' : ', 0 Fehler'));

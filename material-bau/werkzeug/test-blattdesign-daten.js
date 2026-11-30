@@ -32,7 +32,7 @@ D.forEach(function (p) {
   pruefe(n + ': Zeichenvorlage zeitangabe', p.vorlagen.zeitangabe && p.vorlagen.zeitangabe.art === 'zeichen');
   pruefe(n + ': auftrag gezählt (nummer 1)', p.vorlagen.auftrag.nummer === '1');
   pruefe(n + ': Kastenart info im Stil', !!(p.stil.kaesten && p.stil.kaesten.info));
-  pruefe(n + ': Form der Nummer', ['kreis', 'quadrat', 'bogen'].indexOf(p.stil.bausteine.nummer.form) >= 0);
+  pruefe(n + ': Form der Nummer', ['kreis', 'quadrat', 'bogen', 'abgerundet'].indexOf(p.stil.bausteine.nummer.form) >= 0);
   pruefe(n + ': kein App-Logo im Schmuck (nur Formen und ein Bild ohne «logo»)', p.schmuck.every(function (r) { return r.typ === 'form' || (r.typ === 'bild' && !/logo/i.test(JSON.stringify(r))); }));
   /* Kontrast: jede Absatz- und Zeichenvorlage auf Weiss, Standard und Hinweis zusätzlich auf der Fläche des Infokastens */
   var weiss = '#FFFFFF', info = hex(p, p.stil.kaesten.info.flaeche) || weiss;
@@ -63,6 +63,8 @@ D.forEach(function (p) {
       pruefe(n + ': Folgeseite ohne «nur erste Seite» (E7 b)', e2.length === p.schmuck.filter(function (r) { return r.schmuckSeite !== 'erste'; }).length);
       var voll = e1.filter(function (r) { return r.vollBreite; });
       pruefe(n + ': Bänder so breit wie die Seite minus 2 × 5 mm', voll.every(function (r) { return r.x === 5 && r.b === f.b - 10; }));
+      var ganz = e1.filter(function (r) { return r.vollSeite; });   // Etappe 3: Rahmen ums Blatt folgen dem Format
+      pruefe(n + ': Rahmen ums Blatt folgen dem Format (vollSeite)', ganz.every(function (r) { return LW.rund(r.x + r.b + r.x) === f.b && LW.rund(r.y + r.h + r.y) === f.h; }));
       pruefe(n + ': Muster selbst unverändert (Kopien)', doc.master.elemente.every(function (r, i) { return r.x === p.schmuck[i].x && r.b === p.schmuck[i].b; }));
       doc.seiten[1].ohneMaster = true;
       pruefe(n + ': Seite «ohne Muster» ohne Schmuck', LW.muster.musterElemente(doc, doc.seiten[1]).length === 0);
@@ -85,8 +87,39 @@ D.forEach(function (p) {
   pruefe(n + ': CSS vorhanden, jede Regel beginnt mit W', zeilen.length > 2 && zeilen.every(function (z) { return z.indexOf('.W ') === 0; }));
   pruefe(n + ': CSS ohne Verlauf (PDF kann keine Verläufe)', !/gradient/.test(css));
   pruefe(n + ': ohne doc.blattDesign kein CSS', LW.blattDesignCss({ stil: doc.stil }, '.W') === '');
+  /* Etappe 3: Zeichnungen (Nummer, Marken, Schmuckbilder) sind gültiges SVG, nur ASCII, ohne Verlauf (das PDF zeichnet keine Verläufe) */
+  var zeichnungen = [];
+  if (nu.svg) zeichnungen.push(['Nummer', nu.svg]);
+  Object.keys(p.stil.bausteine.marken || {}).forEach(function (id) { var m = p.stil.bausteine.marken[id]; if (m.form === 'bild') zeichnungen.push(['Marke ' + id, m.svg]); });
+  p.schmuck.forEach(function (r) { if (r.typ === 'bild') zeichnungen.push(['Schmuck ' + r.id, Buffer.from(r.datenUrl.split(',')[1], 'base64').toString('binary')]); });
+  zeichnungen.forEach(function (z) {
+    pruefe(n + ': ' + z[0] + ' ist gültige Zeichnung (SVG, ASCII)', LW.blattSvgGueltig(z[1]));
+    pruefe(n + ': ' + z[0] + ' ohne Verlauf', !/gradient/i.test(z[1]));
+  });
+  if (nu.svg) pruefe(n + ': Nummer mit Zeichnung zeigt sie im CSS als Bild', /::before\{[^}]*background:url\("data:image\/svg\+xml;base64,/.test(css));
 });
-pruefe('drei Designs: blatt-vektor, blatt-bauhaus, blatt-retro', D.map(function (p) { return p.id; }).join() === 'blatt-vektor,blatt-bauhaus,blatt-retro');
+pruefe('sieben Designs in 68d (Etappe 2 und 3, Teil Opus B)', D.map(function (p) { return p.id; }).join() === 'blatt-vektor,blatt-bauhaus,blatt-retro,blatt-liquid,blatt-mandala,blatt-neodeco,blatt-sunburst');
+/* Etappe 3: Ersatzschriften (E15 c): Titel in der freien Schrift, Datei vorhanden und in LW.SCHRIFT_DATEIEN (12-text.js) und @font-face (00-kopf.html) */
+var T12 = fs.readFileSync(path.join(P, 'src/js/12-text.js'), 'utf8'), KOPF = fs.readFileSync(path.join(P, 'src/rest/00-kopf.html'), 'utf8');
+[['blatt-liquid', 'Nunito Sans', 'nunitosans/NunitoSans-Bold.ttf'], ['blatt-mandala', 'Belleza', 'belleza/Belleza-Regular.ttf'], ['blatt-neodeco', 'Cinzel', 'cinzel/Cinzel-Bold.ttf']].forEach(function (z) {
+  var p = D.filter(function (x) { return x.id === z[0]; })[0];
+  pruefe(z[0] + ': Titelschrift ' + z[1], p.schriftTitel === z[1] && p.vorlagen.titel.schrift === z[1] && p.vorlagen.auftrag.schrift === z[1]);
+  pruefe(z[1] + ': Datei schriften-neu/' + z[2], fs.existsSync(path.join(P, 'schriften-neu', z[2])));
+  pruefe(z[1] + ': in LW.SCHRIFT_DATEIEN und LW.SCHRIFTEN', T12.indexOf("'" + z[1] + "': { normal: 'schriften/") >= 0 && new RegExp("LW\\.SCHRIFTEN = [^\\n]*'" + z[1] + "'").test(T12));
+  pruefe(z[1] + ': @font-face', KOPF.indexOf('font-family:"' + z[1] + '";src:url("schriften/' + z[2] + '")') >= 0);
+});
+/* Prüfdurchgang Etappe 3: Daten aus gespeicherten Dokumenten sind ungeprüft */
+['<svg onload="x()"></svg>', '<svg></svg><img src=x onerror=alert(1)>', '<svg><script>x()</script></svg>', '<svg><image href="http://x/y.png"/></svg>', '<svg><foreignObject></foreignObject></svg>', '<svg style="background:url(http://x)"></svg>'].forEach(function (t) {
+  pruefe('Zeichnung abgelehnt: ' + t, !LW.blattSvgGueltig(t));
+});
+pruefe('Zeichnung mit Verweis auf eigenen Zuschnitt (url(#h)) erlaubt', LW.blattSvgGueltig('<svg><clipPath id="h"><path d="M0 0"/></clipPath><g clip-path="url(#h)"></g></svg>'));
+(function () {
+  var p = JSON.parse(JSON.stringify(D[3])); p.stil.bausteine.nummer.textOben = '0;background:red;}x{';
+  var css = LW.blattDesignCss({ blattDesign: { id: p.id }, stil: p.stil, farben: p.farben }, '.W');
+  pruefe('textOben aus fremden Daten: kein fremdes CSS', css.indexOf('background:red') < 0 && css.indexOf('x{') < 0);
+})();
+pruefe('Mandala: Belleza hat nur einen Schnitt, Titel und Überschriften nicht fett', ['titel', 'u1', 'auftrag', 'selbsteinschaetzung'].every(function (v) { return D[4].vorlagen[v].fett === false; }));
+pruefe('05-3d (Opus A): Nunito liegt bei', fs.existsSync(path.join(P, 'schriften-neu/nunito/Nunito-Bold.ttf')) && T12.indexOf("'Nunito': { normal:") >= 0);
 pruefe('Bauhaus: Titelschrift Jost (E15 c)', D[1].schriftTitel === 'Jost' && D[1].vorlagen.titel.schrift === 'Jost');
 pruefe('Retro-Sonne als Bild (E11 b), base64', D[2].schmuck.some(function (r) { return r.typ === 'bild' && /^data:image\/svg\+xml;base64,/.test(r.datenUrl); }));
 console.log((fehler ? fehler + ' Fehler, ' : '') + ok + ' Prüfungen bestanden' + (fehler ? '' : ', 0 Fehler'));
