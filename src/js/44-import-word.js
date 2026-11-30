@@ -433,6 +433,49 @@
     return leer;
   }
   /* document.xml: Absatzmarker, Abschnitte, Textfelder. Gibt { xml, abschnitte, rahmen } oder null (nichts zu markieren). */
+  /* Blatt-Designs, Rückweg aus Word (Befund Opus A, Auftrag David 30.11.2026): Nur bei Dateien mit der Kennung «LW-BlattDesign» (45-export-word.js) kommen
+     zurück: der Infokasten (Tabelle mit Titel wie die Kastenart «info», tblCaption) als Kasten, die Schreiblinien (Absatz nur mit einem Tabulator, rechts bis zum
+     Rand mit Unterstrich gefüllt) als Feld «linie», bei Tabellen die Spaltenbreiten (tblGrid), das Tabellenformat (Formatvorlage «LWT…», nach dem Setzen des
+     Designs) und mittig ausgerichtete Zellen (Zellenformat des Designs). Jede Tabelle bekommt dafür einen Marker «tk<i>» in ihren ersten Absatz.
+     Ohne Kennung: leere Liste, nichts geändert. */
+  function blattRueckweg(body, info, dom) {
+    var plan = [];
+    if (!info || !info.blattDesign) return plan;
+    var infoTitel = null;
+    try { infoTitel = LW.kasten && LW.kasten.teile ? LW.kasten.teile({ id: 'x', typ: 'kasten', art: 'info', text: '', eintraege: [] }, {}).titel : null; } catch (e) { infoTitel = null; }
+    function textVon(e) { var t = ''; Array.prototype.forEach.call(e.getElementsByTagNameNS(NS_W, 't'), function (x) { t += x.textContent; }); return t; }
+    Array.prototype.forEach.call(body.children, function (k) {
+      if (k.localName === 'tbl') {
+        var pr = kind1(k, 'tblPr'), cap = pr ? att(kind1(pr, 'tblCaption'), 'val') : null, stil = pr ? att(kind1(pr, 'tblStyle'), 'val') : null;
+        var grid = kinderVon(kind1(k, 'tblGrid'), 'gridCol').map(function (g) { return zahlAtt(g, 'w') || 0; });
+        var mitte = kinderVon(k, 'tr').map(function (tr) {
+          return kinderVon(tr, 'tc').map(function (tc) { var p0 = kind1(tc, 'p'), pp = p0 ? kind1(p0, 'pPr') : null, jc = pp ? kind1(pp, 'jc') : null; return !!jc && att(jc, 'val') === 'center'; });
+        });
+        var e = { art: infoTitel && cap === infoTitel ? 'info' : null, stil: stil && /^LWT[a-zA-Z0-9]+$/.test(stil) ? stil : null, breiten: grid, mitte: mitte };
+        var p1 = k.getElementsByTagNameNS(NS_W, 'p')[0];
+        if (!p1 || (!e.art && !e.stil)) return;
+        var run = dom.createElementNS(NS_W, 'w:r'), t = dom.createElementNS(NS_W, 'w:t');
+        t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+        t.textContent = MARK_AUF + 'tk' + plan.length + MARK_ZU;
+        run.appendChild(t);
+        var pp1 = kind1(p1, 'pPr'); p1.insertBefore(run, pp1 ? pp1.nextSibling : p1.firstChild);
+        plan.push(e);
+        // Abstandsabsatz direkt nach dem Kasten (leer, Zeilenhöhe genau 6 pt): fällt weg
+        var n = k.nextElementSibling;
+        if (e.art && n && istW(n, 'p') && !textVon(n).trim() && !n.getElementsByTagNameNS(NS_W, 'drawing').length) {
+          var sp = n.getElementsByTagNameNS(NS_W, 'spacing')[0];
+          if (sp && att(sp, 'line') === '120' && att(sp, 'lineRule') === 'exact') n._lwKastenWeg = true;
+        }
+      } else if (istW(k, 'p')) {
+        // Schreiblinie: kein Text, genau ein Tabulator, ein Tabstopp rechts mit Unterstrich
+        var ppr = kind1(k, 'pPr'), tabs = ppr ? kinderVon(kind1(ppr, 'tabs'), 'tab') : [];
+        if (tabs.length !== 1 || !/^(right|end)$/.test(att(tabs[0], 'val') || '') || att(tabs[0], 'leader') !== 'underscore') return;
+        if (textVon(k).trim() || k.getElementsByTagNameNS(NS_W, 'tab').length !== 2 || k.getElementsByTagNameNS(NS_W, 'drawing').length) return;   // 2: der Tabstopp und der Tabulator im Text
+        k._lwFeldLinie = true;
+      }
+    });
+    return plan;
+  }
   function dokumentPlan(xml, stile, info) {
     var dom = xmlLesen(xml);
     if (!dom) return null;
@@ -585,7 +628,7 @@
     rahmen.forEach(function (r) { if (r.ok) (fehlt[r.absatz._lwi] = fehlt[r.absatz._lwi] || []).push(r.k); });
     bilder.forEach(function (r) { (fehltB[r.absatz._lwi] = fehltB[r.absatz._lwi] || []).push(r.k); });
     bildWeg.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });   // erst nach dem Durchlauf (die Liste der Anker ist im Browser «live»)
-    var tabsPlan = [];
+    var tabsPlan = [], tabellenPlan = blattRueckweg(body, info, dom);
     jeAbsatz.forEach(function (a, i) {
       var tok = [], sid = a.ppr ? wv(kind1(a.ppr, 'pStyle')) : null, st = sid ? stile.nachId[sid] : null;
       if (st && st.ziel && !st.eingebaut) tok.push('v' + st.idx);
@@ -605,6 +648,8 @@
       (fehlt[i] || []).forEach(function (k) { tok.push('fr' + k); });
       (fehltB[i] || []).forEach(function (k) { tok.push('fb' + k); });
       if (listen && listen.je[i]) tok.push('nl' + i);
+      if (a.p._lwKastenWeg) tok.push('kw');   // Blatt-Designs: Abstandsabsatz nach einem Kasten (45-export-word.js), fällt weg
+      if (a.p._lwFeldLinie) tok.push('fl');   // Blatt-Designs: Schreiblinie (Feld «linie»)
       if (!tok.length && a.sekt < 0 && absatzLeer(a.p)) tok.push('le');   // leerer Absatz: der Marker hält ihn für mammoth am Leben (es lässt leere Absätze sonst weg)
       if (!tok.length) return;
       var run = dom.createElementNS(NS_W, 'w:r'), t = dom.createElementNS(NS_W, 'w:t');
@@ -614,7 +659,8 @@
       a.p.insertBefore(run, a.ppr ? a.ppr.nextSibling : a.p.firstChild);
       markiert++;
     });
-    return { xml: markiert ? new XMLSerializer().serializeToString(dom) : null, abschnitte: sects, plan: plan, rahmen: rahmen, bilder: bilder, listen: listen, tabs: tabsPlan };
+    if (tabellenPlan.length) markiert++;   // die Tabellen-Marker stehen schon in der Datei
+    return { xml: markiert ? new XMLSerializer().serializeToString(dom) : null, abschnitte: sects, plan: plan, rahmen: rahmen, bilder: bilder, listen: listen, tabs: tabsPlan, tabellen: tabellenPlan };
   }
 
   /* D6: <w:pBdr> mit einfacher Linie oben und/oder unten -> 'o' | 'u' | 'ou' | ''. Andere Arten (doppelt, gepunktet ...) und Seitenlinien bleiben aussen vor. */
@@ -958,6 +1004,8 @@
         else if ((z = /^fb(\d+)$/.exec(c))) tok.fb.push('b' + z[1]);   // freies Bild: eigener Schlüssel «b<k>» in ankerBlock
         else if ((z = /^nl(\d+)$/.exec(c))) tok.nl = +z[1];
         else if ((z = /^tb(\d+)$/.exec(c))) tok.tb = +z[1];
+        else if (c === 'kw') tok.kw = true;
+        else if (c === 'fl') tok.fl = true;
         /* 'le' (leerer Absatz): nur der Marker, nichts zu merken (blockBauen erkennt den leeren Absatz am fehlenden Inhalt) */
       });
       break;
@@ -1014,9 +1062,43 @@
     });
   }
 
+  /* Blatt-Designs, Rückweg: Tabellenformat (Word-Formatvorlage «LWT» + Id ohne Sonderzeichen, 45-export-word.js tabellenStile) und Zellenformat «mittig»
+     des nun gesetzten Designs zuordnen; die Hilfsfelder fallen immer weg (auch ohne Design) */
+  function wordTabellenFormate(d) {
+    var fm = d.objektformate && typeof d.objektformate === 'object' ? d.objektformate : {}, tab = {}, mitte = null;
+    Object.keys(fm).forEach(function (k) {
+      var f = fm[k]; if (!f) return;
+      if (f.art === 'tabelle') tab['LWT' + String(k).replace(/[^a-zA-Z0-9]/g, '')] = k;
+      if (f.art === 'zelle' && f.werte && f.werte.ausrichtung === 'mitte' && (!mitte || k === 'blatt-check-mitte')) mitte = k;
+    });
+    (d.seiten || []).forEach(function (se) { (se.rahmen || []).forEach(function (r) { (LW.rahmenBloecke ? LW.rahmenBloecke(r, d) : []).forEach(function (b) {
+      if (!b || b.typ !== 'tabelle') return;
+      var mitFormat = false;
+      if (b._wordTabStil) { if (tab[b._wordTabStil]) { b.format = tab[b._wordTabStil]; mitFormat = true; } delete b._wordTabStil; }
+      (b.zeilen || []).forEach(function (z) { (z || []).forEach(function (c) { if (c && c._wordMitte) { if (mitFormat && mitte) c.format = mitte; delete c._wordMitte; } }); });
+    }); }); });
+  }
   function tabelleBauen(t, items, ctx) {
     var zeilen = Array.prototype.slice.call(t.rows || []);
     if (!zeilen.length) return;
+    var tp = null;   // Blatt-Designs, Rückweg (blattRueckweg): Marker «tk<i>» im ersten Absatz
+    if (ctx.plan && ctx.plan.tabellen && ctx.plan.tabellen.length) {
+      var tw = document.createTreeWalker(t, NodeFilter.SHOW_TEXT), tn, tm;
+      while ((tn = tw.nextNode())) { tm = /\uE000tk(\d+)\uE001/.exec(tn.nodeValue); if (tm) { tn.nodeValue = tn.nodeValue.replace(tm[0], ''); tp = ctx.plan.tabellen[+tm[1]] || null; break; } }
+    }
+    if (tp && tp.art === 'info') {
+      var eintraege = [];
+      Array.prototype.forEach.call(t.querySelectorAll('td, th'), function (zelle) {
+        var ps = zelle.querySelectorAll('p'); if (!ps.length) ps = [zelle];
+        Array.prototype.forEach.call(ps, function (p) {
+          var h = LW.saeubern(p.innerHTML).replace(/^(\s|&nbsp;|\u00a0)*[\u2022\u00b7\u25aa\u25e6](\s|&nbsp;|\u00a0)*/, '');
+          if (!leer(h)) eintraege.push({ titel: '', text: h });
+        });
+      });
+      items.push({ id: LW.neueId('b'), typ: 'kasten', art: 'info', text: '', eintraege: eintraege });
+      ctx.kaestenZurueck = (ctx.kaestenZurueck || 0) + 1;
+      return;
+    }
     var gitter = [], nsp = 0;
     zeilen.forEach(function (tr, r) {
       gitter[r] = gitter[r] || [];
@@ -1047,7 +1129,20 @@
     // Kopfzeile: erste Zeile nur aus th (Word-Kennzeichnung «Kopfzeile wiederholen»)
     var erste = zeilen[0].cells, kopf = erste.length > 0 && Array.prototype.every.call(erste, function (c) { return c.tagName === 'TH'; }) ? 1 : 0;
     var sp = []; for (var k = 0; k < nsp; k++) sp.push(1);
-    items.push({ id: LW.neueId('b'), typ: 'tabelle', kopfzeilen: kopf, spalten: sp, zeilen: gitter });
+    var tb = { id: LW.neueId('b'), typ: 'tabelle', kopfzeilen: kopf, spalten: sp, zeilen: gitter };
+    if (tp) {   // Blatt-Designs, Rückweg: Spaltenbreiten wie in Word, Tabellenformat und mittige Zellen merken (Zuordnung nach dem Setzen des Designs)
+      if (tp.breiten.length === nsp && tp.breiten.every(function (w) { return w > 0; })) tb.spalten = tp.breiten.map(function (w) { return Math.round(w / 56.693 * 10) / 10; });
+      if (tp.stil) tb._wordTabStil = tp.stil;
+      zeilen.forEach(function (tr, r) {
+        var c = 0;
+        Array.prototype.forEach.call(tr.cells, function (zelle, ci) {
+          while (gitter[r][c] && gitter[r][c].weg) c++;
+          if (tp.mitte[r] && tp.mitte[r][ci] && gitter[r][c]) gitter[r][c]._wordMitte = true;
+          c += Math.max(1, parseInt(zelle.getAttribute('colspan'), 10) || 1);
+        });
+      });
+    }
+    items.push(tb);
     ctx.tabellen++;
   }
 
@@ -1097,6 +1192,14 @@
     // Ein leerer Absatz in Word (nur der Marker, kein Text, kein Bild, kein Umbruch, kein Abschnittswechsel) bleibt ein leerer Absatz (Runde 14)
     var leerAbsatz = /^p$/i.test(k.tagName) && !tok.sec && !tok.fr.length && !tok.fb.length && !/(^|\s)lw-(toc|toc-titel|beschriftung)(\s|$)/.test(k.getAttribute('class') || '') &&
       !(k.textContent || '').replace(/[\s\u200B]/g, '') && !k.querySelector('img, hr, br');
+    if (tok.kw || tok.fl) {   // Blatt-Designs, Rückweg: Abstand nach dem Kasten fällt weg; Schreiblinie wird wieder ein Feld «linie»
+      if (tok.fl) {
+        ctx.schreiblinien = (ctx.schreiblinien || 0) + 1;
+        items.push({ id: LW.neueId('b'), typ: 'feld', art: 'linie', name: 'Schreiblinie ' + ctx.schreiblinien, beschriftung: '', zeilen: 1, pflicht: false });
+      }
+      markerNachher(tok, items, vorher, ctx);
+      return;
+    }
     try { blockBauenRoh(k, items, ctx); } finally {
       if (leerAbsatz && items.length === vorher) { var le = LW.neuerBlock(tok.vorlage || 'standard', ''); pendingAnwenden(le, ctx); items.push(le); }
       markerNachher(tok, items, vorher, ctx);
@@ -1572,7 +1675,7 @@
         BDF.forEach(function (k) { if (sicher[k] === undefined) delete d[k]; else d[k] = sicher[k]; });
       });
     }
-    return designSetzen.then(function () { return LW.ablage.speichern(d); }).then(function () {
+    return designSetzen.then(function () { wordTabellenFormate(d); return LW.ablage.speichern(d); }).then(function () {
       if (!offen) return null;
       return LW.oeffne(d.id);
     }).then(function () {
