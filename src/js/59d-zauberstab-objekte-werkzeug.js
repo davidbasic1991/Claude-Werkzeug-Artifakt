@@ -170,7 +170,7 @@
 
   if (LW.bereiche && LW.bereiche.registriere) {
     LW.bereiche.registriere({
-      id: ID, name: 'Zauberstab', symbol: 'regler', prio: 31,
+      id: ID, name: 'Zauberstab', symbol: 'zauberstab-bild', prio: 31,
       sichtbarWenn: istAktiv, zeichne: zeichne
     });
   }

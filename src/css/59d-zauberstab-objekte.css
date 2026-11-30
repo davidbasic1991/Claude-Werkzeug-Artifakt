@@ -2,9 +2,10 @@
 body[data-lw-werkzeug="zauberstab-objekte"] #lw-seiten,
 body[data-lw-werkzeug="zauberstab-objekte"] #lw-seiten *{cursor:crosshair!important}
 .lw-zo-kachel .lw-zo-hinweis{margin:0 0 8px;font-size:12px;line-height:17px;color:var(--text-leise,inherit);opacity:.85}
-.lw-zo-zeile{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
-.lw-zo-zeile .lw-schalter-zeile{min-width:0;flex:1 1 auto}
-.lw-zo-wert{display:inline-flex;align-items:center;gap:6px;flex:none}
-.lw-zo-wert .lw-eingabe--zahl{width:64px}
+/* Der rechte Bereich ist schmal: Schalter mit Namen oben, Wert mit Einheit darunter (Leitung 30.11.2026, vorher überlappten sie) */
+.lw-zo-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:32px;padding:2px 0}
+.lw-zo-zeile .lw-schalter-zeile{min-width:0;flex:1 1 100%}
+.lw-zo-wert{display:flex;align-items:center;gap:6px;flex:1 1 100%;padding-left:2px}
+.lw-zo-wert .lw-eingabe--zahl{width:56px;flex:none}
 .lw-zo-wert .lw-eingabe--zahl:disabled{opacity:.5}
 .lw-zo-einheit{min-width:22px;font-size:12px;opacity:.8}
