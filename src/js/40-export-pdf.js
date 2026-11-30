@@ -155,6 +155,20 @@
     return buf;
   }
 
+  /* Blatt-Designs (E12 b): Seitennummern (ab 1), auf denen Schmuck (rahmen.schmuck) näher als 5 mm am Blattrand liegt; die Design-Daten halten 5 mm ein */
+  function blattDruckrand(doc) {
+    var out = [];
+    if (!doc || !doc.blattDesign || !LW.muster || !LW.muster.musterElemente) return out;
+    (doc.seiten || []).forEach(function (s, i) {
+      var f = (LW.seitenFormat ? LW.seitenFormat(doc, i) : null) || doc.format || { b: 210, h: 297 };
+      var nah = LW.muster.musterElemente(doc, s).some(function (r) {
+        return r && r.schmuck && Math.min(+r.x, +r.y, f.b - r.x - r.b, f.h - r.y - r.h) < 4.95;
+      });
+      if (nah) out.push(i + 1);
+    });
+    return out;
+  }
+  LW.pdfDruckrand = blattDruckrand;   // für Test und Kartenauswahl (68e)
   /* TrueType-Schriften je Schnitt, einmal je Sitzung gebaut (die Umwandlung dauert einen Moment) */
   var ttfCache = {};
   function ttfSchnitt(kursiv, fett) {
@@ -1778,6 +1792,8 @@
         return seite(0).then(function () {
           aufraeumen();
           fort(n, 'Links, Lesezeichen und Felder');
+          var randNah = blattDruckrand(doc);   // Blatt-Designs (E12 b): Schmuck, den jemand näher als 5 mm an den Blattrand geschoben hat
+          if (randNah.length) hinweise.push('Seitenschmuck liegt auf ' + (randNah.length === 1 ? 'Seite ' : 'den Seiten ') + randNah.join(', ') + ' näher als 5 mm am Blattrand. Viele Drucker drucken dort nicht; dieser Teil kann beim Drucken fehlen.');
           if (z.standard) hinweise.push('Gewählte Schriften (Arial, Verdana, Georgia, Times New Roman, Courier New) stehen im PDF als Helvetica, Times oder Courier, den Standardschriften jedes PDF-Programms. In der Datei eingebettet ' + (Object.keys(z.schriftEcht).length ? 'sind Inter und ' + Object.keys(z.schriftEcht).sort().map(function (nm) { return '«' + nm + '»'; }).join(', ') + '.' : 'ist nur Inter.'));
           Object.keys(z.schriftFehler).sort().forEach(function (nm) { hinweise.push('Die Schrift «' + nm + '» liess sich nicht laden. Der Text in dieser Schrift steht im PDF in Inter. Lade die Seite neu und versuche es noch einmal; hilft das nicht, fehlt die Schriftdatei im Ordner «schriften» neben dem Werkzeug.'); });
           if (z.unbekannt) hinweise.push(z.unbekannt === 1 ? 'Ein Inhalt, den diese Fassung des Werkzeugs nicht kennt, fehlt im PDF (an seiner Stelle bleibt Platz frei).' : z.unbekannt + ' Inhalte, die diese Fassung des Werkzeugs nicht kennt, fehlen im PDF (an ihrer Stelle bleibt Platz frei).');
