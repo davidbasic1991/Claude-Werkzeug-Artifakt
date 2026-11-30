@@ -134,6 +134,21 @@ const neueDateien = [
   'src/js/63f-fuellung-kern.js', 'src/js/63g-farbfenster.js', 'src/js/63h-fuellung-menue.js', 'src/js/63i-fuellung-export.js',
   'src/css/63g-farbfenster.css', 'src/css/63h-fuellung-menue.css'
 ];
+/* Leitung 30.11.2026: Zellschattierung aus App-Dateien nur mit Kennung (Kopf und Streifen kommen vom Tabellenformat) */
+function el(name, attrs, kids) { return { nodeType: 1, localName: name, nodeName: 'w:' + name, childNodes: kids || [], getAttribute: function (a) { a = a.replace(/^w:/, ''); return attrs && attrs[a] !== undefined ? attrs[a] : null; } }; }
+function zelle(shdAttrs) { return el('tc', null, [el('tcPr', null, shdAttrs ? [el('shd', shdAttrs)] : [])]); }
+const tbl = el('tbl', null, [
+  el('tr', null, [zelle({ val: 'clear', color: 'auto', fill: 'EFE6D8' }), zelle({ val: 'clear', color: 'auto', fill: 'EFE6D8' })]),
+  el('tr', null, [zelle({ val: 'clear', color: FE.EIGEN, fill: 'C8E6C9' }), zelle({ val: 'diagCross', color: '156082', fill: 'FFFFFF' })])
+]);
+const domMock = { getElementsByTagNameNS: function () { return [tbl]; } };
+const shdAlle = FE.wordTabellenShd(domMock, false), shdApp = FE.wordTabellenShd(domMock, true);
+pruefe('Kennung FE.EIGEN ist ein Hex-Wert', /^[0-9A-F]{6}$/.test(FE.EIGEN));
+pruefe('Fremde Word-Datei: alle Zellschattierungen kommen (4)', Object.keys(shdAlle[0]).length === 4, shdAlle);
+pruefe('App-Datei: Kopfzeile ohne Kennung wird nicht als eigene Zellfarbe gelesen', !shdApp[0]['0:0'] && !shdApp[0]['0:1'], shdApp);
+pruefe('App-Datei: eigene Zellfarbe mit Kennung kommt zurück', shdApp[0]['1:0'] && String(shdApp[0]['1:0'].wert).toUpperCase() === '#C8E6C9', shdApp);
+pruefe('App-Datei: Struktur kommt immer zurück', shdApp[0]['1:1'] && shdApp[0]['1:1'].art && shdApp[0]['1:1'].art.muster === 'diagCross', shdApp);
+
 neueDateien.forEach(function (rel) {
   const txt = fs.readFileSync(path.join(ROOT, rel), 'utf8');
   pruefe('Kein Eszett in ' + rel, txt.indexOf('\u00DF') < 0);

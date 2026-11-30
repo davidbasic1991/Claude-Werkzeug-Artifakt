@@ -191,7 +191,8 @@
   };
 
   /* Liest alle Tabellenzell-Schattierungen aus einem Word-XML-DOM (nach Tabellenindex, Zeile, Spalte) */
-  FE.wordTabellenShd = function (dom) {
+  FE.EIGEN = 'FEFDFC';   /* Kennung eigener Zellfarben im w:color (bei w:val="clear" ohne Wirkung) */
+  FE.wordTabellenShd = function (dom, nurEigene) {
     var out = [];
     if (!dom || !dom.getElementsByTagNameNS) return out;
     var NS_W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -204,6 +205,7 @@
           var tcPr = kind1(tcs[c], 'tcPr');
           var shd = tcPr ? kind1(tcPr, 'shd') : null;
           var res = FE.wordShdLesen(shd);
+          if (res && nurEigene && !res.art && String(att(shd, 'color') || '').toUpperCase() !== FE.EIGEN) res = null;
           if (res) tabMap[r + ':' + c] = res;
         }
       }

@@ -630,7 +630,7 @@
     bilder.forEach(function (r) { (fehltB[r.absatz._lwi] = fehltB[r.absatz._lwi] || []).push(r.k); });
     bildWeg.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });   // erst nach dem Durchlauf (die Liste der Anker ist im Browser «live»)
     var tabsPlan = [], tabellenPlan = blattRueckweg(body, info, dom), flPlan = []; /* Farbeimer */
-    var tabShd = LW.fuellungExport ? LW.fuellungExport.wordTabellenShd(dom) : []; /* Farbeimer */
+    var tabShd = LW.fuellungExport ? LW.fuellungExport.wordTabellenShd(dom, !!(info && info.ausApp)) : []; /* Farbeimer: aus der App nur eigene Zellfarben (Kennung), Kopf und Streifen kommen vom Tabellenformat */
     jeAbsatz.forEach(function (a, i) {
       var tok = [], sid = a.ppr ? wv(kind1(a.ppr, 'pStyle')) : null, st = sid ? stile.nachId[sid] : null;
       if (st && st.ziel && !st.eingebaut) tok.push('v' + st.idx);
@@ -737,8 +737,10 @@
       }));
       var nuf = zip.file('word/numbering.xml');
       var cuf = zip.file('docProps/custom.xml');
-      var planen = W.alt ? Promise.resolve() : Promise.all([stf ? stf.async('string') : '', doku.async('string'), nuf ? nuf.async('string') : '', relLesen, cuf ? cuf.async('string') : '']).then(function (a) {
+      var cof = zip.file('docProps/core.xml'); /* Farbeimer */
+      var planen = W.alt ? Promise.resolve() : Promise.all([stf ? stf.async('string') : '', doku.async('string'), nuf ? nuf.async('string') : '', relLesen, cuf ? cuf.async('string') : '', cof ? cof.async('string') : '']).then(function (a) {
         info.blattDesign = blattKennung(a[4]);
+        info.ausApp = /<dc:creator>Basic Skills Studio<\/dc:creator>/.test(String(a[5] || '')); /* Farbeimer */
         info.stile = stileZuordnen(stileLesen(a[0]));
         try { info.numbering = nummerierungLesen(a[2]); } catch (e) { console.error('LW Word-Import: Nummerierung', e); info.numbering = null; }
         var p = null;

@@ -917,7 +917,7 @@
         if (zs.minHoeheMm > minMm) minMm = zs.minHoeheMm;
         if (cs > 1) o.columnSpan = cs;
         if (rs > 1) o.rowSpan = rs;
-        if (z && z.abw && z.abw.fuellungArt && LW.fuellungExport) { var zShd = LW.fuellungExport.wordShading(D, doc, z.abw.fuellung, z.abw.fuellungArt); if (zShd) o.shading = zShd; } /* Farbeimer */
+        if (z && z.abw && (z.abw.fuellungArt || z.abw.fuellung) && LW.fuellungExport) { var zShd = LW.fuellungExport.wordShading(D, ctx.doc, z.abw.fuellung, z.abw.fuellungArt); if (zShd) { if (zShd.color === 'auto') zShd.color = LW.fuellungExport.EIGEN; o.shading = zShd; } } /* Farbeimer: eigene Zellfarbe, w:color als Kennung (bei «clear» unsichtbar) */
         else if (zp && zp.fill !== undefined) { if (zp.fill) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: zp.fill }; }   // Füllung der Zelle (null = keine) oder Streifen vor der Füllung der Tabelle
         else if (istKopf) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: TF.kopfFlaeche };
         else if (zs.fuellung) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: zs.fuellung };
