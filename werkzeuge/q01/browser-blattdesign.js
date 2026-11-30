@@ -30,7 +30,9 @@ const schmuck = page => page.evaluate(() => { const d = LW.zustand.doc; return (
   console.log('Neues Dokument');
   await page.evaluate(() => LW.fuehreAus('dokument.neu')); await page.waitForSelector('.lw-dialog input');
   await page.fill('.lw-dialog input', 'Blatt Test'); await warte(page, 1200);
-  const karten = await page.$$eval('.lw-bd-karte', l => l.map(k => ({ id: k.getAttribute('data-bd'), mini: k.querySelectorAll('.lw-vp-seite').length, schmuck: k.querySelectorAll('.lw-master').length })));
+  /* Miniaturen zeichnen erst, wenn die Karte sichtbar ist (IntersectionObserver); die Reihe scrollt waagrecht: jede Karte einmal ins Bild holen */
+  for (const k of await page.$$('.lw-neu-blatt .lw-bd-karte')) { await k.scrollIntoViewIfNeeded(); await warte(page, 250); }
+  const karten = await page.$$eval('.lw-bd-karte', l => l.map(k => ({ id: k.getAttribute('data-bd'), mini: k.querySelectorAll('.lw-vp-seite').length, schmuck: k.querySelectorAll('.lw-master').length + k.querySelectorAll('img.lw-bd-mini-bild').length })));
   pruefe('Kartenreihe: «Kein Design» + alle Designs', karten.length === ids.length + 1 && karten[0].id === '', karten);
   const reihe = await page.evaluate(() => { const r = document.querySelector('.lw-neu-blatt .lw-bd-karten').getBoundingClientRect(), d = document.querySelector('.lw-dialog').getBoundingClientRect(); return { rh: Math.round(r.height), dh: Math.round(d.height), vh: innerHeight, dTop: Math.round(d.top), dBot: Math.round(d.bottom) }; });
   pruefe('Kartenreihe mit allen Designs: Dialog passt ins Fenster', reihe.dTop >= 0 && reihe.dBot <= reihe.vh, reihe);
