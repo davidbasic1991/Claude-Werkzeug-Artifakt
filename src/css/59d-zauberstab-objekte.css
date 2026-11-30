@@ -6,6 +6,6 @@ body[data-lw-werkzeug="zauberstab-objekte"] #lw-seiten *{cursor:crosshair!import
 .lw-zo-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:32px;padding:2px 0}
 .lw-zo-zeile .lw-schalter-zeile{min-width:0;flex:1 1 100%}
 .lw-zo-wert{display:flex;align-items:center;gap:6px;flex:1 1 100%;padding-left:2px}
-.lw-zo-wert .lw-eingabe--zahl{width:56px;flex:none}
+#lw-panel-inhalt .lw-zo-wert .lw-eingabe--zahl,.lw-zo-wert .lw-eingabe--zahl{width:64px;flex:none}
 .lw-zo-wert .lw-eingabe--zahl:disabled{opacity:.5}
 .lw-zo-einheit{min-width:22px;font-size:12px;opacity:.8}
