@@ -176,6 +176,14 @@ const FAELLE = [
     const v = await vergleiche(edPng, pdf.png, kk.k, stamm, { w: kk.seite.w, c: null });
     ids.alle.forEach(m => { const x = v['zelle-' + m]; pruefe('Struktur ' + m + ' in Zelle: PDF wie Editor', !!x && x.abw <= GRENZE, x && x.abw); });
   }
+  /* Robustheit: Bild-Füllung mit fehlendem Medium: PDF entsteht trotzdem (Kennung «__proto__» kippt schon den Editor, 08-medien/63f: an die Leitung gemeldet) */
+  for (const mid of ['gibt-es-nicht']) {
+    await baue({ id: 'fehlt', art: { art: 'bild', medienId: mid, einpassen: 'strecken' } }); await p.waitForTimeout(800);
+    const r = await p.evaluate(async () => { try { const x = await LW.pdf.erzeuge(LW.zustand.doc); return x && x.length > 1000 ? 'ok' : 'leer'; } catch (e) { return 'FEHLER ' + e.message; } });
+    pruefe('Bild-Füllung mit Medium «' + mid + '»: PDF entsteht trotzdem', r === 'ok', r);
+  }
+  const fehlerSoll = f.filter(x => !/Failed to load resource|ERR_FILE_NOT_FOUND|404/.test(x));
+  f.length = 0; fehlerSoll.forEach(x => f.push(x));
   pruefe('Konsole ohne Fehler', f.length === 0, f.slice(0, 5));
   console.log((fehl ? 'ROT' : 'GRÜN') + ' ' + ok + ' ok, ' + fehl + ' Fehler | Bilder: ' + AUS);
   await b.close();

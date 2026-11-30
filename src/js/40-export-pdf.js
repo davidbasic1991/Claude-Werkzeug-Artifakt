@@ -779,7 +779,7 @@
         if (z && z.abw && z.abw.fuellungArt) { art = z.abw.fuellungArt; wert = z.abw.fuellung; }
       } else if (e.hasAttribute('data-block') || e.hasAttribute('data-vorlage')) {
         var b = blockVon(e.getAttribute('data-block')), vid = e.getAttribute('data-vorlage');
-        if (b && b.flaecheArt) { art = b.flaecheArt; wert = b.flaeche; }
+        if (b && b.flaecheArt && LW.fuellung.normArt(b.flaecheArt)) { art = b.flaecheArt; wert = b.flaeche; }   // ungültige Art: der Editor zeigt die der Vorlage
         else if (vid && doc.vorlagen && doc.vorlagen[vid]) {
           var v = (LW.vorlageWerte && LW.vorlageWerte(doc, vid)) || doc.vorlagen[vid];
           if (v && v.flaecheArt) { art = v.flaecheArt; wert = v.flaeche; vonVorlage = true; }
@@ -831,8 +831,10 @@
     // Textrahmen mit genau einem Ausfüllfeld: hat der Rahmen Rand oder Füllung (so übernimmt «Frei gestalten» Kreis und Kästchen), gehören sie dem Formularfeld
     // (sonst stünden Rahmenlinie und Widget doppelt da). Das Feld nimmt dann die Lage und den Stil des Rahmens.
     var feldRahmen = new Map();
-    if (fo.felderAn && fo.karte) Array.prototype.forEach.call(s.children, function (k) {
+    if (fo.felderAn && fo.karte) Array.prototype.forEach.call(s.children, function (k, ki) {
       if (!k.classList.contains('lw-rahmen') || k.classList.contains('lw-objekt')) return;
+      var kr0 = ebenen[ki] && ebenen[ki].rahmen;
+      if (kr0 && kr0.stil && kr0.stil.fuellungArt && LW.fuellung && LW.fuellung.normArt(kr0.stil.fuellungArt)) return;   // Farbeimer: Verlauf/Bild/Struktur zeichnet die Seite, das Feld bleibt auf seiner Fläche
       var fl1 = k.querySelectorAll('.lw-feld[data-block]');
       if (fl1.length !== 1 || !fo.karte[fl1[0].getAttribute('data-block')]) return;
       var kc = getComputedStyle(k), kbg = farbe(kc.backgroundColor);
@@ -1826,8 +1828,8 @@
            Messdaten und die Seite im Behälter weg. So wächst der Speicher nicht mit der Seitenzahl (nur mit den Bildern im PDF selbst). */
         var metrik = { asc: regular.asc, desc: regular.desc }, fonts = {}, fontArb = {}, eingebettet = {};
         var extra = { bilder: {}, zeichenBilder: {}, objekte: new Map(), eingebettet: eingebettet };
-        var z = { fehlen: 0, kaputt: 0, objBildFehlt: 0, objKaputt: 0, medienZahl: 0, unbekannt: 0, alsBild: {}, fehlend: {}, schriftFehler: {}, schriftEcht: {}, standard: false, svgRaster: 0, svgGrund: {}, svgGedeckelt: 0 };
-        var gesehen = {}, objGesehen = new Map(), zbArbeit = {}, medien = {}, seitenPdf = [], slim = [];
+        var z = { fehlen: 0, kaputt: 0, fuellFehlt: 0, objBildFehlt: 0, objKaputt: 0, medienZahl: 0, unbekannt: 0, alsBild: {}, fehlend: {}, schriftFehler: {}, schriftEcht: {}, standard: false, svgRaster: 0, svgGrund: {}, svgGedeckelt: 0 };
+        var gesehen = {}, objGesehen = new Map(), zbArbeit = {}, medien = Object.create(null), fuellCache = Object.create(null), seitenPdf = [], slim = [];   // ohne Prototyp: medienId «__proto__» o. ä. aus fremden Dateien kippt nichts
         var felderAn = !!opt.formular, fo = { felderAn: felderAn, karte: karte };
         function fort(i, text) { if (opt.fortschritt) { try { opt.fortschritt(n ? i / n : 1, text); } catch (e) { /* Anzeige darf den Export nicht stören */ } } }
         function schrift(k) {
@@ -1935,10 +1937,10 @@
             if (!f.fa) return;
             if (f.fa.a.art === 'bild') {
               arbeit.push(medienEintrag(f.fa.a.medienId, function (med) { return f.fa.a.einpassen === 'kacheln' ? Math.max(1, (med.bpx || 1) * (f.sk || 1)) * F : Math.max(f.w, 1) * F; }).then(function (e) {
-                if (e === 'fehlt' || e === 'kaputt') { z.fuellBildFehlt = (z.fuellBildFehlt || 0) + 1; return; }
+                if (e === 'fehlt' || e === 'kaputt') { z.fuellFehlt++; return; }
                 if (f.fa.a.einpassen === 'kacheln') {
                   var kw = Math.max(1, e.nb || 1) * (f.sk || 1), kh = Math.max(1, e.nh || 1) * (f.sk || 1);
-                  if ((f.w / kw) * (f.h / kh) > 2500) { var fak = Math.sqrt((f.w / kw) * (f.h / kh) / 2500); kw *= fak; kh *= fak; }   // sehr kleine Kacheln: höchstens 2500 je Fläche
+                  if ((f.w / kw) * (f.h / kh) > 10000) { var fak = Math.sqrt((f.w / kw) * (f.h / kh) / 10000); kw *= fak; kh *= fak; }   // winzige Kacheln (unter etwa 1/100 der Fläche): höchstens 10000 je Fläche, dann grösser als im Editor
                   f.kachel = { w: kw, h: kh };
                 }
                 f.ent = e;
@@ -1946,8 +1948,11 @@
               return;
             }
             var pro = F * 220 / 72, gross = Math.max(f.w, f.h) * pro;
-            if (gross > 2400) pro *= 2400 / gross;
-            arbeit.push(fuellRaster(doc, f, pro).then(function (url) { return url ? pdf.embedPng(url) : null; }).then(function (img) { if (img) { f.img = img; z.fuellungen = (z.fuellungen || 0) + 1; } }, function (err) { console.warn('LW PDF Füllung', err); }));
+            if (gross > 2400) pro *= 2400 / gross;   // je Fläche höchstens 2400 Bildpunkte an der längeren Seite
+            /* gleiche Füllung in gleicher Grösse (Master auf jeder Seite, viele gleiche Zellen): einmal rastern und einbetten */
+            var schl = JSON.stringify([f.fa.a, f.fa.wert, Math.round(f.w * 10), Math.round(f.h * 10), (f.rand || []).map(function (v) { return Math.round(v * 10); }), Math.round((f.sk || 1) * 100), Math.round(pro * 100)]);
+            if (!fuellCache[schl]) fuellCache[schl] = Promise.resolve().then(function () { return fuellRaster(doc, f, pro); }).then(function (url) { return url ? pdf.embedPng(url) : null; });
+            arbeit.push(fuellCache[schl].then(function (img) { if (img) f.img = img; else z.fuellFehlt++; }, function (err) { console.warn('LW PDF Füllung', err); z.fuellFehlt++; }));
           });
           // Zeichen ohne Glyphe
           m.zeichen.forEach(function (zc) {
@@ -1996,6 +2001,7 @@
           if (z.unbekannt) hinweise.push(z.unbekannt === 1 ? 'Ein Inhalt, den diese Fassung des Werkzeugs nicht kennt, fehlt im PDF (an seiner Stelle bleibt Platz frei).' : z.unbekannt + ' Inhalte, die diese Fassung des Werkzeugs nicht kennt, fehlen im PDF (an ihrer Stelle bleibt Platz frei).');
           if (z.fehlen) hinweise.push(z.fehlen === 1 ? 'Ein Bild fehlt in der Ablage; im PDF steht an seiner Stelle ein leerer Rahmen.' : z.fehlen + ' Bilder fehlen in der Ablage; im PDF steht an ihrer Stelle je ein leerer Rahmen.');
           if (z.kaputt) hinweise.push(z.kaputt === 1 ? 'Ein Bild liess sich nicht lesen; im PDF steht an seiner Stelle ein leerer Rahmen.' : z.kaputt + ' Bilder liessen sich nicht lesen; im PDF steht an ihrer Stelle je ein leerer Rahmen.');
+          if (z.fuellFehlt) hinweise.push(z.fuellFehlt === 1 ? 'Eine Füllung (Verlauf, Bild oder Struktur) liess sich nicht zeichnen; die Fläche bleibt im PDF leer.' : z.fuellFehlt + ' Füllungen (Verlauf, Bild oder Struktur) liessen sich nicht zeichnen; die Flächen bleiben im PDF leer.');
           if (z.objBildFehlt) hinweise.push(z.objBildFehlt === 1 ? 'Ein freies Bild fehlt in der Ablage oder liess sich nicht lesen; im PDF bleibt an seiner Stelle Platz frei.' : z.objBildFehlt + ' freie Bilder fehlen in der Ablage oder liessen sich nicht lesen; im PDF bleibt an ihrer Stelle Platz frei.');
           if (z.objKaputt) hinweise.push(z.objKaputt === 1 ? 'Ein Objekt liess sich nicht in ein Bild umrechnen; im PDF bleibt an seiner Stelle Platz frei.' : z.objKaputt + ' Objekte liessen sich nicht in ein Bild umrechnen; im PDF bleibt an ihrer Stelle Platz frei.');
           // Etappe 5: Video und Ton stehen als Vorschaubild; Übergänge und Animationen entfallen ohne Hinweis (das PDF zeigt den Endzustand der Folie)
