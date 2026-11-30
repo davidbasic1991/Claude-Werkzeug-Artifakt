@@ -31,7 +31,9 @@ const schmuck = page => page.evaluate(() => { const d = LW.zustand.doc; return (
   await page.evaluate(() => LW.fuehreAus('dokument.neu')); await page.waitForSelector('.lw-dialog input');
   await page.fill('.lw-dialog input', 'Blatt Test'); await warte(page, 1200);
   const karten = await page.$$eval('.lw-bd-karte', l => l.map(k => ({ id: k.getAttribute('data-bd'), mini: k.querySelectorAll('.lw-vp-seite').length, schmuck: k.querySelectorAll('.lw-master').length })));
-  pruefe('Kartenreihe: «Kein Design» + 3 Designs', karten.length === 4 && karten[0].id === '', karten);
+  pruefe('Kartenreihe: «Kein Design» + alle Designs', karten.length === ids.length + 1 && karten[0].id === '', karten);
+  const reihe = await page.evaluate(() => { const r = document.querySelector('.lw-neu-blatt .lw-bd-karten').getBoundingClientRect(), d = document.querySelector('.lw-dialog').getBoundingClientRect(); return { rh: Math.round(r.height), dh: Math.round(d.height), vh: innerHeight, dTop: Math.round(d.top), dBot: Math.round(d.bottom) }; });
+  pruefe('Kartenreihe mit allen Designs: Dialog passt ins Fenster', reihe.dTop >= 0 && reihe.dBot <= reihe.vh, reihe);
   pruefe('Miniaturen mit Seite und Schmuck', karten.slice(1).every(k => k.mini === 1 && k.schmuck > 0), karten);
   pruefe('«Leeres Blatt / Mit Musterblatt» erst nach Wahl eines Designs', await page.$eval('.lw-neu-muster', e => e.hidden));
   const css1 = await page.$eval('.lw-bd-karten style.lw-bd-mini-css', e => e.textContent.length);
@@ -127,6 +129,39 @@ const schmuck = page => page.evaluate(() => { const d = LW.zustand.doc; return (
   r = await page.evaluate(() => ({ seiten: LW.zustand.doc.seiten.length, bd: LW.zustand.doc.blattDesign && LW.zustand.doc.blattDesign.id, je: [...document.querySelectorAll('#lw-seiten .lw-seite')].map(s => s.querySelectorAll('.lw-master').length) }));
   pruefe('Frei geschrieben: mehrere Seiten im Design Retro', r.seiten >= 2 && r.bd === 'blatt-retro', r);
   pruefe('Schmuck auf allen Seiten (E21 b), Folgeseiten höchstens so viel wie Seite 1 (E7 b)', r.je.length >= 2 && r.je.every(n => n > 0) && r.je.slice(1).every(n => n <= r.je[0]), r.je);
+
+  console.log('Etappe 3 (Opus A): 80er, 90er, 3D je anlegen mit Musterblatt, Wechsel, ⌘Z, Formatvorlagen-Fenster (E24)');
+  for (const id of ['blatt-80er', 'blatt-90er', 'blatt-3d']) {
+    if (ids.indexOf(id) < 0) { pruefe(id + ' vorhanden', false, ids); continue; }
+    await page.evaluate(() => LW.fuehreAus('dokument.neu')); await page.waitForSelector('.lw-dialog input');
+    await page.fill('.lw-dialog input', 'Test ' + id); await page.click('.lw-bd-karte[data-bd="' + id + '"]');
+    await page.click('.lw-neu-muster [data-muster="ja"]');
+    await page.click('.lw-dialog button:has-text("Anlegen")');
+    await page.waitForFunction(t => LW.zustand.doc && LW.zustand.doc.titel === t && LW.zustand.ansicht === 'editor', 'Test ' + id, { timeout: 15000 }); await warte(page, 900);
+    r = await page.evaluate(i => { const d = LW.zustand.doc, p = LW.blattDesign.finde(i); return { bd: d.blattDesign && d.blattDesign.id, n: ((d.master && d.master.elemente) || []).filter(e => e.schmuck === i).length, soll: p.schmuck.length,
+      dom: document.querySelectorAll('#lw-seiten .lw-seite:first-child .lw-master').length, raender: JSON.stringify(d.raender), rd: JSON.stringify(p.raender),
+      nr: (() => { const a = document.querySelector('#lw-seiten p.lw-b[data-vorlage="auftrag"][data-unr]'); if (!a) return null; const c = getComputedStyle(a, '::before'); return { bg: c.backgroundColor, rad: c.borderTopLeftRadius, sh: c.boxShadow }; })(),
+      info: (() => { const k = document.querySelector('#lw-seiten .lw-kasten[data-art="info"]'); if (!k) return null; const c = getComputedStyle(k); return { bg: c.backgroundColor, rad: c.borderTopLeftRadius, sh: c.boxShadow }; })(),
+      titelFont: (() => { const t = document.querySelector('#lw-seiten p.lw-b[data-vorlage="titel"]'); return t ? getComputedStyle(t).fontFamily + '|' + getComputedStyle(t).fontStyle : null; })() }; }, id);
+    pruefe(id + ': angelegt mit Merker, Ränder des Designs (E23)', r.bd === id && r.raender === r.rd, r);
+    pruefe(id + ': Schmuck mit Marke im Muster und auf Seite 1 gezeichnet', r.n === r.soll && r.dom >= r.soll, r);
+    pruefe(id + ': Musterblatt mit Nummer und Infokasten', !!r.nr && !!r.info, r);
+    if (id === 'blatt-80er') pruefe('80er: Titel kursiv, Nummer abgerundet (Radius > 0, nicht rund)', /italic/.test(r.titelFont) && parseFloat(r.nr.rad) > 0 && parseFloat(r.nr.rad) < 10, r);
+    if (id === 'blatt-90er') pruefe('90er: harter Schatten an Nummer und Infokasten', /rgb\(46, 196, 182\)/.test(r.nr.sh) && /rgb\(255, 93, 162\)/.test(r.info.sh), r);
+    if (id === 'blatt-3d') pruefe('3D: Titel in Nunito, Kasten gerundet mit Unterkante', /Nunito/.test(r.titelFont) && parseFloat(r.info.rad) > 0 && /rgb\(170, 169, 207\)/.test(r.info.sh), r);
+    const vor3 = await inhalt(page), weiter = id === 'blatt-3d' ? 'blatt-80er' : (id === 'blatt-80er' ? 'blatt-90er' : 'blatt-3d');
+    await page.evaluate(w => LW.blattDesign.anwenden(w, { ohneFrage: true }), weiter); await warte(page, 800);
+    pruefe(id + ' → ' + weiter + ': Inhalt gleich, Schmuck gewechselt', (await inhalt(page)) === vor3 && (await schmuck(page)).every(x => x === weiter) && (await page.evaluate(() => LW.zustand.doc.blattDesign.id)) === weiter);
+    await page.keyboard.press('Control+z'); await warte(page, 600);
+    pruefe(id + ': ⌘Z zurück', (await page.evaluate(() => LW.zustand.doc.blattDesign.id)) === id && (await schmuck(page)).every(x => x === id) && (await inhalt(page)) === vor3);
+  }
+  /* E24: Fenster «Formatvorlagen verwalten», Vorlagen des Designs zuerst */
+  await page.evaluate(() => LW.fuehreAus('vorlagen.verwalten')); await warte(page, 500);
+  r = await page.evaluate(() => { const d = LW.zustand.doc, b = d.blattDesign.id; const l = [...document.querySelectorAll('.lw-vorlagen-liste [data-id], .lw-vorlagen-liste button')].map(e => e.getAttribute('data-id') || e.textContent.trim());
+    const namen = Object.keys(d.vorlagen).filter(k => d.vorlagen[k].art !== 'zeichen').map(k => d.vorlagen[k]); const aus = namen.filter(v => v.ausDesign === b);
+    return { l, ausN: aus.length, ausIds: aus.map(v => v.id), ausNamen: aus.map(v => v.name) }; });
+  pruefe('E24: «Formatvorlagen verwalten» zeigt die Vorlagen des Designs zuerst', r.l.length > r.ausN && r.l.slice(0, r.ausN).every(x => r.ausIds.indexOf(x) >= 0 || r.ausNamen.some(n => x.indexOf(n) >= 0)), r);
+  await page.keyboard.press('Escape'); await warte(page, 300);
 
   pruefe('Keine Konsolenfehler', fehler.length === 0, fehler);
   console.log(ok + ' Prüfungen bestanden' + (schlecht ? ', ' + schlecht + ' FEHLER' : ''));

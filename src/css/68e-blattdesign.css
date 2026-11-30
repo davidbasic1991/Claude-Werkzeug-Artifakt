@@ -7,3 +7,6 @@
 .lw-bd-leerblatt{background-color:var(--weiss);border:1px dashed var(--linie-leise)}
 .lw-bd-schalter{display:flex;gap:var(--a2);align-items:center;margin-top:var(--a3)}
 .lw-bd .lw-bd-karten{max-height:60vh;overflow:auto;padding:2px}
+.lw-neu-blatt .lw-bd-karten{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px var(--a2);scroll-snap-type:x proximity}
+.lw-neu-blatt .lw-bd-karte{flex:none;scroll-snap-align:start}
+.lw-neu-blatt{min-width:0}
