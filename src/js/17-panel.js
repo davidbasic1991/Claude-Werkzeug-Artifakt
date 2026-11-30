@@ -363,8 +363,14 @@
     var alt0 = ziel.firstElementChild;
     if (sig && gezeichnet === reiter && sig === letzteSig && alt0 && alt0.getAttribute('data-blatt') === reiter && ziel.children.length === 1) { panelAlt = false; return; }
     letzteSig = sig;
+    /* Offene Punkte (Opus A, 30.11.2026): Lag der Fokus im alten Inhalt (z. B. auf einem Knopf), ginge er mit dem Ersetzen verloren, und der
+       herausgeklappte Bereich schlösse sich (03-glas.js, focusout), etwa nach ⌘Z. Er kommt auf den Knopf an gleicher Stelle, sonst auf den Reiter. */
+    var FOKUSBAR = 'button:not([disabled]), a[href], [tabindex="0"]';
+    var fokusAlt = ziel.contains(document.activeElement) ? Array.prototype.indexOf.call(ziel.querySelectorAll(FOKUSBAR), document.activeElement) : -2;
+    if (fokusAlt > -2) { var kAlt = kopf.querySelector('[aria-selected="true"]'); if (kAlt) kAlt.focus({ preventScroll: true }); }   // Fokus nicht ins Leere fallen lassen
     ziel.textContent = '';
     ziel.appendChild(blatt);
+    if (fokusAlt >= 0) { var fNeu = blatt.querySelectorAll(FOKUSBAR)[fokusAlt]; if (fNeu) fNeu.focus({ preventScroll: true }); }
     if (gezeichnet === reiter) ziel.scrollTop = rolle;
     gezeichnet = reiter;
     panelAlt = false;

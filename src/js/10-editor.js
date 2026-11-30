@@ -1226,7 +1226,10 @@
     if (d.kopf || !d.seitenIds) { E.zeichne(); if (fl) fl.scrollTop = oben; }
     else d.seitenIds.forEach(zeichneSeiteNeu);
     setzeVorlagenCss();
-    if (!(d.marke && E.setzeAuswahl(d.marke))) E.setzeAuswahl(m);
+    /* Offene Punkte (Opus A, 30.11.2026): ⌘Z/⇧⌘Z mit Fokus im rechten Bereich (z. B. auf einem Reiter) setzen die Auswahl nicht neu. Eine Auswahl im
+       Text holt in Chrome den Fokus mit, und der herausgeklappte Bereich schloss sich beim Verlassen (03-glas.js, focusout). */
+    var fa = document.activeElement, fokusBleibt = !!(d.verlauf && fa && fa.closest && fa.closest('#lw-panel'));
+    if (!fokusBleibt && !(d.marke && E.setzeAuswahl(d.marke))) E.setzeAuswahl(m);
     planeUeberlauf(nurSeiten);
     if (d.kopf || !d.seitenIds) folgeBreite();   // neues Format: Das Blatt passt sich wieder an die Breite an
   });

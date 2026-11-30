@@ -419,6 +419,23 @@
 
   /* ---------- Bibliothek ---------- */
   var bibSuche = '';
+  /* Offene Punkte (Opus A, 30.11.2026): Doppelklick auf eine Karte. Schon der erste Klick öffnet das Dokument; der zweite landete danach auf der
+     Seite und startete die Kopfzeile (51-kopffuss.js, dblclick) oder markierte ein Wort. Die Folgeklicks desselben Doppelklicks (Klickzahl 2 und
+     mehr) werden darum geschluckt, bis ein neuer Klick beginnt. pointerdown kennt keine Klickzahl: dort gilt ein Zeitfenster.
+     Gilt für jede Karte .lw-karte-offen (gebaut hier und in 41-bibliothek-plus.js). */
+  var folgeKlickSeit = 0;   // Zeitpunkt des öffnenden Mausklicks, 0 = keiner
+  function schluckeFolgeKlick(ev) {
+    if (ev.type === 'click' && ev.detail === 1 && ev.target && ev.target.closest && ev.target.closest('.lw-karte-offen')) { folgeKlickSeit = performance.now(); return; }
+    if (!folgeKlickSeit) return;
+    if (ev.type === 'pointerdown') {
+      if (ev.pointerType !== 'mouse' || performance.now() - folgeKlickSeit > 800) { folgeKlickSeit = 0; return; }
+      ev.stopImmediatePropagation(); return;   // ohne preventDefault: sonst käme das mousedown mit der Klickzahl nicht
+    }
+    if (ev.detail < 2) { folgeKlickSeit = 0; return; }
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    if (ev.type === 'dblclick') folgeKlickSeit = 0;
+  }
+  ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick'].forEach(function (t) { window.addEventListener(t, schluckeFolgeKlick, true); });
   function karte(e) {
     var bild = el('div', { class: 'lw-karte-bild', 'aria-hidden': 'true' }, ui.sym(e.art === 'praesentation' ? 'folie' : 'seite'));
     var offen = el('button', { type: 'button', class: 'lw-karte-offen', data: { dok: e.id }, on: { click: function () { LW.oeffne(e.id); } } }, [
