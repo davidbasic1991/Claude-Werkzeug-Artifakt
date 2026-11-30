@@ -487,6 +487,19 @@
     var lw = zahl(v.laufweite); if (lw) r.characterSpacing = Math.round(lw * 20);
     if (v.unterstrichen === true) r.underline = {};
   }
+  /* Blatt-Designs (E14 a): feine Marken an Vorlagen (doc.stil.bausteine.marken) als Absatzlinie. «unten»: Linie unten in der Farbe der Marke
+     (über die ganze Breite, Word kennt keine kurze Linie); «rechts»: die Linie der Marke unten (das Quadrat fällt weg); «links» (Kreis vor der
+     Überschrift): in Word nicht nachgebildet. Nur wenn die Vorlage selbst keine Linie unten hat und das Dokument ein Blatt-Design trägt. */
+  function blattMarke(D, doc, id, e) {
+    var m = D && doc && doc.blattDesign && doc.stil && doc.stil.bausteine && doc.stil.bausteine.marken && doc.stil.bausteine.marken[id];
+    if (!m || typeof m !== 'object' || (e.paragraph.border && e.paragraph.border.bottom)) return;
+    var l = null;
+    if (m.lage === 'unten') l = { farbe: m.farbe, pt: Math.min(6, (+m.hoehe || 1) * 72 / 25.4) };
+    else if (m.lage === 'rechts' && m.linie) l = { farbe: m.linie.farbe, pt: +m.linie.breite || 1 };
+    var f = l ? farbHex(doc, l.farbe, null) : null;
+    if (!f) return;
+    e.paragraph.border = Object.assign({}, e.paragraph.border, { bottom: { style: D.BorderStyle.SINGLE, size: grenzen(Math.round(l.pt * 8), 2, 96), color: f, space: 4 } });
+  }
   /* Überschriften-Nummerierung (Feld «nummer»: '1' | '1.1' | '1.1.1' | '1.1.1.1'): eine gemeinsame Word-Liste, Ebene aus der Tiefe der Angabe */
   var NUMMER_EBENE = { '1': 0, '1.1': 1, '1.1.1': 2, '1.1.1.1': 3 };
   function nummerListe(D, doc) {
@@ -501,6 +514,9 @@
       var ee = zahl(v.einzugErste), el = zahl(v.einzugLinks) || 0;
       if (ee < 0) { lv[n].style.paragraph.indent = { left: twipMm(el), hanging: twipMm(-ee) }; lv[n].suffix = D.LevelSuffix ? D.LevelSuffix.TAB : undefined; }
     });
+    // Blatt-Designs: Nummer des Auftrags (stil.bausteine.nummer) mit Fläche und Schriftfarbe; Kreis oder Quadrat kennt die Word-Nummerierung nicht
+    var bn = doc.blattDesign && doc.stil && doc.stil.bausteine && doc.stil.bausteine.nummer, bf = bn && bn.flaeche ? farbHex(doc, bn.flaeche, null) : null;
+    if (bf) lv[0].style.run = { color: farbHex(doc, bn.text, 'FFFFFF'), bold: true, shading: { type: D.ShadingType.CLEAR, color: 'auto', fill: bf } };
     return { reference: 'lw-ueberschrift', levels: lv };
   }
   var FEST = { titel: ['Title', 'Title'], u1: ['Heading1', 'heading 1'], u2: ['Heading2', 'heading 2'], u3: ['Heading3', 'heading 3'], u4: ['Heading4', 'heading 4'] };
@@ -554,6 +570,7 @@
   function stilTeile(doc, id, D, numbering) {
     var v = doc.vorlagen[id], vw = (!alt() && LW.vorlageWerte && LW.vorlageWerte(doc, id)) || v;
     var e = vorlageEigenschaften(vw, D, doc), ebene = +vw.ebene || 0;
+    blattMarke(D, doc, id, e);
     var p = Object.assign({}, e.paragraph);
     if (ebene > 0) p.outlineLevel = ebene - 1;
     // X-01a: Umbruchregeln der Vorlage (aufgelöst wie im Werkzeug) stehen in der Formatvorlage; am Absatz nur noch Abweichungen
@@ -1231,6 +1248,14 @@
       if (ks.randStil === 'keiner') randGroesse = 0;
       nurLinks = ks.randStil === 'links';
     }
+    /* Blatt-Designs (Vertrag 3, Fassung 3): Linie oben/unten bzw. Balken oben als Tabellenrand, Liste in zwei Spalten, Kasten ohne Kopf (Art info) */
+    var bdOben = null, bdUnten = null, zweiSpalten = false;
+    if (ks) {
+      var bdl = function (l, feld) { var b = l && typeof l === 'object' ? zahl(l[feld]) : null, f = l ? farbHex(ctx.doc, l.farbe, null) : null; return b && f ? { style: D.BorderStyle.SINGLE, size: grenzen(Math.round(b * 8), 2, 96), color: f } : null; };
+      bdOben = bdl(ks.balkenOben, 'hoehe') || bdl(ks.linieOben, 'breite');
+      bdUnten = bdl(ks.linieUnten, 'breite');
+      zweiSpalten = +ks.spalten === 2 && p.eintraege.length > 1;
+    }
     var linie = randGroesse > 0 ? { style: randArt, size: randGroesse, color: F.rand } : { style: D.BorderStyle.NONE, size: 0, color: 'auto' }, keine = { style: D.BorderStyle.NONE, size: 0, color: 'auto' };
     var seite = nurLinks ? keine : linie;   // Randstil «links»: nur die linke Linie
     var masse = blockMasse(block, ctx);
@@ -1246,16 +1271,23 @@
     function zeile(absaetze, opt) {
       opt = opt || {};
       var rd = opt.oben ? { top: opt.oben } : {};
-      var c = new D.TableCell({ children: absaetze, width: { size: breite, type: D.WidthType.DXA }, shading: { type: D.ShadingType.CLEAR, color: 'auto', fill: F.grund },
-        borders: Object.assign({ top: keine, bottom: keine, left: linie, right: seite }, rd), margins: { top: 50, bottom: 50, left: 140, right: 140 } });
+      var c = { children: absaetze, width: { size: breite, type: D.WidthType.DXA }, shading: { type: D.ShadingType.CLEAR, color: 'auto', fill: F.grund },
+        borders: Object.assign({ top: keine, bottom: keine, left: linie, right: seite }, rd), margins: { top: 50, bottom: 50, left: 140, right: 140 } };
+      if (zweiSpalten) c.columnSpan = 2;
       rows.push({ children: [c], cantSplit: !lang });   // Zeilen erst am Schluss bauen (Masse: Mindesthöhe in der letzten Zeile)
     }
+    function zeileZwei(links, rechts) {   // Blatt-Designs: Einträge in zwei Spalten (eine Zeile, zwei Zellen)
+      var h = Math.round(breite / 2), zelle = function (k, l, r2) { return { children: k.length ? k : [new D.Paragraph({ style: STIL, children: [] })], width: { size: h, type: D.WidthType.DXA },
+        shading: { type: D.ShadingType.CLEAR, color: 'auto', fill: F.grund }, borders: { top: keine, bottom: keine, left: l, right: r2 }, margins: { top: 50, bottom: 50, left: 140, right: 140 } }; };
+      rows.push({ children: [zelle(links, linie, keine), zelle(rechts, keine, seite)], cantSplit: !lang });
+    }
+    var spalteL = [], spalteR = [];
     function para(kinder, extra) {
       if (erste) { kinder = mitMarke(D, ctx, block.id, kinder); erste = false; }
       return new D.Paragraph(Object.assign({ style: STIL, spacing: { before: 0, after: 20, line: Math.round(TAB.zeilenhoehe * 240), lineRule: 'auto' }, children: kinder }, extra || {}));
     }
-    // Kopf: Symbol gibt es in Word nicht, die Beschriftung trägt die Art
-    zeile([para([reintext(p.titel, titelFarbe ? { bold: true, color: titelFarbe } : { bold: true })], { keepNext: true })], { oben: seite });
+    // Kopf: Symbol gibt es in Word nicht, die Beschriftung trägt die Art (Art ohne Kopf, z. B. Infokasten: keine Kopfzeile)
+    if (!p.ohneKopf) zeile([para([reintext(p.titel, titelFarbe ? { bold: true, color: titelFarbe } : { bold: true })], { keepNext: true })], { oben: seite });
     if (p.text) {
       var th = p.text.replace(/<br\s*\/?>/gi, '').replace(/<[^>]*>/g, '').trim();
       if (th) zeile([para(lauf(p.text), { keepNext: !!p.eintraege.length })]);
@@ -1279,8 +1311,10 @@
       var pa = [para(kk, extra)];
       if (art === 'eingabe') pa.push(new D.Paragraph({ style: STIL, tabStops: [{ type: D.TabStopType.RIGHT, position: breite - 280, leader: D.LeaderType.UNDERSCORE }],
         spacing: { before: 160, after: 0 }, keepNext: i < gesamt - 1 || !!p.loesung, children: [new D.TextRun({ children: [new D.Tab()] })] }));
+      if (zweiSpalten) { (i < Math.ceil(gesamt / 2) ? spalteL : spalteR).push.apply(i < Math.ceil(gesamt / 2) ? spalteL : spalteR, pa); return; }
       zeile(pa);
     });
+    if (zweiSpalten && (spalteL.length || spalteR.length)) zeileZwei(spalteL, spalteR);
     if (p.loesung) {
       var strich = { style: D.BorderStyle.DASHED, size: 6, color: F.rand };
       var lp = para([reintext('Lösung: ', { bold: true })].concat(lauf(p.loesung)));
@@ -1292,9 +1326,17 @@
       var rest = masse.h - 7 * (rows.length - 1);
       if (rest > 5) rows[rows.length - 1].height = { value: twipMm(rest), rule: D.HeightRule.ATLEAST };
     }
-    rows = rows.map(function (ro) { return new D.TableRow(ro); });
-    var tab = new D.Table({ rows: rows, width: { size: breite, type: D.WidthType.DXA }, columnWidths: [breite], layout: D.TableLayoutType.FIXED,
-      borders: { top: seite, bottom: seite, left: linie, right: seite, insideHorizontal: keine, insideVertical: keine } });
+    // Zellen erst hier bauen: Blatt-Designs setzen Linie bzw. Balken oben an die erste und Linie unten an die letzte Zeile (Zellränder gehen in Word dem Tabellenrand vor)
+    rows = rows.map(function (ro, ri) {
+      ro.children = ro.children.map(function (c) {
+        if (ri === 0 && (bdOben || p.ohneKopf)) c.borders = Object.assign({}, c.borders, { top: bdOben || seite });
+        if (ri === rows.length - 1 && bdUnten) c.borders = Object.assign({}, c.borders, { bottom: bdUnten });
+        return new D.TableCell(c);
+      });
+      return new D.TableRow(ro);
+    });
+    var tab = new D.Table({ rows: rows, width: { size: breite, type: D.WidthType.DXA }, columnWidths: zweiSpalten ? [Math.round(breite / 2), breite - Math.round(breite / 2)] : [breite], layout: D.TableLayoutType.FIXED,
+      borders: { top: bdOben || seite, bottom: bdUnten || seite, left: linie, right: seite, insideHorizontal: keine, insideVertical: keine } });
     // Alternativtext der Tabelle für Bildschirmleser (docx 9 kennt ihn nicht: Elemente von Hand an w:tblPr)
     var pr = tab.root && tab.root.filter(function (k) { return k && k.rootKey === 'w:tblPr'; })[0];
     if (pr) {
@@ -1378,6 +1420,8 @@
   function emu(mm) { return Math.round((+mm || 0) * 36000); }
   function px(mm) { return Math.max(1, Math.round((+mm || 0) * 96 / 25.4)); }
   function drehWinkel(r) { var d = +r.drehung || 0; d = ((d % 360) + 360) % 360; return d ? Math.round(d * 100) / 100 : 0; }
+  var SCHMUCK_NAME = 'Schmuck (Blatt-Design) ';   // Name des Bildes in Word; daran erkennt der Import den Schmuck (E13 b)
+  LW.docxSchmuckName = SCHMUCK_NAME;
   function objName(r) { return r.typ === 'bild' ? 'Bild' : (LW.rahmentypen && LW.rahmentypen[r.typ] && LW.rahmentypen[r.typ].name) || 'Objekt'; }
   function wo(ctx, si) { return ctx.praes ? 'auf Folie ' + (si + 1) : si < 0 ? 'im Folienmaster' : 'auf Seite ' + (si + 1); }
   /* Link eines Objekts: Webadresse und E-Mail gehen an Bildern; Sprünge auf Seiten oder Absätze kennt Word an Bildern nicht */
@@ -2007,7 +2051,7 @@
     var mel = LW.muster && LW.muster.musterElemente ? LW.muster.musterElemente(ctx.doc, seite) : ((!seite.ohneMaster && ctx.doc.master && ctx.doc.master.elemente) || []);
     mel.forEach(function (r, k) {
       if (!r) return;
-      anker.push(r.typ === 'text' ? (textfeldGeht(r) ? textfeld(D, ctx, r, -1, { hinten: true, z: 10 + k }) : Promise.resolve(null)) : objektBild(D, ctx, r, -1, { anker: true, hinten: true, z: 10 + k }));
+      anker.push(r.typ === 'text' ? (textfeldGeht(r) ? textfeld(D, ctx, r, -1, { hinten: true, z: 10 + k }) : Promise.resolve(null)) : objektBild(D, ctx, r, -1, { anker: true, hinten: true, z: 10 + k, marke: r.schmuck ? SCHMUCK_NAME : '' }));
     });
     var ohneHaupt = [];
     gruppenSeite(ctx, seite, si, alle);
@@ -2537,6 +2581,8 @@
           defaultTabStop: doc.standardTab != null && LW.standardTab ? twipMm(LW.standardTab(doc)) : undefined,   // Standardtabstopp (nur wenn das Dokument einen gesetzt hat)
           background: hg && hg !== '#FFFFFF' ? { color: hexOhne(hg, 'FFFFFF') } : undefined,
           creator: 'Basic Skills Studio', lastModifiedBy: 'Basic Skills Studio', title: String(doc.titel || ''), description: '',
+          // Blatt-Designs (E13 b): Kennung des Designs, der Import erkennt sie (44-import-word.js)
+          customProperties: doc.blattDesign && doc.blattDesign.id ? [{ name: 'LW-BlattDesign', value: String(doc.blattDesign.id) + ';' + (+doc.blattDesign.fassung || 1) }] : undefined,
           styles: {
             default: { document: { run: { font: SCHRIFT, size: normal.run.size, language: { value: 'de-CH' }, color: normal.run.color }, paragraph: widowDefault(normal.paragraph.spacing) } },
             paragraphStyles: baueStile(doc, ids, D, ctx.numbering).concat([

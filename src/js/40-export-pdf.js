@@ -577,16 +577,51 @@
       var sp = el('span', { class: 'lw-pdf-nr', text: text });
       ['display', 'position', 'left', 'top', 'width', 'marginRight', 'paddingRight', 'color', 'fontWeight', 'fontStyle', 'fontSize', 'fontFamily', 'letterSpacing', 'textTransform', 'textAlign', 'whiteSpace']
         .forEach(function (k) { sp.style[k] = vor[k]; });
+      if (doc.blattDesign) sp = blattNummer(sp, vor);   // Blatt-Designs: Nummer als Form (Fläche, Rand, Rundung, Ring)
       p.classList.add('lw-pdf-ohne-vor');
       p.insertBefore(sp, p.firstChild);
     });
+    /* Blatt-Designs (Opus B, Vertrag 3 Fassung 3): Marken an Vorlagen (stil.bausteine.marken) sind im Editor ::before/::after ohne Text.
+       Das PDF liest keine Pseudo-Elemente; darum hier echte Elemente mit demselben berechneten Stil (Fläche und Ränder zeichnet das PDF dann wie sonst). */
+    var marken = doc.blattDesign && doc.stil && doc.stil.bausteine && doc.stil.bausteine.marken;
+    if (marken && typeof marken === 'object') Object.keys(marken).forEach(function (vid) {
+      Array.prototype.forEach.call(s.querySelectorAll('p.lw-b[data-vorlage="' + String(vid).replace(/[^a-zA-Z0-9_-]/g, '') + '"]'), function (p) {
+        [['::before', 'lw-pdf-ohne-vor', true], ['::after', 'lw-pdf-ohne-nach', false]].forEach(function (w) {
+          var ps = getComputedStyle(p, w[0]);
+          if (!ps.content || ps.content === 'none' || ps.content === 'normal' || !/^["']{2}$/.test(ps.content) || p.classList.contains(w[1])) return;
+          var sp = el('span', { class: 'lw-pdf-marke' }); boxKopie(sp, ps);
+          p.classList.add(w[1]);
+          if (w[2]) p.insertBefore(sp, p.firstChild); else p.appendChild(sp);
+        });
+      });
+    });
+    function boxKopie(sp, cs) {
+      ['display', 'boxSizing', 'width', 'minWidth', 'height', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf', 'verticalAlign', 'alignItems', 'justifyContent',
+        'marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'backgroundColor',
+        'borderTopWidth', 'borderTopStyle', 'borderTopColor', 'borderRightWidth', 'borderRightStyle', 'borderRightColor', 'borderBottomWidth', 'borderBottomStyle', 'borderBottomColor',
+        'borderLeftWidth', 'borderLeftStyle', 'borderLeftColor', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius', 'lineHeight']
+        .forEach(function (k) { sp.style[k] = cs[k]; });
+    }
+    /* Nummer eines Auftrags (stil.bausteine.nummer) als Form; der Ring (im Editor box-shadow) wird ein umrandeter Kreis um die Nummer */
+    function blattNummer(sp, vor) {
+      boxKopie(sp, vor);
+      var n = doc.stil && doc.stil.bausteine && doc.stil.bausteine.nummer, g = n && n.ring && typeof n.ring === 'object' ? n.ring : null;
+      var gb = g ? +g.breite || 0 : 0, ga = g ? +g.abstand || 0 : 0, gf = g && LW.farbe ? LW.farbe(doc, g.farbe, null) : null;
+      if (!gb || !gf) return sp;
+      var hulle = el('span', { class: 'lw-pdf-ring' });
+      hulle.style.cssText = 'display:inline-flex;box-sizing:border-box;border-radius:50%;vertical-align:' + vor.verticalAlign + ';margin-right:' + vor.marginRight + ';padding:' + ga + 'pt;border:' + gb + 'pt solid ' + gf + ';background:#FFFFFF';
+      sp.style.marginRight = '0'; sp.style.marginLeft = '0'; sp.style.verticalAlign = 'top';
+      hulle.appendChild(sp);
+      return hulle;
+    }
     var lpUnterlage = LW.lpPdf ? LW.lpPdf.vorbereiten(s, seite, doc, behaelter) : null;   // Haken Lernpfad (59-lp-pdf.js): Seite als Bild unterlegen
     /* Ebenen: jedes Kind der Seite (Masterelemente, Rahmen in Stapelfolge, Foliennummer, Kopf- und Fusszeile …) ist eine Ebene.
        Gezeichnet wird Ebene für Ebene, so deckt ein Objekt einen Textrahmen dahinter ab und umgekehrt (wie in der Anzeige).
        Gemessen wird ungedreht; die Drehung setzt das PDF beim Zeichnen um die Mitte des Rahmens. */
     var masterListe = (doc.master && doc.master.elemente) || [], ebenen = [], ebeneVon = new Map();
     // K-09: weitere Muster (seite.muster, mit Basis) zeichnet der Kern über LW.muster; hier dieselben Objekte zum Wiederfinden
-    if (LW.muster && LW.muster.musterElemente) masterListe = masterListe.concat(LW.muster.musterElemente(doc, seite));
+    // Blatt-Designs: musterElemente zuerst, denn Schmuck kommt dort je Seite versetzt (anker, vollBreite) an; gesucht wird der erste Treffer
+    if (LW.muster && LW.muster.musterElemente) masterListe = LW.muster.musterElemente(doc, seite).concat(masterListe);
     // Runde 3: Elemente der Layouts (doc.stil.folie.layouts[..].elemente) zeichnet der Kern wie Masterelemente; hier dieselbe Suche nach dem Rahmen
     var lays = doc.stil && doc.stil.folie && doc.stil.folie.layouts;
     if (lays && typeof lays === 'object') {
@@ -1573,6 +1608,7 @@
         '.lw-pdf-mess .lw-seite .lw-feld{flex-direction:row}.lw-pdf-mess .lw-seite .lw-feld[data-art="mehrzeilig"]{flex-direction:column}' +
         '.lw-pdf-mess .lw-seite .lw-feld>span:first-child{font-weight:inherit;color:inherit}' +
         '.lw-pdf-mess .lw-pdf-ohne-vor::before{content:none !important}' +
+        '.lw-pdf-mess .lw-pdf-ohne-nach::after{content:none !important}' +
         KASTEN_CSS;
       stil = el('style', { id: 'lw-pdf-vorlagen', text: LW.vorlagenCss(doc).split('.lw-seite [data-vorlage').join('.lw-pdf-mess .lw-seite [data-vorlage') + feldCss });
       document.head.appendChild(stil);

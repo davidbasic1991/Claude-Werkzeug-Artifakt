@@ -25,7 +25,8 @@
   function sonneSvg() {
     var s = '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30" viewBox="0 0 60 30"><defs><clipPath id="h"><path d="M0 30A30 30 0 0 1 60 30Z"/></clipPath></defs><g clip-path="url(#h)">';
     for (var y = 0, i = 0; y < 30; y += 4, i++) s += '<rect x="0" y="' + y + '" width="60" height="4" fill="' + (i % 2 ? '#E8A41C' : '#E2622B') + '"/>';
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s + '</g></svg>');
+    s += '</g></svg>';
+    return 'data:image/svg+xml;base64,' + (typeof btoa === 'function' ? btoa(s) : Buffer.from(s).toString('base64'));
   }
 
   /* Gemeinsames Musterblatt (E6 c, paket.muster): Kopf, Titel, Einleitung, Infokasten, zwei Aufträge mit Schreiblinien, Selbsteinschätzung.
@@ -34,6 +35,8 @@
     var kaestchen = '☐';
     function zelle(html) { return { html: html, cs: 1, rs: 1 }; }
     function mitte(html) { return { html: html, cs: 1, rs: 1, format: 'blatt-check-mitte' }; }
+    /* Schreiblinien: je Linie ein Feld «Schreiblinie» (art 'linie', 09-feld.js) ohne Beschriftung; Farbe und Abstand aus dem Design (LW.blattDesignCss) */
+    function linien(pre, n) { var o = []; for (var i = 1; i <= n; i++) o.push({ id: pre + i, typ: 'feld', art: 'linie', name: pre + i, beschriftung: '', zeilen: 1, pflicht: false }); return o; }
     return { bloecke: [
       { id: 'm1', typ: 'absatz', vorlage: 'kopf-blatt', html: '<b>Arbeitsblatt 1</b><br>Thema' + TAB + 'Name' + TAB + 'Datum' + TAB },
       { id: 'm2', typ: 'absatz', vorlage: 'titel', html: 'Titel des Arbeitsblatts' },
@@ -42,16 +45,16 @@
       { id: 'm5', typ: 'kasten', art: 'info', text: '', eintraege: [{ titel: '', text: 'erster Punkt' }, { titel: '', text: 'zweiter Punkt' }, { titel: '', text: 'dritter Punkt' }, { titel: '', text: 'vierter Punkt' }] },
       { id: 'm6', typ: 'absatz', vorlage: 'auftrag', html: 'Eine Situation beschreiben' + TAB + '<span data-zv="zeitangabe">Einzelarbeit · 10 Min.</span>' },
       { id: 'm7', typ: 'absatz', vorlage: 'standard', html: 'Beschreibe eine Situation aus deinem Alltag. Wie bist du vorgegangen?' },
-      { id: 'm8', typ: 'feld', art: 'mehrzeilig', name: 'antwort1', beschriftung: '', zeilen: 6, pflicht: false },
+    ].concat(linien('a1-', 6), [
       { id: 'm9', typ: 'absatz', vorlage: 'auftrag', html: 'Gemeinsam weiterdenken' + TAB + '<span data-zv="zeitangabe">Partnerarbeit · 8 Min.</span>' },
       { id: 'm10', typ: 'absatz', vorlage: 'standard', html: 'Sammelt zu zweit zwei Ideen und haltet sie fest.' },
-      { id: 'm11', typ: 'feld', art: 'mehrzeilig', name: 'antwort2', beschriftung: '', zeilen: 5, pflicht: false },
+    ], linien('a2-', 5), [
       { id: 'm12', typ: 'absatz', vorlage: 'selbsteinschaetzung', html: 'Wie sicher bist du?' },
       { id: 'm13', typ: 'tabelle', kopfzeilen: 1, spalten: [10, 2, 2, 2], format: checkFormat, zeilen: [
         [zelle(''), mitte('sicher'), mitte('teilweise'), mitte('noch nicht')],
         [zelle('Ich kann das Wichtigste in eigenen Worten erklären.'), mitte(kaestchen), mitte(kaestchen), mitte(kaestchen)],
         [zelle('Ich kann es in einer Situation anwenden.'), mitte(kaestchen), mitte(kaestchen), mitte(kaestchen)]] }
-    ] };
+    ]) };
   }
   function checkFormate(id, werte) {
     var o = {};
@@ -122,7 +125,7 @@
       zeitangabe: { fett: true }
     } }),
     stil: {
-      kaesten: { info: { rand: '#161616', randStil: 'keiner', randBreite: 0, linieOben: { farbe: '#161616', breite: 1.9 }, linieUnten: { farbe: '#161616', breite: 1.9 }, spalten: 2 } },
+      kaesten: { info: { flaeche: '#FFFFFF', rand: '#161616', randStil: 'keiner', randBreite: 0, linieOben: { farbe: '#161616', breite: 1.9 }, linieUnten: { farbe: '#161616', breite: 1.9 }, spalten: 2 } },
       bausteine: {
         nummer: { form: 'quadrat', flaeche: '#C52D19', text: '#FFFFFF', rand: null, ring: null },
         marken: {
@@ -169,6 +172,33 @@
   };
 
   LW.blattDesignDaten = [vektor, bauhaus, retro];
+
+  /* ---------- Bausteine im Einfügepanel (Kategorie «Arbeitsblatt», E16 a: nur bestehende Blöcke) ----------
+     Jeder Baustein ist ein Ausschnitt aus dem Musterblatt des aktuellen Designs; eingefügt über LW.bausteine.einfuegen (57-bausteine.js:
+     neue Ids, eindeutige Feldnamen, ein Rückgängig-Schritt). Ohne Blatt-Design ist der Eintrag gesperrt (die Formatvorlagen fehlen dann). */
+  var TEILE = [
+    { id: 'kopf', name: 'Kopf mit Name und Datum', ids: ['m1'], such: 'kopf name datum arbeitsblatt' },
+    { id: 'info', name: 'Infokasten', ids: ['m4', 'm5'], such: 'info kasten liste' },
+    { id: 'auftrag', name: 'Auftrag mit Nummer', ids: ['m6', 'm7', 'a1-1', 'a1-2', 'a1-3', 'a1-4'], such: 'auftrag nummer zeit aufgabe' },
+    { id: 'linien', name: 'Schreiblinien', ids: ['a1-1', 'a1-2', 'a1-3', 'a1-4'], such: 'schreiblinien linien antwort' },
+    { id: 'check', name: 'Selbsteinschätzung', ids: ['m12', 'm13'], such: 'selbsteinschätzung sicher teilweise noch nicht' }
+  ];
+  function aktuellesPaket() {
+    var d = LW.zustand && LW.zustand.doc, id = d && d.blattDesign && d.blattDesign.id;
+    for (var i = 0; i < LW.blattDesignDaten.length; i++) if (LW.blattDesignDaten[i].id === id) return LW.blattDesignDaten[i];
+    return null;
+  }
+  if (LW.einfuegePanel && LW.einfuegePanel.registriere) TEILE.forEach(function (t) {
+    LW.einfuegePanel.registriere('arbeitsblatt', {
+      id: 'blatt-' + t.id, name: t.name, symbol: 'bibliothek', suchwoerter: t.such,
+      aktiv: function () { return aktuellesPaket() ? true : 'Nur in einem Dokument mit Blatt-Design (Gestaltung > Blatt-Design).'; },
+      einfuegen: function () {
+        var p = aktuellesPaket(); if (!p || !LW.bausteine) return false;
+        var bl = JSON.parse(JSON.stringify(p.muster.bloecke.filter(function (b) { return t.ids.indexOf(b.id) >= 0; })));
+        return LW.bausteine.einfuegen({ name: t.name, bloecke: bl });
+      }
+    });
+  });
 
   /* ---------- CSS der Bausteine (Vertrag 3, Fassung 3: LW.blattDesignCss) ---------- */
   function farbe(doc, w) { return w == null ? null : (LW.farbe ? LW.farbe(doc, w, null) : (/^#[0-9a-f]{6}$/i.test(w) ? w : null)); }
@@ -233,6 +263,9 @@
     if (!doc || !doc.blattDesign || !doc.stil || typeof doc.stil !== 'object') return '';
     W = W || '.lw-seite';
     var bs = doc.stil.bausteine && typeof doc.stil.bausteine === 'object' ? doc.stil.bausteine : {};
-    return nummerCss(doc, W, bs.nummer) + markenCss(doc, W, bs.marken) + kaestenCss(doc, W, doc.stil.kaesten);
+    /* Schreiblinien (Feld «Schreiblinie») in der Linienfarbe des Designs, Abstand wie im Vorbild (29 px ≈ 7,7 mm) */
+    var lf = farbe(doc, '@linie') || farbe(doc, doc.farben && doc.farben.linie);
+    var sl = lf ? W + ' .lw-feld[data-art="linie"] .lw-feld-flaeche{border-bottom-color:' + lf + ';border-bottom-width:.3mm}\n' + W + ' .lw-feld[data-art="linie"]{min-height:7.7mm;align-items:flex-end}\n' : '';
+    return nummerCss(doc, W, bs.nummer) + markenCss(doc, W, bs.marken) + kaestenCss(doc, W, doc.stil.kaesten) + sl;
   };
 })();
