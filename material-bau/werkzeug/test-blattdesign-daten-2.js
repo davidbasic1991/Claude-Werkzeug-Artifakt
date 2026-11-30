@@ -23,6 +23,10 @@ function lade(k, f) { vm.runInContext(fs.readFileSync(path.join(P, 'src/js', f),
 var k0 = kontext(); k0.LW.blattDesignDaten = [];
 var wirft = false; try { lade(k0, '68f-blattdesigns-daten-2.js'); } catch (e) { wirft = true; }
 pruefe('ohne LW.blattDesignHilfe: kein Fehler, keine Designs', !wirft && k0.LW.blattDesignDaten.length === 0);
+var k1 = kontext(); wirft = false; try { lade(k1, '68f-blattdesigns-daten-2.js'); } catch (e) { wirft = true; }
+pruefe('ohne LW.blattDesignDaten: kein Fehler', !wirft && k1.LW.blattDesignDaten === undefined);
+var k2 = kontext(); k2.LW.blattDesignDaten = []; k2.LW.blattDesignHilfe = { v: function () {} }; wirft = false; try { lade(k2, '68f-blattdesigns-daten-2.js'); } catch (e) { wirft = true; }
+pruefe('mit halber LW.blattDesignHilfe: kein Fehler, keine Designs', !wirft && k2.LW.blattDesignDaten.length === 0);
 
 var k = kontext();
 lade(k, '68d-blattdesigns-daten.js');
@@ -93,6 +97,12 @@ D.filter(function (p) { return MEINE.indexOf(p.id) >= 0; }).forEach(function (p)
     });
   }
   randOk(p.schmuck, { b: 210, h: 297 }, 'A4 hoch');
+  /* Schmuck liegt ganz in den Seitenrändern, nicht im Textbereich (A4 hoch, Ränder des Designs) */
+  var tx0 = p.raender.l, tx1 = 210 - p.raender.r, ty0 = p.raender.o, ty1 = 297 - p.raender.u;
+  p.schmuck.forEach(function (r) {
+    var aussen = r.x + r.b <= tx0 + 1e-9 || r.x >= tx1 - 1e-9 || r.y + r.h <= ty0 + 1e-9 || r.y >= ty1 - 1e-9;
+    pruefe(n + ': Schmuck ' + r.id + ' ausserhalb des Textbereichs', aussen);
+  });
   [{ b: 297, h: 210, wo: 'A4 quer' }, { b: 148, h: 210, wo: 'A5 hoch' }].forEach(function (f) {
     var doc = { format: { b: f.b, h: f.h }, seiten: [{ id: 's1', rahmen: [] }, { id: 's2', rahmen: [] }], master: { hintergrund: null, elemente: p.schmuck.map(function (r) { var x = JSON.parse(JSON.stringify(r)); x.schmuck = p.id; return x; }) } };
     var e1 = LW.muster.musterElemente(doc, doc.seiten[0]), e2 = LW.muster.musterElemente(doc, doc.seiten[1]);
@@ -115,6 +125,12 @@ D.filter(function (p) { return MEINE.indexOf(p.id) >= 0; }).forEach(function (p)
   LW.farbe = function (d, w) { return hex(p, w); };
   var css = LW.blattDesignCss(doc, '.W'), zeilen = css.split('\n').filter(Boolean);
   pruefe(n + ': CSS vorhanden, jede Regel beginnt mit W', zeilen.length > 2 && zeilen.every(function (z) { return z.indexOf('.W ') === 0; }));
+  var nrZ = zeilen.filter(function (z) { return /data-vorlage="auftrag"\]\[data-unr\]/.test(z); }).join(''), kaZ = zeilen.filter(function (z) { return /lw-kasten\[data-art="info"\]\{/.test(z); }).join('');
+  pruefe(n + ': CSS Nummer aufrecht', /font-style:normal/.test(nrZ));
+  if (nu.schatten) pruefe(n + ': CSS Nummer mit hartem Schatten in der Schattenfarbe', /box-shadow:[^;]*\b0(pt)? ?[^;]*/.test(nrZ) && nrZ.toLowerCase().indexOf(nu.schatten.farbe.toLowerCase()) >= 0);
+  if (nu.form === 'abgerundet') pruefe(n + ': CSS Nummer abgerundet (Radius 1.6 mm)', /border-radius:1\.6mm/.test(nrZ));
+  if (info.schatten) pruefe(n + ': CSS Infokasten mit Schatten in der Schattenfarbe', /box-shadow:/.test(kaZ) && kaZ.toLowerCase().indexOf(info.schatten.farbe.toLowerCase()) >= 0);
+  if (info.rundung != null) pruefe(n + ': CSS Infokasten Rundung ' + info.rundung + ' mm', new RegExp('border-radius:' + String(info.rundung).replace('.', '\\.') + '(mm)?[;}]').test(kaZ));
 });
 
 var p80 = D[vorher], p90 = D[vorher + 1], p3 = D[vorher + 2];

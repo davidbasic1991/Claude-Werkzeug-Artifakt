@@ -34,8 +34,8 @@ const schmuck = page => page.evaluate(() => { const d = LW.zustand.doc; return (
   for (const k of await page.$$('.lw-neu-blatt .lw-bd-karte')) { await k.scrollIntoViewIfNeeded(); await warte(page, 250); }
   const karten = await page.$$eval('.lw-bd-karte', l => l.map(k => ({ id: k.getAttribute('data-bd'), mini: k.querySelectorAll('.lw-vp-seite').length, schmuck: k.querySelectorAll('.lw-master').length + k.querySelectorAll('img.lw-bd-mini-bild').length })));
   pruefe('Kartenreihe: «Kein Design» + alle Designs', karten.length === ids.length + 1 && karten[0].id === '', karten);
-  const reihe = await page.evaluate(() => { const r = document.querySelector('.lw-neu-blatt .lw-bd-karten').getBoundingClientRect(), d = document.querySelector('.lw-dialog').getBoundingClientRect(); return { rh: Math.round(r.height), dh: Math.round(d.height), vh: innerHeight, dTop: Math.round(d.top), dBot: Math.round(d.bottom) }; });
-  pruefe('Kartenreihe mit allen Designs: Dialog passt ins Fenster', reihe.dTop >= 0 && reihe.dBot <= reihe.vh, reihe);
+  const reihe = await page.evaluate(() => { const r = document.querySelector('.lw-neu-blatt .lw-bd-karten').getBoundingClientRect(), d = document.querySelector('.lw-dialog').getBoundingClientRect(); const r0 = document.querySelector('.lw-neu-blatt .lw-bd-karten'), tops = [...r0.querySelectorAll('.lw-bd-karte')].map(k => Math.round(k.getBoundingClientRect().top)); return { rh: Math.round(r.height), dh: Math.round(d.height), vh: innerHeight, dTop: Math.round(d.top), dBot: Math.round(d.bottom), wrap: getComputedStyle(r0).flexWrap, zeilen: new Set(tops).size, scroll: r0.scrollWidth > r0.clientWidth }; });
+  pruefe('Kartenreihe mit allen Designs: eine Zeile, waagrecht scrollbar, Dialog passt ins Fenster', reihe.wrap === 'nowrap' && reihe.zeilen === 1 && reihe.scroll && reihe.dTop >= 0 && reihe.dBot <= reihe.vh, reihe);
   pruefe('Miniaturen mit Seite und Schmuck', karten.slice(1).every(k => k.mini === 1 && k.schmuck > 0), karten);
   pruefe('«Leeres Blatt / Mit Musterblatt» erst nach Wahl eines Designs', await page.$eval('.lw-neu-muster', e => e.hidden));
   const css1 = await page.$eval('.lw-bd-karten style.lw-bd-mini-css', e => e.textContent.length);
@@ -148,21 +148,24 @@ const schmuck = page => page.evaluate(() => { const d = LW.zustand.doc; return (
     pruefe(id + ': angelegt mit Merker, Ränder des Designs (E23)', r.bd === id && r.raender === r.rd, r);
     pruefe(id + ': Schmuck mit Marke im Muster und auf Seite 1 gezeichnet', r.n === r.soll && r.dom >= r.soll, r);
     pruefe(id + ': Musterblatt mit Nummer und Infokasten', !!r.nr && !!r.info, r);
+    if (!r.nr || !r.info) continue;
     if (id === 'blatt-80er') pruefe('80er: Titel kursiv, Nummer abgerundet (Radius > 0, nicht rund)', /italic/.test(r.titelFont) && parseFloat(r.nr.rad) > 0 && parseFloat(r.nr.rad) < 10, r);
-    if (id === 'blatt-90er') pruefe('90er: harter Schatten an Nummer und Infokasten', /rgb\(46, 196, 182\)/.test(r.nr.sh) && /rgb\(255, 93, 162\)/.test(r.info.sh), r);
-    if (id === 'blatt-3d') pruefe('3D: Titel in Nunito, Kasten gerundet mit Unterkante', /Nunito/.test(r.titelFont) && parseFloat(r.info.rad) > 0 && /rgb\(170, 169, 207\)/.test(r.info.sh), r);
+    if (id === 'blatt-90er') pruefe('90er: harter Schatten an Nummer und Infokasten, Kasten eckig (rundung 0)', /rgb\(46, 196, 182\)/.test(r.nr.sh) && /rgb\(255, 93, 162\)/.test(r.info.sh) && parseFloat(r.info.rad) === 0, r);
+    if (id === 'blatt-3d') pruefe('3D: Titel in Nunito, Kasten gerundet mit Unterkante, Nummer rund mit Unterkante', /Nunito/.test(r.titelFont) && parseFloat(r.info.rad) > 0 && /rgb\(170, 169, 207\)/.test(r.info.sh) && r.nr.rad === '50%' && /rgb\(185, 132, 32\)/.test(r.nr.sh), r);
     const vor3 = await inhalt(page), weiter = id === 'blatt-3d' ? 'blatt-80er' : (id === 'blatt-80er' ? 'blatt-90er' : 'blatt-3d');
     await page.evaluate(w => LW.blattDesign.anwenden(w, { ohneFrage: true }), weiter); await warte(page, 800);
-    pruefe(id + ' → ' + weiter + ': Inhalt gleich, Schmuck gewechselt', (await inhalt(page)) === vor3 && (await schmuck(page)).every(x => x === weiter) && (await page.evaluate(() => LW.zustand.doc.blattDesign.id)) === weiter);
+    pruefe(id + ' → ' + weiter + ': Inhalt gleich, Schmuck gewechselt', (await inhalt(page)) === vor3 && (await schmuck(page)).length === (await page.evaluate(w => LW.blattDesign.finde(w).schmuck.length, weiter)) && (await schmuck(page)).every(x => x === weiter) && (await page.evaluate(() => LW.zustand.doc.blattDesign && LW.zustand.doc.blattDesign.id)) === weiter);
     await page.keyboard.press('Control+z'); await warte(page, 600);
-    pruefe(id + ': ⌘Z zurück', (await page.evaluate(() => LW.zustand.doc.blattDesign.id)) === id && (await schmuck(page)).every(x => x === id) && (await inhalt(page)) === vor3);
+    pruefe(id + ': ⌘Z zurück', (await page.evaluate(() => LW.zustand.doc.blattDesign && LW.zustand.doc.blattDesign.id)) === id && (await schmuck(page)).length === r.soll && (await schmuck(page)).every(x => x === id) && (await inhalt(page)) === vor3);
   }
   /* E24: Fenster «Formatvorlagen verwalten», Vorlagen des Designs zuerst */
+  /* eigene Vorlage ohne Design-Marke ganz vorne in doc.vorlagen: ohne E24 stünde sie im Fenster zuerst */
+  await page.evaluate(() => LW.aendern('Testvorlage', d => { const neu = { 'aaa-eigen': { id: 'aaa-eigen', name: 'AAA Eigene', schrift: 'Inter', groesse: 11, farbe: '#000000' } }; Object.keys(d.vorlagen).forEach(k => { neu[k] = d.vorlagen[k]; }); d.vorlagen = neu; }, { seiten: [] }));
   await page.evaluate(() => LW.fuehreAus('vorlagen.verwalten')); await warte(page, 500);
-  r = await page.evaluate(() => { const d = LW.zustand.doc, b = d.blattDesign.id; const l = [...document.querySelectorAll('.lw-vorlagen-liste [data-id], .lw-vorlagen-liste button')].map(e => e.getAttribute('data-id') || e.textContent.trim());
-    const namen = Object.keys(d.vorlagen).filter(k => d.vorlagen[k].art !== 'zeichen').map(k => d.vorlagen[k]); const aus = namen.filter(v => v.ausDesign === b);
-    return { l, ausN: aus.length, ausIds: aus.map(v => v.id), ausNamen: aus.map(v => v.name) }; });
-  pruefe('E24: «Formatvorlagen verwalten» zeigt die Vorlagen des Designs zuerst', r.l.length > r.ausN && r.l.slice(0, r.ausN).every(x => r.ausIds.indexOf(x) >= 0 || r.ausNamen.some(n => x.indexOf(n) >= 0)), r);
+  r = await page.evaluate(() => { const d = LW.zustand.doc, b = d.blattDesign && d.blattDesign.id; const l = [...document.querySelectorAll('.lw-vorlagen-liste [data-vorlage]')].map(e => e.getAttribute('data-vorlage'));
+    const aus = Object.keys(d.vorlagen).filter(k => d.vorlagen[k].art !== 'zeichen' && d.vorlagen[k].ausDesign === b);
+    return { l, aus, b, ersteNicht: l.findIndex(x => aus.indexOf(x) < 0), eigen: l.indexOf('aaa-eigen') }; });
+  pruefe('E24: «Formatvorlagen verwalten» zeigt die Vorlagen des Designs zuerst, eine eigene Vorlage danach', !!r.b && r.aus.length >= 5 && r.ersteNicht === r.aus.length && r.eigen >= r.aus.length, r);
   await page.keyboard.press('Escape'); await warte(page, 300);
 
   pruefe('Keine Konsolenfehler', fehler.length === 0, fehler);

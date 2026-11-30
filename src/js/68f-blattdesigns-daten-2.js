@@ -7,7 +7,7 @@
   'use strict';
   var LW = window.LW;
   var H = LW.blattDesignHilfe;
-  if (!H || !Array.isArray(LW.blattDesignDaten)) { if (window.console) console.warn('68f: LW.blattDesignHilfe fehlt, Designs 80er/90er/3D nicht geladen'); return; }
+  if (!H || !H.vorlagen || !H.muster || !H.checkFormate || !Array.isArray(LW.blattDesignDaten)) { if (window.console) console.warn('68f: LW.blattDesignHilfe fehlt, Designs 80er/90er/3D nicht geladen'); return; }
   var v = H.v, rechteck = H.rechteck;
 
   function svgUrl(s) { return 'data:image/svg+xml;base64,' + (typeof btoa === 'function' ? btoa(s) : Buffer.from(s).toString('base64')); }
@@ -126,7 +126,7 @@
     schmuck: [
       bild('bs-3d-1', 5.3, 5, 4, 4, blau, { anker: 'ol' }),
       bild('bs-3d-2', 197, 31.5, 6.6, 6.6, gold, { anker: 'or', schmuckSeite: 'erste' }),
-      bild('bs-3d-3', 192.5, 28.6, 2.9, 2.9, gold, { anker: 'or', schmuckSeite: 'erste' })
+      bild('bs-3d-3', 194.6, 28.6, 2.9, 2.9, gold, { anker: 'or', schmuckSeite: 'erste' })
     ],
     muster: H.muster('blatt-check-3d')
   };

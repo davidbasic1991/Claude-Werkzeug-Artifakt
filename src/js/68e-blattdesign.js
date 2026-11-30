@@ -356,8 +356,16 @@
       var i = knoepfe.indexOf(document.activeElement); if (i < 0) return;
       e.preventDefault(); e.stopPropagation(); var n = knoepfe[(i + r + knoepfe.length) % knoepfe.length]; n.focus(); n.click();
     });
+    /* Gewählte Karte in der Reihe ins Bild holen (waagrecht im Dialog «Neues Dokument», senkrecht im Dialog «Blatt-Design»); nur die Reihe scrollt */
+    function zeigeGewaehlt() {
+      var c = reihe.querySelector('[aria-checked="true"]'); if (!c || !reihe.isConnected) return;
+      var rr = reihe.getBoundingClientRect(), cr = c.getBoundingClientRect();
+      if (reihe.scrollWidth > reihe.clientWidth && (cr.left < rr.left || cr.right > rr.right)) reihe.scrollLeft += cr.left - rr.left - 8;
+      if (reihe.scrollHeight > reihe.clientHeight && (cr.top < rr.top || cr.bottom > rr.bottom)) reihe.scrollTop += cr.top - rr.top - 8;
+    }
     markiere();
-    return { el: reihe, wert: function () { return gewaehlt; }, setze: function (id) { gewaehlt = id || null; markiere(); }, ende: function () { if (beobachter) beobachter.disconnect(); } };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { requestAnimationFrame(zeigeGewaehlt); });
+    return { el: reihe, wert: function () { return gewaehlt; }, setze: function (id) { gewaehlt = id || null; markiere(); zeigeGewaehlt(); }, ende: function () { if (beobachter) beobachter.disconnect(); } };
   };
 
   /* ---------- Dialog «Blatt-Design» (Wechsel im Dokument) ---------- */
