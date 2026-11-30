@@ -20,5 +20,15 @@ Die eigenständigen JavaScript-Bausteine `src/js/59a-zauberstab-pixel.js` und `s
 - **Copyright:** Copyright (c) 2026 ArtCraft Team and the VectorCraft contributors
 - **Verwendete Vorlagen:** `crates/engine/src/cmd/wand.rs`, `crates/tools/src/xform/wand.rs`, `crates/ui-egui/src/panels/magic_wand.rs`.
 
+### PhotoCraft (Vorlage für `src/js/63f-fuellung-kern.js` und `src/js/63g-farbfenster.js`)
+- **Projekt:** PhotoCraft (`https://github.com/storytold/photocraft`)
+- **Stand (Commit):** `4c8b12c`
+- **Lizenz:** Apache-2.0 oder MIT (`MIT OR Apache-2.0`, gewählt: Apache-2.0)
+- **Copyright:** Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors
+- **Verwendete Vorlagen:** `crates/color/src/convert.rs` (RGB/HSB-Umrechnung, Hex-Prüfung), `crates/ui-egui/src/dialogs/color_picker_ui.rs` (Aufbau des Farbfensters).
+
+### Lucide, Symbol `paint-bucket` (Farbeimer im Band «Start», `src/js/05-symbole.js`)
+- **Lizenz:** ISC, siehe `docs/LIZENZ-lucide.txt`.
+
 ### Apache License 2.0 (Kurzverweis)
 Lizenziert unter der Apache License, Version 2.0 (die «Lizenz»); die Verwendung erfolgt im Einklang mit der Lizenz. Der vollständige Lizenztext ist unter `https://www.apache.org/licenses/LICENSE-2.0` abrufbar. Die Bereitstellung erfolgt «wie besehen» ohne Gewährleistung jeglicher Art.

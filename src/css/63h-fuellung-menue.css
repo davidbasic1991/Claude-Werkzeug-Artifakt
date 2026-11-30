@@ -1,0 +1,131 @@
+/* == 63h-fuellung-menue.css: Office-Fuellfarbe-Menue, Verlauf-, Bild- und Struktur-Dialoge (Farbeimer). ==
+   Nur vorhandene Tokens aus 00-werte.css, Glas-Design, Schrift Inter, Klickziele >= 24 px, Schrift >= 12 px. */
+.lw-fm-menue{
+  position:fixed;z-index:var(--z-menue);width:276px;max-width:calc(100vw - 16px);
+  max-height:calc(100vh - 24px);overflow-y:auto;padding:var(--a2) var(--a3);
+  background:rgba(var(--innen),var(--deck-vorn-innen));
+  -webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);
+  border:1px solid var(--linie-leise);border-radius:var(--r-platte);
+  box-shadow:var(--schatten-menue);color:var(--text);font-family:var(--schrift);
+  font-size:var(--fs);line-height:var(--lh);box-sizing:border-box;
+}
+.lw-fm-kontrast{
+  display:flex;align-items:center;gap:var(--a2);min-height:28px;padding:2px 2px var(--a1);
+  font-size:var(--fs-klein);color:var(--text);cursor:pointer;
+}
+.lw-fm-kontrast input{width:16px;height:16px;margin:0;accent-color:var(--sand-farbe)}
+.lw-fm-keine{
+  width:100%;min-height:30px;margin:var(--a1) 0 var(--a2);padding:0 var(--a2);
+  border:1px solid var(--linie);border-radius:var(--r1);background:var(--tief);
+  color:var(--text);font-family:var(--schrift);font-size:var(--fs);font-weight:var(--fett-grund);
+  cursor:pointer;text-align:center;
+}
+.lw-fm-keine:hover,.lw-fm-keine:focus-visible{background:var(--auswahl);outline:2px solid var(--fokus);outline-offset:1px}
+
+.lw-fm-titel{
+  font-size:var(--fs-klein);font-weight:var(--fett-grund);color:var(--text-2);
+  margin:var(--a2) 0 var(--a1);
+}
+.lw-fm-gitter{
+  display:grid;gap:4px;
+}
+.lw-fm-gitter--design{grid-template-columns:repeat(6,1fr)}
+.lw-fm-gitter--std{grid-template-columns:repeat(10,1fr);gap:2px}
+.lw-fm-gitter--zuletzt{grid-template-columns:repeat(10,1fr);gap:2px}
+
+.lw-fm-stufen{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:0 4px;margin-top:4px;
+}
+.lw-fm-feld{
+  min-width:24px;min-height:24px;width:100%;height:24px;padding:0;
+  border:1px solid var(--linie-leise);border-radius:3px;cursor:pointer;
+  transition:transform var(--t-schnell) var(--weich);position:relative;
+}
+.lw-fm-gitter--std .lw-fm-feld,.lw-fm-gitter--zuletzt .lw-fm-feld{min-width:20px;height:24px}
+.lw-fm-stufen .lw-fm-feld{border-radius:0;height:22px;min-height:22px}
+.lw-fm-stufen .lw-fm-feld[data-reihe="0"]{border-top-left-radius:3px;border-top-right-radius:3px}
+.lw-fm-stufen .lw-fm-feld[data-reihe="4"]{border-bottom-left-radius:3px;border-bottom-right-radius:3px}
+.lw-fm-feld:hover,.lw-fm-feld:focus-visible{
+  transform:scale(1.12);z-index:2;border-color:var(--fokus);outline:2px solid var(--fokus);outline-offset:1px;
+}
+.lw-fm-feld[aria-disabled="true"]{opacity:.18;pointer-events:none}
+.lw-fm-feld.ist-gewaehlt{box-shadow:0 0 0 2px var(--fokus)}
+
+.lw-fm-trenner{height:1px;background:var(--trennstrich-quer);margin:var(--a2) 0}
+
+.lw-fm-zeile{
+  width:100%;min-height:30px;padding:4px var(--a2);border:0;border-radius:var(--r1);
+  background:transparent;color:var(--text);font-family:var(--schrift);font-size:var(--fs);
+  display:flex;align-items:center;justify-content:space-between;gap:var(--a2);
+  cursor:pointer;text-align:left;
+}
+.lw-fm-zeile:hover,.lw-fm-zeile:focus-visible{background:var(--auswahl);outline:2px solid var(--fokus);outline-offset:-1px}
+.lw-fm-zeile-links{display:flex;align-items:center;gap:var(--a2)}
+.lw-fm-zeile-pfeil{color:var(--text-2);font-size:var(--fs-lead)}
+
+/* Untermenues (Verlauf / Struktur) */
+.lw-fm-unter{
+  position:fixed;z-index:calc(var(--z-menue) + 1);width:264px;max-width:calc(100vw - 16px);
+  padding:var(--a2) var(--a3);background:rgba(var(--innen),var(--deck-vorn-innen));
+  -webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);
+  border:1px solid var(--linie-leise);border-radius:var(--r-platte);
+  box-shadow:var(--schatten-menue);color:var(--text);font-family:var(--schrift);
+  font-size:var(--fs);box-sizing:border-box;
+}
+.lw-fm-kacheln{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--a2);margin:var(--a2) 0}
+.lw-fm-kachel{
+  height:42px;min-width:24px;min-height:24px;padding:0;border:1px solid var(--linie);
+  border-radius:var(--r1);cursor:pointer;
+}
+.lw-fm-kachel:hover,.lw-fm-kachel:focus-visible{
+  transform:scale(1.06);outline:2px solid var(--fokus);outline-offset:1px;
+}
+.lw-fm-farben-zeile{display:grid;grid-template-columns:1fr 1fr;gap:var(--a2);margin-top:var(--a2)}
+.lw-fm-farbknopf{
+  min-height:30px;padding:4px var(--a2);border:1px solid var(--linie);border-radius:var(--r1);
+  background:var(--tief);color:var(--text);font-family:var(--schrift);font-size:var(--fs-klein);
+  display:flex;align-items:center;gap:var(--a2);cursor:pointer;
+}
+.lw-fm-farbknopf:hover,.lw-fm-farbknopf:focus-visible{background:var(--auswahl);outline:2px solid var(--fokus)}
+.lw-fm-farbknopf i{
+  display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid var(--linie);flex:none;
+}
+
+/* Verlauf-Dialog */
+.lw-vg-vorschau{
+  height:56px;border-radius:var(--r1);border:1px solid var(--linie);margin-bottom:var(--a3);
+}
+.lw-vg-zeile{display:flex;align-items:center;gap:var(--a3);flex-wrap:wrap;margin-bottom:var(--a3)}
+.lw-vg-leiste{
+  position:relative;height:28px;border-radius:var(--r1);border:1px solid var(--linie);
+  margin:var(--a2) 0 var(--a3);cursor:pointer;
+}
+.lw-vg-stopp{
+  position:absolute;top:50%;width:18px;height:26px;padding:0;border:2px solid var(--weiss);
+  border-radius:4px;transform:translate(-50%,-50%);cursor:ew-resize;
+  box-shadow:0 0 0 1px var(--auf-sand);
+}
+.lw-vg-stopp.ist-aktiv{box-shadow:0 0 0 2px var(--fokus),var(--schatten-knopf);z-index:2}
+.lw-vg-stopp-details{
+  display:grid;grid-template-columns:auto 1fr 1fr auto;gap:var(--a2);align-items:end;
+}
+
+/* Bild-Fuellung-Dialog */
+.lw-bf-medien{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:var(--a2);max-height:180px;
+  overflow-y:auto;margin:var(--a2) 0;
+}
+.lw-bf-medium{
+  height:56px;padding:0;border:1px solid var(--linie);border-radius:var(--r1);
+  overflow:hidden;background:var(--tief);cursor:pointer;
+}
+.lw-bf-medium img{width:100%;height:100%;object-fit:cover;display:block}
+.lw-bf-medium.ist-aktiv{outline:2px solid var(--fokus);outline-offset:1px}
+
+/* Band-Knopf Farbeimer mit Farbbalken */
+.lw-bo-eimer{display:grid;justify-items:center;gap:1px;line-height:1}
+.lw-bo-eimer .lw-sym{width:15px;height:15px}
+.lw-bo-eimer i{
+  display:block;width:15px;height:4px;border-radius:2px;
+  box-shadow:0 0 0 1px rgba(var(--sand),.75);
+}

@@ -338,12 +338,30 @@
       return c;
     }
     var fW = farbEin(s.fuellung, 'Füllfarbe'), fKein = el('input', { type: 'checkbox', class: 'lw-schalter', 'aria-label': 'Keine Füllung' });
-    fKein.checked = !s.fuellung;
+    fKein.checked = !(s.fuellung || s.fuellungArt); /* Farbeimer */
+    fW.addEventListener('click', function (ev) { /* Farbeimer */
+      if (!LW.farbfenster) return;
+      ev.preventDefault();
+      var altF = s.fuellung || null;
+      LW.farbfenster.oeffne({ wert: altF || '#FFFFFF', titel: 'Füllfarbe wählen',
+        beiVorschau: function (hx) { fW.value = hx.toLowerCase(); fKein.checked = false; vorschauEins({ fuellung: hx }); },
+        beiWahl: function (hx) { fW.value = hx.toLowerCase(); fKein.checked = false; schreibeEins({ fuellung: hx }, 'Füllung ändern'); },
+        beiAbbruch: function () { vorschauEins({ fuellung: altF }); } });
+    });
     fW.addEventListener('input', function () { fKein.checked = false; vorschauEins({ fuellung: fW.value.toUpperCase() }); });
     fW.addEventListener('change', function () { fKein.checked = false; schreibeEins({ fuellung: fW.value.toUpperCase() }, 'Füllung ändern'); });
     fKein.addEventListener('change', function () { schreibeEins({ fuellung: fKein.checked ? null : fW.value.toUpperCase() }, 'Füllung ändern'); });
 
     var kW = farbEin(k && k.farbe, 'Konturfarbe');
+    kW.addEventListener('click', function (ev) { /* Farbeimer */
+      if (!LW.farbfenster) return;
+      ev.preventDefault();
+      var altK = k ? Object.assign({}, k) : null;
+      LW.farbfenster.oeffne({ wert: (k && k.farbe) || '#2C100E', titel: 'Konturfarbe wählen',
+        beiVorschau: function (hx) { kW.value = hx.toLowerCase(); if (!(zahlAus(kB.value, 0) > 0)) kB.value = '1'; vorschauEins({ kontur: kontur() }); },
+        beiWahl: function (hx) { kW.value = hx.toLowerCase(); if (!(zahlAus(kB.value, 0) > 0)) kB.value = '1'; schreibeEins({ kontur: kontur() }, 'Kontur ändern'); },
+        beiAbbruch: function () { vorschauEins({ kontur: altK }); } });
+    });
     var kB = el('input', { class: 'lw-eingabe lw-eingabe--zahl', type: 'number', min: '0', max: '30', step: '0.25', value: k ? String(k.breite) : '0', 'aria-label': 'Konturbreite in pt' });
     function kontur() { var b = zahlAus(kB.value, 0); return b > 0 ? { farbe: kW.value.toUpperCase(), breite: b, art: k ? k.art || 'voll' : 'voll' } : null; }
     [kW, kB].forEach(function (x) {

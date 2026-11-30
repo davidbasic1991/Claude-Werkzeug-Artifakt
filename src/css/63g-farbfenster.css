@@ -1,0 +1,129 @@
+/* == 63g-farbfenster.css: Farbfenster nach Vorbild PhotoCraft (Farbeimer). ==
+   Nur vorhandene Tokens aus 00-werte.css, Glas-Design, Schrift Inter, Klickziele >= 24 px, Schrift >= 12 px. */
+.lw-ff-huelle{
+  position:fixed;inset:0;z-index:var(--z-menue);pointer-events:none;
+}
+.lw-ff-fenster{
+  position:fixed;pointer-events:auto;width:448px;max-width:calc(100vw - 24px);
+  background:rgba(var(--innen),var(--deck-fenster));
+  -webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);
+  border:1px solid var(--linie-leise);border-radius:var(--r-platte);
+  box-shadow:var(--schatten-dialog);color:var(--text);font-family:var(--schrift);
+  font-size:var(--fs);line-height:var(--lh);user-select:none;overflow:hidden;
+}
+.lw-ff-kopf{
+  display:flex;align-items:center;justify-content:space-between;gap:var(--a2);
+  padding:var(--a3) var(--a4);cursor:grab;border-bottom:1px solid var(--linie-leise);
+}
+.lw-ff-kopf:active{cursor:grabbing}
+.lw-ff-titel{font-size:var(--fs-lead);font-weight:var(--fett-titel);margin:0}
+.lw-ff-zu{
+  min-width:28px;min-height:28px;border:0;border-radius:var(--r-pille);
+  background:transparent;color:var(--text);cursor:pointer;font-size:var(--fs-lead);
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.lw-ff-zu:hover{background:var(--flaeche-erhoeht)}
+.lw-ff-zu:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+
+.lw-ff-koerper{padding:var(--a3) var(--a4);display:flex;flex-direction:column;gap:var(--a3)}
+.lw-ff-haupt{display:grid;grid-template-columns:220px 24px 1fr;gap:var(--a3);align-items:start}
+
+/* 2D SV-Feld */
+.lw-ff-sv-wrap{
+  position:relative;width:220px;height:200px;border-radius:var(--r1);
+  overflow:hidden;border:1px solid var(--linie);cursor:crosshair;touch-action:none;
+}
+.lw-ff-sv{display:block;width:100%;height:100%}
+.lw-ff-sv-punkt{
+  position:absolute;width:14px;height:14px;border-radius:50%;
+  border:2px solid var(--weiss);box-shadow:0 0 0 1px var(--auf-sand),var(--schatten-knopf);
+  transform:translate(-50%,-50%);pointer-events:none;
+}
+
+/* Hue-Regler */
+.lw-ff-hue-wrap{
+  position:relative;width:24px;height:200px;border-radius:var(--r1);
+  overflow:hidden;border:1px solid var(--linie);cursor:ns-resize;touch-action:none;
+}
+.lw-ff-hue{display:block;width:100%;height:100%}
+.lw-ff-hue-zeiger{
+  position:absolute;left:0;right:0;height:6px;transform:translateY(-50%);
+  border-top:2px solid var(--weiss);border-bottom:2px solid var(--auf-sand);
+  pointer-events:none;
+}
+
+/* Rechte Spalte: Neu/Bisher, Eingaben, Pipette */
+.lw-ff-seite{display:flex;flex-direction:column;gap:var(--a2);min-width:0}
+.lw-ff-vergleich{
+  display:grid;grid-template-columns:1fr 1fr;height:40px;border-radius:var(--r1);
+  overflow:hidden;border:1px solid var(--linie);
+}
+.lw-ff-probe{
+  border:0;padding:0 var(--a1);cursor:pointer;display:flex;align-items:flex-end;
+  justify-content:center;font-size:var(--fs-mini);font-family:var(--schrift);
+}
+.lw-ff-probe span{
+  padding:1px 5px;margin-bottom:3px;border-radius:var(--r-pille);
+  background:rgba(var(--aussen),.72);color:var(--text);font-size:var(--fs-mini);line-height:14px;
+}
+.lw-ff-probe:focus-visible{outline:2px solid var(--fokus);outline-offset:-2px}
+
+.lw-ff-gruppe{display:flex;flex-direction:column;gap:var(--a1)}
+.lw-ff-zeile{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:var(--a1)}
+.lw-ff-zeile--3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--a1)}
+.lw-ff-feld{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lw-ff-feld label,.lw-ff-zeile label{font-size:var(--fs-mini);color:var(--text-2)}
+.lw-ff-eingabe{
+  width:100%;box-sizing:border-box;min-height:26px;padding:2px 6px;
+  background:var(--feld);border:1px solid var(--feld-linie);border-radius:var(--r1);
+  color:var(--text);font-family:var(--schrift);font-size:var(--fs-klein);
+}
+.lw-ff-eingabe:focus{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-ff-eingabe--hex{font-variant-numeric:tabular-nums;text-transform:uppercase}
+
+/* Deckkraft-Regler (nur wenn mitAlpha: true) */
+.lw-ff-alpha{display:grid;grid-template-columns:auto 1fr 52px;align-items:center;gap:var(--a2)}
+.lw-ff-alpha-spur{
+  position:relative;height:18px;border-radius:var(--r1);border:1px solid var(--linie);
+  overflow:hidden;cursor:ew-resize;touch-action:none;
+  background-image:linear-gradient(45deg,var(--flaeche-erhoeht) 25%,transparent 25%),
+    linear-gradient(-45deg,var(--flaeche-erhoeht) 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,var(--flaeche-erhoeht) 75%),
+    linear-gradient(-45deg,transparent 75%,var(--flaeche-erhoeht) 75%);
+  background-size:10px 10px;background-position:0 0,0 5px,5px -5px,-5px 0;
+}
+.lw-ff-alpha-verlauf{position:absolute;inset:0}
+.lw-ff-alpha-zeiger{
+  position:absolute;top:0;bottom:0;width:6px;transform:translateX(-50%);
+  border-left:2px solid var(--weiss);border-right:2px solid var(--auf-sand);pointer-events:none;
+}
+
+/* Zuletzt verwendet */
+.lw-ff-zuletzt{display:flex;align-items:center;gap:var(--a1);flex-wrap:wrap}
+.lw-ff-zuletzt-titel{font-size:var(--fs-mini);color:var(--text-2);margin-right:var(--a1)}
+.lw-ff-muster{
+  width:24px;height:24px;padding:0;border-radius:var(--r1);border:1px solid var(--linie);
+  cursor:pointer;
+}
+.lw-ff-muster:hover{transform:scale(1.08)}
+.lw-ff-muster:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+
+/* Fusszeile */
+.lw-ff-fuss{
+  display:flex;align-items:center;justify-content:space-between;gap:var(--a2);
+  padding:var(--a2) var(--a4) var(--a3);border-top:1px solid var(--linie-leise);
+}
+.lw-ff-aktionen{display:flex;align-items:center;gap:var(--a2)}
+
+/* App-interne Pipette */
+.lw-ff-pipette-aktiv,.lw-ff-pipette-aktiv *{cursor:crosshair !important}
+.lw-ff-lupe{
+  position:fixed;z-index:var(--z-sprung);pointer-events:none;
+  display:flex;align-items:center;gap:var(--a2);padding:var(--a1) var(--a2);
+  background:rgba(var(--aussen),var(--deck-vorn-innen));border:1px solid var(--linie);
+  border-radius:var(--r-pille);box-shadow:var(--schatten-menue);color:var(--text);
+  font-family:var(--schrift);font-size:var(--fs-mini);
+}
+.lw-ff-lupe-punkt{
+  width:18px;height:18px;border-radius:50%;border:1px solid var(--weiss);flex:none;
+}

@@ -289,7 +289,7 @@
   function ofFeld(art, id) { var l = OF_FELDER[art] || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
   function ofPrueft(d, v) {   // einen Wert nach der Beschreibung bereinigen; undefined = unbrauchbar
     if (!d) return undefined;
-    if (d.typ === 'farbe') return typeof v === 'string' && ((v === '' && d.keine) || /^#[0-9a-fA-F]{6}$/.test(v) || /^[@~][\w-]{1,40}$/.test(v)) ? v : undefined;
+    if (d.typ === 'farbe') return typeof v === 'string' && ((v === '' && d.keine) || /^#[0-9a-fA-F]{6}$/.test(v) || /^[@~][\w-]{1,40}$/.test(v) || (LW.fuellung && LW.fuellung.istFarbwert(v))) ? v : undefined; /* Farbeimer */
     if (d.typ === 'zahl') { v = +v; return typeof v === 'number' && isFinite(v) ? Math.max(d.min, Math.min(d.max, v)) : undefined; }
     if (d.typ === 'wahl') { for (var i = 0; i < d.optionen.length; i++) if (d.optionen[i][0] === v) return v; return undefined; }
     if (d.typ === 'bool') return typeof v === 'boolean' ? v : undefined;

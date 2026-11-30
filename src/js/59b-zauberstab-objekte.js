@@ -142,6 +142,11 @@
     if (leerA && leerB) return true;
     if (leerA || leerB) return false;
 
+    if (a && typeof a === 'object' && a._farbeimer && b && typeof b === 'object' && b._farbeimer) { /* Farbeimer */
+      if (a.art !== b.art) return false;
+      return aehnlicheFarbe(a.farbe, b.farbe, toleranz);
+    }
+    if ((a && typeof a === 'object' && a._farbeimer) || (b && typeof b === 'object' && b._farbeimer)) return false; /* Farbeimer */
     var rgbA = parseHexRgb(a);
     var rgbB = parseHexRgb(b);
     if (rgbA && rgbB) {
@@ -164,7 +169,7 @@
       return { fuellung: null, konturFarbe: null, konturBreite: 0, deckkraft: 1 };
     }
     if (obj.typ === 'form') {
-      var fFuell = istKeineFarbe(obj.fuellung) ? null : obj.fuellung;
+      var fFuell = obj.fuellungArt && root.LW && root.LW.fuellung ? root.LW.fuellung.zauberstabWert(root.LW.zustand && root.LW.zustand.doc, obj.fuellung, obj.fuellungArt) : (istKeineFarbe(obj.fuellung) ? null : obj.fuellung); /* Farbeimer */
       var fLinie = istKeineFarbe(obj.linie) ? null : obj.linie;
       var fBreite = obj.linienbreite != null && isFinite(Number(obj.linienbreite))
         ? Math.max(0, Number(obj.linienbreite))
@@ -179,7 +184,7 @@
     }
 
     var stil = obj.stil && typeof obj.stil === 'object' ? obj.stil : {};
-    var rFuell = istKeineFarbe(stil.fuellung) ? null : stil.fuellung;
+    var rFuell = stil.fuellungArt && root.LW && root.LW.fuellung ? root.LW.fuellung.zauberstabWert(root.LW.zustand && root.LW.zustand.doc, stil.fuellung, stil.fuellungArt) : (istKeineFarbe(stil.fuellung) ? null : stil.fuellung); /* Farbeimer */
     var k = stil.kontur && typeof stil.kontur === 'object' ? stil.kontur : null;
     var rKonturFarbe = k && !istKeineFarbe(k.farbe) ? k.farbe : null;
     var rKonturBreite = k && k.breite != null && isFinite(Number(k.breite))

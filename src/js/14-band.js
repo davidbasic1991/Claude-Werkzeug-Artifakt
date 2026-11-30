@@ -159,6 +159,11 @@
     if (akt && folge.indexOf(akt) < 0) eintraege.unshift({ text: 'Jetzige Farbe', farbe: akt, gewaehlt: true, aktion: function () {} });
     eintraege.push('trenner');
     eintraege.push({ text: 'Andere Farbe …', aktion: function () {
+      if (LW.farbfenster) { /* Farbeimer */
+        LW.farbfenster.oeffne({ wert: /^#[0-9A-F]{6}$/.test(akt) ? akt : '#2C100E', titel: 'Schriftfarbe wählen',
+          beiWahl: function (hx) { LW.fuehreAus(befehlFuer('farbe'), hx); } });
+        return;
+      }
       if (!farbWahl) {
         farbWahl = el('input', { type: 'color', class: 'lw-nur-leser', tabindex: '-1', 'aria-label': 'Andere Schriftfarbe wählen' });
         farbWahl.addEventListener('change', function () { LW.fuehreAus(befehlFuer('farbe'), farbWahl.value); });
@@ -184,6 +189,7 @@
       F('W18', 'Format übertragen', 'pinsel'),
       B('text.fett', 'Fett', 'fett'), B('text.kursiv', 'Kursiv', 'kursiv'), B('text.unterstrichen', 'Unterstrichen', 'unterstrichen'),
       B('vorlage.farbe', 'Schriftfarbe', null, { farbe: true, oeffne: menuFarbe, vorlage: true }),
+      B('fuellung.setzen', 'Füllfarbe', 'farbeimer', { farbe: 'fuellung', oeffne: function (a) { if (LW.fuellungMenue) LW.fuellungMenue.oeffne(a); } }), /* Farbeimer */
       F('W21', 'Textmarker', 'marker', function () {
         return LW.MARKERFARBEN.map(function (fb) { return { text: LW.MARKERNAMEN[fb], aktion: function () { LW.fuehreAus('text.marker', fb); } }; })
           .concat(['trenner', { text: 'Marker entfernen', aktion: function () { LW.fuehreAus('text.marker', 'keine'); } }]); }, { tipp: 'Hervorheben (Textmarker)' }),

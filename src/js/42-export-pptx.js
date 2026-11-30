@@ -248,6 +248,10 @@
   /* Wie dekoVon, zusätzlich für Absätze mit Lernpfad-Symbol vorn (b.symLead, siehe lpSymbole): sie bekommen ebenfalls ein eigenes Textfeld */
   function dekoBlock(doc, b) {
     var d = dekoVon(doc, doc.vorlagen[b.vorlage] || null);
+    if (b && (b.flaeche || b.flaecheArt)) { /* Farbeimer */
+      var bFl = LW.fuellungExport ? LW.fuellungExport.pptxFarbe(doc, b.flaeche, b.flaecheArt) : farbHex(doc, b.flaeche, null);
+      if (bFl) { d = d || { fl: null, oben: null, unten: null, links: null, rechts: null, innen: 0 }; d.fl = bFl; }
+    }
     if (b && b.symLead && b.symLead.length) {
       d = d || { fl: null, oben: null, unten: null, links: null, rechts: null, innen: 0 };
       d.lead = b.symLead;
@@ -1127,7 +1131,7 @@
   function flaecheVon(doc, r) {
     var s = r && r.stil && typeof r.stil === 'object' ? r.stil : null;
     if (!s) return null;
-    var fill = s.fuellung ? farbHex(doc, s.fuellung, null) : null, k = s.kontur && typeof s.kontur === 'object' ? s.kontur : null, line = null;
+    var fill = (s.fuellungArt && LW.fuellungExport) ? LW.fuellungExport.pptxFarbe(doc, s.fuellung, s.fuellungArt) : (s.fuellung ? farbHex(doc, s.fuellung, null) : null), k = s.kontur && typeof s.kontur === 'object' ? s.kontur : null, line = null; /* Farbeimer */
     if (k) {
       var kf = farbHex(doc, k.farbe, null), kb = +k.breite;
       if (kf && kb > 0) line = { color: kf, width: kb, dashType: k.art === 'gestrichelt' ? 'dash' : k.art === 'gepunktet' ? 'sysDot' : 'solid' };

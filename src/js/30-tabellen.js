@@ -642,6 +642,8 @@
     if (zf.bandHier && !preset) s.background = farbe(zf.bandHier) || '';
     if ('fuellung' in zf && q.fuellung === 'tabelle' && !zf.kopf && !preset && !zf.bandHier) s.background = farbe(zf.fuellung) || 'transparent';
     if ('fuellung' in zf && q.fuellung === 'zelle') s.background = farbe(zf.fuellung) || 'transparent';
+    var z0 = b && b.zeilen && b.zeilen[ri] && b.zeilen[ri][ci]; /* Farbeimer */
+    if (z0 && z0.abw && z0.abw.fuellungArt && LW.fuellung) LW.fuellung.anElement(td, doc, z0.abw.fuellung, z0.abw.fuellungArt); /* Farbeimer */
     if (zf.farbe) s.color = farbe(zf.farbe) || '';
     if (q.fett === 'zelle') s.fontWeight = zf.fett ? '700' : '400';
     if (zf.ausrichtung && (q.ausrichtung === 'zelle' || !/(^|\s)mitte(\s|$)/.test(zs))) s.textAlign = AUSR[zf.ausrichtung] || '';

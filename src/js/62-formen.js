@@ -520,7 +520,7 @@
     if (lin && lw <= 0) lw = 1;   // eine Linie ohne Breite gibt es nicht
     if (!strich) lw = 0;
     var sz = +r.textgroesse; if (!isFinite(sz) || sz < 1) sz = 14;
-    return { form: def(r.form) ? r.form : 'rechteck', lin: lin, lw: lw, strich: strich, fuell: lin ? null : LW.farbe(doc, r.fuellung, null),
+    return { form: def(r.form) ? r.form : 'rechteck', lin: lin, lw: lw, strich: strich, fuell: lin ? null : LW.farbe(doc, r.fuellung, null), fuellArt: lin ? null : (r.fuellungArt || null), doc: doc, /* Farbeimer */
       text: lin ? '' : String(r.text || ''), tfarbe: LW.farbe(doc, r.textfarbe, '#2C100E'), tgr: sz, fett: !!r.fett,
       strichart: r.strichart === 'gestrichelt' || r.strichart === 'gepunktet' ? r.strichart : 'voll', schatten: !!r.schatten };
   }
@@ -536,7 +536,7 @@
     g.teile.forEach(function (teil) {
       var p = document.createElementNS(NS, 'path'); p.setAttribute('d', teil.d); p.setAttribute('data-art', teil.art);
       if (teil.regel) p.setAttribute('fill-rule', teil.regel);
-      var fuell = teil.art === 'form' ? w.fuell : teil.art === 'spitze' ? w.strich : null;
+      var fuell = teil.art === 'form' ? (w.fuellArt && LW.fuellung ? LW.fuellung.svgDef(svg, w.doc, w.fuell, w.fuellArt, b, h) : w.fuell) : teil.art === 'spitze' ? w.strich : null; /* Farbeimer */
       p.setAttribute('fill', fuell || 'none');
       if (w.strich && w.lw > 0) {
         p.setAttribute('stroke', w.strich); p.setAttribute('stroke-width', String(Math.round(w.lw * 96 / 72 * 100) / 100));
@@ -590,7 +590,7 @@
     ctx.save();
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     g.teile.forEach(function (teil) {
-      var p = new Path2D(teil.d), fuell = teil.art === 'form' ? w.fuell : teil.art === 'spitze' ? w.strich : null;
+      var p = new Path2D(teil.d), fuell = teil.art === 'form' ? (w.fuellArt && LW.fuellung ? LW.fuellung.canvasStil(ctx, doc, w.fuell, w.fuellArt, b, h) : w.fuell) : teil.art === 'spitze' ? w.strich : null; /* Farbeimer */
       if (fuell) {
         ctx.fillStyle = fuell;
         if (w.schatten) {   // Schatten: Versatz zählt in Leinwandpunkten, nicht in mm

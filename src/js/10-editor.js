@@ -62,6 +62,7 @@
     setzeListenAttr(p, block, eintraege, i, kontext);
     if (block.ausrichtung) p.setAttribute('data-aus', block.ausrichtung);
     if (block.rahmenlinie === 'o' || block.rahmenlinie === 'u' || block.rahmenlinie === 'ou') p.setAttribute('data-rl', block.rahmenlinie);   // D6: Rahmenlinie oben/unten
+    if ((block.flaeche || block.flaecheArt) && LW.fuellung) { LW.fuellung.anElement(p, kontext.doc, block.flaeche, block.flaecheArt); p.setAttribute('data-fl', '1'); } /* Farbeimer */
     if (block.zeilenhoehe) { p.setAttribute('data-zh', String(block.zeilenhoehe)); p.style.lineHeight = String(block.zeilenhoehe); }   // direkter Zeilenabstand dieses Absatzes
     setzeFassung(p, block);
     if (LW.verankerung) LW.verankerung.blockAnwenden(p, block, kontext);   // Runde 7 (13i-anker.js): Platz für verankerte Objekte «über dem Text» und «in der Zeile»
@@ -152,6 +153,7 @@
     var c = E.stilCss(rahmen, doc);
     if (voll) STIL_KEYS.forEach(function (k) { r.style[k] = ''; });
     Object.keys(c).forEach(function (k) { r.style[k] = c[k]; });
+    if (rahmen.stil && rahmen.stil.fuellungArt && LW.fuellung) LW.fuellung.anElement(r, doc, rahmen.stil.fuellung, rahmen.stil.fuellungArt); /* Farbeimer */
     if (rahmen.typ === 'bild') {   // Bildlage: 'strecken' (Standard, wie bisher: object-fit fill), 'einpassen' (contain), 'fuellen' (cover + bildlage)
       var img = r.querySelector('.lw-objekt-bild');
       if (img) {

@@ -547,13 +547,14 @@
     function farbeAus(fl) { var c = fl ? kind1(fl, 'srgbClr') : null, v = c ? c.getAttribute('val') : null; return v && /^[0-9a-fA-F]{6}$/.test(v) ? '#' + v.toUpperCase() : null; }
     function stilAusSpPr(wsp) {
       var sp = kind1(wsp, 'spPr'), st = {}, ln = sp ? kind1(sp, 'ln') : null, f = sp ? farbeAus(kind1(sp, 'solidFill')) : null, kf = ln ? farbeAus(kind1(ln, 'solidFill')) : null, w = ln ? parseFloat(ln.getAttribute('w')) : NaN;
-      if (f) st.fuellung = f;
+      var ef = sp && LW.fuellungExport ? LW.fuellungExport.wordSpPrFuellung(sp, info.rels) : null; /* Farbeimer */
+      if (ef) { if (ef.fuellung) st.fuellung = ef.fuellung; if (ef.fuellungArt) st.fuellungArt = ef.fuellungArt; } else if (f) st.fuellung = f; /* Farbeimer */
       if (kf && isFinite(w) && w > 0) {
         st.kontur = { breite: Math.round(w / 12700 * 100) / 100, farbe: kf };
         var da = kind1(ln, 'prstDash'), dv = da ? da.getAttribute('val') : '';
         if (/^(dash|sysDash|lgDash|dashDot|lgDashDot|sysDashDot)$/.test(dv)) st.kontur.art = 'gestrichelt'; else if (/^(sysDot|dot)$/.test(dv)) st.kontur.art = 'gepunktet';
       }
-      return st.fuellung || st.kontur ? st : null;
+      return st.fuellung || st.fuellungArt || st.kontur ? st : null; /* Farbeimer */
     }
     function rahmenEintrag(an, tx, lk, lage, wsp) {
       var p = naechsterAbsatz(an), ph = kind1(an, 'positionH'), pv = kind1(an, 'positionV'), ex = kind1(an, 'extent');
@@ -628,7 +629,8 @@
     rahmen.forEach(function (r) { if (r.ok) (fehlt[r.absatz._lwi] = fehlt[r.absatz._lwi] || []).push(r.k); });
     bilder.forEach(function (r) { (fehltB[r.absatz._lwi] = fehltB[r.absatz._lwi] || []).push(r.k); });
     bildWeg.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });   // erst nach dem Durchlauf (die Liste der Anker ist im Browser «live»)
-    var tabsPlan = [], tabellenPlan = blattRueckweg(body, info, dom);
+    var tabsPlan = [], tabellenPlan = blattRueckweg(body, info, dom), flPlan = []; /* Farbeimer */
+    var tabShd = LW.fuellungExport ? LW.fuellungExport.wordTabellenShd(dom) : []; /* Farbeimer */
     jeAbsatz.forEach(function (a, i) {
       var tok = [], sid = a.ppr ? wv(kind1(a.ppr, 'pStyle')) : null, st = sid ? stile.nachId[sid] : null;
       if (st && st.ziel && !st.eingebaut) tok.push('v' + st.idx);
@@ -639,6 +641,8 @@
         if (kl !== null) tok.push(kl ? 'kl1' : 'kl0');
         var rl = rahmenlinieLesen(a.ppr);   // D6: einfache Linie oben/unten
         if (rl) tok.push('rl' + rl);
+        var shd = LW.fuellungExport ? LW.fuellungExport.wordShdLesen(kind1(a.ppr, 'shd')) : null; /* Farbeimer */
+        if (shd) { flPlan.push(shd); tok.push('sh' + (flPlan.length - 1)); } /* Farbeimer */
         var dt = tabsLesen(kind1(a.ppr, 'tabs'));
         if (dt) {   // direkte Tabstopps: wirksame Liste (Vorlage + direkt) merken; der Abschluss setzt block.tabs nur, wenn sie von der Vorlage abweicht
           tabsPlan.push(tabsKette(sid, stile, dt)); tok.push('tb' + (tabsPlan.length - 1));
@@ -660,7 +664,7 @@
       markiert++;
     });
     if (tabellenPlan.length) markiert++;   // die Tabellen-Marker stehen schon in der Datei
-    return { xml: markiert ? new XMLSerializer().serializeToString(dom) : null, abschnitte: sects, plan: plan, rahmen: rahmen, bilder: bilder, listen: listen, tabs: tabsPlan, tabellen: tabellenPlan };
+    return { xml: markiert ? new XMLSerializer().serializeToString(dom) : null, abschnitte: sects, plan: plan, rahmen: rahmen, bilder: bilder, listen: listen, tabs: tabsPlan, tabellen: tabellenPlan, flaechen: flPlan, tabShd: tabShd }; /* Farbeimer */
   }
 
   /* D6: <w:pBdr> mit einfacher Linie oben und/oder unten -> 'o' | 'u' | 'ou' | ''. Andere Arten (doppelt, gepunktet ...) und Seitenlinien bleiben aussen vor. */
@@ -983,7 +987,7 @@
   /* ---------- X-01c: Marker am Absatzanfang (siehe dokumentPlan) ---------- */
   function wahl(ctx, std) { return ctx.vor || std; }
   function markerNehmen(k, ctx) {
-    var tok = { vorlage: null, pb: false, kn: undefined, kl: undefined, rl: '', sec: 0, fr: [], fb: [], nl: null, tb: null };
+    var tok = { vorlage: null, pb: false, kn: undefined, kl: undefined, rl: '', sh: null, sec: 0, fr: [], fb: [], nl: null, tb: null }; /* Farbeimer */
     var w = document.createTreeWalker(k, NodeFilter.SHOW_TEXT, { acceptNode: function (t) {   // nur der eigene Text, nicht der verschachtelter Listen
       for (var q = t.parentNode; q && q !== k; q = q.parentNode) if (q.nodeType === 1 && /^(UL|OL)$/.test(q.tagName)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
@@ -999,6 +1003,7 @@
         else if (c === 'kn1' || c === 'kn0') tok.kn = c === 'kn1';
         else if (c === 'kl1' || c === 'kl0') tok.kl = c === 'kl1';
         else if ((z = /^rl(o|u|ou)$/.exec(c))) tok.rl = z[1];
+        else if ((z = /^sh(\d+)$/.exec(c))) tok.sh = +z[1]; /* Farbeimer */
         else if ((z = /^sec(\d+)$/.exec(c))) tok.sec = +z[1];
         else if ((z = /^fr(\d+)$/.exec(c))) tok.fr.push(+z[1]);
         else if ((z = /^fb(\d+)$/.exec(c))) tok.fb.push('b' + z[1]);   // freies Bild: eigener Schlüssel «b<k>» in ankerBlock
@@ -1017,6 +1022,7 @@
     tok.fr.forEach(function (r) { ctx.pend.rahmen.push(r); });
     tok.fb.forEach(function (r) { ctx.pend.rahmen.push(r); });
     ctx.pend.kn = tok.kn; ctx.pend.kl = tok.kl; ctx.pend.rl = tok.rl;
+    ctx.pend.sh = tok.sh !== null && ctx.plan && ctx.plan.flaechen ? ctx.plan.flaechen[tok.sh] || null : null; /* Farbeimer */
     ctx.pend.tabs = tok.tb !== null && ctx.plan && ctx.plan.tabs ? ctx.plan.tabs[tok.tb] || null : null;
     ctx.vor = tok.vorlage;
   }
@@ -1043,6 +1049,7 @@
     if (p.seiteVorher) { b.umbruch = Object.assign({}, b.umbruch, { seiteVorher: true }); p.seiteVorher = false; ctx.umbrueche++; }
     if (p.kn !== undefined || p.kl !== undefined) { ctx.direkt[b.id] = { kn: p.kn, kl: p.kl }; p.kn = p.kl = undefined; }
     if (p.rl) { b.rahmenlinie = p.rl; p.rl = ''; }   // D6
+    if (p.sh) { if (p.sh.wert) b.flaeche = p.sh.wert; if (p.sh.art) b.flaecheArt = p.sh.art; p.sh = null; } /* Farbeimer */
     if (p.tabs) { ctx.tabsDirekt[b.id] = p.tabs; p.tabs = null; }   // Tabstopps: der Abschluss entscheidet, ob sie von der Vorlage abweichen
     if (p.abschnitt) { b.abschnitt = p.abschnitt; p.abschnitt = null; }
     while (p.rahmen.length) ctx.ankerBlock[p.rahmen.shift()] = b.id;
@@ -1080,6 +1087,7 @@
   }
   function tabelleBauen(t, items, ctx) {
     var zeilen = Array.prototype.slice.call(t.rows || []);
+    var shdNr = ctx.tabShdNr || 0; ctx.tabShdNr = shdNr + 1; /* Farbeimer: eigener Zähler je w:tbl, auch für den Infokasten-Rückweg */
     if (!zeilen.length) return;
     var tp = null;   // Blatt-Designs, Rückweg (blattRueckweg): Marker «tk<i>» im ersten Absatz
     if (ctx.plan && ctx.plan.tabellen && ctx.plan.tabellen.length) {
@@ -1113,6 +1121,8 @@
           else if (x.typ === 'bild') ctx.bilderInTabellen++;
         });
         gitter[r][c] = { html: html.join('<br>'), cs: cs, rs: rs };
+        var zShd = ctx.plan && ctx.plan.tabShd && ctx.plan.tabShd[shdNr] && ctx.plan.tabShd[shdNr][r + ':' + c]; /* Farbeimer */
+        if (zShd) { gitter[r][c].abw = {}; if (zShd.wert) gitter[r][c].abw.fuellung = zShd.wert; if (zShd.art) gitter[r][c].abw.fuellungArt = zShd.art; } /* Farbeimer */
         for (var i = 0; i < rs; i++) for (var j = 0; j < cs; j++) {
           if (i === 0 && j === 0) continue;
           gitter[r + i] = gitter[r + i] || [];

@@ -449,7 +449,8 @@
                 T({ b: 'text.hoch', gr: 's', kurz: 'Hochgestellt', glyph: 'x²', glyphKl: 'hoch', taste: '6' }),
                 { trenner: true },
                 T({ f: 'W21', gr: 's', pfeil: true, taste: 'I' }),
-                T({ b: 'vorlage.farbe', gr: 's', farbe: true, pfeil: true, taste: 'FC' })
+                T({ b: 'vorlage.farbe', gr: 's', farbe: true, pfeil: true, taste: 'FC' }),
+                T({ b: 'fuellung.setzen', gr: 's', farbe: 'fuellung', sym: 'farbeimer', geteilt: true, oeffne: function (a) { if (LW.fuellungMenue) LW.fuellungMenue.oeffne(a); }, taste: 'H' }) /* Farbeimer */
               ]
             ]
           }

@@ -637,7 +637,7 @@
       var m = k.closest('mark'), fm = k.closest('span[data-fmt]');
       pinsel = {
         seit: Date.now(), dauer: false,
-        vorlage: f.block.vorlage, liste: f.block.liste ? JSON.parse(JSON.stringify(f.block.liste)) : null, ausrichtung: f.block.ausrichtung || null, rahmenlinie: f.block.rahmenlinie || null, zeilenhoehe: f.block.zeilenhoehe || null, tabs: Array.isArray(f.block.tabs) ? JSON.parse(JSON.stringify(f.block.tabs)) : null,
+        vorlage: f.block.vorlage, liste: f.block.liste ? JSON.parse(JSON.stringify(f.block.liste)) : null, ausrichtung: f.block.ausrichtung || null, rahmenlinie: f.block.rahmenlinie || null, flaeche: f.block.flaeche || null, flaecheArt: f.block.flaecheArt ? JSON.parse(JSON.stringify(f.block.flaecheArt)) : null, /* Farbeimer */ zeilenhoehe: f.block.zeilenhoehe || null, tabs: Array.isArray(f.block.tabs) ? JSON.parse(JSON.stringify(f.block.tabs)) : null,
         fmt: fm ? fm.getAttribute('style') : null,
         fett: !!k.closest('b'), kursiv: !!k.closest('i'), unter: !!k.closest('u'), marker: m ? m.getAttribute('data-farbe') : null
       };

@@ -469,8 +469,9 @@
     // Absatzrahmen und Schattierung. «innen» ist der Abstand zwischen Text und Linie bzw. Rand der Fläche.
     var innen = zahl(v.innen), fl = v.flaeche ? farbHex(doc, v.flaeche, null) : null, rand = {};
     [['linieOben', 'top'], ['linieUnten', 'bottom'], ['linieLinks', 'left']].forEach(function (x) { var l = wordLinie(D, doc, v[x[0]], innen); if (l) rand[x[1]] = l; });
-    if (fl) {
-      p.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: fl };
+    if (fl || v.flaecheArt) { /* Farbeimer */
+      p.shading = (LW.fuellungExport && v.flaecheArt) ? LW.fuellungExport.wordShading(D, doc, v.flaeche, v.flaecheArt) : (fl ? { type: D.ShadingType.CLEAR, color: 'auto', fill: fl } : undefined);
+      if (!p.shading) delete p.shading;
       // Innenabstand um die Fläche: Word kennt ihn nur als Abstand eines Absatzrahmens. Darum unsichtbare Linien in der Farbe der Fläche.
       if (innen > 0) ['top', 'bottom', 'left', 'right'].forEach(function (s) { if (!rand[s]) rand[s] = { style: D.BorderStyle.SINGLE, size: 2, color: fl, space: grenzen(Math.round(innen), 0, 31) }; });
     }
@@ -848,6 +849,7 @@
       var lin = { style: D.BorderStyle.SINGLE, size: 6, space: 1, color: 'auto' };
       o.border = {}; if (block.rahmenlinie !== 'u') o.border.top = lin; if (block.rahmenlinie !== 'o') o.border.bottom = lin;
     }
+    if ((block.flaeche || block.flaecheArt) && LW.fuellungExport) { var bShd = LW.fuellungExport.wordShading(D, ctx.doc, block.flaeche, block.flaecheArt); if (bShd) o.shading = bShd; } /* Farbeimer */
     if (Array.isArray(block.tabs)) {   // eigene Tabstopps (leer = keine): Stellen der Formatvorlage, die fehlen, werden gelöscht
       var vw = ctx.doc && block.vorlage && LW.vorlageWerte ? LW.vorlageWerte(ctx.doc, block.vorlage) : null;
       var ts = tabStopsAus(D, LW.normTabs(block.tabs) || [], vw && Array.isArray(vw.tabs) ? LW.normTabs(vw.tabs) : null);
@@ -915,7 +917,8 @@
         if (zs.minHoeheMm > minMm) minMm = zs.minHoeheMm;
         if (cs > 1) o.columnSpan = cs;
         if (rs > 1) o.rowSpan = rs;
-        if (zp && zp.fill !== undefined) { if (zp.fill) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: zp.fill }; }   // Füllung der Zelle (null = keine) oder Streifen vor der Füllung der Tabelle
+        if (z && z.abw && z.abw.fuellungArt && LW.fuellungExport) { var zShd = LW.fuellungExport.wordShading(D, doc, z.abw.fuellung, z.abw.fuellungArt); if (zShd) o.shading = zShd; } /* Farbeimer */
+        else if (zp && zp.fill !== undefined) { if (zp.fill) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: zp.fill }; }   // Füllung der Zelle (null = keine) oder Streifen vor der Füllung der Tabelle
         else if (istKopf) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: TF.kopfFlaeche };
         else if (zs.fuellung) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: zs.fuellung };
         else if (TF.band && (r - kopf) % 2 === 1) o.shading = { type: D.ShadingType.CLEAR, color: 'auto', fill: TF.band };   // Runde 3: jede zweite Zeile

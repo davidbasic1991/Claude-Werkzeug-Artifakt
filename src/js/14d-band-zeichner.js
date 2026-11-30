@@ -113,6 +113,9 @@
 
   /* ---------- Knopf-Darstellung (g / k / s, Glyph, Farbe, Pfeil, Geteilt) ---------- */
   function baueBild(t) {
+    if (t.farbe === 'fuellung') { /* Farbeimer */
+      return el('span', { class: 'lw-bo-eimer', 'aria-hidden': 'true' }, [ui.sym(t.sym || 'farbeimer'), el('i')]);
+    }
     if (t.farbe) {
       return el('span', { class: 'lw-band-farbe lw-bo-farbe', 'aria-hidden': 'true' }, [el('b', { text: 'A' }), el('i')]);
     }
@@ -818,7 +821,8 @@
       if (tipp) setzeAttr(haupt, 'data-tipp', tipp); else entferneAttr(haupt, 'data-tipp');
       var def = id && LW.befehle[id], ged = t.gedrueckt || (def && def.gedrueckt);
       if (ged) setzeAttr(haupt, 'aria-pressed', ged() ? 'true' : 'false');
-      if (t.farbe && H.zielWert) {
+      if (t.farbe === 'fuellung' && LW.fuellungMenue) { LW.fuellungMenue.aktualisiereBalken(); } /* Farbeimer */
+      else if (t.farbe && H.zielWert) {
         var f = H.zielWert('farbe'), strich = haupt.querySelector('.lw-band-farbe i');
         var fz = /^#[0-9a-fA-F]{3,8}$/.test(f || '') ? f : '#2C100E';
         if (strich && strich.getAttribute('data-farbe') !== fz) {

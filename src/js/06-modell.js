@@ -573,8 +573,9 @@
     /* Runde 7, NK-02 Satzqualität je Vorlage: ausgewogener Umbruch (text-wrap: pretty) und Silbentrennung. Ohne Feld: keine Ausgabe (CSS gleich wie vorher). */
     if (v.satzqualitaet === true) c += 'text-wrap:pretty;hyphens:auto;-webkit-hyphens:auto;';
     var lu = linieCss(doc, v.linieUnten, 'bottom'), lo = linieCss(doc, v.linieOben, 'top'), ll = linieCss(doc, v.linieLinks, 'left');
-    var rahmen = !!(flaeche || lu || lo || ll);
-    if (flaeche) c += 'background-color:' + flaeche + ';';
+    var rahmen = !!(flaeche || v.flaecheArt || lu || lo || ll); /* Farbeimer */
+    if (v.flaecheArt && LW.fuellung) { var fc = LW.fuellung.css(doc, v.flaeche, v.flaecheArt); if (fc.backgroundColor) c += 'background-color:' + fc.backgroundColor + ';'; if (fc.backgroundImage) c += 'background-image:' + fc.backgroundImage + ';background-size:' + (fc.backgroundSize || 'auto') + ';background-repeat:' + (fc.backgroundRepeat || 'repeat') + ';'; } /* Farbeimer */
+    else if (flaeche) c += 'background-color:' + flaeche + ';';
     c += lu + lo + ll;
     if (rahmen) {
       /* Innenabstand: auf Seiten mit Linie innen + Abstand der Linie, sonst innen nur bei Fläche */
