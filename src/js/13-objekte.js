@@ -572,6 +572,29 @@
     return !!(r.gesperrt && r.name === 'Seitenhintergrund' && f && r.b >= f.b - 0.5 && r.h >= f.h - 0.5);
   }
   function pxZuMm(px) { return px / (LW.MM * (LW.zustand.zoom || 1)); }
+  /* Liegt der Mauspunkt im 5-px-Randstreifen des Rahmens (innen oder knapp aussen)? Rechnet die Drehung des Rahmens heraus. */
+  var RAND_PX = 5;
+  function amRahmenRand(r, rEl, e) {
+    if (!r || !rEl) return false;
+    var bx = rEl.getBoundingClientRect(), cx = bx.left + bx.width / 2, cy = bx.top + bx.height / 2;
+    var k = LW.MM * (LW.zustand.zoom || 1), hw = (+r.b || 0) * k / 2, hh = (+r.h || 0) * k / 2;
+    if (!hw || !hh) return false;
+    var w = -(+r.drehung || 0) * Math.PI / 180, dx = e.clientX - cx, dy = e.clientY - cy;
+    var lx = Math.abs(dx * Math.cos(w) - dy * Math.sin(w)), ly = Math.abs(dx * Math.sin(w) + dy * Math.cos(w));
+    if (lx > hw + 2 || ly > hh + 2) return false;
+    return hw - lx <= RAND_PX || hh - ly <= RAND_PX;
+  }
+  /* Zeiger «verschieben» über dem Rand eines freien Textrahmens, damit man sieht, dass ein Klick dort den Rahmen wählt */
+  var randZeigerEl = null;
+  function beiMausSchwebe(e) {
+    if (zug || gummi || dreh || e.buttons) return;
+    var t = e.target && e.target.closest ? e.target : null;
+    var tr = t && bearbeitbar() && !t.closest('.lw-griff-kasten') ? t.closest('.lw-rahmen[data-rahmen]:not(.lw-objekt):not(.lw-master)') : null;
+    var f = tr ? O.finde(tr.getAttribute('data-rahmen')) : null;
+    var an = !!(f && O.beweglich(f.rahmen) && !istFlaechenRahmen(f.rahmen, f.seite) && amRahmenRand(f.rahmen, tr, e));
+    if (randZeigerEl && (!an || randZeigerEl !== tr)) { randZeigerEl.classList.remove('lw-rand-zeiger'); randZeigerEl = null; }
+    if (an && randZeigerEl !== tr) { tr.classList.add('lw-rand-zeiger'); randZeigerEl = tr; }
+  }
   function beiMausAb(e) {
     if (e.button !== 0) return;
     var t = e.target.closest ? e.target : e.target.parentNode; if (!t || !t.closest) return;
@@ -584,7 +607,14 @@
     var id = kasten ? kasten.getAttribute('data-objekt') : obj ? obj.getAttribute('data-rahmen') : null;
     if (!id && !kasten) {   // Textrahmen als Mitglied einer Gruppe: Klick wählt die Gruppe (wer schon im Rahmen schreibt, schreibt weiter)
       var tr = t.closest('.lw-rahmen[data-rahmen]:not(.lw-objekt):not(.lw-master)');
-      if (tr && document.activeElement !== tr) { var ft = O.finde(tr.getAttribute('data-rahmen')); if (ft && ft.rahmen.gruppe && O.beweglich(ft.rahmen)) id = ft.rahmen.id; }
+      var ft = tr ? O.finde(tr.getAttribute('data-rahmen')) : null;
+      var tfFrei = !!(ft && O.beweglich(ft.rahmen) && !istFlaechenRahmen(ft.rahmen, ft.seite));
+      if (tr && document.activeElement !== tr && ft && ft.rahmen.gruppe && tfFrei) id = ft.rahmen.id;
+      /* Wunsch David 30.11.2026 (wie PowerPoint): Klick auf den Rand eines Textrahmens wählt den Rahmen; Umschalt- oder ⌘-Klick nimmt ihn
+         zur Auswahl dazu. Wer schon im Rahmen schreibt und nichts gewählt hat, erweitert mit Umschalt-Klick weiter die Textmarkierung. */
+      else if (tfFrei && (amRahmenRand(ft.rahmen, tr, e) || (zurAuswahl(e) && (wahl.length || document.activeElement !== tr)))) id = ft.rahmen.id;
+      /* Umschalt + Ziehen im Schreibbereich zieht ein Auswahlrechteck auf (ohne Ziehen bleibt Umschalt-Klick die Textmarkierung wie in Word) */
+      else if (e.shiftKey && !tfFrei) { var sG = t.closest('.lw-seite[data-seite]'); if (sG) { starteGummi(e, sG); return; } }
     }
     if (id) {
       var fid = O.finde(id);
@@ -1315,6 +1345,7 @@
   LW.an('start', function () {
     var b = document.getElementById('lw-seiten'); if (!b) return;
     b.addEventListener('mousedown', beiMausAb, true);
+    b.addEventListener('mousemove', beiMausSchwebe);
     b.addEventListener('keydown', beiTaste, true);
     document.addEventListener('keydown', beiTasteGlobal);
     b.addEventListener('contextmenu', beiKontext, true);

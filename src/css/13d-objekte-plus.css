@@ -35,6 +35,7 @@
 #lw-seiten .lw-gummiband{position:absolute;z-index:6;box-sizing:border-box;pointer-events:none;
   border:calc(1px * var(--gz,1)) solid var(--auswahl-strich,#B5651D);background:rgba(181,101,29,.12)}
 body.lw-gummiband-aktiv,body.lw-gummiband-aktiv #lw-seiten{user-select:none;-webkit-user-select:none;cursor:crosshair}
+#lw-seiten .lw-rahmen.lw-rand-zeiger{cursor:move}   /* Rand eines freien Textrahmens: Klick wählt den Rahmen (13-objekte.js amRahmenRand) */
 
 @media print{.lw-gummiband,.lw-schloss,.lw-dreh{display:none !important}}
 
