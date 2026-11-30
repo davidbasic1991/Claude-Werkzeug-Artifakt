@@ -254,6 +254,8 @@
         else v.farbe = istUeberschrift(id, v) ? f.ueberschrift : f.text;
       }
       NEUFELDER.forEach(function (k) { if (q[k] !== undefined && q[k] !== null) v[k] = kopie(q[k]); else delete v[k]; });
+      /* Tabstopps der Vorlage (Vertrag 1, seit 29.11.; Arbeitsblatt-Designs: Kopf und Auftrag). Nur setzen, wenn das Paket sie nennt; sonst bleiben vorhandene Stopps wie bisher */
+      if (q.tabs !== undefined && q.tabs !== null) { var tq = LW.normTabs ? LW.normTabs(kopie(q.tabs)) : kopie(q.tabs); if (tq) v.tabs = tq; }
       if (!abgel || v.ebene !== undefined) v.ebene = Math.max(0, Math.min(4, parseInt(v.ebene, 10) || 0));
       /* K-05a/b: Das Paket setzt alle Felder selbst. Die Basis-Vorlage ist ausdrücklich «keine» (null), damit das Aussehen genau dem Paket entspricht und eine
          spätere Änderung einer anderen Vorlage (z. B. «Standard») das Paketformat nicht unbemerkt verändert. Die Folgevorlage (Feld «folge») ändert das Paket
