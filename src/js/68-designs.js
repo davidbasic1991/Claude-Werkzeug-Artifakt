@@ -148,7 +148,7 @@
       var b = el('button', { type: 'button', class: 'lw-de-karte lw-w lw-wahlkarte', 'aria-pressed': an ? 'true' : 'false', title: d.beschreibung, data: { de: 'd' + i, design: d.name },
         'aria-label': 'Design «' + d.name + '»: ' + d.beschreibung + (an ? '. Aktuell gewählt.' : '') }, [
         vorschau(d.farben), el('span', { class: 'lw-de-name', text: d.name + (an ? ' (aktuell)' : '') })]);
-      b.addEventListener('click', function () { anwenden(d.name); neu('d' + i); });
+      b.addEventListener('click', function () { Promise.resolve(anwenden(d.name)).then(function () { neu('d' + i); }); });   /* mit Blatt-Design erst nach der Rückfrage neu zeichnen */
       gal.appendChild(b);
     });
     pfeile(gal);
@@ -165,14 +165,16 @@
     host.appendChild(el('p', { class: 'lw-de-stand', role: 'status', text: stand.join(' ') }));
     var eigen = ui.knopf('Eigene Farben …', 'ghost', function () { eigeneFarben(function () { neu('eigen'); }); });
     eigen.setAttribute('data-de', 'eigen');
-    var weg = ui.knopf('Design entfernen', 'ghost', function () { if (!aktuell && !doc.farben) { ui.toast('Es ist kein Design gewählt.', 'hinweis'); return; } entfernen(); neu('entfernen'); });
+    var weg = ui.knopf('Design entfernen', 'ghost', function () { if (!aktuell && !doc.farben) { ui.toast('Es ist kein Design gewählt.', 'hinweis'); return; } Promise.resolve(entfernen()).then(function () { neu('entfernen'); }); });
     weg.setAttribute('data-de', 'entfernen'); if (!aktuell && !doc.farben) weg.setAttribute('aria-disabled', 'true');
     host.appendChild(el('div', { class: 'lw-de-reihe' }, [eigen, weg]));
   }
 
   /* ---------- Eigene Farben ---------- */
-  function eigeneFarben(danach) {
+  function eigeneFarben(danach, opt) {
     if (!meldeGrund()) return false;
+    /* E20 a: mit Blatt-Design zuerst fragen, damit eingestellte Farben nicht nach einem «Nein» verloren gehen */
+    if (!(opt && opt.bestaetigt) && LW.zustand.doc.blattDesign) return blattFrage('Eigene Farben einstellen', function () { return eigeneFarben(danach, { bestaetigt: true }); });
     var doc = LW.zustand.doc, start = vollFarben(doc.farben), werte = {}, felder = {}, farbfelder = {};
     ROLLEN.forEach(function (r) { werte[r] = start[r]; });
     var fehler = el('p', { class: 'lw-fehlertext', role: 'alert', hidden: '' });
@@ -221,7 +223,7 @@
           else neuW[r] = h;
         });
         if (!ok) return false;
-        var res = anwendenFarben('Eigene Farben', neuW);
+        var res = anwendenFarben('Eigene Farben', neuW, { bestaetigt: true });
         if (danach) danach();
         return res !== false;
       } }] });

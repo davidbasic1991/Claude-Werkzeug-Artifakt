@@ -72,6 +72,17 @@ pruefe('Wechsel E3 b: altes Objektformat unbenutzt weg, neues da', !doc.objektfo
 pruefe('Wechsel: alter Schmuck weg, neuer da, eigenes Musterobjekt bleibt', doc.master.elemente.filter(function (r) { return r.schmuck; }).map(function (r) { return r.schmuck; }).join() === 'blatt-b' && doc.master.elemente.some(function (r) { return r.id === 'eigen'; }));
 pruefe('Wechsel: Blöcke unverändert (E19 a)', JSON.stringify(doc.seiten) === inhaltVorher);
 pruefe('Wechsel E2 b: Stand der behaltenen Vorlage bleibt «von Hand»', BD.aufDoc(doc, 'blatt-a', {}).behalten.indexOf('Hinweis') >= 0);
+/* Prüfdurchgang: Kopie einer Design-Vorlage (trägt die Marke mit) bleibt; vom Design gesetzte Vorlage, die es vorher gab, geht auf den Stand davor */
+var d5 = neuesDoc(); d5.vorlagen.zitat = { id: 'zitat', name: 'Zitat', groesse: 11, kursiv: true };
+k.LW.blattDesignDaten.push(paket('blatt-z', { zitat: { name: 'Zitat', groesse: 15 }, 'nur-z': { name: 'Nur Z', groesse: 9 }, 'nur-z2': { name: 'Nur Z2', groesse: 9, folge: 'nur-z' } }));
+BD.aufDoc(d5, 'blatt-z', {});
+d5.vorlagen['auftrag-kopie'] = kopie(d5.vorlagen.auftrag); d5.vorlagen['auftrag-kopie'].name = 'Auftrag (Kopie)';
+pruefe('Stand davor gemerkt (vorher.vorlagen, vorher.kopf)', d5.blattDesign.vorher && d5.blattDesign.vorher.vorlagen.zitat.groesse === 11 && 'farben' in d5.blattDesign.vorher.kopf);
+var e5 = BD.aufDoc(d5, 'blatt-a', {});
+pruefe('Kopie mit Marke bleibt beim Wechsel (E2 b), ohne Marke', d5.vorlagen['auftrag-kopie'] && !d5.vorlagen['auftrag-kopie'].ausDesign, e5);
+pruefe('Vorlage, die es vorher gab und das neue Design nicht setzt: Stand davor', d5.vorlagen.zitat.groesse === 11 && !d5.vorlagen.zitat.ausDesign, d5.vorlagen.zitat);
+pruefe('Vorlagen, die sich nur gegenseitig als folge nennen, fallen zusammen weg', !d5.vorlagen['nur-z'] && !d5.vorlagen['nur-z2'], e5);
+pruefe('Stand davor wird beim Wechsel weitergereicht', d5.blattDesign.vorher.vorlagen.zitat.groesse === 11);
 /* Schmuck in weiteren Mustern wird beim Wechsel auch entfernt */
 doc.muster = { m1: { id: 'm1', elemente: [{ id: 'alt', schmuck: 'blatt-a' }, { id: 'eigen2' }] } };
 BD.aufDoc(doc, 'blatt-b', {});

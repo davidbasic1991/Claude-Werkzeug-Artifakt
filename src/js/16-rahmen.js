@@ -410,7 +410,7 @@
     fuelleVorlagen();
     titelFeld = el('label', { class: 'lw-feld' }, [el('span', { text: 'Titel' }), name]);
     lpHinweis = el('p', { class: 'lw-text-leise', id: 'lw-neu-lp-hinweis', text: 'Wähle die HTML-Datei deines Dossiers. Sie bringt das Design mit.' }); lpHinweis.hidden = true;
-    ui.dialog({ titel: 'Neues Dokument', breite: blattZeile ? 640 : 520,
+    ui.dialog({ titel: 'Neues Dokument', breite: blattZeile ? 640 : 520, beimSchliessen: function () { if (blattKarten) blattKarten.ende(); },
       inhalt: el('div', { class: 'lw-feldgruppe' }, [titelFeld, el('div', { class: 'lw-feld' }, [el('span', { text: 'Art' }), seg]), blattZeile, musterZeile, vorlageZeile, lpHinweis]),
       knoepfe: [{ text: 'Abbrechen', art: 'ghost' }, { text: 'Anlegen', art: 'haupt', id: 'anlegen', aktion: function () {
         if (art === 'lernpfad') { LW.fuehreAus('import.html'); return; }

@@ -34,6 +34,13 @@ const schmuck = page => page.evaluate(() => { const d = LW.zustand.doc; return (
   pruefe('Kartenreihe: «Kein Design» + 3 Designs', karten.length === 4 && karten[0].id === '', karten);
   pruefe('Miniaturen mit Seite und Schmuck', karten.slice(1).every(k => k.mini === 1 && k.schmuck > 0), karten);
   pruefe('«Leeres Blatt / Mit Musterblatt» erst nach Wahl eines Designs', await page.$eval('.lw-neu-muster', e => e.hidden));
+  const css1 = await page.$eval('.lw-bd-karten style.lw-bd-mini-css', e => e.textContent.length);
+  const vorschau = page.locator('.lw-dialog [data-knopf="vorlage-vorschau"]');
+  if (await vorschau.count()) { await vorschau.click(); await warte(page, 1200); await page.keyboard.press('Escape'); await warte(page, 400); }
+  const css2 = await page.$eval('.lw-bd-karten style.lw-bd-mini-css', e => e.textContent.length);
+  pruefe('Miniaturen behalten ihr eigenes CSS nach «Mit Vorschau wählen …» (Prüfdurchgang)', css1 > 0 && css2 === css1, { css1, css2 });
+  const retroBild = await page.$$eval('.lw-bd-karte[data-bd="blatt-retro"] img.lw-bd-mini-bild', l => l.length);
+  pruefe('Retro-Miniatur zeigt den Bild-Schmuck (Sonne)', retroBild >= 1, retroBild);
   await page.click('.lw-dialog button[data-art="praesentation"]'); await warte(page, 200);
   pruefe('Präsentation: keine Kartenreihe (E8 a)', await page.$eval('.lw-neu-blatt', e => e.hidden));
   await page.click('.lw-dialog button[data-art="dokument"]'); await warte(page, 200);
@@ -89,6 +96,8 @@ const schmuck = page => page.evaluate(() => { const d = LW.zustand.doc; return (
   const jaKnopf = page.locator('.lw-dialog button:has-text("Design «Sand» anwenden")').last();
   if (await jaKnopf.count()) { await jaKnopf.click(); await warte(page, 500); }
   pruefe('Farbdesign nach Ja: Blatt-Design beendet', await page.evaluate(() => !LW.zustand.doc.blattDesign && LW.zustand.doc.design === 'Sand'));
+  const sandAkt = await page.evaluate(() => { const k = document.querySelector('.lw-de-karte[data-design="Sand"]'); return k ? k.getAttribute('aria-pressed') : 'kein Dialog'; });
+  pruefe('Dialog «Designs» zeigt danach «Sand» als aktuell', sandAkt === 'true' || sandAkt === 'kein Dialog', sandAkt);
   await page.evaluate(() => LW.rueckgaengig()); await warte(page, 500);
   pruefe('⌘Z nach Farbdesign: Blatt-Design zurück', await page.evaluate(() => !!LW.zustand.doc.blattDesign));
 
@@ -102,8 +111,9 @@ const schmuck = page => page.evaluate(() => { const d = LW.zustand.doc; return (
 
   console.log('Kein Design');
   await page.evaluate(() => LW.blattDesign.entfernen()); await warte(page, 500);
-  r = await page.evaluate(() => { const d = LW.zustand.doc; return { bd: !!d.blattDesign, farben: !!d.farben, aus: Object.keys(d.vorlagen).filter(k => d.vorlagen[k].ausDesign).length, titel: d.vorlagen.titel.groesse }; });
+  r = await page.evaluate(() => { const d = LW.zustand.doc; return { bd: !!d.blattDesign, farben: !!d.farben, aus: Object.keys(d.vorlagen).filter(k => d.vorlagen[k].ausDesign).length, titel: d.vorlagen.titel.groesse, std: d.vorlagen.standard.groesse, zitat: d.vorlagen.zitat && d.vorlagen.zitat.farbe, zitatSchrift: d.vorlagen.zitat && d.vorlagen.zitat.schrift, master: !!d.master }; });
   pruefe('«Kein Design»: Merker, Schmuck, Farben und Marken weg, Titel auf Vorgabe', !r.bd && !r.farben && r.aus === 0 && r.titel === 26 && (await schmuck(page)).length === 0, r);
+  pruefe('«Kein Design»: Stand vor dem Design (Standard 12 pt, Zitat in Farbe und Schrift wie vorher, kein leeres Muster)', r.std === 12 && r.zitat === '#2C100E' && r.zitatSchrift === 'Century Gothic' && !r.master, r);
   pruefe('«Kein Design»: Inhalt gleich', (await inhalt(page)) === vor);
 
   console.log('Frei geschrieben, mehrseitig (Ziel 5)');

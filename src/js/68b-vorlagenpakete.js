@@ -522,7 +522,8 @@
     var seiten = p.fuer === 'praesentation' ? (opt.alleFolien ? doc.seiten : [doc.seiten[opt.folie || 1] || doc.seiten[0]]) : [doc.seiten[0]];
     var hMm = p.fuer === 'praesentation' ? doc.format.h : Math.min(doc.format.h, opt.ausschnittMm || doc.format.h);
     /* zuerst, was 94-master.css im Editor aus den Designfarben macht (Seitengrund, Tabellen), dann dieselben Regeln wie der Editor (LW.vorlagenCss) */
-    stilElement().textContent += W + '{background-color:' + LW.farbe(doc, '@hintergrund', '#FFFFFF') + ';color:' + LW.farbe(doc, '@text', '#2C100E') + '}\n' +
+    /* opt.stilEl: eigenes <style> des Aufrufers (Blatt-Designs, 68e); es geht mit dessen Dialog weg */
+    (opt.stilEl || stilElement()).textContent += W + '{background-color:' + LW.farbe(doc, '@hintergrund', '#FFFFFF') + ';color:' + LW.farbe(doc, '@text', '#2C100E') + '}\n' +
       W + ' table.lw-tabelle{color:' + LW.farbe(doc, '@text', '#2C100E') + '}' + W + ' .lw-tabelle th,' + W + ' .lw-tabelle td{border-color:' + LW.farbe(doc, '@linie', '#8A6F63') + '}' +
       W + ' .lw-tabelle th{background:' + LW.farbe(doc, '@flaeche', '#EFE6D8') + ';color:' + LW.farbe(doc, '@text', '#2C100E') + '}\n' + LW.vorlagenCss(doc, W);
     var huelle = el('div', { class: 'lw-vp-mini', 'aria-hidden': 'true' });

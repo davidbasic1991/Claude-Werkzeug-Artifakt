@@ -116,7 +116,7 @@ Grundlage: `aenderungen/arbeitsblatt-designs/PLAN.md` (9edd09a) und `ENTSCHEIDUN
 | `muster` | `{ bloecke: [ block, … ] }` | Das Musterblatt-Gerüst (E6 c): fertige Blöcke im Modellformat (absatz mit `vorlage` und `html` inkl. Tabstopps, kasten `art:'info'`, tabelle mit Format, feld). Ids und Feldnamen vergibt A beim Einsetzen neu. Daraus zeichnet A auch die Miniatur. |
 
 **Im Dokument (Opus A setzt, alle Felder freiwillig):**
-- `doc.blattDesign = { id, name, fassung, stand }`. Fehlt es, gilt kein Blatt-Design, und alles bleibt wie bisher (Ziel 6). `stand = { vorlagenId: Signatur }` hält fest, wie eine Vorlage aussah, als das Design sie gesetzt hat (Erkennung «von Hand geändert», E2 b; nur 68e liest es).
+- `doc.blattDesign = { id, name, fassung, stand }`. Fehlt es, gilt kein Blatt-Design, und alles bleibt wie bisher (Ziel 6). `stand = { vorlagenId: Signatur }` hält fest, wie eine Vorlage aussah, als das Design sie gesetzt hat (Erkennung «von Hand geändert», E2 b; nur 68e liest es). `vorher = { kopf, vorlagen, formate }` hält den Stand vor dem ersten Blatt-Design fest; «Kein Design» stellt ihn für unveränderte Vorlagen wieder her (nur 68e).
 - `doc.vorlagen[id].ausDesign = '<paket-id>'` an jeder Vorlage, die das Design angelegt oder gesetzt hat. Daran erkennt die Galerie die Vorlagen des Designs (17c).
 - `doc.objektformate[id].ausDesign = '<paket-id>'`, ebenso.
 - `doc.master.elemente[i].schmuck = '<paket-id>'`: Schmuck des Designs als Musterobjekt im Muster «standard» (E9 M). `anker`, `vollBreite` und `schmuckSeite` werden mitkopiert.

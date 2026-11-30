@@ -40,7 +40,7 @@
     if (!doc || !Array.isArray(doc.seiten)) return da;
     doc.seiten.forEach(function (s) {
       (s.rahmen || []).forEach(function (r) {
-        (r.bloecke || []).forEach(function (b) { if (b && b.vorlage) da[b.vorlage] = 1; });
+        ((LW.rahmenBloecke ? LW.rahmenBloecke(r, doc) : r['bloecke']) || []).forEach(function (b) { if (b && b.vorlage) da[b.vorlage] = 1; });   /* auch Blöcke im Textfluss (doc.stories) */
       });
     });
     return da;

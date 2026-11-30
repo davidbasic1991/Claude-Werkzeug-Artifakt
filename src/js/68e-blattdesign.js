@@ -32,14 +32,29 @@
   function esc(id) { return String(id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   /* Wird eine Vorlage bzw. ein Objektformat irgendwo benutzt? (Blöcke auf Seiten, in Stories, Muster; Zeichenvorlagen im Text; Basis/Folge anderer Vorlagen) */
   function inhaltText(doc) { return JSON.stringify([doc.seiten || [], doc.stories || null, doc.master || null, doc.muster || null]); }
-  function vorlageBenutzt(doc, txt, id) {
+  function vorlageBenutzt(doc, txt, id, ausser) {
     var e = esc(id);
     if (new RegExp('"vorlage":"' + e + '"').test(txt) || new RegExp('data-zv=\\\\"' + e + '\\\\"').test(txt)) return true;
-    return Object.keys(doc.vorlagen || {}).some(function (k) { var v = doc.vorlagen[k]; return k !== id && v && (v.basis === id || v.folge === id); });
+    return Object.keys(doc.vorlagen || {}).some(function (k) { var v = doc.vorlagen[k]; return k !== id && !(ausser && ausser[k]) && v && (v.basis === id || v.folge === id); });
+  }
+  /* Kandidaten löschen, die nichts benutzt; eine Vorlage, die nur eine ebenfalls wegfallende Vorlage als basis/folge nennt, fällt mit weg -> gelöschte Namen */
+  function unbenutzteWeg(doc, kandidaten) {
+    var txt = inhaltText(doc), R = {}, n = [];
+    kandidaten.forEach(function (k) { if (doc.vorlagen[k]) R[k] = 1; });
+    var geaendert = true;
+    while (geaendert) {
+      geaendert = false;
+      Object.keys(R).forEach(function (k) { if (vorlageBenutzt(doc, txt, k, R)) { delete R[k]; geaendert = true; } });
+    }
+    kandidaten.forEach(function (k) {
+      if (!doc.vorlagen[k]) return;
+      if (R[k]) { n.push(doc.vorlagen[k].name || k); delete doc.vorlagen[k]; } else delete doc.vorlagen[k].ausDesign;
+    });
+    return n;
   }
   function formatBenutzt(doc, txt, id) {
     var e = esc(id);
-    if (new RegExp('"format":"' + e + '"').test(txt)) return true;
+    if (new RegExp('"(objekt)?format":"' + e + '"').test(txt)) return true;   /* block.format, zelle.format, rahmen.objektformat */
     return Object.keys(doc.objektformate || {}).some(function (k) { var f = doc.objektformate[k]; return k !== id && f && f.basis === id; });
   }
 
@@ -82,15 +97,19 @@
     var p = BD.finde(id); if (!p || !doc) return Promise.resolve({});
     var key = doc.id + '|' + p.id + '|' + (p.fassung || 1);
     if (medienCache[key]) return medienCache[key];
-    var out = {}, kette = Promise.resolve();
+    var out = {}, kette = Promise.resolve(), fehler = 0;
     (p.schmuck || []).forEach(function (r, i) {
       if (!r || r.typ !== 'bild' || !r.datenUrl || !LW.medien) return;
       kette = kette.then(function () {
         return bildAusDatenUrl(r.datenUrl, p.name + ' Schmuck').then(function (m) { return LW.medien.speichere(m, doc.id); }).then(function (m) { out[i] = m.id; })
-          .catch(function (e) { console.error('LW Blatt-Design: Bild des Schmucks', e); });
+          .catch(function (e) { fehler++; console.error('LW Blatt-Design: Bild des Schmucks', e); });
       });
     });
-    medienCache[key] = kette.then(function () { return out; });
+    /* nur ein vollständiges Ergebnis merken; sonst versucht das nächste Anwenden es neu */
+    medienCache[key] = kette.then(function () {
+      if (fehler) { delete medienCache[key]; ui.toast(fehler === 1 ? 'Ein Bild des Seitenschmucks liess sich nicht ablegen. Das Design gilt ohne dieses Bild; wende es später nochmals an.' : fehler + ' Bilder des Seitenschmucks liessen sich nicht ablegen. Das Design gilt ohne sie; wende es später nochmals an.', 'hinweis'); }
+      return out;
+    });
     return medienCache[key];
   };
 
@@ -118,6 +137,11 @@
       if (v && v.ausDesign === alt.id && stand[k] && sig(v) !== stand[k] && pv[k]) { hand[k] = kopie(v); handNamen.push(v.name || k); }
     });
     var altV = alt ? Object.keys(doc.vorlagen || {}).filter(function (k) { return doc.vorlagen[k] && doc.vorlagen[k].ausDesign === alt.id; }) : [];
+    /* Stand vor dem ersten Blatt-Design (für «Kein Design»): Kopf und alle Vorlagen; bei einem Wechsel wird er weitergereicht */
+    var vorher = alt ? (alt.vorher || null) : {
+      kopf: { farben: kopie(doc.farben), design: doc.design, designFarben: kopie(doc.designFarben), stil: kopie(doc.stil), vorlagenpaket: kopie(doc.vorlagenpaket), master: !!doc.master, raender: kopie(doc.raender) },
+      vorlagen: kopie(doc.vorlagen || {}), formate: Object.keys(doc.objektformate || {})
+    };
     var altF = alt ? Object.keys(doc.objektformate || {}).filter(function (k) { return doc.objektformate[k] && doc.objektformate[k].ausDesign === alt.id; }) : [];
     schmuckWeg(doc);
     delete doc.blattDesign;   // damit VP.aufDoc das Blatt-Design nicht als «fremdes Paket» beendet (p.blatt ist ohnehin gesetzt)
@@ -137,17 +161,21 @@
         f.id = k; f.ausDesign = p.id; doc.objektformate[k] = f;
       });
     }
-    /* E3 b: Vorlagen und Formate des alten Designs, die das neue nicht hat und die nichts benutzt, fallen weg */
-    var txt = inhaltText(doc), entfernt = [];
+    /* E3 b: Vorlagen des alten Designs, die das neue nicht hat: von Hand geänderte (und Kopien) bleiben ohne Marke (E2 b); unveränderte, die es vor dem
+       Design schon gab, gehen auf den Stand davor zurück; vom Design angelegte fallen weg, wenn nichts sie benutzt */
+    var kandidaten = [];
     altV.forEach(function (k) {
-      if (pv[k] || standardIds()[k] || !doc.vorlagen[k]) return;
-      if (vorlageBenutzt(doc, txt, k)) { delete doc.vorlagen[k].ausDesign; return; }
-      entfernt.push(doc.vorlagen[k].name || k); delete doc.vorlagen[k];
+      var v = doc.vorlagen[k]; if (pv[k] || !v) return;
+      if (!stand[k] || sig(v) !== stand[k]) { delete v.ausDesign; return; }
+      if (vorher && vorher.vorlagen[k]) { doc.vorlagen[k] = kopie(vorher.vorlagen[k]); return; }
+      if (!vorher && standardIds()[k]) { delete v.ausDesign; return; }
+      kandidaten.push(k);
     });
+    var entfernt = unbenutzteWeg(doc, kandidaten), txt = inhaltText(doc);
     altF.forEach(function (k) {
       if ((p.objektformate && p.objektformate[k]) || !doc.objektformate[k]) return;
       if (formatBenutzt(doc, txt, k)) { delete doc.objektformate[k].ausDesign; return; }
-      entfernt.push(doc.objektformate[k].name || k); delete doc.objektformate[k];
+      delete doc.objektformate[k];   /* nicht in der Meldung: das neue Design bringt meist ein gleichnamiges Format */
     });
     /* Schmuck (E9 M) ins Muster «standard», hinter alle übrigen Musterobjekte */
     if (Array.isArray(p.schmuck) && p.schmuck.length) {
@@ -158,6 +186,7 @@
       doc.master.elemente = neu.concat(doc.master.elemente);
     }
     doc.blattDesign = { id: p.id, name: p.name, fassung: +p.fassung || 1, stand: neuStand };
+    if (vorher) doc.blattDesign.vorher = vorher;
     return { behalten: handNamen, entfernt: entfernt };
   };
 
@@ -235,19 +264,32 @@
     var g = grund(); if (g !== true) { ui.toast(g, 'hinweis'); return Promise.resolve(false); }
     var d0 = LW.zustand.doc, alt = BD.aktuell(d0);
     if (!alt) { ui.toast('Es gilt kein Blatt-Design.', 'hinweis'); return Promise.resolve(false); }
+    var p = BD.finde(alt.id);
     var ok = LW.aendern('Kein Blatt-Design', function (doc) {
-      var stand = alt.stand || {}, std = LW.standardVorlagen();
+      var stand = alt.stand || {}, std = LW.standardVorlagen(), vorher = alt.vorher || null, df = doc.designFarben || {};
       var vomDesign = Object.keys(doc.vorlagen || {}).filter(function (k) { return doc.vorlagen[k] && doc.vorlagen[k].ausDesign === alt.id; });
       var unveraendert = {}; vomDesign.forEach(function (k) { if (stand[k] && sig(doc.vorlagen[k]) === stand[k]) unveraendert[k] = 1; });
-      var wegF = Object.keys(doc.objektformate || {}).filter(function (k) { return doc.objektformate[k] && doc.objektformate[k].ausDesign === alt.id; });
-      BD.beenden(doc);
-      var txt = inhaltText(doc);
-      vomDesign.forEach(function (k) {
-        if (std[k]) { if (unveraendert[k]) doc.vorlagen[k] = kopie(std[k]); return; }   /* Standardvorlagen: zurück auf die Vorgabe, ausser von Hand geändert (E2 b) */
-        if (!vorlageBenutzt(doc, txt, k)) delete doc.vorlagen[k];                          /* Vorlagen des Designs: unbenutzte fallen weg (E3 b) */
+      var wegF = Object.keys(doc.objektformate || {}).filter(function (k) { return doc.objektformate[k] && doc.objektformate[k].ausDesign === alt.id && !(vorher && vorher.formate.indexOf(k) >= 0); });
+      /* Vorlagen, die das Design nicht selbst gesetzt hat: Schrift und Farbe, die VP.aufDoc dazu gesetzt hat, zurück auf den Stand davor */
+      if (vorher) Object.keys(doc.vorlagen).forEach(function (k) {
+        var v = doc.vorlagen[k], a = vorher.vorlagen[k]; if (!v || !a || v.ausDesign === alt.id) return;
+        if (p && v.schrift !== a.schrift && (v.schrift === p.schrift || v.schrift === p.schriftTitel)) { if (a.schrift === undefined) delete v.schrift; else v.schrift = a.schrift; }
+        if (v.farbe !== a.farbe && df[k] && String(v.farbe || '').toUpperCase() === String(df[k]).toUpperCase()) { if (a.farbe === undefined) delete v.farbe; else v.farbe = a.farbe; }
       });
+      BD.beenden(doc);
+      var kandidaten = [];
+      vomDesign.forEach(function (k) {
+        if (!unveraendert[k]) return;                                        /* von Hand geändert: bleibt (E2 b) */
+        if (vorher && vorher.vorlagen[k]) { doc.vorlagen[k] = kopie(vorher.vorlagen[k]); return; }   /* gab es vorher: Stand davor */
+        if (!vorher && std[k]) { doc.vorlagen[k] = kopie(std[k]); return; }   /* älteres Dokument ohne Stand davor: Vorgabe */
+        kandidaten.push(k);                                                    /* vom Design angelegt: weg, wenn unbenutzt (E3 b) */
+      });
+      unbenutzteWeg(doc, kandidaten);
+      var txt = inhaltText(doc);
       wegF.forEach(function (k) { if (!formatBenutzt(doc, txt, k)) delete doc.objektformate[k]; });
-      delete doc.farben; delete doc.design; delete doc.designFarben; delete doc.stil; delete doc.vorlagenpaket;
+      var kopf = vorher ? vorher.kopf : {};
+      ['farben', 'design', 'designFarben', 'stil', 'vorlagenpaket'].forEach(function (f) { if (kopf[f] === undefined || kopf[f] === null) delete doc[f]; else doc[f] = kopie(kopf[f]); });
+      if (vorher && !kopf.master && doc.master && !(doc.master.elemente || []).length && doc.master.hintergrund == null) delete doc.master;
     });
     if (ok) (ui.geloescht ? ui.geloescht('Das Blatt-Design ist entfernt. Text und Eingaben sind unverändert.') : ui.toast('Das Blatt-Design ist entfernt.', 'ok'));
     return Promise.resolve(!!ok);
@@ -264,10 +306,19 @@
     }
     return doc;
   };
-  BD.miniatur = function (id, breitePx) {
+  /* stilEl: eigenes <style> (aus BD.karten), damit das CSS der Miniaturen nicht im gemeinsamen Element der Paket-Galerie wächst oder mit ihr verschwindet */
+  BD.miniatur = function (id, breitePx, stilEl) {
     var p = BD.finde(id); if (!p || !LW.vorlagenpakete || !LW.vorlagenpakete.miniatur) return el('div', { class: 'lw-bd-leer' });
-    try { return LW.vorlagenpakete.miniatur(p, breitePx, { doc: BD.probe(p.id), mitSchmuck: true }); }
+    var m;
+    try { m = LW.vorlagenpakete.miniatur(p, breitePx, { doc: BD.probe(p.id), mitSchmuck: true, stilEl: stilEl }); }
     catch (e) { console.error('LW Blatt-Design Miniatur', e); return el('div', { class: 'lw-bd-leer' }); }
+    /* Bild-Schmuck (E11 b) hat in der Probe kein Medium: als Bild aus der data:-Adresse an seine Stelle legen (Lage in mm auf A4 hoch) */
+    var sEl = m.querySelector('.lw-vp-seite');
+    if (sEl) (p.schmuck || []).forEach(function (r) {
+      if (!r || r.typ !== 'bild' || !r.datenUrl || r.schmuckSeite === 'folge') return;
+      sEl.appendChild(el('img', { src: r.datenUrl, alt: '', 'aria-hidden': 'true', class: 'lw-bd-mini-bild', style: { position: 'absolute', left: (+r.x || 0) + 'mm', top: (+r.y || 0) + 'mm', width: (+r.b || 10) + 'mm', height: (+r.h || 10) + 'mm', pointerEvents: 'none' } }));
+    });
+    return m;
   };
   /* Miniatur von «Kein Design»: leeres Blatt */
   function leerMini(breitePx) {
@@ -281,17 +332,19 @@
     opt = opt || {};
     var gewaehlt = opt.gewaehlt || null, breite = opt.breite || 120;
     var reihe = el('div', { class: 'lw-bd-karten', role: 'radiogroup', 'aria-label': 'Blatt-Design' });
+    var stilEl = el('style', { class: 'lw-bd-mini-css' }); reihe.appendChild(stilEl);   /* geht mit dem Dialog weg */
     var eintraege = [{ id: null, name: 'Kein Design' }].concat(BD.liste());
     var knoepfe = [];
     function markiere() { knoepfe.forEach(function (k) { var an = (k.getAttribute('data-bd') || null) === (gewaehlt || null) || (!gewaehlt && k.getAttribute('data-bd') === ''); k.setAttribute('aria-checked', an ? 'true' : 'false'); k.tabIndex = an ? 0 : -1; }); }
     var beobachter = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(function (ein) {
-      ein.forEach(function (e) { if (!e.isIntersecting) return; var t = e.target; beobachter.unobserve(t); var id = t.getAttribute('data-bd-mini'); t.textContent = ''; t.appendChild(BD.miniatur(id, breite)); });
+      if (!reihe.isConnected) { beobachter.disconnect(); return; }
+      ein.forEach(function (e) { if (!e.isIntersecting) return; var t = e.target; beobachter.unobserve(t); var id = t.getAttribute('data-bd-mini'); t.textContent = ''; t.appendChild(BD.miniatur(id, breite, stilEl)); });
     }, { rootMargin: '200px' }) : null;
     eintraege.forEach(function (d) {
       var platz = el('span', { class: 'lw-bd-bild', data: d.id ? { 'bd-mini': d.id } : {} });
       if (!d.id) platz.appendChild(leerMini(breite));
       else if (beobachter) { platz.style.width = breite + 'px'; platz.style.height = Math.round(breite * 297 / 210) + 'px'; beobachter.observe(platz); }
-      else platz.appendChild(BD.miniatur(d.id, breite));
+      else platz.appendChild(BD.miniatur(d.id, breite, stilEl));
       var k = el('button', { type: 'button', role: 'radio', class: 'lw-bd-karte lw-w lw-wahlkarte', 'aria-checked': 'false', data: { bd: d.id || '' },
         'aria-label': d.id ? 'Blatt-Design «' + d.name + '»' + (opt.aktuell === d.id ? ', aktuell' : '') : 'Kein Blatt-Design' }, [
         platz, el('span', { class: 'lw-bd-name', text: d.name + (opt.aktuell && opt.aktuell === d.id ? ' (aktuell)' : '') })]);
@@ -304,7 +357,7 @@
       e.preventDefault(); e.stopPropagation(); var n = knoepfe[(i + r + knoepfe.length) % knoepfe.length]; n.focus(); n.click();
     });
     markiere();
-    return { el: reihe, wert: function () { return gewaehlt; }, setze: function (id) { gewaehlt = id || null; markiere(); } };
+    return { el: reihe, wert: function () { return gewaehlt; }, setze: function (id) { gewaehlt = id || null; markiere(); }, ende: function () { if (beobachter) beobachter.disconnect(); } };
   };
 
   /* ---------- Dialog «Blatt-Design» (Wechsel im Dokument) ---------- */
@@ -320,7 +373,7 @@
       karten.el,
       el('label', { class: 'lw-bd-schalter', for: 'lw-bd-raender' }, [raender, el('span', { text: 'Seitenränder des Designs übernehmen' })])
     ]);
-    dlg = ui.dialog({ titel: 'Blatt-Design', breite: 760, klasse: 'lw-dialog--blattdesign', inhalt: inhalt, beimSchliessen: function () { dlg = null; }, knoepfe: [
+    dlg = ui.dialog({ titel: 'Blatt-Design', breite: 760, klasse: 'lw-dialog--blattdesign', inhalt: inhalt, beimSchliessen: function () { dlg = null; karten.ende(); }, knoepfe: [
       { text: 'Abbrechen', art: 'ghost', id: 'zu' },
       { text: 'Anwenden', art: 'haupt', id: 'anwenden', aktion: function () {
         var w = karten.wert(), a = BD.aktuell(LW.zustand.doc);
