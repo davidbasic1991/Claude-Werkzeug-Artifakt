@@ -1,8 +1,10 @@
 /* == 16c-tabs.css == */
 /* 16c-tabs: Leiste mit Dokument-Tabs im Editor, unter dem Menüband. Gleiche Sprache wie die Kopfleiste: dunkles Glas, Pillen.
    Nur Variablen aus 00-werte.css. Aktiver Tab = Sandfläche mit dunkler Schrift (hoher Kontrast), die anderen Sand auf Braun. */
-.lw-tabs{flex:none;display:flex;align-items:center;gap:var(--a1);min-height:40px;padding:var(--a1);margin:0;border-radius:var(--r-pille);
-  background-color:rgba(var(--aussen),var(--deck-aussen));box-shadow:inset 0 0 0 1px var(--rahmen-2);
+.lw-tabs-zeile{flex:none;display:flex;align-items:center;gap:var(--a1);min-height:40px;padding:var(--a1);margin:0;border-radius:var(--r-pille);
+  background-color:rgba(var(--aussen),var(--deck-aussen));box-shadow:inset 0 0 0 1px var(--rahmen-2)}
+.lw-tabs-zeile[hidden]{display:none}
+.lw-tabs{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:var(--a1);margin:0;
   overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;font-size:var(--fs-klein);line-height:var(--lh-klein);font-weight:var(--fett-grund);color:var(--text)}
 .lw-tabs[hidden]{display:none}
 .lw-tab{position:relative;flex:0 1 220px;min-width:96px;display:flex;align-items:center;gap:var(--a2);height:32px;padding:0 var(--a1) 0 var(--a3);
@@ -28,3 +30,8 @@
 .lw-tab--vor::before{left:-3px}
 .lw-tab--nach::after{right:-3px}
 @media (prefers-reduced-motion:no-preference){.lw-tab{transition:background-color .12s}}
+/* «+» am Ende der Leiste: öffnet das Menü «Neues Dokument / Zuletzt geöffnet / Bibliothek» */
+.lw-tabs-plus{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;color:var(--text)}
+.lw-tabs-plus .lw-sym{width:var(--sym-m);height:var(--sym-m)}
+.lw-tabs-plus:hover,.lw-tabs-plus[aria-expanded="true"]{background-color:var(--rahmen-2)}
+.lw-tabs-plus:focus-visible{outline:2px solid var(--fokus);outline-offset:-2px}

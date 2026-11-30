@@ -131,6 +131,15 @@ function dok(id, titel, extra) { var d = { id: id, titel: titel || id, art: 'dok
   await w5.LW.dokTabs.pruefen();
   gleich('ohne LW.ablage läuft es', ids(w5), ['a']);
 
+  /* «+»: zuletzt geöffnete Dokumente ohne Tab */
+  var liste6 = [{ id: 'a', titel: 'A', geaendert: '2026-11-30T10' }, { id: 'k', titel: 'K', geaendert: '2026-11-30T11', korb: 1 }, { id: 'h', titel: 'H', geaendert: '2026-11-30T12', art: 'htmldossier' }];
+  for (var n = 1; n <= 10; n++) liste6.push({ id: 'x' + n, titel: 'X' + n, geaendert: '2026-11-29T' + (n < 10 ? '0' + n : n) });
+  var w6 = bauen(null, liste6); laden(w6, dok('a'));
+  var z6 = await w6.LW.dokTabs.zuletztOhneTab();
+  gleich('«+»: ohne offene, Papierkorb, Original-Dossier; neueste zuerst; höchstens 8', z6.map(function (e) { return e.id; }), ['x10', 'x9', 'x8', 'x7', 'x6', 'x5', 'x4', 'x3']);
+  var w7 = bauen(null, undefined);
+  gleich('«+» ohne Ablage: leer', await w7.LW.dokTabs.zuletztOhneTab(), []);
+
   console.log((fehler ? 'FEHLER: ' + fehler + ' von ' : '') + (ok + fehler) + ' Prüfungen' + (fehler ? '' : ' bestanden'));
   process.exit(fehler ? 1 : 0);
 })();

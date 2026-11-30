@@ -75,7 +75,8 @@
       if (af && box.contains(af)) { hatFokus = true; var te = af.closest ? af.closest('[role="tab"]') : null; fid = te ? te.getAttribute('data-id') : null; }
     } catch (e) { /* egal */ }
     while (box.firstChild) box.removeChild(box.firstChild);
-    box.hidden = tabs.length === 0;
+    var zeile = box.parentNode && box.parentNode.id === 'lw-tabs-zeile' ? box.parentNode : null;
+    if (zeile) { zeile.hidden = tabs.length === 0; box.hidden = false; plusAnhaengen(zeile); } else box.hidden = tabs.length === 0;
     if (fokusId === null || index(fokusId) < 0) fokusId = index(aktiv) >= 0 ? aktiv : (tabs[0] ? tabs[0].id : null);
     var aktivEl = null, fokusEl = null;
     tabs.forEach(function (t) {
@@ -224,6 +225,49 @@
     wechsleRelativ(ev.shiftKey ? -1 : 1);
   }
 
+  /* ---------- «+» neben der Tab-Liste (Wunsch David 30.11.2026) ----------
+     Ausserhalb von role=tablist (dort sind nur Tabs erlaubt) und ausserhalb des Rollbereichs; einmal erzeugt, damit Menü-Zustand und Fokus beim Neuzeichnen bleiben. */
+  var plusKnopf = null, menuWarOffen = false;
+  function plusAnhaengen(zeile) {
+    if (!plusKnopf) {
+      plusKnopf = ui.el('button', {
+        type: 'button', class: 'lw-tabs-plus', 'aria-label': 'Dokument öffnen oder neu anlegen', 'aria-haspopup': 'menu', title: 'Dokument öffnen oder neu anlegen',
+        on: {
+          /* pointerdown kommt vor dem mousedown, mit dem 02-ui.js das offene Menü schliesst: so schliesst ein zweiter Klick das Menü, statt es neu zu öffnen */
+          pointerdown: function () { menuWarOffen = plusKnopf.getAttribute('aria-expanded') === 'true'; },
+          click: function () { if (menuWarOffen) { menuWarOffen = false; return; } plusMenue(plusKnopf); }
+        }
+      }, ui.sym('plus'));
+    }
+    if (plusKnopf.parentNode !== zeile) zeile.appendChild(plusKnopf);
+  }
+
+  /* ---------- Menü am «+» ---------- */
+  var MAX_ZULETZT = 8;
+  function zuletztOhneTab() {
+    if (!LW.ablage || !LW.ablage.liste) return Promise.resolve([]);
+    var p;
+    try { p = Promise.resolve(LW.ablage.liste()); } catch (e) { return Promise.resolve([]); }
+    return p.then(function (l) {
+      return (Array.isArray(l) ? l : []).filter(function (e) { return e && !e.korb && e.art !== 'htmldossier' && index(e.id) < 0; })
+        .sort(function (a, b) { return String(b.geaendert || '').localeCompare(String(a.geaendert || '')); }).slice(0, MAX_ZULETZT);
+    }, function () { return []; });
+  }
+  function plusMenue(knopf) {
+    if (!ui.menu || !knopf) return Promise.resolve(null);
+    return zuletztOhneTab().then(function (zuletzt) {
+      var eintraege = [{ text: 'Neues Dokument …', aktion: function () { if (LW.fuehreAus) LW.fuehreAus('dokument.neu'); } }, 'trenner'];
+      if (zuletzt.length) zuletzt.forEach(function (e) { eintraege.push({ text: e.titel || 'Ohne Titel', aktion: function () { waehle(e.id); } }); });
+      else eintraege.push({ text: 'Keine weiteren Dokumente', gesperrt: 'Alle Dokumente sind schon als Tab offen.' });
+      eintraege.push('trenner', { text: 'Alle in der Bibliothek …', aktion: function () { if (LW.zeigeAnsicht) LW.zeigeAnsicht('bibliothek'); } });
+      if (!knopf.isConnected) return null;   // Leiste in der Zwischenzeit weg (z. B. Ansicht gewechselt)
+      try { knopf.focus(); } catch (e) { /* egal */ }
+      var r = knopf.getBoundingClientRect();
+      ui.menu(r.left, r.bottom + 6, eintraege, { titel: 'Dokument öffnen oder neu anlegen' });
+      return eintraege;
+    });
+  }
+
   /* ---------- Prüfen gegen die Ablage ---------- */
   function pruefen() {
     if (!LW.ablage || !LW.ablage.liste) return Promise.resolve();
@@ -286,5 +330,5 @@
   var T = LW.dokTabs = {};
   T.parke = parke; T.hole = hole; T.neuZeichnen = neuZeichnen;
   T.liste = function () { return tabs.map(function (t) { return { id: t.id, titel: t.titel, art: t.art }; }); };
-  T.pruefen = pruefen; T.verschiebe = verschiebe; T.schliesse = schliesse; T.waehle = waehle;
+  T.pruefen = pruefen; T.plusMenue = plusMenue; T.zuletztOhneTab = zuletztOhneTab; T.verschiebe = verschiebe; T.schliesse = schliesse; T.waehle = waehle;
 })();
