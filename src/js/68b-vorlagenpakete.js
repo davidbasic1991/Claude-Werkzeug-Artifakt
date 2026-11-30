@@ -220,6 +220,8 @@
   /* Paket auf doc legen. Nur das Modell; wer im Editor arbeitet, ruft das innerhalb von LW.aendern auf (VP.anwenden). */
   VP.aufDoc = function (doc, p, opt) {
     opt = opt || {};
+    /* Arbeitsblatt-Designs E20 a: ein gewöhnliches Paket beendet das Blatt-Design (doc.blattDesign und Schmuck mit Marke fallen weg); Blatt-Designs selbst (p.blatt) laufen über 68e */
+    if (!p.blatt && doc.blattDesign && LW.blattDesign && LW.blattDesign.beenden) LW.blattDesign.beenden(doc);
     var f = vollFarben(p.farben);
     /* Vorlage je Layout (Nachtrag): Layouts vor dem Anwenden merken, damit die Platzhalter danach ihre neue Vorlage bekommen */
     var layoutsVorher = doc.art === 'praesentation' ? alleLayouts(doc) : null;
@@ -413,7 +415,8 @@
     var g = grundAnwenden(p); if (g !== true) { ui.toast(g, 'hinweis'); return Promise.resolve(false); }
     if (LW.editor && LW.editor.syncAusDom) { try { LW.editor.syncAusDom(); } catch (e) { /* weiter */ } }
     var pl = VP.plan(LW.zustand.doc, p, opt);
-    var frage = pl.inhalt && !opt.ohneFrage ? ui.frage('Vorlage «' + p.name + '» anwenden?', planText(p, pl), 'Vorlage anwenden', 'haupt') : Promise.resolve(true);
+    var bd = LW.zustand.doc.blattDesign && !p.blatt ? LW.zustand.doc.blattDesign : null;   /* E20 a: Rückfrage, wenn ein Blatt-Design gilt */
+    var frage = (pl.inhalt || bd) && !opt.ohneFrage ? ui.frage('Vorlage «' + p.name + '» anwenden?', (bd ? 'Damit endet das Blatt-Design «' + (bd.name || bd.id) + '»; sein Seitenschmuck fällt weg. Mit ⌘Z holst du es zurück. ' : '') + planText(p, pl), 'Vorlage anwenden', 'haupt') : Promise.resolve(true);
     return frage.then(function (ja) {
       if (!ja) return false;
       var ok = LW.aendern('Vorlage «' + p.name + '»', function (doc) { VP.aufDoc(doc, p, opt); });
@@ -512,7 +515,7 @@
   /* -> Element (Wrapper mit fester Grösse in px). breitePx: Breite der Miniatur; ausschnittMm: sichtbare Höhe der A4-Seite (Dokument) */
   VP.miniatur = function (p, breitePx, opt) {
     opt = opt || {};
-    var doc = probeDokument(p), nr = ++miniNr, W = '.lw-vp-seite[data-vp="' + nr + '"]';
+    var doc = opt.doc || probeDokument(p), nr = ++miniNr,   /* opt.doc: fertiges Probedokument (Blatt-Designs, 68e) */ W = '.lw-vp-seite[data-vp="' + nr + '"]';
     var k = breitePx / (doc.format.b * MM_PX);
     var seiten = p.fuer === 'praesentation' ? (opt.alleFolien ? doc.seiten : [doc.seiten[opt.folie || 1] || doc.seiten[0]]) : [doc.seiten[0]];
     var hMm = p.fuer === 'praesentation' ? doc.format.h : Math.min(doc.format.h, opt.ausschnittMm || doc.format.h);
@@ -523,7 +526,7 @@
     var huelle = el('div', { class: 'lw-vp-mini', 'aria-hidden': 'true' });
     seiten.forEach(function (s) {
       var sEl;
-      try { sEl = LW.editor.rendereSeite(s, { doc: doc, bearbeitbar: false, ohneSchmuck: true }); } catch (e) { console.error('LW Vorlagen Miniatur', e); sEl = el('div'); }
+      try { sEl = LW.editor.rendereSeite(s, { doc: doc, bearbeitbar: false, ohneSchmuck: !opt.mitSchmuck }); } catch (e) { console.error('LW Vorlagen Miniatur', e); sEl = el('div'); }
       sEl.classList.remove('lw-seite'); sEl.classList.add('lw-vp-seite'); sEl.setAttribute('data-vp', String(nr)); sEl.removeAttribute('data-seite');
       Array.prototype.forEach.call(sEl.querySelectorAll('[data-rahmen]'), function (r) { r.removeAttribute('data-rahmen'); });
       Array.prototype.forEach.call(sEl.querySelectorAll('[data-block]'), function (b) { b.setAttribute('data-vp-block', b.getAttribute('data-block')); b.removeAttribute('data-block'); });

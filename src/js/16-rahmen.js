@@ -295,15 +295,21 @@
     }, function (e) { if (e && e.nichtGespeichert) return bleibtOffen(nochmal, 'Öffnen'); meldeFehler('Das Dokument liess sich nicht öffnen', e); zeichneBibliothek(); return null; })
       .catch(function (e) { meldeFehler('Das Dokument liess sich nicht öffnen', e); return null; });   // M6: Fehler im Erfolgszweig (wie LW.neu)
   };
-  LW.neu = function (titel, art, paketId) {
-    function nochmal() { LW.neu(titel, art, paketId); }
+  /* opt.blatt = { id, muster: true|false } (Arbeitsblatt-Designs, 68e): neues Dokument im Blatt-Design, leer oder mit Musterblatt (E6 c); nur Art «Dokument» */
+  LW.neu = function (titel, art, paketId, opt) {
+    function nochmal() { LW.neu(titel, art, paketId, opt); }
     offenerWechsel = null;   // M3
+    var BD = LW.blattDesign, blatt = opt && opt.blatt && BD && art === 'dokument' ? BD.finde(opt.blatt.id) : null, doc = null;
     return allesGespeichert().then(function (ok) {
-      if (!ok) return bleibtOffen(nochmal, 'Anlegen');
-      var doc = LW.neuesDokument(titel, art, { ohneVorlage: !paketId });   // A10: nur «Ohne Vorlage» bekommt die lesbare Zeilenlänge (06-modell.js, Opus A)
+      if (!ok) return false;
+      doc = LW.neuesDokument(titel, art, { ohneVorlage: !paketId });   // A10: nur «Ohne Vorlage» bekommt die lesbare Zeilenlänge (06-modell.js, Opus A)
+      return blatt ? BD.vorbereiten(doc, blatt.id) : null;   // Bilder des Schmucks vorher ablegen
+    }).then(function (medien) {
+      if (!doc) return bleibtOffen(nochmal, 'Anlegen');
       /* Runde 3: mit einer Vorlage aus «Vorlagen und Designsysteme» (68b-vorlagenpakete.js); ein neues Dokument übernimmt auch die Seitenränder */
-      var paket = paketId && LW.vorlagenpakete && LW.vorlagenpakete.finde ? LW.vorlagenpakete.finde(paketId) : null;
+      var paket = !blatt && paketId && LW.vorlagenpakete && LW.vorlagenpakete.finde ? LW.vorlagenpakete.finde(paketId) : null;
       if (paket && paket.fuer === doc.art) LW.vorlagenpakete.aufDoc(doc, paket, { raender: true });
+      if (blatt) { BD.aufDoc(doc, blatt.id, { raender: true, medien: medien || {} }); if (opt.blatt.muster) BD.musterblatt(doc, blatt.id); }
       /* K-12a (Entscheid David): Platzhalter neuer Folien mit «Text verkleinern», auch auf der ersten Folie einer neuen Präsentation */
       if (doc.art === 'praesentation' && LW.autofit && LW.autofit.neueFolie) doc.seiten.forEach(function (s) { LW.autofit.neueFolie(s, doc); });
       /* E5 (Entscheid David): Neue Dokumente haben den Textfluss an. Präsentationen und Lernpfade nicht. Ausschalten: Befehl «Textfluss ausschalten». */
@@ -370,26 +376,45 @@
       /* Lernpfad-Dossier (B11): kein leeres Dossier; das Design kommt aus der HTML-Datei. Vorlage und Titel ausgeblendet, Hinweis, Knopf «Datei wählen …» */
       var lp = art === 'lernpfad';
       if (vorlageZeile) vorlageZeile.hidden = lp;
+      if (blattZeile) { blattZeile.hidden = art !== 'dokument'; if (art !== 'dokument') { blattKarten.setze(null); blattWahl(null); } }
       if (titelFeld) titelFeld.hidden = lp;
       if (lpHinweis) lpHinweis.hidden = !lp;
       var ak = document.querySelector('.lw-dialog [data-knopf="anlegen"]');
       if (ak) ak.textContent = lp ? 'Datei wählen …' : 'Anlegen';
     }
-    vorlageSel.addEventListener('change', function () { paketId = vorlageSel.value; });
+    vorlageSel.addEventListener('change', function () { paketId = vorlageSel.value; if (paketId && blattKarten) { blattKarten.setze(null); blattWahl(null); } });
+    /* Arbeitsblatt-Designs (E5 a, E6 c): eigene Kartenreihe nur bei Art «Dokument»; ein Blatt-Design schliesst eine Vorlage aus */
+    var BD = LW.blattDesign, blattId = null, blattKarten = null, blattZeile = null, musterZeile = null, mitMuster = false;
+    function blattWahl(id) {
+      blattId = id || null;
+      if (musterZeile) musterZeile.hidden = !blattId;
+      if (blattId) { paketId = ''; vorlageSel.value = ''; }
+    }
+    if (BD && BD.liste().length) {
+      blattKarten = BD.karten({ breite: 96, beiWahl: blattWahl });
+      var mEl = el('div', { class: 'lw-segment', role: 'group', 'aria-label': 'Inhalt des neuen Blatts' });
+      [[false, 'Leeres Blatt'], [true, 'Mit Musterblatt']].forEach(function (x) {
+        var b = el('button', { type: 'button', text: x[1], 'aria-pressed': x[0] === mitMuster ? 'true' : 'false', data: { muster: x[0] ? 'ja' : 'nein' } });
+        b.addEventListener('click', function () { mitMuster = x[0]; Array.prototype.forEach.call(mEl.children, function (k) { k.setAttribute('aria-pressed', k === b ? 'true' : 'false'); }); });
+        mEl.appendChild(b);
+      });
+      musterZeile = el('div', { class: 'lw-feld lw-neu-muster' }, [el('span', { text: 'Inhalt' }), mEl]); musterZeile.hidden = true;
+      blattZeile = el('div', { class: 'lw-feld lw-neu-blatt' }, [el('span', { text: 'Blatt-Design' }), blattKarten.el]);
+    }
     Array.prototype.forEach.call(seg.children, function (k) { k.addEventListener('click', fuelleVorlagen); });
     var mitBild = VP && VP.waehlen ? ui.knopf('Mit Vorschau wählen …', 'ghost', function () {
-      VP.waehlen(art, paketId || null).then(function (p) { if (p === undefined) return; paketId = p ? p.id : ''; fuelleVorlagen(); vorlageSel.focus(); });
+      VP.waehlen(art, paketId || null).then(function (p) { if (p === undefined) return; paketId = p ? p.id : ''; if (paketId && blattKarten) { blattKarten.setze(null); blattWahl(null); } fuelleVorlagen(); vorlageSel.focus(); });
     }) : null;
     if (mitBild) mitBild.setAttribute('data-knopf', 'vorlage-vorschau');
     vorlageZeile = el('div', { class: 'lw-feld' }, [el('label', { for: 'lw-neu-vorlage', text: 'Vorlage' }), el('div', { class: 'lw-neu-vorlage-reihe', style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [vorlageSel, mitBild])]);
     fuelleVorlagen();
     titelFeld = el('label', { class: 'lw-feld' }, [el('span', { text: 'Titel' }), name]);
     lpHinweis = el('p', { class: 'lw-text-leise', id: 'lw-neu-lp-hinweis', text: 'Wähle die HTML-Datei deines Dossiers. Sie bringt das Design mit.' }); lpHinweis.hidden = true;
-    ui.dialog({ titel: 'Neues Dokument', breite: 520,
-      inhalt: el('div', { class: 'lw-feldgruppe' }, [titelFeld, el('div', { class: 'lw-feld' }, [el('span', { text: 'Art' }), seg]), vorlageZeile, lpHinweis]),
+    ui.dialog({ titel: 'Neues Dokument', breite: blattZeile ? 640 : 520,
+      inhalt: el('div', { class: 'lw-feldgruppe' }, [titelFeld, el('div', { class: 'lw-feld' }, [el('span', { text: 'Art' }), seg]), blattZeile, musterZeile, vorlageZeile, lpHinweis]),
       knoepfe: [{ text: 'Abbrechen', art: 'ghost' }, { text: 'Anlegen', art: 'haupt', id: 'anlegen', aktion: function () {
         if (art === 'lernpfad') { LW.fuehreAus('import.html'); return; }
-        LW.neu(name.value.trim() || 'Ohne Titel', art, paketId || null); } }] });
+        LW.neu(name.value.trim() || 'Ohne Titel', art, blattId ? null : (paketId || null), blattId && art === 'dokument' ? { blatt: { id: blattId, muster: mitMuster } } : null); } }] });
   } });
 
   /* ---------- Bibliothek ---------- */

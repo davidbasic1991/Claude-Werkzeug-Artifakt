@@ -1,0 +1,9 @@
+/* == 68e-blattdesign.css: Kartenreihe der Blatt-Designs (Dialog «Neues Dokument», Dialog «Blatt-Design»). Nur Oberfläche, Inter. == */
+.lw-bd-karten{display:flex;flex-wrap:wrap;gap:var(--a3);align-items:flex-start}
+.lw-bd-karte{align-items:center;padding:var(--a2);gap:var(--a2);width:auto}
+.lw-bd-karte[aria-checked="true"]{border-color:var(--akzent);box-shadow:0 0 0 2px var(--akzent)}
+.lw-bd-bild{display:block;overflow:hidden;background-color:var(--weiss)}
+.lw-bd-name{font-size:var(--fs-klein,13px);text-align:center;width:100%}
+.lw-bd-leerblatt{background-color:var(--weiss);border:1px dashed var(--linie-leise)}
+.lw-bd-schalter{display:flex;gap:var(--a2);align-items:center;margin-top:var(--a3)}
+.lw-bd .lw-bd-karten{max-height:60vh;overflow:auto;padding:2px}

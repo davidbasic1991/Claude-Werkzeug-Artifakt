@@ -702,6 +702,8 @@
     if (LW.nummerierungCss) css += LW.nummerierungCss(doc, W);   /* Runde 7, M2-B (NF-01): Einzug und hängender Einzug je Ebene; nur mit doc.nummerierungen */
     css += W + ' p.lw-b:first-child{margin-top:0}\n';
     if (LW.stil(doc)) css += stilCss(doc, W);
+    /* Arbeitsblatt-Designs (Vertrag 3, Fassung 3): Regeln für stil.bausteine und die neuen stil.kaesten-Felder liefert 68d (Opus B); ohne Blatt-Design wie bisher */
+    if (doc.blattDesign && typeof LW.blattDesignCss === 'function') { try { css += LW.blattDesignCss(doc, W) || ''; } catch (e) { console.error('LW Blatt-Design CSS', e); } }
     return css;
   };
   LW.vorlageZusatzCss = vorlageZusatzCss;   // für Tests und die Vorschau im Dialog «Formatvorlagen»

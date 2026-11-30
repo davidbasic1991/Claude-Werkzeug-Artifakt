@@ -60,10 +60,18 @@
   }
   function meldeGrund() { var g = grund(); if (g !== true) { ui.toast(g, 'hinweis'); return false; } return true; }
   var letzteMeldung = '';
-  function anwendenFarben(name, farben) {
+  /* Arbeitsblatt-Designs E20 a: Gilt ein Blatt-Design, fragt das Farbdesign zuerst; danach endet das Blatt-Design im selben Schritt (⌘Z holt alles zurück) */
+  function blattFrage(was, weiter) {
+    var bd = LW.zustand.doc && LW.zustand.doc.blattDesign;
+    if (!bd || !LW.blattDesign || !LW.blattDesign.beenden) return weiter();
+    return ui.frage(was + '?', 'Damit endet das Blatt-Design «' + (bd.name || bd.id) + '»; sein Seitenschmuck fällt weg. Text und Eingaben bleiben. Mit ⌘Z holst du es zurück.', was, 'haupt').then(function (ja) { return ja ? weiter() : false; });
+  }
+  function anwendenFarben(name, farben, opt) {
     if (!meldeGrund()) return false;
+    if (!(opt && opt.bestaetigt) && LW.zustand.doc.blattDesign) return blattFrage('Design «' + name + '» anwenden', function () { return anwendenFarben(name, farben, { bestaetigt: true }); });
     var f = vollFarben(farben), p = plan(LW.zustand.doc, f);
     var ok = LW.aendern('Design «' + name + '»', function (doc) {
+      if (doc.blattDesign && LW.blattDesign && LW.blattDesign.beenden) LW.blattDesign.beenden(doc);
       var pl = plan(doc, f);
       doc.farben = f; doc.design = name;
       var df = {};
@@ -84,11 +92,13 @@
     if (!d) { ui.toast('Ein Design «' + name + '» gibt es nicht.', 'hinweis'); return false; }
     return anwendenFarben(d.name, d.farben);
   }
-  function entfernen() {
+  function entfernen(opt) {
     if (!meldeGrund()) return false;
     var d0 = LW.zustand.doc;
+    if (!(opt && opt.bestaetigt) && d0.blattDesign) return blattFrage('Design entfernen', function () { return entfernen({ bestaetigt: true }); });
     if (!d0.design && !d0.farben) { ui.toast('Es ist kein Design gewählt. Das Dokument hat schon die Vorgaben.', 'hinweis'); return false; }
     var ok = LW.aendern('Design entfernen', function (doc) {
+      if (doc.blattDesign && LW.blattDesign && LW.blattDesign.beenden) LW.blattDesign.beenden(doc);
       var df = doc.designFarben || {};
       Object.keys(df).forEach(function (id) { var v = doc.vorlagen[id]; if (v && String(v.farbe || '').toUpperCase() === String(df[id]).toUpperCase()) v.farbe = kernFarbe(id); });
       delete doc.farben; delete doc.design; delete doc.designFarben;
@@ -241,7 +251,7 @@
 
   LW.befehl('design.zeigen', { titel: 'Designs', funktion: 'P4', aktiv: grund, ausfuehren: zeigen });
   LW.befehl('design.anwenden', { titel: 'Design anwenden', aktiv: grund, ausfuehren: function (name) { return name ? anwenden(name) : zeigen(); } });
-  LW.befehl('design.entfernen', { titel: 'Design entfernen', aktiv: grund, ausfuehren: entfernen });
+  LW.befehl('design.entfernen', { titel: 'Design entfernen', aktiv: grund, ausfuehren: function () { return entfernen(); } });
   LW.designs = { zeigen: zeigen, anwenden: anwenden, anwendenFarben: anwendenFarben, entfernen: entfernen, plan: plan, kontrast: kontrast, eigeneFarben: eigeneFarben };
   LW.funktionEcht('P4', 'design.zeigen');
 })();
