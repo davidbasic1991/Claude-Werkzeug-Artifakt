@@ -139,7 +139,7 @@ Grundlage: `aenderungen/arbeitsblatt-designs/PLAN.md` (9edd09a) und `ENTSCHEIDUN
 - Word-Kennung (E13 b, Opus B): Der Export schreibt die Id und die Fassung. Der Import ruft `LW.blattDesign.vorbereiten(doc, id)` und danach `LW.blattDesign.aufDoc(doc, id, { raender: false, medien })` und lässt die Schmuckbilder aus der Word-Datei weg.
 - Schriftersatz (E15 c): B nimmt die freie Schrift als Datei auf und nennt A den Namen. Das Paket nennt die freie Schrift direkt in `schriftTitel` (kein Mac-Name), damit Editor, PDF und Word dieselbe Schrift zeigen.
 
-**Nachtrag Etappe 3 (30.11.2026, geschrieben von Opus A, Felder abgesprochen mit Opus B).** Alle Felder sind freiwillig; fehlt eines, bleibt alles wie bisher. Längen in pt, wenn nicht anders genannt.
+**Nachtrag Etappe 3 (30.11.2026, geschrieben von Opus A, von Opus B bestätigt).** Alle Felder sind freiwillig; fehlt eines, bleibt alles wie bisher. Längen in pt, wenn nicht anders genannt.
 - `LW.blattDesignHilfe` (Opus B, 68d): `{ v, rechteck, form, vorlagen, muster, checkFormate, TAB, TB, … }`. Weitere Datendateien (68f, Opus A) bauen damit dasselbe Musterblatt und dieselben Grundvorlagen und hängen ihre Pakete mit `LW.blattDesignDaten.push(…)` an. Fehlt die Hilfe, lädt 68f nichts.
 - `stil.bausteine.nummer`:
   - `form` zusätzlich `'abgerundet'` (Quadrat, Eckenradius 1.6 mm)
@@ -147,10 +147,12 @@ Grundlage: `aenderungen/arbeitsblatt-designs/PLAN.md` (9edd09a) und `ENTSCHEIDUN
   - `svg` (SVG-Text, nur ASCII): Form als Zeichnung, z. B. Tropfen, Perlenring oder Raute. Im Editor ein Hintergrundbild, im PDF dahinter; in Word nur die Fläche `flaeche`.
   - `groesse` (em, Vorgabe 1.75)
   - `textOben` (em): die Zahl sitzt tiefer
+  - Ein `svg` wird streng geprüft: Es beginnt mit `<svg` und endet mit `</svg>`, nur ASCII, kein script/image/img/use/a/style/foreignObject, kein `on…=`, kein `href`, `url()` nur als `url(#…)`. Ein ungültiges `svg` ergibt keine Zeichnung (gilt auch für `marken[id].svg`).
   - Die Nummer steht immer aufrecht (`font-style: normal`).
 - `stil.bausteine.marken[id]`:
   - `form` zusätzlich `'bild'`, mit `svg`
   - `lage` zusätzlich `'oben'` (eigene Zeile, mittig) und `'beide'` (links und rechts vom Text; ohne `svg` und mit `linie` sind es Linien bis zum Rand)
+  - `'oben'` und `'beide'` gelten nie auf gezählten Absätzen (z. B. Auftrag mit Nummer).
   - `breite` auch `'voll'`
   - `linie.doppelt: true`: zwei Linien; in Word eine doppelte Absatzlinie
 - `stil.kaesten[art]`:
