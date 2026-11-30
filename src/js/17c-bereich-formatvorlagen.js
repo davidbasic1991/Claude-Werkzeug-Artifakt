@@ -51,6 +51,12 @@
     if (filterArt === 'alle' || !doc) return alle;
     var genutzt = benutzteVorlagen(doc);
     var praes = doc.art === 'praesentation';
+    /* Arbeitsblatt-Designs (Ziel 4): mit Blatt-Design zuerst die Vorlagen des Designs (Marke ausDesign), danach genutzte andere */
+    var bd = doc.blattDesign && doc.blattDesign.id;
+    if (bd) {
+      var vomDesign = alle.filter(function (v) { return v && v.ausDesign === bd; });
+      return vomDesign.concat(alle.filter(function (v) { return v && v.ausDesign !== bd && genutzt[v.id]; }));
+    }
     return alle.filter(function (v) {
       if (genutzt[v.id]) return true;
       if (!praes && (v.id === 'folientitel' || v.id === 'folientext')) return false;
@@ -134,6 +140,8 @@
     if (lage.status === 'eindeutig' && lage.vorlage && !gesperrt && LW.vorlageBasisMoeglich) aktKachel.appendChild(basisFeld(doc, lage.id));
     ziel.appendChild(aktKachel);
 
+    /* Arbeitsblatt-Designs: welches Blatt-Design gilt */
+    if (doc.blattDesign && doc.blattDesign.id) ziel.appendChild(el('p', { class: 'lw-fv-design lw-text-leise', data: { blattdesign: doc.blattDesign.id }, text: 'Design: ' + (doc.blattDesign.name || doc.blattDesign.id) }));
     /* 2. Filter Empfohlen / Alle */
     var filterWahl = el('select', { class: 'lw-auswahl lw-fv-filter', 'aria-label': 'Angezeigte Formatvorlagen' }, [
       el('option', { value: 'empfohlen', text: 'Liste: Empfohlen' }),
@@ -226,7 +234,9 @@
   function zeichenAbschnitt(doc, gesperrt, kannSetzen) {
     var box = el('div', { class: 'lw-kachel lw-feldgruppe lw-fv-zeichen' }, [el('h3', { text: 'Zeichenvorlagen' })]);
     var liste = el('div', { class: 'lw-fv-liste', role: 'listbox', 'aria-label': 'Zeichenvorlagen anwenden' });
-    (LW.zeichenvorlagenListe ? LW.zeichenvorlagenListe() : []).forEach(function (v) {
+    var zl = LW.zeichenvorlagenListe ? LW.zeichenvorlagenListe() : [], bdz = doc.blattDesign && doc.blattDesign.id;
+    if (bdz) zl = zl.filter(function (v) { return v.ausDesign === bdz; }).concat(zl.filter(function (v) { return v.ausDesign !== bdz; }));   /* Zeichenvorlagen des Blatt-Designs zuerst */
+    zl.forEach(function (v) {
       var k = el('button', { type: 'button', role: 'option', class: 'lw-fv-eintrag lw-hell', data: { zeichenvorlage: v.id }, title: v.name + ' auf den markierten Text anwenden' }, [
         el('span', { class: 'lw-fv-probe', style: zeichenVorschau(doc, v), text: v.name })]);
       k.addEventListener('mousedown', function (e) { e.preventDefault(); });

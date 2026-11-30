@@ -502,6 +502,7 @@
       id: 'entwurf', name: 'Entwurf', taste: 'G', gruppen: [
         G('designs', [
           T({ b: 'vorlagenpaket.zeigen', gr: 'g', kurz: 'Vorlagen', tipp: 'Vorlagen und Designsysteme', taste: 'TH' }),
+          T({ b: 'blattdesign.zeigen', gr: 'g', kurz: 'Blatt-Design', sym: 'vorlagen', tipp: 'Blatt-Design für Arbeitsblätter wählen', taste: 'BL' }),   /* Arbeitsblatt-Designs (68e, Opus A) */
           { katalog: 'designs', taste: 'DS' }
         ], { name: 'Designs', sym: 'bibliothek', prio: 2, fest: true }),
 

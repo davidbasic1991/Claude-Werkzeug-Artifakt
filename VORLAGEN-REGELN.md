@@ -116,7 +116,7 @@ Grundlage: `aenderungen/arbeitsblatt-designs/PLAN.md` (9edd09a) und `ENTSCHEIDUN
 | `muster` | `{ bloecke: [ block, … ] }` | Das Musterblatt-Gerüst (E6 c): fertige Blöcke im Modellformat (absatz mit `vorlage` und `html` inkl. Tabstopps, kasten `art:'info'`, tabelle mit Format, feld). Ids und Feldnamen vergibt A beim Einsetzen neu. Daraus zeichnet A auch die Miniatur. |
 
 **Im Dokument (Opus A setzt, alle Felder freiwillig):**
-- `doc.blattDesign = { id, name, fassung }`. Fehlt es, gilt kein Blatt-Design, und alles bleibt wie bisher (Ziel 6).
+- `doc.blattDesign = { id, name, fassung, stand }`. Fehlt es, gilt kein Blatt-Design, und alles bleibt wie bisher (Ziel 6). `stand = { vorlagenId: Signatur }` hält fest, wie eine Vorlage aussah, als das Design sie gesetzt hat (Erkennung «von Hand geändert», E2 b; nur 68e liest es).
 - `doc.vorlagen[id].ausDesign = '<paket-id>'` an jeder Vorlage, die das Design angelegt oder gesetzt hat. Daran erkennt die Galerie die Vorlagen des Designs (17c).
 - `doc.objektformate[id].ausDesign = '<paket-id>'`, ebenso.
 - `doc.master.elemente[i].schmuck = '<paket-id>'`: Schmuck des Designs als Musterobjekt im Muster «standard» (E9 M). `anker`, `vollBreite` und `schmuckSeite` werden mitkopiert.
@@ -133,10 +133,10 @@ Grundlage: `aenderungen/arbeitsblatt-designs/PLAN.md` (9edd09a) und `ENTSCHEIDUN
 - Ein danach gewähltes Vorlagenpaket oder Farbdesign beendet das Blatt-Design (E20 a): Rückfrage, dann fallen `doc.blattDesign` und der Schmuck mit Marke weg, ⌘Z holt alles zurück.
 
 **Schnittstellen:**
-- `LW.blattDesignCss(doc)` → CSS-Text (Opus B, 68d): Regeln für `stil.bausteine` und die neuen `stil.kaesten`-Felder, nur unter `.lw-seite`. Opus A ruft ihn in `06-modell.js` am Ende des Stil-CSS auf, nur wenn es ihn gibt und `doc.blattDesign` gesetzt ist.
+- `LW.blattDesignCss(doc, W)` → CSS-Text (Opus B, 68d): Regeln für `stil.bausteine` und die neuen `stil.kaesten`-Felder. Jede Regel beginnt mit dem Wurzel-Selektor `W` (Vorgabe `.lw-seite`, in der Miniatur ein eigener). Opus A ruft ihn in `06-modell.js` am Ende des Stil-CSS auf, nur wenn es ihn gibt und `doc.blattDesign` gesetzt ist.
 - Den Schmuck auf den Seiten zeichnet B (E7 b, E18 a, E21 b: alle Seiten ausser `seite.ohneMaster`, auch bei anderem Muster), in Editor, PDF und Word.
-- `LW.blattDesign` (Opus A, 68e): `liste()`, `finde(id)`, `aufDoc(doc, id, opt)` (nur das Modell, für den Word-Import E13 b), `anwenden(id, opt)`, `entfernen()`, `waehlen()`, `musterblatt(doc, id)`.
-- Word-Kennung (E13 b, Opus B): Der Export schreibt die Id und die Fassung. Der Import ruft `LW.blattDesign.aufDoc(doc, id, { raender: false })` und lässt die Schmuckbilder weg.
+- `LW.blattDesign` (Opus A, 68e): `liste()`, `finde(id)`, `aktuell(doc)`, `passt(doc)`, `vorbereiten(doc, id)` → Promise<medien> (legt Bild-Schmuck als Medien ab), `aufDoc(doc, id, { raender, medien })` (nur das Modell; ohne `medien` fällt Bild-Schmuck weg), `beenden(doc)`, `anwenden(id, { raender })`, `entfernen()`, `musterblatt(doc, id)`, `musterBloecke(doc, id)`, `karten(opt)`, `miniatur(id, px)`, `zeigen()`. Befehle `blattdesign.zeigen`, `blattdesign.anwenden`, `blattdesign.entfernen`.
+- Word-Kennung (E13 b, Opus B): Der Export schreibt die Id und die Fassung. Der Import ruft `LW.blattDesign.vorbereiten(doc, id)` und danach `LW.blattDesign.aufDoc(doc, id, { raender: false, medien })` und lässt die Schmuckbilder aus der Word-Datei weg.
 - Schriftersatz (E15 c): B nimmt die freie Schrift als Datei auf und nennt A den Namen. Das Paket nennt die freie Schrift direkt in `schriftTitel` (kein Mac-Name), damit Editor, PDF und Word dieselbe Schrift zeigen.
 
 ## Schriften

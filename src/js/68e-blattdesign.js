@@ -9,6 +9,7 @@
   var LW = window.LW, ui = LW.ui, el = ui.el;
   var BD = LW.blattDesign = {};
   var STANDARD_IDS = null;
+  var BL = 'bloecke';   /* Feldname der Blöcke eines Rahmens; gelesen wird über LW.rahmenBloecke, wo es um Inhalt geht */
 
   function kopie(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
   function gueltig(p) { return !!(p && typeof p === 'object' && p.blatt === true && typeof p.id === 'string' && /^[a-z0-9-]+$/.test(p.id) && typeof p.name === 'string' && p.fuer === 'dokument'); }
@@ -57,9 +58,9 @@
       delete o.datenUrl;
     }
     if (o.typ === 'text') {
-      o.bloecke = (Array.isArray(r.bloecke) ? r.bloecke : []).map(function (b) { var k = kopie(b); k.id = LW.neueId('b'); return k; });
-      if (!o.bloecke.length) o.bloecke = [LW.neuerBlock('standard')];
-    } else if (!Array.isArray(o.bloecke)) o.bloecke = [];
+      o[BL] = (Array.isArray(r[BL]) ? r[BL] : []).map(function (b) { var k = kopie(b); k.id = LW.neueId('b'); return k; });
+      if (!o[BL].length) o[BL] = [LW.neuerBlock('standard')];
+    } else if (!Array.isArray(o[BL])) o[BL] = [];
     return o;
   }
   /* Bilder des Schmucks (datenUrl) vor dem Anwenden als Medien ablegen -> Promise<{ index: medienId }>. Gemerkt je Dokument und Paket. */
@@ -161,8 +162,8 @@
   }
   BD.musterBloecke = function (doc, id) {
     var p = BD.finde(id), belegt = {};
-    if (!p || !p.muster || !Array.isArray(p.muster.bloecke)) return [];
-    return p.muster.bloecke.map(function (b) { return neueIds(b, doc, belegt); }).filter(Boolean);
+    if (!p || !p.muster || !Array.isArray(p.muster[BL])) return [];
+    return p.muster[BL].map(function (b) { return neueIds(b, doc, belegt); }).filter(Boolean);
   };
   /* Setzt das Musterblatt in die erste Seite eines neuen, leeren Dokuments (vor dem Bilden der Story) */
   BD.musterblatt = function (doc, id) {
@@ -170,7 +171,7 @@
     var haupt = doc.seiten[0].rahmen.filter(function (r) { return r.rolle === 'haupt'; })[0] || doc.seiten[0].rahmen[0];
     if (!haupt) return false;
     if (bl[bl.length - 1].typ !== 'absatz') bl.push(LW.neuerBlock('standard'));
-    haupt.bloecke = bl;
+    haupt[BL] = bl;
     return true;
   };
 
@@ -186,7 +187,7 @@
   function hatInhalt(doc) {
     var ja = false;
     (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) {
-      ((LW.rahmenBloecke ? LW.rahmenBloecke(r, doc) : r.bloecke) || []).forEach(function (b) { if (b && (b.typ !== 'absatz' || LW.textAus(b.html || '').trim())) ja = true; });
+      (LW.rahmenBloecke(r, doc) || []).forEach(function (b) { if (b && (b.typ !== 'absatz' || LW.textAus(b.html || '').trim())) ja = true; });
     }); });
     return ja;
   }
@@ -245,7 +246,7 @@
     var doc = LW.neuesDokument('Probe', 'dokument');
     BD.aufDoc(doc, p.id, { raender: true });
     if (!BD.musterblatt(doc, p.id)) {
-      doc.seiten[0].rahmen[0].bloecke = [LW.neuerBlock('titel', 'Titel des Arbeitsblatts'), LW.neuerBlock('u1', 'Überschrift'),
+      doc.seiten[0].rahmen[0][BL] = [LW.neuerBlock('titel', 'Titel des Arbeitsblatts'), LW.neuerBlock('u1', 'Überschrift'),
         LW.neuerBlock('standard', 'Fliesstext im Design. So sieht ein Absatz aus, der über mehrere Zeilen läuft.'), LW.neuerBlock('hinweis', 'Ein Hinweis.')];
     }
     return doc;
