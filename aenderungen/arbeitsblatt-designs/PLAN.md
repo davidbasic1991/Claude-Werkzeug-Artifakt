@@ -20,9 +20,9 @@ Ein Blatt-Design wird ein **Vorlagenpaket** in einer neuen Fassung 3 von Vertrag
 ### 2.1 Was im Dokument steht
 | Teil | Feld | Rolle |
 |---|---|---|
-| Inhalt | `doc.seiten[].rahmen[].bloecke[]`, `doc.stories` | Text, Reihenfolge, Eingaben, Bausteine. Ein Block nennt sein Aussehen nur über Verweise: `block.vorlage` (Formatvorlage), Art des Kastens/Bausteins. **Keine Designfarben im Block.** |
-| Merker | `doc.blattDesign = { id, fassung }` (neu, freiwillig) | Welches Blatt-Design gilt. Eigener Name, weil `doc.design` heute schon der Name des Farbdesigns ist (68-designs.js:68, gelesen). Fehlt das Feld, gilt «kein Blatt-Design» und alles bleibt wie heute. |
-| Design-Werte | `doc.farben`, `doc.vorlagen` (Design-Teil), `doc.stil` (inkl. neu `stil.bausteine`), `doc.designFarben`, `doc.vorlagenpaket` | So wie heute bei Vorlagenpaketen. Wie diese Werte zustande kommen (kopiert oder geerbt), entscheidet David: **E1**. |
+| Inhalt | `doc.seiten[].rahmen[].bloecke[]`, `doc.stories` | Text, Reihenfolge, Eingaben, Bausteine. Ein Block nennt sein Aussehen nur über Verweise: `block.vorlage` (Formatvorlage), Art des Kastens/Bausteins. **Keine Designfarben im Block.** Ausnahmen (gelesen, Opus B): Varianten-Tabellen mit Hex-Farben in den Zellen (17j-bs-felder.js:294–297), Verzeichnis mit eigener Farbe (`block.farbe`, 53-verzeichnis.js:156), Direktformat im Text. Sie bleiben beim Wechsel, wie sie sind: **E19**. |
+| Merker | `doc.blattDesign = { id, fassung }` (neu, freiwillig) | Welches Blatt-Design gilt. Eigener Name, weil `doc.design` heute schon der Name des Farbdesigns ist (68-designs.js:68, gelesen). Fehlt das Feld, gilt «kein Blatt-Design» und alles bleibt wie heute. `VP.aufDoc` schreibt daneben wie bei jedem Paket `doc.vorlagenpaket` (68b:306); für das Blatt-Design zählt nur `doc.blattDesign`. Wie beide zusammenspielen, wenn danach ein gewöhnliches Paket oder ein Farbdesign gewählt wird: **E20**. |
+| Design-Werte | `doc.farben`, `doc.vorlagen` (Design-Teil; jede Vorlage des Designs trägt die Marke `vorlage.ausDesign = '<design-id>'`, damit die Galerie sie erkennt), `doc.stil` (inkl. `stil.bausteine` und neue Felder in `stil.kaesten`, 4.1), Tabellenformat der Selbsteinschätzung (4.2), `doc.designFarben`, `doc.vorlagenpaket` | So wie heute bei Vorlagenpaketen. Wie diese Werte zustande kommen (kopiert oder geerbt), entscheidet David: **E1**. |
 | Schmuck | Bei E9 M: `doc.master.elemente` mit Marke `rahmen.schmuck = '<design-id>'`. Bei E9 E: Ebene «Schmuck» in `doc.ebenen` (siehe 4.3) | Hinter dem Inhalt, nicht anklickbar, gehört zum Design und nicht zum Inhalt. Eigene Musterobjekte ohne Marke zählen zum Inhalt und bleiben. |
 
 ### 2.2 Gespeichert oder geerbt (E1, offen für David)
@@ -30,12 +30,12 @@ Ein Blatt-Design wird ein **Vorlagenpaket** in einer neuen Fassung 3 von Vertrag
   - Beim Anwenden werden die Werte des Designs ins Dokument geschrieben.
   - Das Dokument trägt alles selbst und sieht überall gleich aus, auch wenn sich die Design-Daten in der App später ändern.
   - Word- und PDF-Export lesen wie heute `doc.vorlagen` und `doc.stil`.
-  - Eine spätere Verbesserung an einem Design erreicht bestehende Dokumente erst, wenn man das Design neu anwendet.
+  - Ändert sich ein Design in der App später, behalten bestehende Dokumente ihr Aussehen; das neue Aussehen bekommen sie, wenn man das Design neu anwendet.
 - **Möglichkeit V (Verweis, Werte geerbt)**
   - Das Dokument speichert nur `doc.blattDesign` und die eigenen Abweichungen.
   - Die Design-Werte kommen beim Öffnen aus den Design-Daten der App: eine unterste Schicht unter `doc.vorlagen`, über die vorhandene Kaskade `basis` (06c-kaskade.js:29).
-  - Verbesserungen an einem Design wirken sofort in allen Dokumenten mit diesem Design, ändern also deren Aussehen ohne Zutun.
-  - Exporte und Kaskade müssen die geerbte Schicht kennen.
+  - Ändert sich ein Design in der App später, ändert sich das Aussehen aller Dokumente mit diesem Design beim nächsten Öffnen mit.
+  - Kaskade (`06c-kaskade.js`), `LW.vorlagenCss` (06-modell.js:676) und die Exporte müssen die geerbte Schicht kennen. Bei V gehören 06c und diese Stelle in 06-modell zu A (Abschnitt 12).
 - Beide Möglichkeiten erfüllen Ziel 1 und Ziel 6. Der Unterschied liegt in der Frage, ob ein Dokument später von selbst anders aussehen darf.
 
 ### 2.3 Wechsel des Designs
@@ -52,12 +52,17 @@ Ein Blatt-Design wird ein **Vorlagenpaket** in einer neuen Fassung 3 von Vertrag
   - **E2**: Was passiert mit Formatvorlagen, die man von Hand geändert hat?
   - **E3**: Was passiert mit Vorlagen des alten Designs, die im neuen fehlen?
   - **E4**: Was passiert mit den Seitenrändern?
-- «Kein Blatt-Design» ist wählbar: Es stellt die Vorgaben wieder her wie «Design entfernen» (68-designs.js:88) und entfernt den Schmuck.
+- «Kein Blatt-Design» ist wählbar: Es stellt die Vorgaben wieder her wie «Design entfernen» (68-designs.js:88), entfernt den Schmuck mit Marke und `doc.blattDesign`.
+- Weitere Folgen, die der Wechsel mitbedenkt (vermutet bis gebaut):
+  - **Andere Muster:** `VP.aufDoc` ersetzt heute nur das Muster «standard» (68b:5); weitere Muster (`doc.muster`) und `seite.muster` bleiben. Der Wechsel entfernt den Schmuck mit Marke deshalb in **allen** Mustern. Welche Seiten Schmuck tragen, wenn sie ein anderes Muster oder `seite.ohneMaster` haben: **E21**.
+  - **Textfluss:** Andere Schriftgrössen oder Ränder (E4) brechen den Text neu um; Seitenzahl und Umbruch der Story (`doc.stories`) können sich ändern. Der Text selbst bleibt. ⌘Z stellt Vorlagen und Ränder zurück; der Umbruch folgt daraus neu (in Etappe 2 im Browser prüfen).
+  - **Rückgängig bei E9 E:** Liegt der Schmuck je Seite in `seite.rahmen`, ändert der Wechsel Seiten. Dann muss der Schritt diese Seiten nennen (`LW.aendern(…, {seiten})`), sonst fehlen sie im Verlauf. Bei E9 M liegt alles im Kopf des Dokuments (00-kern.js:350–361, gelesen).
+  - **Farbdesign danach:** Wählt man nach dem Blatt-Design im Dialog «Designs» andere Farben, färbt dieser die Formatvorlagen wie heute um (68-designs.js:36–48); Schmuck und `stil.bausteine` behalten ihre Farben, wenn sie Hex sind, oder folgen, wenn sie `@rolle` sind. Was gelten soll: Teil von **E20**.
 
 ### 2.4 Bestehende Dokumente (Ziel 6)
 - Ohne `doc.blattDesign` geschieht nichts: keine Migration, kein `MODELL_V`-Sprung. Optionale Felder sind erlaubt (06-modell.js:326–330, gelesen).
 - Speichern übernimmt neue Felder ohne Positivliste (04-ablage.js, gelesen).
-- Prüfung in Etappe 2: Ein goldenes Dokument muss vor und nach dem Umbau gleich aussehen und gleiche Exporte liefern (`document.xml` byte-gleich wie bei test-word-masse.js).
+- Prüfung in Etappe 2: Ein goldenes Dokument muss vor und nach dem Umbau gleich aussehen und gleiche Exporte liefern (`document.xml` byte-gleich, Verfahren wie in `material-bau/werkzeug/test-word-masse.js`, gelesen: die Datei gibt es).
 
 ### 2.5 App-Aussehen getrennt (Ziel 7) und Logo (Ziel 8)
 - Die Design-Variablen `--lw-d-*` wirken nur auf `.lw-seite` (94-master.css:69–86, gelesen). Neue Regeln für Bausteine und Schmuck kommen ebenfalls nur unter `.lw-seite`.
@@ -191,33 +196,39 @@ Die Belege stehen in LESEN-B.md, Abschnitte 1–3. Was hier über die Umsetzung 
   - Ein Befehl «Blatt-Design …» im Band öffnet dieselben Karten. Der Ort im Band ist eine Frage der Gestaltung (Reiter «Gestaltung», neben «Designs»).
   - Ein Klick wendet das Design an, in einem Schritt mit Rückgängig.
   - Hat das Dokument Inhalt, kommt die Rückfrage wie bei `VP.anwenden` («Text und Eingaben bleiben, es ändert sich nur das Aussehen»).
+- **Schnittstelle Miniatur:** `VP.miniatur` (68b:513, A) zeichnet heute mit `ohneSchmuck: true` (68b:526, gelesen) eine Probeseite. Für Blatt-Designs liefert B je Design das Musterblatt als Seitendaten (Feld `paket.muster`, Teile im Format der Seitenvorlagen, 69-seitenvorlagen-daten.js); A zeichnet daraus die Miniatur **mit** Schmuck. Genaues Format im Vertrag Fassung 3.
+- **Druckrand:** Liegt Schmuck eines Designs näher als 5 mm am Blattrand und gilt E12 a, zeigt die Karte einen kurzen Hinweis (A, 68e); den Hinweis beim PDF baut B (40).
+- **Welche Dokumente:** Art «Dokument». Ob auch Lernpfad-Dossiers ein Blatt-Design bekommen dürfen: **E22**.
 - **Neues Dokument mit Design**: Ob es leer beginnt oder mit dem Musterblatt-Gerüst (Kopf, Titel, Infokasten, Auftrag, Selbsteinschätzung als bearbeitbare Bausteine), entscheidet David: **E6**.
 
 ## 6. Formatvorlagen-Galerie (Ziel 4)
 - Das Design liefert die Formatvorlagen:
   - aus dem Auftrag: Titel, Überschrift 1–3, Standard, Hinweis, **Zeitangabe** (neu, Id `zeitangabe`, rechts im Auftragskopf über einen rechten Tabstopp, siehe 4.2)
-  - für die Bausteine: `kopf-blatt` und `auftrag` (4.2)
+  - für die Bausteine: `kopf-blatt` und `auftrag` (4.2), dazu das **Tabellenformat** der Selbsteinschätzung (Liste «Tabellenformate» im selben Bereich)
+- Erkannt werden die Vorlagen des Designs an der Marke `vorlage.ausDesign` (2.1).
 - Im Bereich «Formatvorlagen» (17c) zeigt der Filter «Empfohlen» bei einem Dokument mit Blatt-Design zuerst die Vorlagen des Designs, danach genutzte andere. «Alle» bleibt.
 - Jede Vorlage erscheint in ihrer eigenen Darstellung (heute schon: Schrift, Farbe, Grösse).
 - Neu ist eine Zeile «Design: Vektor» über der Liste.
+- `LW.vorlagenListe` (12-text.js:182, B) bleibt unverändert; 17c filtert selbst nach der Marke.
 
 ## 7. Mehrseitige und frei geschriebene Dokumente (Ziel 5)
 - Die Formatvorlagen wirken auf jeden Absatz, auch ohne Bausteine. Ein frei geschriebenes Dokument bekommt so Titel, Überschriften und Standard im Design.
-- Der Schmuck gilt für jede Seite über das Standard-Muster.
+- Der Schmuck gilt für jede Seite über das Standard-Muster. Seiten mit anderem Muster oder `seite.ohneMaster` (67b-muster.js:3–6, gelesen): **E21**.
+- Andere Seitengrösse oder Querformat (je Abschnitt möglich, K-13d): **E18**.
 - Offen für David, **E7**: Soll die erste Seite anders aussehen als die Folgeseiten (zum Beispiel Kopf mit Name/Datum und grosser Schmuck nur auf Seite 1)?
 - Textfluss über mehrere Seiten (Story) bleibt unberührt; der Schmuck liegt nicht im Textfluss.
 
 ## 8. Drin / nicht drin
 
 **Drin (Etappe 2, nur 07-vektor, 01-bauhaus, 02-retro)**
-- Modell: `doc.blattDesign` und Paket-Vertrag Fassung 3 (Bausteine, Schmuck, Zeitangabe, Schriftersatz), festgehalten in VORLAGEN-REGELN.md.
+- Modell: `doc.blattDesign` und Paket-Vertrag Fassung 3 (Bausteine, neue `stil.kaesten`-Felder, `stil.bausteine`, Schmuck, Musterblatt, Zeitangabe, Schriftersatz), festgehalten in VORLAGEN-REGELN.md.
 - Auswahl beim Anlegen mit Miniaturen, «Kein Design».
 - Wechsel im Dokument mit Rückgängig und Rückfrage.
 - Formatvorlagen-Galerie mit den Vorlagen des Designs.
-- Die fünf Bausteine im Design, Schmuck auf eigener gesperrter Ebene.
+- Die fünf Bausteine im Design; Seitenschmuck hinter dem Inhalt, nicht anklickbar, am Ort nach **E9**.
 - Speichern und Öffnen behalten das Design.
 - Word-Export und -Import sowie PDF-Export mit belegten Abweichungen je Design (Abschnitt 9).
-- Schriftersatz (Abschnitt 10).
+- Schrift für Futura (01-bauhaus) nach **E15** (Abschnitt 10).
 - Tests: Modell, Wechsel, Rückgängig, unverändertes altes Dokument, Kontrast, Druckrand. Browser-Test mit mehrseitigem und frei geschriebenem Dokument.
 
 **Nicht drin**
@@ -365,6 +376,20 @@ Jede Frage mit neutral beschriebenen Möglichkeiten, ohne Empfehlung.
   - a) Der Schmuck hängt an den Seitenecken bzw. -kanten und rückt mit; Bänder werden so breit wie die Seite.
   - b) Der Schmuck gilt nur für A4 hoch; bei anderen Formaten entfällt er.
   - c) Je Format eigene Schmuck-Daten.
+- **E19 Blöcke mit eigener Farbe beim Wechsel** (Varianten-Tabellen, Verzeichnis mit Farbe; 2.1):
+  - a) Sie behalten ihre Farben.
+  - b) Der Wechsel schreibt sie auf die Rollen des neuen Designs um.
+- **E20 Blatt-Design, Vorlagenpakete und Farbdesigns** (2.1, 2.3):
+  - a) Ein gewöhnliches Vorlagenpaket oder ein Farbdesign, das man danach wählt, beendet das Blatt-Design (`doc.blattDesign` und Schmuck fallen weg).
+  - b) Beide wirken zusammen: Das Paket bzw. Farbdesign ändert Farben und Vorlagen, Blatt-Design und Schmuck bleiben.
+  - c) Solange ein Blatt-Design gilt, sind Vorlagenpakete und Farbdesigns gesperrt, mit Hinweis.
+- **E21 Schmuck auf Seiten mit anderem Muster oder ohne Muster** (2.3, 7):
+  - a) Schmuck nur auf Seiten mit dem Standard-Muster.
+  - b) Schmuck auf allen Seiten ausser `ohneMaster`.
+  - c) Schmuck auf allen Seiten.
+- **E22 Lernpfad-Dossiers** (5):
+  - a) Blatt-Designs nur für Art «Dokument».
+  - b) Auch für Lernpfad-Dossiers.
 
 ## 12. Aufteilung der Dateien für Etappe 2
 Kein Worker ändert eine Datei des anderen. Vor der Arbeit tragen beide «Belegt» in `STAND.md` ein.
@@ -381,15 +406,20 @@ Kein Worker ändert eine Datei des anderen. Vor der Arbeit tragen beide «Belegt
 | `VORLAGEN-REGELN.md` (Vertrag 3, Fassung 3) | Tests Export je Design |
 | Tests Modell, Wechsel, Rückgängig, goldenes Dokument | |
 | `13-objekte.js` nur bei E9 E (Tab wählt kein Objekt einer gesperrten Ebene, heute 13-objekte.js:1084) | |
+| bei E1 V: `06c-kaskade.js` und `LW.vorlagenCss` in 06-modell.js (geerbte Schicht) | Test Kontrast über die Design-Daten (`test-blattdesign-kontrast.js`) |
+| bei E15 a: `LW.SCHRIFT_ERSATZ` (06-modell.js:567) nach Angabe der Paare durch B | bei E15: `LW.SCHRIFT_DATEIEN` (12-text.js), Ersatzkette im PDF (40) |
+| Druckrand-Hinweis in der Kartenauswahl (68e) | Druckrand-Hinweis beim PDF-Export (40) |
+| Miniatur mit Schmuck (68b `VP.miniatur`) | Musterblatt je Design als Daten (`paket.muster`, 68d) |
 
 - Schnittstelle zwischen A und B ist der Paket-Vertrag Fassung 3. A schreibt ihn vor dem Bauen in VORLAGEN-REGELN.md, B bestätigt ihn. Danach ändert niemand Feldnamen einseitig.
 - CSS aus `stil.bausteine` (Form der Nummer, Titelmarke):
   - Das CSS von `doc.stil` entsteht heute in `06-modell.js` (stilCss, 06-modell.js:602, gelesen), einer Datei von A.
   - Damit B dort nichts ändern muss, ruft A an dieser Stelle eine Funktion von B auf, z. B. `LW.blattDesign.stilCss(doc)` aus `68d-…`.
   - Der Name wird im Vertrag Fassung 3 festgelegt.
-- Kopf mit Name/Datum braucht Tabstopps mit Füllzeichen Linie (4.2):
-  - Gelesen ist, dass es Tabulatoren gibt (12-text.js); ob sie ein Füllzeichen haben, ist ungeprüft.
-  - Fehlt es, ändert B `12-text.js` (Tabulatoren sind sein Bau). A fasst die Datei nicht an.
+- Kopf mit Name/Datum braucht Tabstopps mit Füllzeichen Linie (4.2): gibt es schon (Füllzeichen `linie`, 06-modell.js:426, 12-text.js:716; Word-Leader 45:62–67; gelesen, Opus B). Muss daran etwas geändert werden, macht das B (`12-text.js`, 45); A fasst die Dateien nicht an.
+- Der Haken `LW.blattDesign.stilCss(doc)` wird in 06-modell.js nur aufgerufen, wenn es ihn gibt (sonst wie heute); ein Test prüft, dass ein Dokument ohne Blatt-Design dasselbe CSS bekommt wie vorher.
+- `src/REIHENFOLGE.json`: Jeder trägt nur seine eigenen neuen Dateien ein, A zuerst, B danach nach `git pull`.
+- Tests: Jeder legt eigene Testdateien an und trägt sie in `werkzeuge/q01/alle-tests.sh` ein (nacheinander, nach `git pull`).
 - Eine Band-Datei (`14c-band-daten.js`) braucht vermutlich einen Knopf. Wer sie anfasst, sprechen A und B vor dem Bauen ab (heute frei laut STAND.md, gelesen).
 
 ## 13. Prüfen in Etappe 2
