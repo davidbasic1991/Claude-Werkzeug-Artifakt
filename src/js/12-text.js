@@ -270,7 +270,7 @@
      LW.vorlageAendern(feld, wert, opt)   feld: schrift | groesse | farbe | zeilenhoehe; opt.vorlage, opt.still (ohne Meldung),
                                  opt.zusammen (gehört zum vorigen Schritt, z. B. solange man am Drehregler zieht)
      LW.SCHRIFTEN                die Schriften, die das Werkzeug kennt */
-  LW.SCHRIFTEN = ['Inter', 'Century Gothic', 'TeX Gyre Adventor', 'Source Serif 4', 'Zilla Slab', 'Atkinson Hyperlegible', 'Poppins', 'Barlow Condensed', 'IBM Plex Mono'].concat(['Questrial', 'Didact Gothic', 'Mulish', 'Nunito', 'Quicksand', 'Comfortaa', 'Lexend', 'Jost', 'Lato', 'Open Sans', 'Source Sans 3', 'Work Sans', 'Lora', 'Merriweather', 'Crimson Pro', 'Caveat', 'Patrick Hand', 'Schoolbell', 'Fraunces', 'Playfair Display', 'Abril Fatface']);
+  LW.SCHRIFTEN = ['Inter', 'Century Gothic', 'TeX Gyre Adventor', 'Source Serif 4', 'Zilla Slab', 'Atkinson Hyperlegible', 'Poppins', 'Barlow Condensed', 'IBM Plex Mono'].concat(['Questrial', 'Didact Gothic', 'Mulish', 'Nunito', 'Quicksand', 'Comfortaa', 'Lexend', 'Jost', 'Lato', 'Open Sans', 'Source Sans 3', 'Work Sans', 'Lora', 'Merriweather', 'Crimson Pro', 'Caveat', 'Patrick Hand', 'Schoolbell', 'Fraunces', 'Playfair Display', 'Abril Fatface', 'Nunito Sans', 'Belleza', 'Cinzel']);
   /* Runde 3: Schriftdateien (Nebendateien unter schriften/, Quelle P/schriften-neu). Für den Bildschirm sorgt @font-face in 00-kopf.html
      (lädt erst, wenn ein Text die Schrift braucht); für das PDF holt der Export die Datei mit LW.holeDatei(pfad).
      kursiv / fettKursiv null: es gibt keinen eigenen Schnitt, die Schrift wird künstlich geneigt. format: 'ttf' oder 'otf' (CFF). */
@@ -293,6 +293,10 @@
     'Lexend': { normal: 'schriften/lexend/Lexend-Regular.ttf', fett: 'schriften/lexend/Lexend-Bold.ttf', kursiv: null, fettKursiv: null, format: 'ttf' },
     /* 30.11.2026: Jost (OFL), Ersatz für Futura im Blatt-Design Bauhaus (E15 c, aenderungen/arbeitsblatt-designs) */
     'Jost': { normal: 'schriften/jost/Jost-Regular.ttf', fett: 'schriften/jost/Jost-Bold.ttf', kursiv: 'schriften/jost/Jost-Italic.ttf', fettKursiv: 'schriften/jost/Jost-BoldItalic.ttf', format: 'ttf' },
+    /* 30.11.2026: Ersatzschriften (OFL) für Blatt-Designs Etappe 3 (E15 c): Nunito Sans statt Avenir Next (Liquid), Belleza statt Optima (Mandala, nur ein Schnitt), Cinzel statt Copperplate (Neodeco, ohne Kursiv); Arial Rounded (3D) wird Nunito */
+    'Nunito Sans': { normal: 'schriften/nunitosans/NunitoSans-Regular.ttf', fett: 'schriften/nunitosans/NunitoSans-Bold.ttf', kursiv: 'schriften/nunitosans/NunitoSans-Italic.ttf', fettKursiv: 'schriften/nunitosans/NunitoSans-BoldItalic.ttf', format: 'ttf' },
+    'Belleza': { normal: 'schriften/belleza/Belleza-Regular.ttf', format: 'ttf' },
+    'Cinzel': { normal: 'schriften/cinzel/Cinzel-Regular.ttf', fett: 'schriften/cinzel/Cinzel-Bold.ttf', format: 'ttf' },
     'Lato': { normal: 'schriften/lato/Lato-Regular.ttf', fett: 'schriften/lato/Lato-Bold.ttf', kursiv: 'schriften/lato/Lato-Italic.ttf', fettKursiv: 'schriften/lato/Lato-BoldItalic.ttf', format: 'ttf' },
     'Open Sans': { normal: 'schriften/opensans/OpenSans-Regular.ttf', fett: 'schriften/opensans/OpenSans-Bold.ttf', kursiv: 'schriften/opensans/OpenSans-Italic.ttf', fettKursiv: 'schriften/opensans/OpenSans-BoldItalic.ttf', format: 'ttf' },
     'Source Sans 3': { normal: 'schriften/sourcesans3/SourceSans3-Regular.ttf', fett: 'schriften/sourcesans3/SourceSans3-Bold.ttf', kursiv: 'schriften/sourcesans3/SourceSans3-Italic.ttf', fettKursiv: 'schriften/sourcesans3/SourceSans3-BoldItalic.ttf', format: 'ttf' },
