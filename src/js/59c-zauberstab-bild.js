@@ -157,11 +157,12 @@
   /* Ist das Bild als Objekt gewählt, liegen Griffkasten, Griffe und Drehknopf darüber: der Klick geht dann an das Element darunter */
   function bildElementUnter(e) {
     var t = e.target;
-    if (findeBild(t) || !(t && t.closest && t.closest('.lw-griff-kasten,.lw-griff,.lw-dreh'))) return t;
+    var UEBER = '.lw-griff-kasten,.lw-griff,.lw-dreh,.lw-blockgriffe';   // Griffe frei gesetzter Rahmen (13) und von Bildern im Text (13k)
+    if (findeBild(t) || !(t && t.closest && t.closest(UEBER))) return t;
     var stapel = document.elementsFromPoint ? document.elementsFromPoint(e.clientX, e.clientY) : [];
     for (var i = 0; i < stapel.length; i++) {
       var s = stapel[i];
-      if (s.closest && s.closest('.lw-griff-kasten,.lw-griff,.lw-dreh')) continue;
+      if (s.closest && s.closest(UEBER)) continue;
       if (findeBild(s)) return s;
     }
     return t;

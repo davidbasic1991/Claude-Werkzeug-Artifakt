@@ -423,12 +423,13 @@
      Seite und startete die Kopfzeile (51-kopffuss.js, dblclick) oder markierte ein Wort. Die Folgeklicks desselben Doppelklicks (Klickzahl 2 und
      mehr) werden darum geschluckt, bis ein neuer Klick beginnt. pointerdown kennt keine Klickzahl: dort gilt ein Zeitfenster.
      Gilt für jede Karte .lw-karte-offen (gebaut hier und in 41-bibliothek-plus.js). */
-  var folgeKlickSeit = 0;   // Zeitpunkt des öffnenden Mausklicks, 0 = keiner
+  var folgeKlickSeit = 0, folgeX = 0, folgeY = 0;   // Zeitpunkt und Ort des öffnenden Mausklicks, 0 = keiner
   function schluckeFolgeKlick(ev) {
-    if (ev.type === 'click' && ev.detail === 1 && ev.target && ev.target.closest && ev.target.closest('.lw-karte-offen')) { folgeKlickSeit = performance.now(); return; }
+    if (ev.type === 'click' && ev.detail === 1 && ev.target && ev.target.closest && ev.target.closest('.lw-karte-offen')) { folgeKlickSeit = performance.now(); folgeX = ev.clientX; folgeY = ev.clientY; return; }
     if (!folgeKlickSeit) return;
     if (ev.type === 'pointerdown') {
-      if (ev.pointerType !== 'mouse' || performance.now() - folgeKlickSeit > 800) { folgeKlickSeit = 0; return; }
+      // Leitung (Prüfdurchgang): nur der zweite Klick am selben Ort; ein Klick anderswo (Teiler, Griff) läuft normal
+      if (ev.pointerType !== 'mouse' || performance.now() - folgeKlickSeit > 800 || Math.abs(ev.clientX - folgeX) > 8 || Math.abs(ev.clientY - folgeY) > 8) { folgeKlickSeit = 0; return; }
       ev.stopImmediatePropagation(); return;   // ohne preventDefault: sonst käme das mousedown mit der Klickzahl nicht
     }
     if (ev.detail < 2) { folgeKlickSeit = 0; return; }

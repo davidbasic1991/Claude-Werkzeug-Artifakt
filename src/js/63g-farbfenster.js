@@ -82,7 +82,7 @@
   /* Bildgrösse = Seite in Bildschirmpixeln (Zoom und Retina), damit Linien dort liegen, wo der Bildschirm sie zeigt; mindestens 2-fach */
   function rasterSkala(s) {
     var q = s.getBoundingClientRect(), b = s.offsetWidth || 1;
-    return Math.max(2, Math.min(6, q.width / b * (window.devicePixelRatio || 1)));
+    return Math.max(2, Math.min(4, q.width / b * (window.devicePixelRatio || 1)));   // höchstens 4-fach: A4 ≈ 14 Mio. Bildpunkte
   }
   var schriftCache = {};   // URL -> Promise(data:-Adresse)
   function xmlAttr(v) { return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
@@ -106,7 +106,7 @@
     Array.prototype.forEach.call(document.styleSheets, function (sh) {
       var rs; try { rs = sh.cssRules; } catch (e) { return; }   // fremdes Blatt
       Array.prototype.forEach.call(rs, function (r) {
-        if (r.type === 1 || r.type === 4 || r.type === 12) { regeln.push(r.cssText); return; }   // Stil, @media, @supports
+        if (r.type !== 5 && r.type !== 3) { regeln.push(r.cssText); return; }   // alle Regeln (auch @media, @supports, @container, @layer), ohne @import
         if (r.type !== 5) return;                                                               // @font-face: nur benutzte Familien
         if (!fam[String(r.style.fontFamily).replace(/["']/g, '').trim().toLowerCase()]) return;
         var m = /url\(["']?([^"')]+)["']?\)/.exec(r.style.getPropertyValue('src'));
@@ -152,7 +152,7 @@
         img.onload = function () {
           try {
             var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(b * sk)); cv.height = Math.max(1, Math.round(h * sk));
-            var g = cv.getContext('2d'); g.drawImage(img, 0, 0, cv.width, cv.height);
+            var g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, cv.width, cv.height);
             g.getImageData(0, 0, 1, 1);   // wirft, wenn der Browser das Bild nicht auslesen lässt
             ok({ seite: s, g: g, b: cv.width, h: cv.height });
           } catch (e) { fehl(e); }
@@ -204,7 +204,9 @@
     function rasterVon(s) {
       for (var i = 0; i < raster.length; i++) if (raster[i].seite === s) return raster[i];
       var e = { seite: s, r: null, fehler: false };
-      e.p = seitenRaster(s).then(function (r) { e.r = r; return r; }, function () { e.fehler = true; return null; });
+      var p0;
+      try { p0 = seitenRaster(s); } catch (x) { p0 = Promise.reject(x); }   // wirft es sofort (z. B. Schrift-Adresse), gilt die Seite als ohne Bild
+      e.p = p0.then(function (r) { e.r = r; return r; }, function () { e.fehler = true; return null; });
       raster.push(e);
       return e;
     }
