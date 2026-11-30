@@ -9,7 +9,7 @@ Ein Blatt-Design wird ein **Vorlagenpaket** in einer neuen Fassung 3 von Vertrag
 - Das Paket bringt heute schon mit: Farben, Schriften, Formatvorlagen, Tabellen-, Listen-, Kasten- und Kopf/Fuss-Stil, Ränder, Galerie mit echten Miniaturen und Anwenden in einem Rückgängig-Schritt (gelesen, LESEN-A).
 - Neu dazu kommen:
   - das Aussehen der fünf Bausteine
-  - Seitenschmuck auf einer eigenen, gesperrten Ebene, auch bei Dokumenten
+  - Seitenschmuck hinter dem Inhalt, nicht anklickbar, auch bei Dokumenten (Ort: E9)
   - die Vorlage «Zeitangabe»
   - Schriftersatz
   - ein eigener Merker im Dokument
@@ -23,7 +23,7 @@ Ein Blatt-Design wird ein **Vorlagenpaket** in einer neuen Fassung 3 von Vertrag
 | Inhalt | `doc.seiten[].rahmen[].bloecke[]`, `doc.stories` | Text, Reihenfolge, Eingaben, Bausteine. Ein Block nennt sein Aussehen nur über Verweise: `block.vorlage` (Formatvorlage), Art des Kastens/Bausteins. **Keine Designfarben im Block.** |
 | Merker | `doc.blattDesign = { id, fassung }` (neu, freiwillig) | Welches Blatt-Design gilt. Eigener Name, weil `doc.design` heute schon der Name des Farbdesigns ist (68-designs.js:68, gelesen). Fehlt das Feld, gilt «kein Blatt-Design» und alles bleibt wie heute. |
 | Design-Werte | `doc.farben`, `doc.vorlagen` (Design-Teil), `doc.stil` (inkl. neu `stil.bausteine`), `doc.designFarben`, `doc.vorlagenpaket` | So wie heute bei Vorlagenpaketen. Wie diese Werte zustande kommen (kopiert oder geerbt), entscheidet David: **E1**. |
-| Schmuck | Ort: Abschnitt 4 (Opus B) | Eigene Ebene, gesperrt, nicht anklickbar, gehört zum Design und nicht zum Inhalt. |
+| Schmuck | Bei E9 M: `doc.master.elemente` mit Marke `rahmen.schmuck = '<design-id>'`. Bei E9 E: Ebene «Schmuck» in `doc.ebenen` (siehe 4.3) | Hinter dem Inhalt, nicht anklickbar, gehört zum Design und nicht zum Inhalt. Eigene Musterobjekte ohne Marke zählen zum Inhalt und bleiben. |
 
 ### 2.2 Gespeichert oder geerbt (E1, offen für David)
 - **Möglichkeit K (kopieren, wie die Pakete heute)**
@@ -43,7 +43,11 @@ Ein Blatt-Design wird ein **Vorlagenpaket** in einer neuen Fassung 3 von Vertrag
 - Unverändert bleiben:
   - Blöcke, Text, Reihenfolge und Eingaben in Feldern
   - Direktformatierung im Text (fett, Textmarker, Farbe direkt am Wort; wie heute 68b:4)
-- Ersetzt werden die Formatvorlagen des Designs, `doc.stil` und `doc.farben`. Den Schmuck tauscht der Wechsel, sobald die Lösung aus Abschnitt 4 steht.
+- Ersetzt werden:
+  - die Formatvorlagen des Designs (darunter `kopf-blatt`, `auftrag`, `zeitangabe` aus 4.2)
+  - `doc.stil` (inkl. `stil.kaesten`, `stil.bausteine`)
+  - `doc.farben`
+  - der Schmuck mit Marke. Bei E9 M entfernt `VP.aufDoc` (68b) zuerst die Musterobjekte mit `rahmen.schmuck` und setzt danach `paket.schmuck` in `doc.master.elemente`. Das gilt neu auch für Dokumente; heute geschieht es nur bei Präsentationen (68b:295, gelesen).
 - Offen für David:
   - **E2**: Was passiert mit Formatvorlagen, die man von Hand geändert hat?
   - **E3**: Was passiert mit Vorlagen des alten Designs, die im neuen fehlen?
@@ -159,7 +163,9 @@ Für die «eigene Ebene» des Auftrags gibt es zwei Möglichkeiten, die David en
 - **Neues Dokument mit Design**: Ob es leer beginnt oder mit dem Musterblatt-Gerüst (Kopf, Titel, Infokasten, Auftrag, Selbsteinschätzung als bearbeitbare Bausteine), entscheidet David: **E6**.
 
 ## 6. Formatvorlagen-Galerie (Ziel 4)
-- Das Design liefert die Formatvorlagen: Titel, Überschrift 1–3, Standard, Hinweis, **Zeitangabe** (neu, Id `zeitangabe`). Als Zeichenvorlage wäre die Zeitangabe rechtsbündig im Auftragskopf, sonst ist sie ein eigener Absatz (Opus B legt das mit dem Baustein «Auftrag» fest).
+- Das Design liefert die Formatvorlagen:
+  - aus dem Auftrag: Titel, Überschrift 1–3, Standard, Hinweis, **Zeitangabe** (neu, Id `zeitangabe`, rechts im Auftragskopf über einen rechten Tabstopp, siehe 4.2)
+  - für die Bausteine: `kopf-blatt` und `auftrag` (4.2)
 - Im Bereich «Formatvorlagen» (17c) zeigt der Filter «Empfohlen» bei einem Dokument mit Blatt-Design zuerst die Vorlagen des Designs, danach genutzte andere. «Alle» bleibt.
 - Jede Vorlage erscheint in ihrer eigenen Darstellung (heute schon: Schrift, Farbe, Grösse).
 - Neu ist eine Zeile «Design: Vektor» über der Liste.
@@ -312,8 +318,16 @@ Kein Worker ändert eine Datei des anderen. Vor der Arbeit tragen beide «Belegt
 | `04-ablage.js` nur falls nötig (vermutet: nicht nötig) | `58b-einfuegepanel.js` (Gruppe «Arbeitsblatt»), `09-feld.js` nur falls nötig (Schreiblinien) |
 | `VORLAGEN-REGELN.md` (Vertrag 3, Fassung 3) | Tests Export je Design |
 | Tests Modell, Wechsel, Rückgängig, goldenes Dokument | |
+| `13-objekte.js` nur bei E9 E (Tab wählt kein Objekt einer gesperrten Ebene, heute 13-objekte.js:1084) | |
 
 - Schnittstelle zwischen A und B ist der Paket-Vertrag Fassung 3. A schreibt ihn vor dem Bauen in VORLAGEN-REGELN.md, B bestätigt ihn. Danach ändert niemand Feldnamen einseitig.
+- CSS aus `stil.bausteine` (Form der Nummer, Titelmarke):
+  - Das CSS von `doc.stil` entsteht heute in `06-modell.js` (stilCss, 06-modell.js:602, gelesen), einer Datei von A.
+  - Damit B dort nichts ändern muss, ruft A an dieser Stelle eine Funktion von B auf, z. B. `LW.blattDesign.stilCss(doc)` aus `68d-…`.
+  - Der Name wird im Vertrag Fassung 3 festgelegt.
+- Kopf mit Name/Datum braucht Tabstopps mit Füllzeichen Linie (4.2):
+  - Gelesen ist, dass es Tabulatoren gibt (12-text.js); ob sie ein Füllzeichen haben, ist ungeprüft.
+  - Fehlt es, ändert B `12-text.js` (Tabulatoren sind sein Bau). A fasst die Datei nicht an.
 - Eine Band-Datei (`14c-band-daten.js`) braucht vermutlich einen Knopf. Wer sie anfasst, sprechen A und B vor dem Bauen ab (heute frei laut STAND.md, gelesen).
 
 ## 13. Prüfen in Etappe 2
