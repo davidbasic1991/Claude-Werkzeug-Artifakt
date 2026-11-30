@@ -32,7 +32,7 @@ Nur `studio-ansichten/` habe ich nicht angesehen. Diese Bilder sind nicht Teil d
 | `h2` | Überschrift | Formatvorlage Überschrift 2 |
 | `.info` | Infokasten: Fläche, Linie links, Liste in 2 Spalten | Kasten (`typ:'kasten'`) bzw. Variante «Info-Leiste» |
 | `.auftrag` | Nummer im Kreis oder Quadrat, Überschrift, Zeitangabe rechts, Text, Schreiblinien | teils Kasten `band` «Auftrag», Lernpfad-Auftrag; Zeit als Feld im Kasten `meta` |
-| `.check` | Selbsteinschätzung: Tabelle mit Kästchen sicher / teilweise / noch nicht | Kasten `ticktable`, Skala `scale` |
+| `.check` | Selbsteinschätzung: Tabelle mit Kästchen sicher / teilweise / noch nicht | Kasten `ticktable` ist nur eine Ankreuz-Liste ohne Spalten (Korrektur, siehe 1); Tabelle mit Spalten nur im Lernpfad-Baustein |
 | `.fusszeile` | Fusszeile mit «Seite 1 von 1» | Kopf/Fuss mit Feldern (51-kopffuss.js) |
 | `.deko d1–d3`, `::before`, `::after` | Seitenschmuck | Musterobjekte (doc.master) bzw. Ebene |
 
@@ -56,6 +56,8 @@ Diese Mittel kommen in den zehn Themes vor (gemessen per grep):
 - Bilder über `url(` (04, 06, 08, 09, meist SVG-Muster)
 
 ## 1. Bausteine
+
+> Nachtrag nach dem Sonnet-Prüfdurchgang: `stil.kaesten` kann Fläche, Rand, Randstil (auch nur links), Randbreite, Titel- und Textfarbe (06-modell.js:626–637), aber keine Linien nur oben/unten, keinen Balken oben, keine Spalten.
 
 ### Wie ein Block entsteht und gezeichnet wird
 - Ein Blocktyp wird mit `LW.blocktyp(typ, def)` registriert (`00-kern.js:703`; gelesen, Subagent). Typen: absatz, tabelle, bild, feld, verzeichnis, kasten, lp.
@@ -84,7 +86,7 @@ Gelesen, Subagent; die Stichproben habe ich selbst nachgelesen.
 | Auftrag mit Nummer | Kasten `band` «Auftrag» (`59-kasten-daten.js:41`); Lernpfad-Auftrag mit A1/A2 (`59-lp-zeichner.js:35–63`); Nummerierung über `LW.nummerierung` | Nummer als Form (Kreis, Quadrat, Bogen) je Design; Zeitangabe rechts in derselben Zeile |
 | Zeitangabe | Feld `zeit` im Kasten `meta`; Kasten `agenda` | eigene Formatvorlage «Zeitangabe» (Auftrag Ziel 2) |
 | Schreiblinien | Feld «Schreiblinie», mehrzeiliges Antwortfeld (`57:148`), Variante «Frage mit Notizlinien» (`17h:714`) | Linienfarbe und Abstand aus dem Design |
-| Selbsteinschätzung | Kasten `ticktable` (Ankreuztabelle), Skala `scale` (SICHER/MEISTENS/UNSICHER/NOCH NICHT), Lernpfad-Vorlage | genau «sicher / teilweise / noch nicht» (das Wort «teilweise» fehlt, gelesen); Rahmen und Balken oben je Design |
+| Selbsteinschätzung | Kasten `ticktable` (Ankreuz-**Liste**, keine Spalten: 59-kasten-daten.js:55–56, Korrektur nach Sonnet-Prüfung), Tabelle mit Spalten nur im Lernpfad (59-lp-einfuegen.js:118, 476), Skala `scale` (SICHER/MEISTENS/UNSICHER/NOCH NICHT), Lernpfad-Vorlage | genau «sicher / teilweise / noch nicht» (das Wort «teilweise» fehlt, gelesen); Rahmen und Balken oben je Design |
 
 **Folgerung (vermutet, für den Plan):** Die fünf Bausteine sollten keine neuen Blocktypen werden. Sie entstehen aus bestehenden Blöcken mit festen Namen:
 - Kasten-Art bzw. `stil.kaesten`
@@ -158,10 +160,10 @@ Gelesen, Subagent; selbst nachgelesen sind Z. 18–22 und 2006–2010.
 - Kein Design-Name in der Datei: kein customXml, kein docProps/custom (grep).
 
 ### Word-Import (44-import-word.js)
-Gelesen, Subagent; selbst nachgelesen ist Z. 1347.
+Gelesen, Subagent; selbst nachgelesen sind Z. 173–178 und der grep nach rFonts (0 Treffer).
 - **Formatvorlagen:** zurück kommen Grösse, Fett, Kursiv, Farbe, Abstände, Einzüge und Tabstopps.
-- **Schriftart: geht immer verloren** (`44:1347`).
-- **Schattierung (`w:shd`) und Linie links** werden nicht gelesen.
+- **Schriftart: geht immer verloren**: `vorlageAusStil` (`44:173–178`) liest nur Grösse, Fett, Kursiv und Farbe; `rFonts` kommt in 44 nicht vor. (Der Hinweistext `44:1347` gilt nur ohne Formatvorlagen; Korrektur nach Sonnet-Prüfung.)
+- **Schattierung (`w:shd`) und Linie links** werden nicht gelesen. Linien oben und unten (`w:pBdr`) kommen zurück (`44:614–616`).
 - **Frei platzierte Bilder** kommen als gewöhnliche Bilder zurück, **nicht als Schmuck bzw. Muster**.
 - **Kästen** kommen als Tabelle zurück, nicht als Kasten (vermutet).
 - **Das Design ist nach dem Import nicht wiedererkennbar.** Eine Kennung wäre neu zu bauen, zum Beispiel ein Eintrag in docProps/custom (vermutet: machbar mit der docx-Bibliothek).
@@ -193,7 +195,7 @@ Gelesen, Subagent; selbst nachgelesen ist Z. 1347.
   - Der Name «Futura» steht in der Datei, die Schrift wird nicht eingebettet.
   - Word ohne Futura ersetzt sie selbst (vermutet: meist durch eine ähnliche Sans-Schrift).
   - Century Gothic geht als Name mit. Auf Windows mit Office ist Century Gothic meist installiert (vermutet).
-- **Word-Import:** Die Schriftart geht immer verloren (`44-import-word.js:1347`).
+- **Word-Import:** Die Schriftart geht immer verloren (`44-import-word.js:173–178`, kein `rFonts`).
 - **Warnung:** Nur das Vorlagenpaket prüft, ob es eine Schrift gibt («Schrift … gibt es im Werkzeug nicht», `68b-vorlagenpakete.js:121`; gelesen, Subagent).
 
 ### Was das für die Designs heisst

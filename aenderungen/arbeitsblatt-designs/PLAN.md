@@ -79,77 +79,108 @@ Nicht doppelt gebaut werden: eine zweite Galerie, ein zweites Anwenden, ein zwei
 
 ## 4. Bausteine und Seitenschmuck (Umsetzung, Opus B)
 
-Die Belege stehen in LESEN-B.md, Abschnitte 1–3. Was hier über die Umsetzung steht, ist **vermutet**: Das ist die Absicht, noch nichts ist gebaut.
+Die Belege stehen in LESEN-B.md, Abschnitte 1–3. Was hier über die Umsetzung steht, ist **vermutet**, also eine Absicht; noch ist nichts gebaut. Ein unabhängiger Sonnet-Prüfdurchgang hat diesen Abschnitt gegen den Code gelesen, seine Korrekturen sind eingearbeitet.
 
-### 4.1 Grundsatz: keine neuen Blocktypen
+### 4.1 Vorschlag: keine neuen Blocktypen (E16)
 - Die fünf Bausteine bestehen aus Blöcken, die es schon gibt: Absatz mit Formatvorlage, Kasten mit Art, Tabelle mit Tabellenformat und Feld.
-- Ein Block trägt nur **Namen**: die Id der Formatvorlage, die Kastenart und die Feldart.
-- Das Design liefert das Aussehen zu diesen Namen. Dafür gibt es drei Wege, die heute schon im Editor und in Word wirken (gelesen):
-  - `doc.vorlagen[id]`
-  - `doc.stil.kaesten[art]` (06-modell.js:602, 45-export-word.js:1209)
-  - `doc.stil.tabelle`
-- Daraus folgt beim Wechsel: Es ändert sich nichts an den Blöcken, also bleiben Text, Reihenfolge und Eingaben in Feldern erhalten (Ziel 1).
-- Nur wo die bestehenden Felder nicht reichen, kommt `stil.bausteine` dazu: Form der Nummer und Marke am Titel (siehe 4.2). Die Feldnamen legt Opus A im Vertrag Fassung 3 fest, Opus B bestätigt sie.
+- Ein Block trägt nur **Namen**: die Id der Formatvorlage, die Kastenart und das Tabellenformat.
+- Das Aussehen zu diesen Namen liefert das Design. Es kommt aus `doc.vorlagen`, `doc.stil.kaesten` und den Tabellenformaten (wirkt heute in Editor und Word: 06-modell.js:602 ff., 45-export-word.js:1209; gelesen).
+- Folge: Beim Wechsel ändert sich nichts an den Blöcken, also bleiben Text, Reihenfolge und Eingaben (Ziel 1).
+- Die Gegenmöglichkeit wären eigene Blocktypen je Baustein. Sie steht in E16.
+- **`stil.kaesten` reicht heute nicht** (gelesen, 06-modell.js:626–637).
+  - Es kann: Fläche, Rand, Randstil (durchgezogen, gestrichelt, keiner, nur links), Randbreite, Titel- und Textfarbe.
+  - Es kann nicht:
+    - Linien nur oben und unten (Bauhaus-Infokasten)
+    - einen Balken oben (Vektor: Amber 8 px; Bauhaus: Rot/Schwarz)
+    - eine Liste in zwei Spalten
+  - Neu, freiwillig: `stil.kaesten[art].linieOben`, `linieUnten`, `balkenOben` und `spalten`.
+  - Dazu `stil.bausteine.nummer` für die Form der Auftragsnummer.
+  - Die Feldnamen legt Opus A im Vertrag Fassung 3 fest, Opus B bestätigt.
+  - Das CSS dazu erzeugt Opus B über den Haken `LW.blattDesign.stilCss(doc)` (68d), den Opus A in `stilCss` aufruft.
+  - Word: 45 (Opus B).
 
 ### 4.2 Die fünf Bausteine
 
-| Baustein | besteht aus | Aussehen aus dem Design | Wiederverwendet |
-|---|---|---|---|
-| Kopf mit Name/Datum | Absatz mit Formatvorlage `kopf-blatt`: links «Arbeitsblatt 1 / Thema»; rechts «Name» und «Datum» als **Tabstopps mit Füllzeichen Linie** | Schrift, Grösse, Farbe der Linie; Bauhaus zusätzlich mit Linie unten (Absatzlinie) | Tabulatoren mit Füllzeichen (12-text.js), gehen nach Word als echte Tabstopps |
-| Infokasten | Kasten der Art `merken` (oder eine neue Art `info`, siehe E9) | Fläche, Linie links, Linien oben und unten: `stil.kaesten[art]` | 59-kasten.js, Export als Tabelle (45) |
-| Auftrag mit Nummer | Überschrift mit Formatvorlage `auftrag` und gezählter Nummer (`LW.nummerierung`); die Zeitangabe steht in derselben Zeile, rechts über einen **rechten Tabstopp**, mit der Zeichen- oder Absatzvorlage `zeitangabe`. Darunter Text (Standard) und Schreiblinien | Form der Nummer (Kreis, Quadrat, Bogen), Fläche, Ring, Linie über dem Auftrag: `stil.bausteine.nummer`, Vorlage `auftrag` | Nummerierung, Tabstopps, Absatzlinie |
-| Schreiblinien | Feld «Schreiblinie» bzw. mehrzeiliges Antwortfeld | Farbe und Abstand der Linien aus `@linie` | 09-feld.js, 57-bausteine.js:148 |
-| Selbsteinschätzung | Kasten `ticktable` mit den Spalten «sicher / teilweise / noch nicht» als Startinhalt | Rahmen, Balken oben, Spaltenlinien: `stil.kaesten.ticktable` | 59-kasten-daten.js:55 |
+| Baustein | besteht aus | Aussehen aus dem Design | Wiederverwendet | noch zu klären (Etappe 2, messen) |
+|---|---|---|---|---|
+| Kopf mit Name/Datum | Absatz mit Vorlage `kopf-blatt`: links «Arbeitsblatt 1» (Zeilenumbruch, Thema), rechts «Name» und «Datum» je mit **rechtem Tabstopp und Füllzeichen Linie** | Schrift, Grösse, Farbe; Bauhaus mit Absatzlinie unten | Tabstopps mit Füllzeichen `linie` (12-text.js:716). Word schreibt sie als Unterstrich-Leader (45:62–67), der Import liest sie zurück (44:56–68), das PDF zeichnet sie (40:545). Alles gelesen | Ob Editor und PDF die Füllung bis zum Tabstopp zeichnen, wenn danach kein Text folgt. Zwei Linien brauchen zwei rechte Tabstopps |
+| Infokasten | Kasten einer Art (Art: **E17**) | Fläche, Linie links bzw. Linien oben/unten, 2 Spalten: `stil.kaesten[art]` mit den neuen Feldern | 59-kasten.js, Export als Tabelle (45) | 2 Spalten in Word: in einer Tabellenzelle gibt es keine Spalten. Möglich wären eine Tabelle mit 2 Spalten oder 1 Spalte (Abschnitt 9) |
+| Auftrag mit Nummer | Überschrift mit Vorlage `auftrag` und gezählter Nummer (`LW.nummerierung`). Zeitangabe in derselben Zeile rechts über einen **rechten Tabstopp**, mit Vorlage `zeitangabe` (Zeichen- oder Absatzvorlage, siehe 6). Darunter Text (Standard) und Schreiblinien | Form der Nummer (`stil.bausteine.nummer`: Kreis, Quadrat, Bogen; Fläche, Ring), Linie über dem Auftrag (Absatzlinie der Vorlage `auftrag`) | Nummerierung, Tabstopps, Absatzlinie | Rechter Tabstopp zusammen mit der Nummer (Word: Nummerierung mit eigenem Tab; PDF: Ersatz-Element 40:567–580) |
+| Schreiblinien | Feld «Schreiblinie» bzw. mehrzeiliges Antwortfeld | Farbe und Abstand aus `@linie` | 09-feld.js, 57-bausteine.js:148 | |
+| Selbsteinschätzung | Überschrift «Wie sicher bist du?» und **Tabelle** (typ `tabelle`) mit Kopfzeile «sicher / teilweise / noch nicht» und Kästchen ☐ in den Zellen, mit dem Tabellenformat des Designs | Rahmen, Spaltenlinien, Balken bzw. Linie oben: Tabellenformat bzw. `stil.tabelle` | Tabelle, Tabellenformate, Word-Tabellenvorlagen (45:935–991) | Ob Tabellenformate einen Aussenrahmen mit dickerer Linie oben können (nicht gelesen) |
 
-- **Einfügen:** Die fünf Bausteine erscheinen im Einfügepanel in der Gruppe «Arbeitsblatt» (58b-einfuegepanel.js). Sie werden immer im Aussehen des aktuellen Designs gezeigt.
-- **Nicht gebaut wird** eine Nummer, die je Auftrag eine andere Form hat (Bauhaus: Auftrag 1 Quadrat rot, Auftrag 2 Bogen blau). Das geht nur, wenn die Form nach der Nummer wechselt, zum Beispiel ungerade/gerade. Die Entscheidung liegt bei David: **E10**.
-- **PDF:** Nummern aus `::before` übernimmt das PDF heute nur als Text. Farbe, Schrift und Lage gehen mit, Fläche, Rand und Rundung nicht (40-export-pdf.js:568–580, gelesen). Für die Nummernform ergänzt Opus B diese Stelle in 40.
+- **Korrektur nach dem Prüfdurchgang:**
+  - Der Kasten `ticktable` ist keine Tabelle mit Spalten. Er ist eine Ankreuz-Liste (59-kasten-daten.js:55–56, gelesen) und taugt darum nicht für die Selbsteinschätzung.
+  - Das Wort «teilweise» kommt im Code nicht vor (grep).
+- **Einfügen:** Die fünf Bausteine erscheinen im Einfügepanel in der Gruppe «Arbeitsblatt» (58b-einfuegepanel.js), immer im Aussehen des aktuellen Designs.
+- **Nummer je Auftrag:** Ohne Entscheidung zu **E10** wird nur eine Form je Design gebaut. Das Bauhaus-Vorbild hat zwei Formen (Quadrat und Bogen).
+- **PDF:** Nummern aus `::before` übernimmt das PDF heute nur als Text mit Farbe, Schrift und Lage. Fläche, Rand, Rundung, Höhe und Innenabstand übernimmt es nicht (40-export-pdf.js:578, gelesen). Opus B ergänzt diese Stelle; das PDF zeichnet Flächen, Rahmen und Ecken sonst schon (vermutet: machbar).
+- **Word:** Die Nummer ist ein Nummerierungs-Label (45:564–566, Liste `lw-ueberschrift`; gelesen). Kreis oder Quadrat geht darüber nicht. Vermutet: nur Farbe und Schrift. Siehe Abschnitt 9.
 
 ### 4.3 Seitenschmuck
-**Wo er liegt** (gelesen, LESEN-B 2): Für Dokumente gibt es schon **Musterobjekte**:
-- `doc.master.elemente`
-- Sie werden auf jeder Seite hinter dem Inhalt gezeichnet.
-- Sie tragen `pointer-events:none`, sind also nicht anklickbar, auch nicht per Tab und nicht im Gummiband.
-- Man bearbeitet sie nur in der Musteransicht.
-- Sie gehen nach PDF (Vektor) und Word (Anker hinter dem Text).
+**Was es schon gibt** (gelesen, LESEN-B 2): Musterobjekte (`doc.master.elemente`), auch bei Dokumenten.
+- Der Editor zeichnet sie auf jeder Seite hinter dem Inhalt (10-editor.js:192).
+- Sie tragen `pointer-events:none` (60-kern.css:112), sind also nicht anklickbar, nicht per Tab und nicht im Gummiband wählbar.
+- Word gibt sie je Seite als Anker hinter dem Text aus (45:2007).
+- Das PDF kennt sie (40:587–602). Dass es sie zeichnet, ist laut Prüfdurchgang vermutet, weil die Zeichenstelle nicht gelesen ist. In Etappe 2 wird das gemessen.
+- Ebenen (`doc.ebenen`) gibt es auch, mit Sperre und «Druckbar».
 
-Für die «eigene Ebene» des Auftrags gibt es zwei Möglichkeiten, die David entscheidet (**E9**, neutral):
-- **M (Muster)**
-  - Der Schmuck sind Musterobjekte mit der Marke `rahmen.schmuck = '<design-id>'`.
-  - Sie wirken als eigene Ebene hinter dem Inhalt, wie heute alle Musterobjekte.
-  - Sie stehen auf jeder Seite, auch auf neuen Seiten, ohne dass etwas kopiert wird.
-  - Eigene Musterobjekte bleiben beim Wechsel, ersetzt wird nur der Schmuck mit Marke.
-  - In der Liste «Ebenen» erscheint der Schmuck nicht als eigene Zeile.
-- **E (Ebene)**
-  - Die Objekte liegen auf einer Ebene «Schmuck» (`doc.ebenen`), die gesperrt und hinten ist.
-  - Sie erscheint im Ebenenbereich und ist dort ein- und ausblendbar.
-  - Die Objekte liegen je Seite in `seite.rahmen`. Bei jeder neuen Seite müsste der Schmuck neu entstehen.
-  - Tab wählt heute auch Objekte gesperrter Ebenen (gelesen, 13-objekte.js:1084). Das wäre zu schliessen, in einer Datei von Opus A.
-- **Schnittstelle zu Opus A:**
-  - Bei M bringt das Paket `schmuck: [rahmen …]` mit.
-  - `VP.aufDoc` (68b) setzt sie heute nur bei Präsentationen in `doc.master` (68b:295, gelesen) und muss das für Dokumente mit Blatt-Design auch tun. Dabei entfernt es zuerst den alten Schmuck mit Marke.
-  - Die Rahmen selbst und ihre Formen liefert Opus B in den Design-Daten.
+**Ort: E9**, zwei Möglichkeiten, neutral:
+
+| | M: Musterobjekte mit Marke `rahmen.schmuck` | E: eigene Ebene «Schmuck» |
+|---|---|---|
+| auf jeder Seite | ja, ohne Kopie; auch neue Seiten | nur wenn je Seite Objekte entstehen (bei neuen Seiten nachziehen) |
+| nicht anklickbar | ja (pointer-events) | ja, wenn gesperrt; Tab wählt heute auch Objekte gesperrter Ebenen (13-objekte.js:1084, Lücke, Datei von Opus A) |
+| sichtbar in der Ebenenliste, ein-/ausblendbar | nein | ja |
+| bearbeiten | nur in der Musteransicht | Ebene entsperren, dann direkt auf der Seite |
+| eigene Musterobjekte bzw. Objekte des Nutzers | bleiben beim Wechsel, ersetzt wird nur Schmuck mit Marke | bleiben, ersetzt wird nur die Ebene «Schmuck» |
+| Schnittstelle zu Opus A | `VP.aufDoc` setzt `paket.schmuck` auch bei Dokumenten in `doc.master` und entfernt vorher den alten Schmuck mit Marke (heute nur bei Präsentationen, 68b:295; Opus A hat zugesagt) | `VP.aufDoc` legt die Ebene an und füllt sie je Seite |
 
 **Woraus der Schmuck besteht**
 - Er besteht nur aus Formen, die PDF und Word schon können (62-formen.js): Rechteck, Dreieck, rechtwinkliges Dreieck, Kreis, Halb- und Viertelkreis, Ring, Linie.
-- CSS-Verläufe, Schatten und clip-path der Vorbilder werden übersetzt:
-  - Das Retro-Streifenband wird zu vier schmalen Rechtecken.
-  - Die Streifensonne lässt sich nicht genau nachbauen, weil Formen keine Masken haben und die Streifen den Halbkreis nicht beschneiden können. Darum wird sie vereinfacht oder als Bild gebaut. Das ist **E11**.
-  - Eckwinkel werden zu zwei Linien.
-- Verläufe und Schatten gibt es bei Formen nicht (62-formen.js:4, gelesen). Sie wären neu zu bauen, in einer Datei von Opus A, und gehören nicht zu Etappe 2.
+- Eckwinkel werden zu zwei Linien.
+- Das Retro-Streifenband wird zu vier schmalen Rechtecken.
+- Was Formen nicht nachbilden, ist **E11**:
+  - Streifensonne: Formen haben keine Masken.
+  - Verläufe und Schatten gibt es bei Formen nicht (62-formen.js:4, gelesen).
 
-**Druckbar:** Der Schmuck gehört zum Blatt und wird mitgedruckt.
+**Seitengrösse:**
+- Musterobjekte liegen in festen mm.
+- Bei Querformat oder einem anderen Format braucht der Schmuck eine Regel. Das ist **E18**.
+
+**Druckbar:**
+- Der Schmuck gehört zum Blatt und wird mitgedruckt.
+- In Etappe 2 zu prüfen:
+  - Lernenden- und Schau-Modus
+  - Druck aus dem Browser (`@media print`)
 
 **Blattrand** (Prüfpunkt «nicht unbemerkt abgeschnitten»):
 - Der Editor schneidet am Blattrand ab (60-kern.css:32, gelesen).
-- Viele Drucker lassen etwa 3–5 mm frei (vermutet).
+- Viele Drucker lassen etwa 3–5 mm frei (vermutet; ein Probedruck kann hier nicht gemacht werden, den macht David).
 - Alle drei Vorbilder haben Schmuck **bis an den Blattrand**:
-  - Vektor: Dreieck unten links, Eckwinkel 20 px ≈ 5 mm
+  - Vektor: Dreieck unten links, Eckwinkel etwa 5 mm vom Rand
   - Bauhaus: Dreieck und Fussbalken
   - Retro: Bänder oben und unten
+- In Word ist der Schmuck an der Seite verankert (45:2006). Druckt Word nicht bis an den Rand, fehlt dort derselbe Streifen (vermutet).
 - Möglichkeiten in **E12**.
 
-**App-Logo:** Kein Schmuck enthält das App-Logo (Ziel 8).
+**App-Logo:** Kein Schmuck und kein Baustein enthält das App-Logo (Ziel 8).
+
+### 4.4 Kontrast und Schwarz-Weiss
+**Kontrast:** gerechnet nach WCAG, gegen den jeweiligen Grund (gemessen per Rechnung, nicht im Browser).
+
+| Design | Text (muss ≥ 4.5:1) | nur Schmuck/Linie/Balken |
+|---|---|---|
+| 07-vektor | Titel/Überschriften #0F3D5E 11.35; Text auf Fläche 14.52; Weiss auf Nummer 11.35 | Amber #E8A317 2.17; Koralle #E0604E 3.53; Linie #5C6F80 5.2 |
+| 01-bauhaus | Schwarz 18.1; Weiss auf Rot 5.58, auf Blau 7.99, auf Schwarz 18.1 | Gelb #f2b705 1.82; Rot 5.58; Blau 7.99 |
+| 02-retro | Titel Petrol 7.65; Überschrift Braun 11.41; Text auf Creme 14.43; Weiss auf Petrol 7.65 | Orange #E2622B 3.49; Senf #E8A41C 2.15; Linie #8A7560 4.38 |
+
+- **Alle Textfarben der drei Vorbilder liegen über 4.5:1.**
+- Amber, Senf und Gelb liegen unter 3:1 und dürfen nur Schmuck sein, nie Text.
+- Die Design-Daten halten das als Regel fest, und ein Test prüft es.
+- **Schwarz-Weiss:**
+  - Je Design kommt ein Bild in Graustufen dazu (die Vorbilder haben `-sw.png`).
+  - Rot und Blau (Bauhaus) sehen in Grau fast gleich dunkel aus (vermutet). Für die Bedeutung darf es nur auf die Form ankommen, nicht auf die Farbe.
 
 ## 5. Auswahl beim Anlegen und Wechsel im Dokument (Opus A)
 - **Anlegen**
@@ -204,53 +235,68 @@ Das ist **vermutet**, aus dem Code gelesen (LESEN-B 3). In Etappe 2 wird es je D
 - **PDF**
   - Es ist ein Vektor-PDF. Text, Flächen, Linien, Ecken und Formen gehen über, Schriften mit Datei werden eingebettet.
   - Nicht übernommen werden CSS-Verläufe, Schatten und clip-path. Darum besteht der Schmuck nur aus Formen (4.3).
+  - Die Nummernform braucht die Ergänzung in 40 (4.2).
 - **Word-Export**
   - Formatvorlagen werden zu echten Word-Formatvorlagen mit Farbe, Grösse, Abständen, Schattierung, Linien oben/unten/links und Tabstopps.
   - Ein Kasten wird zur Tabelle mit Farben.
   - Musterobjekte werden je Seite zu **Bildern (PNG) hinter dem Text**, an der Seite verankert.
-  - Schriften werden nur benannt, nicht eingebettet.
+  - Die Nummer im Auftrag ist ein Nummerierungs-Label. Es hat **keinen Kreis und kein Quadrat**, nur Farbe und Schrift (vermutet). Das gilt für alle drei Designs.
+  - Schriften werden nur benannt.
 - **Word-Import**
-  - Zurück kommen Formatvorlagen mit Grösse, Farbe, Abständen und Tabstopps.
-  - **Es geht verloren:**
-    - die Schriftart (44-import-word.js:1347)
-    - die Schattierung, also die Fläche
-    - die Linie links
-    - die Musterobjekte: Sie kommen als gewöhnliche frei platzierte Bilder zurück, nicht als Schmuck. Damit sind sie wieder anklickbar.
-    - das Design selbst: Die Datei trägt keinen Design-Namen.
-  - Eine Kennung (zum Beispiel in docProps/custom) und das Wiedererkennen des Schmucks wären neu zu bauen. Die Entscheidung liegt bei David: **E13**.
+  - Zurück kommen:
+    - Formatvorlagen mit Grösse, Fett, Kursiv, Farbe, Abständen, Einzügen und Tabstopps (44:173–178)
+    - Absatzlinien oben und unten (44:614–616)
+  - Es geht verloren:
+    - die **Schriftart**: `vorlageAusStil` liest sie nicht, `rFonts` kommt in 44 nicht vor (grep 0)
+    - die **Schattierung** (Fläche)
+    - die **Linie links**
+    - die **Musterobjekte**: Sie kommen als gewöhnliche frei platzierte Bilder zurück, wieder anklickbar.
+    - das **Design selbst**: Die Datei trägt keinen Design-Namen, das ist **E13**.
 
 | | 07-vektor | 01-bauhaus | 02-retro |
 |---|---|---|---|
-| **PDF gleich wie Editor** | Farben, Titel, Infokasten mit Linie links, Linie über dem Auftrag, Selbsteinschätzung mit Amber-Linie oben, Eckwinkel, Dreieck | Balken, Linien, Kreis und Dreieck als Formen, Zeit-Schild als Fläche | Farben, Infokasten, Rahmen der Selbsteinschätzung, Bänder als 4 Rechtecke |
-| **PDF abweichend** | Nummer im Quadrat, bis 40-export-pdf.js ergänzt ist (4.2) | Titelschrift Futura: im PDF heute Inter (Abschnitt 10). Bogen-Nummer nur nach E10 | Doppelter Ring um die Nummer (im Vorbild box-shadow): als Kreis mit Rand plus Ring-Form, sonst einfacher Ring. Sonne mit Streifen nach E11 |
-| **Word-Export gleich** | Farben, Vorlagen, Linien, Tabstopps (Kopf, Zeitangabe), Kasten als Tabelle | wie 07 | wie 07 |
-| **Word-Export abweichend** | Schmuck als Bild hinter dem Text. Amber-Balken unter dem Titel (64×6 px): in Word nur als Absatzlinie über die ganze Breite oder als Bild. Nummer im Quadrat als Text mit Schattierung (vermutet: nicht genau quadratisch) | wie 07. Titel-Marke (rotes Quadrat und Linie) als Bild oder Absatzlinie. Kreis vor Überschrift 2 als kleines Bild. Futura nur, wenn installiert | wie 07. Ring um die Nummer fällt weg oder wird ein Bild |
+| **PDF gleich wie Editor** | Farben, Titel, Infokasten mit Linie links, Linie über dem Auftrag, Selbsteinschätzung mit Amber-Linie oben (sobald 4.1 gebaut ist), Eckwinkel, Dreieck | Balken, Linien, Kreis, Dreieck als Formen; Zeit-Schild als Fläche hinter Text (vermutet) | Farben, Infokasten, Rahmen der Selbsteinschätzung, Bänder als 4 Rechtecke |
+| **PDF abweichend** | keine erwartet, wenn 4.2 (Nummernform) gebaut ist | Titelschrift Futura: im PDF heute Inter (Abschnitt 10, E15). Zweite Nummernform nur nach E10 | Doppelter Ring um die Nummer (im Vorbild box-shadow): als Kreis mit Rand und eine Ring-Form, sonst ein einfacher Ring. Streifensonne nach E11 |
+| **Word-Export gleich** | Farben, Vorlagen, Linien oben/unten/links, Tabstopps (Kopf, Zeitangabe), Kasten und Selbsteinschätzung als Tabelle | wie 07 | wie 07 |
+| **Word-Export abweichend** | Schmuck als Bild hinter dem Text. Nummer ohne Quadrat. Amber-Balken unter dem Titel (64×6 px) nach E14. Balken oben am Kasten als dicke Linie oben der Tabelle (vermutet) | wie 07. Titel-Marke nach E14; Kreis vor Überschrift 2 als kleines Bild oder weg (E14); Infokasten mit 2 Spalten als Tabelle mit 2 Spalten oder 1 Spalte; Futura nur, wenn installiert | wie 07. Ring um die Nummer fällt weg |
 | **Word-Import** | wie «gemeinsam» | wie «gemeinsam» | wie «gemeinsam» |
 
-**Vereinfachungen, die David vorher bespricht:** E10 (Nummernform je Auftrag), E11 (Streifensonne), E12 (Blattrand), E13 (Design im Word-Import) und E14 (Titelmarken in Word).
+**Vereinfachungen, die David vorher bespricht:** E9 bis E18, sofern sie das Aussehen gegenüber dem Vorbild ändern.
 
 ## 10. Schriften (Opus B)
 
 Die Belege stehen in LESEN-B 4.
 - **Century Gothic**, die Schrift von 07, 02 und 03, 04 und 10:
-  - Sie liegt als Datei bei (Regular und Bold) und erscheint auf jedem Gerät gleich (gelesen).
+  - Sie liegt als Datei bei (Regular und Bold) und wird in der App geladen, erscheint also auf jedem Gerät gleich (gelesen).
   - Im PDF wird sie eingebettet (gelesen).
   - In Word steht nur der Name. Ob sie auf Windows mit Office meist installiert ist, ist vermutet.
+  - Lädt die Datei nicht, greift im Editor die Ersatzkette «TeX Gyre Adventor» (06-modell.js:567). Das PDF meldet dann, dass Century Gothic nicht geladen wurde, und schreibt Inter (40:1610–1612, gelesen vom Subagenten).
 - **Mac-Schriften** ohne Datei in der App (gemessen: keine Datei, kein Treffer im Code): Futura (01), Arial Rounded MT Bold (05), Avenir Next (06), Optima (08) und Copperplate (09).
   - **Editor auf dem Mac:** Die Schrift erscheint, falls installiert.
-  - **Editor auf anderen Geräten:** Es erscheint die Systemschrift, nicht Century Gothic. Die Ersatzkette kennt nur Century Gothic, Source Serif 4, Zilla Slab und IBM Plex Mono (06-modell.js:567, gelesen). Auf diesem Linux-Rechner ergibt `fc-match` für alle fünf Namen «Inter» (gemessen).
-  - **PDF:** Es erscheint **Inter**, auch auf dem Mac, weil nur Schriften mit Datei eingebettet werden (40-export-pdf.js:295–323, gelesen). Editor auf dem Mac und PDF weichen damit voneinander ab.
+  - **Editor auf anderen Geräten:** Es erscheint die Systemschrift, nicht Century Gothic. Die Ersatzkette kennt nur Century Gothic, Source Serif 4, Zilla Slab und IBM Plex Mono (06-modell.js:567, 596–598; gelesen). Auf diesem Linux-Rechner ergibt `fc-match` für alle fünf Namen «Inter» (gemessen).
+  - **PDF:** Es erscheint **Inter**, auch auf dem Mac. Massgebend ist nur die erste Familie, und nur Schriften mit Datei werden eingebettet (40-export-pdf.js:295–323, gelesen). Editor auf dem Mac und PDF weichen damit voneinander ab.
   - **Word:** Der Name steht in der Datei. Ohne die Schrift ersetzt Word sie selbst (vermutet).
-  - **Word-Import:** Die Schriftart geht immer verloren (gelesen).
-- **Möglichkeiten für den Ersatz** (E15, neutral):
-  - a) Den Mac-Namen behalten und eine Ersatzkette eintragen (Futura → Century Gothic usw.). Das PDF nimmt dann den Ersatz statt Inter. Editor und PDF sind dann auf Nicht-Mac-Geräten gleich, auf dem Mac nicht.
-  - b) Im Design gleich eine mitgelieferte freie Schrift setzen, die ähnlich wirkt (z. B. aus Questrial, Didact Gothic, Comfortaa, Nunito, Quicksand, Lexend, Poppins, Playfair Display, Fraunces). Dann sieht es überall gleich aus, aber anders als im Vorbild.
-  - c) Eine weitere freie Schrift als Datei ins Repository aufnehmen, wie die 27 bestehenden. Dafür braucht es Davids OK.
-  - d) Die Titel in Century Gothic setzen. Das Design unterscheidet sich dann nur über Farbe, Grösse und Sperrung.
+  - **Word-Import:** Die Schriftart geht immer verloren (44:173–178, gelesen).
+- **Möglichkeiten für den Ersatz** (E15, neutral, je mit Folgen):
+  - **a) Mac-Name plus Ersatzkette** (Futura → Century Gothic usw., auch im PDF statt Inter):
+    - Auf dem Mac zeigt der Editor die Mac-Schrift, das PDF den Ersatz.
+    - Auf anderen Geräten sind Editor und PDF gleich.
+    - Word nennt den Mac-Namen.
+  - **b) Eine mitgelieferte freie Schrift im Design** (Kandidaten: Questrial, Didact Gothic, Comfortaa, Nunito, Quicksand, Lexend, Poppins, Playfair Display, Fraunces):
+    - Editor und PDF sind auf jedem Gerät gleich.
+    - Das Schriftbild weicht vom Vorbild ab.
+    - Word nennt die freie Schrift; ohne Installation ersetzt Word sie.
+  - **c) Eine weitere freie Schrift als Datei aufnehmen**, wie die 27 bestehenden:
+    - Editor und PDF sind auf jedem Gerät gleich.
+    - Es ist eine neue Datei im Repository und im Build, dafür braucht es Davids OK.
+    - Word wie b.
+  - **d) Century Gothic auch für die Titel:**
+    - Editor, PDF und Word (wo installiert) sind gleich.
+    - Das Design unterscheidet sich nur über Farbe, Grösse und Sperrung.
 - **Zeigen in Etappe 2:**
   - für 01-bauhaus ein Bild des Editors ohne Futura (Testrechner, Linux)
   - das PDF mit der gewählten Lösung
-  - `fonts` und `styles.xml` des Word-Exports mit dem gesetzten Namen
+  - `fontTable` und `styles.xml` des Word-Exports mit dem gesetzten Namen
 
 ## 11. Offene Entscheidungen für David
 Jede Frage mit neutral beschriebenen Möglichkeiten, ohne Empfehlung.
@@ -280,17 +326,19 @@ Jede Frage mit neutral beschriebenen Möglichkeiten, ohne Empfehlung.
 - **E8 Präsentationen**:
   - a) Blatt-Designs nur für Dokumente.
   - b) Auch für Präsentationen (eigene Gestaltung nötig).
-- **E9 Ort des Seitenschmucks** (4.3):
-  - M) Musterobjekte mit Marke. Sie stehen auf jeder Seite, sind nicht anklickbar und erscheinen nicht in der Ebenenliste.
-  - E) Eine eigene Ebene «Schmuck», gesperrt, in der Ebenenliste. Die Objekte liegen je Seite.
+- **E9 Ort des Seitenschmucks** (Tabelle in 4.3):
+  - M) Musterobjekte mit Marke: auf jeder Seite ohne Kopie, nicht anklickbar, nicht in der Ebenenliste, Bearbeiten nur in der Musteransicht.
+  - E) Eigene Ebene «Schmuck», gesperrt: in der Ebenenliste ein- und ausblendbar, Objekte je Seite (bei neuen Seiten nachziehen), Tab-Lücke schliessen.
 - **E10 Nummer im Auftrag**:
   - a) Eine Form für alle Nummern je Design.
   - b) Die Form wechselt nach einer Regel, zum Beispiel ungerade/gerade wie im Bauhaus-Vorbild.
   - c) Die Form ist je Auftrag wählbar.
+
+  In Word hat die Nummer in allen drei Fällen keine Form (Abschnitt 9).
 - **E11 Schmuck, den Formen nicht genau nachbilden** (Retro-Sonne mit Streifen, später Verläufe und Schatten in 03–10):
-  - a) vereinfacht aus Formen
-  - b) als Bild (PNG/SVG); im PDF dann gerastert bzw. in Word ein Bild
-  - c) Verläufe und Schatten für Formen neu bauen (eigene Arbeit, nicht in Etappe 2)
+  - a) vereinfacht aus Formen: Vektor in PDF und Word-Bild, sieht anders aus als das Vorbild
+  - b) als Bild (PNG/SVG): sieht aus wie das Vorbild, im PDF gerastert
+  - c) Verläufe und Schatten für Formen neu bauen: sieht aus wie das Vorbild, Vektor; zusätzliche Arbeit in 62-formen.js (Datei von Opus A), nicht im Umfang von Etappe 2
 - **E12 Schmuck am Blattrand**:
   - a) bis an den Rand wie im Vorbild, mit Hinweis beim Drucken bzw. beim PDF, dass Teile im nicht bedruckbaren Rand liegen
   - b) jeder Schmuck mindestens 5 mm vom Blattrand entfernt (die Vorbilder werden dafür verschoben)
@@ -298,11 +346,25 @@ Jede Frage mit neutral beschriebenen Möglichkeiten, ohne Empfehlung.
 - **E13 Design im Word-Import**:
   - a) Wie heute: Nach dem Import gilt kein Blatt-Design, der Schmuck ist ein gewöhnliches Bild.
   - b) Der Export schreibt eine Kennung. Der Import erkennt das Design, setzt es neu und lässt die Schmuckbilder weg.
-- **E14 Feine Titelmarken in Word** (Amber-Balken bei Vektor, rote Marke bei Bauhaus):
+- **E14 Feine Titelmarken in Word** (Amber-Balken bei Vektor, rote Marke und Kreis bei Bauhaus):
   - a) als Absatzlinie über die ganze Breite
   - b) als kleines Bild am Absatz
   - c) in Word weglassen
-- **E15 Mac-Schriften** (Abschnitt 10): a) Ersatzkette, b) freie Schrift im Design, c) weitere Schriftdatei aufnehmen, d) Century Gothic.
+- **E15 Mac-Schriften** (Abschnitt 10, mit Folgen):
+  - a) Ersatzkette
+  - b) freie Schrift im Design
+  - c) weitere Schriftdatei aufnehmen
+  - d) Century Gothic
+- **E16 Bausteine als Blöcke** (4.1):
+  - a) aus bestehenden Blöcken (Absatz, Kasten, Tabelle, Feld) mit Namen, Aussehen aus dem Design
+  - b) je Baustein ein eigener Blocktyp mit eigenem Zeichnen und Export
+- **E17 Art des Infokastens**:
+  - a) bestehende Art `merken` (im Design umgestaltet; wirkt dann auf alle Merken-Kästen des Dokuments)
+  - b) neue Art `info` nur für den Infokasten
+- **E18 Schmuck bei anderer Seitengrösse oder Querformat**:
+  - a) Der Schmuck hängt an den Seitenecken bzw. -kanten und rückt mit; Bänder werden so breit wie die Seite.
+  - b) Der Schmuck gilt nur für A4 hoch; bei anderen Formaten entfällt er.
+  - c) Je Format eigene Schmuck-Daten.
 
 ## 12. Aufteilung der Dateien für Etappe 2
 Kein Worker ändert eine Datei des anderen. Vor der Arbeit tragen beide «Belegt» in `STAND.md` ein.
