@@ -87,6 +87,28 @@
       try { Object.defineProperty(W, n, { configurable: true, enumerable: true, value: speicher() }); } catch (e) { /* bleibt, wie es ist */ }
     });
     try { W.history.pushState = function () {}; W.history.replaceState = function () {}; } catch (e1) { /* egal */ }
+    /* Befund 20: ohne same-origin werfen document.cookie und indexedDB. Cookie: leer, Schreiben ohne Wirkung. IndexedDB: jede Anfrage
+       meldet asynchron ein Fehler-Ereignis (wie ein Browser ohne Speicher), statt eine Ausnahme zu werfen. */
+    try { Object.defineProperty(D, 'cookie', { configurable: true, enumerable: true, get: function () { return ''; }, set: function () {} }); } catch (e3) { /* egal */ }
+    function idbAnfrage() {
+      var r;
+      try { r = new EventTarget(); } catch (e) { r = { addEventListener: function () {}, removeEventListener: function () {}, dispatchEvent: function () { return true; } }; }
+      var f;
+      try { f = new DOMException('IndexedDB gibt es in der Ansicht nicht.', 'NotSupportedError'); } catch (e) { f = new Error('IndexedDB gibt es in der Ansicht nicht.'); f.name = 'NotSupportedError'; }
+      r.result = undefined; r.error = f; r.readyState = 'pending'; r.source = null; r.transaction = null;
+      r.onsuccess = null; r.onerror = null; r.onupgradeneeded = null; r.onblocked = null;
+      setTimeout(function () {
+        r.readyState = 'done';
+        var ev; try { ev = new Event('error', { cancelable: true }); } catch (e) { ev = { type: 'error' }; }
+        try { r.dispatchEvent(ev); } catch (e) { /* egal */ }
+        if (typeof r.onerror === 'function') { try { r.onerror.call(r, ev); } catch (e) { /* Fehler im Skript der Datei */ } }
+      }, 0);
+      return r;
+    }
+    try {
+      Object.defineProperty(W, 'indexedDB', { configurable: true, enumerable: true, value: { open: idbAnfrage, deleteDatabase: idbAnfrage,
+        databases: function () { return Promise.resolve([]); }, cmp: function (a, b) { return a < b ? -1 : a > b ? 1 : 0; } } });
+    } catch (e4) { /* egal */ }
 
     /* Kanal (K3): ein Port je Ladevorgang, die Nonce geht nur einmal hinaus */
     var kanal = new MessageChannel(), port = kanal.port1, post = binde.call(MessagePort.prototype.postMessage, port);
@@ -148,11 +170,14 @@
       clearTimeout(bearb.zeit); bearb.zeit = 0;
       var jetzt = werte(bearb.n).join(''), ae = diff(bearb.basis, jetzt);
       if (ae === null) { aufbau(); return; }
+      if (!ae.length) return;
+      var liste = [];
       for (var k = ae.length - 1; k >= 0; k--) {   // absteigend: ein geleerter Knoten fällt in der Quelle weg, die Nummern davor bleiben
         var x = ae[k];
-        sende({ art: 'text', q: bearb.q, i: x.i, vorher: x.vorher, nachher: x.nachher });
+        liste.push({ i: x.i, vorher: x.vorher, nachher: x.nachher });
         if (x.nachher === '') bearb.basis.splice(x.i, 1); else bearb.basis[x.i] = x.nachher;
       }
+      sende({ art: 'texte', q: bearb.q, liste: liste });   // Befund 7: eine Botschaft je Bündelung, nie verworfen
     }
     function aufraeumen() {
       if (!bearb) return null;
@@ -230,6 +255,11 @@
     D.addEventListener('keydown', function (e) {
       if (!e.isTrusted) return;
       var mod = e.metaKey || e.ctrlKey, k = String(e.key || '').toLowerCase();
+      /* Befund 6: In Feldern der Datei (input, textarea, select, contenteditable) bleibt ⌘Z/⌘Y beim Browser (eigenes Rückgängig des Felds);
+         ⌘S/⌘P gehen weiter ans Werkzeug. Das Element, das das Werkzeug gerade bearbeitet, zählt nicht als Feld der Datei. */
+      var ziel = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentNode;
+      var imFeld = !!(ziel && !(bearb && bearb.n.contains(ziel)) && ((ziel.closest && ziel.closest('input, textarea, select')) || ziel.isContentEditable));
+      if (mod && !e.altKey && imFeld && (k === 'z' || k === 'y')) return;
       if (mod && !e.altKey && (k === 'z' || k === 'y' || k === 's' || k === 'p')) {
         e.preventDefault(); e.stopPropagation();
         if (bearb && (k === 'z' || k === 'y')) beende('taste'); else if (bearb) flush();
@@ -254,6 +284,7 @@
       rollZeit = setTimeout(function () { rollZeit = 0; sende({ art: 'rolle', y: Math.round(W.pageYOffset) }); }, 300);
     }, true);
     W.addEventListener('resize', function () { zeigeMarke(bearb ? bearb.n : gewaehlt); });
+    W.addEventListener('pagehide', function () { if (bearb) flush(); sende({ art: 'weg' }); });   // Befund 12: Seite wird verlassen (Link, location=, Formular)
     W.addEventListener('load', function () {
       function fertig() {
         if (K.rolle) W.scrollTo(0, K.rolle);
@@ -293,6 +324,11 @@
           for (i = 0; i < l.length; i++) { if (m.wert === null) l[i].removeAttribute(m.name); else l[i].setAttribute(m.name, String(m.wert)); }
           ok = l.length > 0;
         } else if (m.was === 'style' && l.length === 1 && name(l[0]) === 'style') { l[0].textContent = String(m.text); ok = true; }
+        else if (m.was === 'style' && !l.length) {
+          /* Befund 8: <style> trägt keine Kennung (35b stempelt es nicht). n-tes <style> der Quelle = n-tes im DOM, nur wenn die Anzahl gleich ist. */
+          var stile = K.stile || [], nr = stile.indexOf(m.q), dom = qsa('style');
+          if (nr >= 0 && dom.length === stile.length) { dom[nr].textContent = String(m.text); ok = true; }
+        }
         else if (m.was === 'texte' && l.length === 1) {
           var tk = texte(l[0], []), soll = m.texte || [];
           if (tk.length === soll.length) { for (i = 0; i < tk.length; i++) if (tk[i].data !== soll[i]) tk[i].data = String(soll[i]); ok = true; }
@@ -359,6 +395,29 @@
     if (istTag('head')) return tagEnde(i);
     return ohneKopf;
   };
+  /* Befund 8: Kennungen der <style>-Elemente (ausser in <template>) in der gestempelten Ansichtskopie, in Reihenfolge. Die Kennungen zählen jedes
+     Start-Tag der Quelle der Reihe nach (wie LW.hoQuelle.analysiere); ein gestempeltes Tag setzt die Zählung neu, darum hilft jedes Stempel-Attribut
+     gegen Abweichungen. Kommentare, <!…>, <?…> und Rohtext (script, style, textarea, title, …) werden übersprungen. */
+  var ROHTEXT = { script: 1, style: 1, textarea: 1, title: 1, xmp: 1, iframe: 1, noembed: 1, noframes: 1, noscript: 1 };
+  function tagEnde(h, j) { var q = '', n = h.length; for (j = j + 1; j < n; j++) { var c = h.charAt(j); if (q) { if (c === q) q = ''; } else if (c === '"' || c === "'") q = c; else if (c === '>') return j + 1; } return n; }
+  B.stilQs = function (h, attr) {
+    h = String(h); var re = /<!--|<!|<\?|<(\/?)([A-Za-z][^\t\n\f\r \/>]*)/g, m, q = 0, aus = [], tpl = 0, marke = ' ' + attr + '="';
+    while ((m = re.exec(h))) {
+      var s = m.index, t0 = m[0];
+      if (t0 === '<!--') { var c = h.indexOf('-->', s + 4); re.lastIndex = c < 0 ? h.length : c + 3; continue; }
+      if (t0 === '<!' || t0 === '<?') { var g = h.indexOf('>', s); re.lastIndex = g < 0 ? h.length : g + 1; continue; }
+      var e = tagEnde(h, s), nm = m[2].toLowerCase();
+      re.lastIndex = e;
+      if (m[1]) { if (nm === 'template' && tpl) tpl--; continue; }
+      var tag = h.slice(s, e), p = tag.indexOf(marke);
+      q = p >= 0 ? parseInt(tag.slice(p + marke.length), 10) : q + 1;
+      if (nm === 'style' && !tpl) aus.push(q);
+      if (nm === 'template') tpl++;
+      if (nm === 'plaintext') break;
+      if (ROHTEXT[nm]) { var rz = new RegExp('</' + nm + '[\\t\\n\\f\\r />]', 'ig'); rz.lastIndex = e; var z = rz.exec(h); re.lastIndex = z ? z.index : h.length; }
+    }
+    return aus;
+  };
   B.skript = function (K) {
     var cfg = JSON.stringify(K).replace(/</g, '\\u003c');
     return '(' + rahmen.toString() + ')(' + cfg + ',' + diff.toString() + ');';
@@ -370,6 +429,7 @@
     var rolle = +o.rolle, K = { nonce: String(o.nonce), attr: 'data-lw-q-' + o.praefix, rolle: isFinite(rolle) && rolle > 0 ? Math.round(rolle) : 0,
       farbe: /^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/.test(String(o.farbe || '').trim()) ? String(o.farbe).trim() : '' };
     html = String(html);
+    K.stile = B.stilQs(html, K.attr);   // Befund 8
     var at = B.stelle(html);
     return html.slice(0, at) + '<script>' + B.skript(K) + SCHLUSS + html.slice(at);
   };
@@ -381,6 +441,7 @@
   };
 
   /* ---------- Prüfen jeder Botschaft (K3) ---------- */
+  var MIT_INHALT = { text: 1, texte: 1, fertig: 1, aufbau: 1, bearbeitet: 1, abgelehnt: 1, gewendet: 1, treffer: 1, messung: 1, bereit: 1, weg: 1 };   // nie verworfen (Befund 7)
   var TAG = /^[a-z][a-z0-9-]*$/, GRUENDE = { kopie: 1, skript: 1, fehlt: 1, leer: 1, rohtext: 1 }, TASTEN = { z: 1, y: 1, s: 1, p: 1 };
   var MAX_TEXT = 200000;
   function ganz(x, lo, hi) { return typeof x === 'number' && x === Math.floor(x) && x >= lo && x <= hi; }
@@ -410,6 +471,19 @@
       case 'text':
         if (!ganz(m.i, 0, 1e6) || typeof m.vorher !== 'string' || typeof m.nachher !== 'string' || m.vorher.length > MAX_TEXT || m.nachher.length > MAX_TEXT) return null;
         return mitQ({ art: 'text', i: m.i, vorher: m.vorher, nachher: m.nachher });
+      case 'texte': {   // Befund 7: alle Textknoten einer Bündelung in einer Botschaft
+        if (!Array.isArray(m.liste) || !m.liste.length || m.liste.length > 20000) return null;
+        var summe = 0, liste = [];
+        for (var j = 0; j < m.liste.length; j++) {
+          var x = m.liste[j] || {};
+          if (!ganz(x.i, 0, 1e6) || typeof x.vorher !== 'string' || typeof x.nachher !== 'string' || x.vorher.length > MAX_TEXT || x.nachher.length > MAX_TEXT) return null;
+          summe += x.vorher.length + x.nachher.length;
+          liste.push({ i: x.i, vorher: x.vorher, nachher: x.nachher });
+        }
+        if (summe > 20 * MAX_TEXT) return null;
+        return mitQ({ art: 'texte', liste: liste });
+      }
+      case 'weg': return { art: 'weg' };
       case 'taste': return TASTEN[m.taste] ? { art: 'taste', taste: m.taste, shift: wahr(m.shift) } : null;
       case 'drucke': return { art: 'drucke' };
       case 'link': return typeof m.href === 'string' ? { art: 'link', href: m.href.slice(0, 300) } : null;
@@ -439,7 +513,18 @@
 
   /* ---------- Verbinden (K3): erster Port mit passender Nonce, danach nur noch der Port ---------- */
   B.verbinde = function (frame, o) {
-    var port = null, aus = false, fenster = 0, zaehler = 0;
+    var port = null, aus = false, fenster = 0, zaehler = 0, ladungen = 0, wegGemeldet = false;
+    /* Befund 12: verlässt der Rahmen die eigene Ansicht (zweites «load» des Rahmens oder «weg» vom Rahmen), ist die Verbindung tot: einmal «weg» melden */
+    function weg2() {
+      if (aus || wegGemeldet) return;
+      wegGemeldet = true; aus = true;
+      try { window.removeEventListener('message', aufWindow); } catch (e) { /* egal */ }
+      if (port) { try { port.onmessage = null; port.close(); } catch (e) { /* egal */ } }
+      try { o.auf({ art: 'weg' }); } catch (e) { /* egal */ }
+      if (o.weg) try { o.weg(); } catch (e) { /* egal */ }
+    }
+    function aufLaden() { if (aus) return; if (++ladungen >= 2) weg2(); }
+    if (frame && frame.addEventListener) frame.addEventListener('load', aufLaden);
     function anzahl() { return typeof o.anzahl === 'function' ? o.anzahl() : o.anzahl; }
     function weg(g) { if (o.verworfen) try { o.verworfen(g); } catch (e) { /* egal */ } }
     function aufWindow(e) {
@@ -451,11 +536,16 @@
       window.removeEventListener('message', aufWindow);
       port.onmessage = function (ev) {
         if (aus) return;
-        var t = Date.now();
-        if (t - fenster >= 1000) { fenster = t; zaehler = 0; }
-        if (++zaehler > 50) { weg('zu-viele'); return; }
-        var m = B.pruefe(ev && ev.data, anzahl());
+        var d = ev && ev.data, art = d && typeof d === 'object' ? d.art : null;
+        if (!MIT_INHALT[art]) {   // Grenze nur für Botschaften ohne Inhalt (Befund 7)
+          var t = Date.now();
+          if (t - fenster >= 1000) { fenster = t; zaehler = 0; }
+          if (++zaehler > 50) { weg('zu-viele'); return; }
+        }
+        var m = B.pruefe(d, anzahl());
         if (!m) { weg('ungueltig'); return; }
+        if (m.art === 'weg') { weg2(); return; }
+        if (m.art === 'texte') { m.liste.forEach(function (x) { if (!aus) o.auf({ art: 'text', q: m.q, i: x.i, vorher: x.vorher, nachher: x.nachher }); }); return; }   // für 35d einzeln, in Reihenfolge
         o.auf(m);
       };
       if (port.start) port.start();
@@ -465,7 +555,7 @@
     return {
       sende: function (m) { if (port && !aus) try { port.postMessage(m); } catch (e) { /* Rahmen weg */ } },
       verbunden: function () { return !!port && !aus; },
-      trenne: function () { aus = true; window.removeEventListener('message', aufWindow); if (port) { try { port.onmessage = null; port.close(); } catch (e) { /* egal */ } } }
+      trenne: function () { aus = true; window.removeEventListener('message', aufWindow); if (frame && frame.removeEventListener) frame.removeEventListener('load', aufLaden); if (port) { try { port.onmessage = null; port.close(); } catch (e) { /* egal */ } } }
     };
   };
 })();
