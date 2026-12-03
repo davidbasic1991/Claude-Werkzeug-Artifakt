@@ -1316,3 +1316,22 @@ Zweig `ma-analyse-b`. Bericht: `aenderungen/analyse-b/BERICHT.md`, Belege in `ae
 - **Damit starten jetzt Paket A2 (Opus A, Zweig `ho-a3` ab `origin/craft-ho-ansicht`) und Paket B2 (Opus B, Zweig `ho-b3` ab `origin/craft-ho-ansicht`)** laut `AUFTRAG-OPUS-A-2.md` / `-B-2.md`. Prüfliste: `PRUEFLISTE-CRAFT-1.md` (Abgleich mit dem Endstand folgt hier von der Leitung). Lies zusätzlich im CRAFT-BERICHT den Abschnitt «Selbst entschieden – bitte prüfen» (16 Punkte) für deine Dateien.
 - W4 im Rundgang (Autokorrektur-Abdeckung) ist laut Craft schon vor dem Umbau da (926d20b) – kein Befund für A/B.
 - Leitung macht parallel: gemeinsame Dateien Zeile für Zeile, PDF-Befehl 35m einbinden (REIHENFOLGE + Band), Befunde L (16-rahmen ⌘Z/⌘S doppelt, 48-import).
+
+### Leitung 03.12.2026 ~14:00 – Craft-Ergebnis in html-original, Befunde L erledigt, Prüfliste nachgeführt
+- `origin/craft-ho-ansicht` (36bf6a9) in `html-original` zusammengeführt; dazu von der Leitung (gemeinsame Dateien):
+  - `REIHENFOLGE.json`: **35i-ho-pdf** (fehlte bei Craft) nach 35h, **35m-ho-ausgabe** nach 35l; Rundgang-Liste neu geschrieben (307 Dateien).
+  - `14-band.js`: Menü «PDF» bekommt bei Art `htmloriginal` «PDF mit Feldern speichern» (`ho.pdf-felder`).
+  - **Nr. 3** `16-rahmen.js` `beiTaste`: `if (e.defaultPrevented) return;` – 35d fängt ⌘Z/⌘S in der Einfangphase, damit wirkt es nur noch einmal. (Teil B in 35d bleibt bei Opus B: dort sauber `preventDefault` setzen, wie heute.)
+  - **Nr. 18** `48-import-html.js` `H.dekodiere`: BOM + kein UTF-8 → windows-1252 ohne die 3 BOM-Bytes (kein «ï»¿», kein doppelter BOM). Node-Probe: Text ohne «ï», bom=true.
+  - **Nr. 19** `48`: Mac-App, Datei nicht UTF-8 (`kein-utf8` aus 35e) → Hinweis und Kopie im Werkzeug statt allgemeinem Fehler.
+  - pruefen.sh OK, alle-tests **GRÜN 102 Reihen** (gemessen).
+- **W4** im Rundgang: auch auf `origin/main` (gemessen) – Commit 9cc205c (Autokorrektur aus dem Band, Entscheid David 29.11.) ohne Eintrag in `AUSNAHMEN` (14c-band-daten.js). Gehört nicht zu HTML-Original; nicht geändert, David entscheidet.
+- **Prüfliste gegen den Craft-Endstand** (Sonnet gelesen, Leitung Stichproben): Nr. 10 behoben mit Lücke (nach Einfügen/Löschen/Verschieben misst nur Bauart A), Nr. 3/18/19 jetzt behoben (Leitung), **alle übrigen offen** → je Besitzer laut PRUEFLISTE-CRAFT-1.md.
+- **Neue Befunde für Opus A (A2, 35k/35l):**
+  - mittel 35k:99-108 `K.setze`: «am Anfang/Ende darin» auch bei gewähltem `<script>`, `<style>`, `<textarea>`, `<title>`, `<noscript>` erlaubt → `<p>` landet im CSS. Sperren wie Void.
+  - mittel 35l:110-118 «Ersetzen» nach neu getipptem Muster ohne Enter nutzt die alte Trefferliste → vor `ersetze` immer neu `suche()`.
+  - mittel 35l:84-88 Treffer im Attribut: `setzeAttribut` schreibt den ganzen Wert neu → Entitäten ausserhalb des Treffers gehen verloren (`Z&uuml;rich Haus`). Nur die Treffer-Bytes ersetzen.
+  - klein 35k:89 `javascript:` mit Tab/Entität im Schema (`jav&#9;ascript:`) geht durch → Wert erst dekodieren und Steuerzeichen entfernen, dann prüfen.
+  - klein 35l:113-114 nach Änderung der Quelle zeigt `Z.aktiv` evtl. auf einen anderen Treffer.
+  - klein 35k:107 `p.neu.indexOf(html)` kann bei gleichem Nachbarelement das falsche wählen (vermutet).
+  - Hinweis (kein Befund): Bereich «auch CSS»/«ganzer Quelltext» ersetzt wörtlich in `<style>`/Quelltext – so im Bauplan 4.4 vorgesehen; im Bereich «nur sichtbarer Text» darf nie `<style>`/`<noscript>` getroffen werden (bitte mit Test belegen).
