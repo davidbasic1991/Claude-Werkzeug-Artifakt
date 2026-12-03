@@ -1,0 +1,140 @@
+/* == 35e-ho-datei.js: HTML-Original bearbeiten, Datei am Ort (nur in der Mac-App): wählen, lesen, sicher zurückschreiben. LW.hoDatei ==
+   Besitzer: Task 3.1 «HTML-Original bearbeiten». Im Browser (LW.app.da() ist falsch) lehnt jede Funktion ab und ändert nichts.
+   Schreiben: sha auf der Platte prüfen (Konflikt), Sicherung aus den Bytes der Platte (einmal je Sitzung und Datei), Temp-Datei im selben Ordner,
+   zurücklesen und prüfen, dann rename auf das Original. Dateien nur über desktop.fs; Shell nur für osascript (feste Zeichenkette, q() für den Rest). */
+(function () {
+  'use strict';
+  var LW = window.LW;
+  var gesichert = {};   // Pfad -> true, sobald die Sicherung dieser Sitzung gelungen und zurückgelesen ist
+
+  function fehler(code, text) { var e = new Error(text); e.code = code; return e; }
+  function roh() { var a = LW.app; var d = a && a.da && a.da() && a.roh ? a.roh() : null; return d && d.fs ? d : null; }
+  function mussApp() { var d = roh(); if (!d) throw fehler('keine-app', 'Dateien am Ort bearbeiten geht nur in der installierten App.'); return d; }
+
+  /* POSIX-Einfachquote (wie q() in der Probe 0.3): ' wird zu '\'' */
+  function q(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+
+  /* ---------- sha256: crypto.subtle, sonst reines JS ---------- */
+  var K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+  function sha256Js(bytes) {
+    var n = bytes.length, voll = ((n + 9 + 63) >> 6) << 6, m = new Uint8Array(voll), i, j;
+    m.set(bytes); m[n] = 0x80;
+    var bits = n * 8, hi = Math.floor(bits / 4294967296), lo = bits >>> 0;
+    m[voll - 8] = hi >>> 24; m[voll - 7] = hi >>> 16; m[voll - 6] = hi >>> 8; m[voll - 5] = hi;
+    m[voll - 4] = lo >>> 24; m[voll - 3] = lo >>> 16; m[voll - 2] = lo >>> 8; m[voll - 1] = lo;
+    var h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19], w = new Array(64);
+    function rr(x, k) { return (x >>> k) | (x << (32 - k)); }
+    for (i = 0; i < voll; i += 64) {
+      for (j = 0; j < 16; j++) w[j] = ((m[i + 4 * j] << 24) | (m[i + 4 * j + 1] << 16) | (m[i + 4 * j + 2] << 8) | m[i + 4 * j + 3]) | 0;
+      for (j = 16; j < 64; j++) {
+        var s0 = rr(w[j - 15], 7) ^ rr(w[j - 15], 18) ^ (w[j - 15] >>> 3), s1 = rr(w[j - 2], 17) ^ rr(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+        w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+      }
+      var a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+      for (j = 0; j < 64; j++) {
+        var t1 = (hh + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[j] + w[j]) | 0;
+        var t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      h[0] = (h[0] + a) | 0; h[1] = (h[1] + b) | 0; h[2] = (h[2] + c) | 0; h[3] = (h[3] + d) | 0; h[4] = (h[4] + e) | 0; h[5] = (h[5] + f) | 0; h[6] = (h[6] + g) | 0; h[7] = (h[7] + hh) | 0;
+    }
+    return h.map(function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+  }
+  function sha256(bytes) {
+    var b = new Uint8Array(bytes);
+    try {
+      if (typeof crypto !== 'undefined' && crypto.subtle && crypto.subtle.digest) {
+        return Promise.resolve(crypto.subtle.digest('SHA-256', b)).then(function (buf) {
+          return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+        }, function () { return sha256Js(b); });
+      }
+    } catch (e) { /* weiter mit reinem JS */ }
+    return Promise.resolve(sha256Js(b));
+  }
+
+  function gleichBytes(a, b) { if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+  function bytesVon(x) { return new Uint8Array(x); }
+  function hatBom(b) { return b.length >= 3 && b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF; }
+  function teile(pfad) { var i = pfad.lastIndexOf('/'); return { ordner: i >= 0 ? pfad.slice(0, i) : '.', name: pfad.slice(i + 1) }; }
+
+  /* ---------- Datei wählen (osascript); Abbruch -> null ---------- */
+  function waehle() {
+    var d;
+    try { d = mussApp(); } catch (e) { return Promise.reject(e); }
+    if (!d.childProcess || !d.childProcess.exec) return Promise.reject(fehler('keine-shell', 'Die App bietet keinen Befehlsaufruf.'));
+    /* spawn wäre sauberer (Argumentliste), seine Rückgabe ist aber nicht gemessen; exec mit q() und fester Zeichenkette. */
+    var skript = 'POSIX path of (choose file of type {"public.html"} with prompt "HTML-Datei wählen")';
+    return Promise.resolve(d.childProcess.exec('osascript -e ' + q(skript), { timeout: 600000 })).then(function (r) {
+      var out = String((r && r.stdout) || ''), err = String((r && r.stderr) || ''), code = r ? r.code : null;
+      if (code !== 0 && code != null) {
+        if (/-128/.test(err)) return null;   // Abbruch durch den Benutzer (gemessen: Exit 1 und «-128»)
+        throw fehler('osascript', 'Die Dateiwahl ist fehlgeschlagen' + (err ? ': ' + err.trim() : '.'));
+      }
+      var pfad = out.replace(/\r?\n$/, '');   // osascript hängt ein Zeilenende an; sonst nichts abschneiden (Pfade dürfen auf Leerzeichen enden)
+      return pfad ? pfad : null;
+    });
+  }
+
+  /* ---------- lesen: {text, sha, bom}; ungültiges UTF-8 wird abgelehnt ---------- */
+  function lese(pfad) {
+    var d;
+    try { d = mussApp(); } catch (e) { return Promise.reject(e); }
+    return d.fs.readFile(pfad).then(function (roh) {
+      var b = bytesVon(roh), text;
+      try { text = new TextDecoder('utf-8', { ignoreBOM: true, fatal: true }).decode(b); }
+      catch (e) { throw fehler('kein-utf8', 'Die Datei ist nicht UTF-8 (wahrscheinlich eine ältere Zeichenkodierung). Sie wird nicht geöffnet, damit nichts verfälscht wird.'); }
+      var bom = hatBom(b);
+      if (bom && text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+      return sha256(b).then(function (s) { return { text: text, sha: s, bom: bom }; });
+    });
+  }
+
+  /* ---------- schreiben ----------
+     doc: { dateiPfad, dateiSha, dateiBom } aus lese(); text: neuer Dateiinhalt (ohne BOM). Rückgabe {pfad, sha}; doc.dateiSha wird nachgeführt. */
+  function stempel() { return new Date().toISOString().replace(/[:.]/g, '-'); }
+  function sichern(d, pfad, plattenBytes, shaPlatte) {
+    if (gesichert[pfad]) return Promise.resolve();
+    var t = teile(pfad), nm = t.name.replace(/\.[^.]*$/, '') || 'Datei';
+    var ordner = LW.app.ordner.sicherung, ziel = ordner + '/' + nm + '-' + stempel() + '-' + shaPlatte.slice(0, 8) + '.html';
+    return d.fs.mkdir(ordner, { recursive: true }).then(function () { return d.fs.writeFile(ziel, plattenBytes); })
+      .then(function () { return d.fs.readFile(ziel); })
+      .then(function (z) {
+        if (!gleichBytes(bytesVon(z), plattenBytes)) throw fehler('sicherung', 'Die Sicherung der Originaldatei liess sich nicht prüfen. Gespeichert wurde nichts.');
+        gesichert[pfad] = true;
+      });
+  }
+  function schreibe(doc, text) {
+    var d, pfad = doc && doc.dateiPfad;
+    try { d = mussApp(); } catch (e) { return Promise.reject(e); }
+    if (!pfad) return Promise.reject(fehler('kein-pfad', 'Zu diesem Dokument gehört keine Datei.'));
+    var t = teile(pfad), temp = t.ordner + '/.' + t.name + '.lw-tmp', neu, neuSha;
+    var s = String(text == null ? '' : text);
+    if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1);
+    var nutz = new TextEncoder().encode(s);
+    if (doc.dateiBom) { neu = new Uint8Array(nutz.length + 3); neu.set([0xEF, 0xBB, 0xBF], 0); neu.set(nutz, 3); } else neu = new Uint8Array(nutz);
+    var platte, shaPlatte;
+    return d.fs.readFile(pfad).then(function (r) {
+      platte = bytesVon(r);
+      return sha256(platte);
+    }).then(function (sp) {
+      shaPlatte = sp;
+      if (!doc.dateiSha || sp !== doc.dateiSha) throw fehler('konflikt', 'Die Datei wurde ausserhalb des Werkzeugs verändert. Gespeichert wurde nichts.');
+      return sichern(d, pfad, platte, sp);
+    }).then(function () { return sha256(neu); }).then(function (ns) {
+      neuSha = ns;
+      return d.fs.writeFile(temp, neu).then(function () { return d.fs.readFile(temp); }).then(function (z) { return sha256(bytesVon(z)); }).then(function (zs) {
+        if (zs !== neuSha) throw fehler('zurueckgelesen', 'Die zwischengespeicherte Datei stimmt nicht mit dem Inhalt überein. Das Original blieb unberührt.');
+        return d.fs.rename(temp, pfad);
+      }).catch(function (e) {
+        var weg = d.fs.rm ? Promise.resolve(d.fs.rm(temp)).catch(function () {}) : Promise.resolve();
+        return weg.then(function () { throw e; });
+      });
+    }).then(function () { doc.dateiSha = neuSha; return { pfad: pfad, sha: neuSha }; });
+  }
+
+  LW.hoDatei = { waehle: waehle, lese: lese, schreibe: schreibe, sha256: sha256, q: q,
+    zuruecksetzen: function () { gesichert = {}; } };
+})();
