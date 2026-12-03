@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Randfälle &amp; Co</title>
+<style>/* <p> im CSS */ .band { color: red; } @media print { .band { color: black; } }</style>
+<script>var s = '<b>nicht</b> & echt'; if (s.length < 3) {}</script>
+<noscript><p>Ohne Skript</p></noscript>
+</head>
+<body>
+<div id="src" hidden><p>Versteckt</p></div>
+<p>Umlaute äöü ÄÖÜ ß &auml; &Ouml; &#252; &#x00FC; &nbsp;und Zeichen U+00A0: a b</p>
+<p>Offen ohne Ende
+<p>Zweiter offener<b>fett
+<p>Emoji 😀 &amp; mehr</p>
+<table><tr><th>Kopf</th></tr><tr><td>Zelle</td></tr></table>
+<template><p>In Vorlage</p><span>x</span></template>
+<svg viewBox="0 0 10 10" width="10"><rect CLASS='r' x=1 y=1 width=8 height=8/><path d="M0 0L10 10"/></svg>
+<p data-x='einfach' title="dop&quot;pelt" hidden>Attribute</p>
+<a href=x/>Link</a>
+<pre>
+erste Zeile im pre</pre>
+<textarea>
+Text im Feld</textarea>
+<xmp><b>roh</b></xmp>
+<iframe>roh im iframe</iframe>
+<p>data-lw-q="7" steht hier als Text</p>
+<p data-lw-q="3">Vorhandene Kennung</p>
+<br/><hr><img src="a.png" alt="A">
+</body></html>

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Tabelle geteilt</title></head>
+<body>
+<table class="lang"><tr><td>1</td></tr><tr><td>2</td></tr><tr><td>3</td></tr><tr><td>4</td></tr></table>
+<div id="seiten"></div>
+<script>
+var t = document.querySelector('table.lang'), z = document.getElementById('seiten');
+var a = t.cloneNode(false), b = t.cloneNode(false), rows = t.querySelectorAll('tr');
+a.appendChild(rows[0].cloneNode(true)); a.appendChild(rows[1].cloneNode(true));
+b.appendChild(rows[2].cloneNode(true)); b.appendChild(rows[3].cloneNode(true));
+z.appendChild(a); z.appendChild(b); t.remove();
+</script>
+</body></html>
