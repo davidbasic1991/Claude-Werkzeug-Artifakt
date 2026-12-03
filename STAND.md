@@ -1347,3 +1347,7 @@ Zweig `ma-analyse-b`. Bericht: `aenderungen/analyse-b/BERICHT.md`, Belege in `ae
   - Nach Rückgängig bis zum gespeicherten Stand steht weiter «Ungespeicherte Änderungen» (LS 2.06, LS 1.05). → Stand mit dem gespeicherten Quelltext vergleichen (verwandt mit Prüfliste Nr. 4).
   - Zwei Definitionen von «Überlauf»: `O.ueberlauf` (unterster Block) meldet in LS 1.05 nur k1d 8 px, scrollHeight>clientHeight in der Datei viele Seiten (z. B. cover 137 px, absolut gesetzte Deko). Bitte begründen, welche gilt, und absolut/fixed gesetzte Teile bewusst ausschliessen (Test).
   - LS 1.05: Umbruch meldet «Seite «k1x»: Der Inhalt passt nicht auf eine Seite …» an einer unveränderten Seite – prüfen, ob die Meldung nur für geänderte Seiten kommen soll.
+
+### Leitung 03.12.2026 ~14:30 – **Änderung für Opus A (Entscheid David): Craft übernimmt die Brücke 35c**
+- **Opus A: `35c-ho-bruecke.js` und `test-ho-bruecke.js` gehören ab jetzt nicht mehr zu A2.** A2 = 35f, 35k, 35l (+ Tests) und die Befunde dazu; Prüfliste Nr. 6, 7 (Teil 35c), 8, 12, 20 sowie die 35c-Teile von K1/K3 macht Craft (Zweig `craft-ho-bruecke`, Auftrag `CRAFT-AUFTRAG-2.md` im Craft-Arbeitsbaum). 35c nicht anfassen, sonst Konflikt.
+- Opus B unverändert (35d, 35d-ho.css).
