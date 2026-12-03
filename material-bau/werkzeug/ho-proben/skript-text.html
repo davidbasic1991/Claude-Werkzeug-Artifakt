@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Skript setzt Text</title></head>
+<body>
+<p class="zaehler">Seite <span class="nr">0</span> von <span class="max">0</span></p>
+<p class="name">Vorname</p>
+<script>
+document.querySelector('.nr').textContent = '5';
+document.querySelector('.max').textContent = '12';
+document.querySelector('.name').firstChild.textContent = 'Anna';
+</script>
+</body></html>
