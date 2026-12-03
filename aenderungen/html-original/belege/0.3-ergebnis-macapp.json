@@ -1,0 +1,244 @@
+{
+  "probe": "Task 0.3 (Bauplan-HTML-Original-2026-12-02-v2)",
+  "erstellt": "2026-12-03T06:38:05.973Z",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/7.37095.0 Chrome/156.0.8078.100 Electron/45.3.3 Safari/537.36",
+  "ordner": "/Users/davidbasic/Mac-App-Probe-Claude",
+  "zeilen_1_bis_7": {
+    "1": {
+      "ergebnis": "ja",
+      "text": "ja (Zustand vorher: prompt, Benutzerordner gelesen)"
+    },
+    "2": {
+      "ergebnis": "ja",
+      "text": "ja: geschrieben und gleich zurückgelesen (/Users/davidbasic/Mac-App-Probe-Claude)"
+    },
+    "3": {
+      "ergebnis": "ja",
+      "text": "ja: 92041 Bytes, Titel «Modelllektion Transparente Leistungserwartungen»"
+    },
+    "4": {
+      "ergebnis": "ja",
+      "text": "ja: 92041 Bytes, byte-gleich"
+    },
+    "5": {
+      "ergebnis": "ja",
+      "text": "ja: 27 Seiten, erste Seite 595.0 × 841.9 pt, 1251215 Bytes, 1120 ms (Exit-Code 0)"
+    },
+    "6": {
+      "ergebnis": "ja",
+      "text": "ja: Feld «probe.notiz» auf Seite 2 gefunden (1 Feld(er)), gespeichert als modell-mit-feld.pdf"
+    },
+    "7": {
+      "ergebnis": "ja",
+      "text": "ja: geöffnet. Bitte prüfen: sieht es aus wie die Modelllektion, und lässt sich das Feld unten auf Seite 2 ausfüllen?"
+    }
+  },
+  "zeilen_8_bis_14": {
+    "8": {
+      "zeile": 8,
+      "titel": "Dateiwahl mit osascript",
+      "ergebnis": "ja",
+      "kurz": "abgebrochen (kein Fehler)",
+      "details": "Abbruch erkannt. exec hat nicht geworfen, Exit-Code 1, stderr: 15:82: execution error: Von Benutzer:in abgebrochen. (-128)",
+      "daten": {
+        "geworfen": false,
+        "code": 1,
+        "stdout": "",
+        "stderr": "15:82: execution error: Von Benutzer:in abgebrochen. (-128)\n",
+        "felder": [
+          "stdout",
+          "stderr",
+          "code",
+          "signal",
+          "truncated"
+        ]
+      },
+      "dauer_ms": 2119,
+      "zeit": "2026-12-03T06:37:34.049Z"
+    },
+    "9": {
+      "zeile": 9,
+      "titel": "Grosse Datei kopieren",
+      "ergebnis": "ja",
+      "kurz": "5401662 Bytes, byte-gleich",
+      "details": "Quelle: /Users/davidbasic/Desktop/BFS/C Material nach LS/Lernpfad Dossier/_test/G/ls105-built.html\nGrösse Quelle 5401662 Bytes (5.15 MB; laut ls am 03.12.2026: 5401662), Kopie 5401662 Bytes\nLesen 8 ms, Schreiben 9 ms, Zurücklesen 5 ms\nSHA-256 Quelle c3328e92337b75859c6b0d50985bc41246f3e0ee15c0331936bf6893b5b3a3a4\nSHA-256 Kopie  c3328e92337b75859c6b0d50985bc41246f3e0ee15c0331936bf6893b5b3a3a4",
+      "daten": {
+        "bytes_quelle": 5401662,
+        "bytes_kopie": 5401662,
+        "ms_lesen": 8,
+        "ms_schreiben": 9,
+        "ms_zurueck": 5,
+        "erster_unterschied": -1
+      },
+      "dauer_ms": 36,
+      "zeit": "2026-12-03T06:37:35.014Z"
+    },
+    "10": {
+      "zeile": 10,
+      "titel": "Chrome-PDF gross",
+      "ergebnis": "ja",
+      "kurz": "155 Seiten, 15517270 Bytes, 3895 ms",
+      "details": "Datei-Adresse: file:///Users/davidbasic/Mac-App-Probe-Claude/gross-kopie.html\nKopf «%PDF-», Seiten 155 (Bauplan erwartet 149: weicht ab), erste Seite 595.0 × 841.9 pt\nChrome-Dauer 3895 ms, Exit 0, Profil gelöscht: true\nstderr: eWithCGDisplay failed. CVReturn: -6670\n[43211:16966934:1203/073738.061182:ERROR:ui/display/mac/cv_display_link_mac.mm:191] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670\n[43211:16966934:1203/073738.088746:ERROR:ui/display/mac/cv_display_link_mac.mm:191] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670\n15517270 bytes written to file /Users/davidbasic/Mac-App-Probe-Claude/gross.pdf",
+      "daten": {
+        "seiten": 155,
+        "bytes": 15517270,
+        "ms_chrome": 3895,
+        "exit": 0,
+        "profilWeg": true,
+        "seite1": "595.0 × 841.9 pt"
+      },
+      "dauer_ms": 5454,
+      "zeit": "2026-12-03T06:37:41.859Z"
+    },
+    "11": {
+      "zeile": 11,
+      "titel": "API-Inventar",
+      "ergebnis": "nein",
+      "kurz": "rename function, execFile undefined, spawn function",
+      "details": "Object.keys(desktop): fs, os, shell, window, notification, screen, install, childProcess, pty, globalShortcut, Menu, app, tray, permissions\nObject.keys(desktop.fs): readFile, writeFile, appendFile, readdir, stat, lstat, exists, mkdir, rm, rmdir, rename, copyFile, realpath\nObject.keys(desktop.childProcess): exec, spawn\ntypeof: fs.rename = function; childProcess.execFile = undefined; childProcess.spawn = function; childProcess.exec = function; fs.rm = function; fs.unlink = undefined; fs.readdir = function; fs.stat = function; fs.copyFile = function\nProtoypen-Namen (falls Schlüssel leer): desktop  | fs __defineGetter__, __defineSetter__, hasOwnProperty, __lookupGetter__, __lookupSetter__, isPrototypeOf, propertyIsEnumerable, toString, valueOf, __proto__, toLocaleString | childProcess __defineGetter__, __defineSetter__, hasOwnProperty, __lookupGetter__, __lookupSetter__, isPrototypeOf, propertyIsEnumerable, toString, valueOf, __proto__, toLocaleString",
+      "daten": {
+        "desktop": [
+          "fs",
+          "os",
+          "shell",
+          "window",
+          "notification",
+          "screen",
+          "install",
+          "childProcess",
+          "pty",
+          "globalShortcut",
+          "Menu",
+          "app",
+          "tray",
+          "permissions"
+        ],
+        "desktop.fs": [
+          "readFile",
+          "writeFile",
+          "appendFile",
+          "readdir",
+          "stat",
+          "lstat",
+          "exists",
+          "mkdir",
+          "rm",
+          "rmdir",
+          "rename",
+          "copyFile",
+          "realpath"
+        ],
+        "desktop.childProcess": [
+          "exec",
+          "spawn"
+        ],
+        "typen": {
+          "fs.rename": "function",
+          "childProcess.execFile": "undefined",
+          "childProcess.spawn": "function",
+          "childProcess.exec": "function",
+          "fs.rm": "function",
+          "fs.unlink": "undefined",
+          "fs.readdir": "function",
+          "fs.stat": "function",
+          "fs.copyFile": "function"
+        },
+        "proto_desktop": [],
+        "proto_fs": [
+          "__defineGetter__",
+          "__defineSetter__",
+          "hasOwnProperty",
+          "__lookupGetter__",
+          "__lookupSetter__",
+          "isPrototypeOf",
+          "propertyIsEnumerable",
+          "toString",
+          "valueOf",
+          "__proto__",
+          "toLocaleString"
+        ],
+        "proto_childProcess": [
+          "__defineGetter__",
+          "__defineSetter__",
+          "hasOwnProperty",
+          "__lookupGetter__",
+          "__lookupSetter__",
+          "isPrototypeOf",
+          "propertyIsEnumerable",
+          "toString",
+          "valueOf",
+          "__proto__",
+          "toLocaleString"
+        ]
+      },
+      "dauer_ms": 0,
+      "zeit": "2026-12-03T06:37:52.389Z"
+    },
+    "12": {
+      "zeile": 12,
+      "titel": "dump-dom Modelllektion",
+      "ergebnis": "ja",
+      "kurz": "115901 Zeichen, 27 × class=\"page",
+      "details": "Eingabe: file:///Users/davidbasic/Mac-App-Probe-Claude/modell.html (92041 Bytes)\nAusgabe 116642 Bytes / 115901 Zeichen; class=\"page: 27 (davon class=\"page\" oder class=\"page …: 27)\nChrome-Dauer 484 ms, Exit 0, Profil gelöscht: true, Hilfsdateien gelöscht: true\nHinweis/stderr: mac/cv_display_link_mac.mm:191] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670\n[43284:16968096:1203/073757.886674:ERROR:ui/display/mac/cv_display_link_mac.mm:191] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670\nTrying to load the allocator multiple times. This is *not* supported.",
+      "daten": {
+        "bytes": 116642,
+        "zeichen": 115901,
+        "seiten_class_page": 27,
+        "seiten_streng": 27,
+        "ms_chrome": 484,
+        "exit": 0,
+        "profilWeg": true,
+        "hilfsdateienWeg": true
+      },
+      "dauer_ms": 530,
+      "zeit": "2026-12-03T06:37:58.077Z"
+    },
+    "13": {
+      "zeile": 13,
+      "titel": "Schwieriger Dateiname",
+      "ergebnis": "ja",
+      "kurz": "PDF entstanden (1251215 Bytes), beide Dateien gelöscht: ja",
+      "details": "Name: a'b $(x) \"c\".html\nHTML geschrieben und gleich gross zurückgelesen: true\nChrome Exit 0, Dauer 643 ms, PDF 1251215 Bytes, Kopf «%PDF-»\nProfil gelöscht: true, HTML gelöscht: true, PDF gelöscht: true\nstderr: ROR:ui/display/mac/cv_display_link_mac.mm:191] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670\n[43315:16968422:1203/073800.136185:ERROR:ui/display/mac/cv_display_link_mac.mm:191] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670\nTrying to load the allocator multiple times. This is *not* supported.\n1251215 bytes written to file /Users/davidbasic/Mac-App-Probe-Claude/a'b $(x) \"c\".pdf",
+      "daten": {
+        "name": "a'b $(x) \"c\".html",
+        "schreibtOk": true,
+        "pdfDa": true,
+        "bytes": 1251215,
+        "exit": 0,
+        "htmlGeloescht": true,
+        "pdfGeloescht": true,
+        "profilWeg": true
+      },
+      "dauer_ms": 690,
+      "zeit": "2026-12-03T06:38:00.519Z"
+    },
+    "14": {
+      "zeile": 14,
+      "titel": "Rahmen mit Skript",
+      "ergebnis": "ja",
+      "kurz": "Port ja, Skript ja, localStorage Fehler, Schrift geladen: 1",
+      "details": "Ping vorher: ja\nskript: true\nseiten: 3\nfehler: []\nlocalStorage: Fehler: SecurityError: Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' flag.\nschriftGeladen: 1\nschriftCheck: true\nschriftStatus: loading\nschriftAnzahl: 14\nbild: geladen\nhash: (leer)\nadresse: about:srcdoc",
+      "daten": {
+        "geladen": true,
+        "ping": true,
+        "port": true,
+        "bericht": {
+          "skript": true,
+          "seiten": 3,
+          "fehler": [],
+          "localStorage": "Fehler: SecurityError: Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' flag.",
+          "schriftGeladen": 1,
+          "schriftCheck": true,
+          "schriftStatus": "loading",
+          "schriftAnzahl": 14,
+          "bild": "geladen",
+          "hash": "(leer)",
+          "adresse": "about:srcdoc"
+        }
+      },
+      "dauer_ms": 129,
+      "zeit": "2026-12-03T06:38:01.884Z"
+    }
+  },
+  "zeilen_noch_nicht_geprueft": []
+}

@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probe Mac-App Dateien und PDF</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style>
+  :root { --braun:#3b2414; --hell:#f6efe6; --rand:#d9c8b4; --ok:#2f6b3a; --nein:#9b2c1f; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 32px 40px; font:14px/1.5 system-ui,-apple-system,sans-serif; color:var(--braun); background:var(--hell); }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p.leise { color:#7a6252; margin:0 0 16px; max-width:760px; }
+  button { font:inherit; padding:8px 16px; border-radius:8px; border:1px solid var(--braun); background:var(--braun); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  table { border-collapse:collapse; width:100%; max-width:900px; margin-top:16px; background:#fffaf4; }
+  td { padding:8px 10px; border-bottom:1px solid var(--rand); vertical-align:top; }
+  td:first-child { width:44%; }
+  .ok { color:var(--ok); font-weight:600; } .nein { color:var(--nein); font-weight:600; } .offen { color:#7a6252; }
+  #hinweis { max-width:760px; background:#fffaf4; border:1px solid var(--rand); border-radius:10px; padding:14px 16px; }
+  h2 { font-size:16px; margin:28px 0 0; }
+  #neu .res { font-weight:600; margin-left:8px; }
+  #neu .det { white-space:pre-wrap; font:12px/1.45 ui-monospace,Menlo,monospace; margin-top:6px; color:#5a4435; word-break:break-all; }
+  #neu button { padding:5px 12px; }
+  #speicherstatus { margin-left:10px; }
+  code { background:#efe3d3; padding:0 4px; border-radius:4px; font-size:12.5px; }
+</style>
+</head>
+<body>
+<h1>Probe: Mac-App, Dateien und PDF mit Feldern</h1>
+<p class="leise">Prüft, ob das Lernwerkzeug als Mac-App Dateien am Ort lesen und schreiben, Chrome für ein pixelgenaues PDF starten und Formularfelder einsetzen kann. Gearbeitet wird nur im neuen Ordner <code>~/Mac-App-Probe-Claude</code>; die Modelllektion wird nur gelesen.</p>
+<div id="hinweis">Wird geladen …</div>
+<table id="erg" hidden>
+  <tr><td>1. Mac-App-Rechte (Dateien und Programme)</td><td id="t1" class="offen">–</td></tr>
+  <tr><td>2. Ordner anlegen, Datei schreiben und zurücklesen</td><td id="t2" class="offen">–</td></tr>
+  <tr><td>3. Modelllektion am Ort lesen (nur lesen)</td><td id="t3" class="offen">–</td></tr>
+  <tr><td>4. Kopie im Probe-Ordner speichern, byte-gleich</td><td id="t4" class="offen">–</td></tr>
+  <tr><td>5. Chrome im Hintergrund starten, PDF erzeugen</td><td id="t5" class="offen">–</td></tr>
+  <tr><td>6. Formularfeld ins PDF einsetzen und wieder finden</td><td id="t6" class="offen">–</td></tr>
+  <tr><td>7. PDF im Vorschau-Programm öffnen</td><td id="t7" class="offen">–</td></tr>
+</table>
+<div id="neu" hidden>
+<h2>Task 0.3: zusätzliche Prüfungen (Zeilen 8 bis 14)</h2>
+<p class="leise">Jede Zeile hat ihren eigenen Knopf. Die Reihenfolge ist egal; Zeile 12 und 13 legen die Kopie der Modelllektion selbst an, falls Zeile 4 noch nicht gelaufen ist. Gelöscht wird nur innerhalb von <code>~/Mac-App-Probe-Claude</code>.</p>
+<table id="erg2">
+  <tr id="r8"><td>8. Dateiwahl mit osascript (Abbruch ist kein Fehler)</td><td><button>Prüfen</button><span class="res offen">–</span><div class="det"></div></td></tr>
+  <tr id="r9"><td>9. Grosse Datei (ls105-built.html) lesen, kopieren, zurücklesen, Bytes vergleichen</td><td><button>Prüfen</button><span class="res offen">–</span><div class="det"></div></td></tr>
+  <tr id="r10"><td>10. Chrome-PDF der grossen Datei mit Studio-Schaltern, frisches Profil</td><td><button>Prüfen</button><span class="res offen">–</span><div class="det"></div></td></tr>
+  <tr id="r11"><td>11. API-Inventar (desktop, fs, childProcess)</td><td><button>Prüfen</button><span class="res offen">–</span><div class="det"></div></td></tr>
+  <tr id="r12"><td>12. Messlauf wie Studio: Chrome --dump-dom auf die Modelllektion</td><td><button>Prüfen</button><span class="res offen">–</span><div class="det"></div></td></tr>
+  <tr id="r13"><td>13. Schwieriger Dateiname (' $( ) ") mit Chrome als PDF drucken</td><td><button>Prüfen</button><span class="res offen">–</span><div class="det"></div></td></tr>
+  <tr id="r14"><td>14. Rahmen mit Skript (sandbox allow-scripts, srcdoc, Port, localStorage, Schrift)</td><td><button>Prüfen</button><span class="res offen">–</span><div class="det"></div></td></tr>
+</table>
+<p style="margin-top:18px"><button id="speichern">Ergebnis als Datei speichern</button><span id="speicherstatus" class="offen"></span></p>
+<p class="leise">Schreibt alle Ergebnisse (Zeilen 1 bis 14) als JSON nach <code>~/Mac-App-Probe-Claude/ergebnis-0.3-&lt;Zeitstempel&gt;.json</code>.</p>
+</div>
+<script type="module">
+const MODELL = "~/Desktop/BFS/C Material nach LS/Lernpfad Dossier/Modelllektion Merkmal 9/Modelllektion_Merkmal9_Planung.html";
+const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const hinweis = document.getElementById("hinweis");
+const setze = (id, text, art) => { const z = document.getElementById(id); z.textContent = text; z.className = art; };
+const q = (s) => "'" + s.replace(/'/g, "'\\''") + "'";
+
+function zeichneIcon() {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#3b2414"; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = "#f6efe6"; g.font = "bold 120px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("P", 128, 136);
+  return c.toDataURL("image/png");
+}
+
+const desktop = await claude.use("desktop");
+if (!desktop?.fs) {
+  const state = await desktop?.install.state();
+  hinweis.textContent = "";
+  if (state === "available" || (state === "installed" && desktop.install.open)) {
+    const offen = state === "installed";
+    hinweis.append(offen ? "Die Probe ist installiert. Öffne sie als App:" : "Diese Probe läuft nur als Mac-App. Installiere sie hier (sie bekommt ein eigenes Fenster):", " ");
+    const b = document.createElement("button");
+    b.textContent = offen ? "App öffnen" : "Als Mac-App installieren";
+    b.onclick = () => desktop.install[offen ? "open" : "request"]().catch((e) => { hinweis.append(" Fehler: " + e.message); });
+    hinweis.append(b);
+  } else {
+    hinweis.textContent = "Diese Probe läuft nur als Mac-App. Öffne das Artifact in der Claude-App auf dem Mac und installiere es dort.";
+  }
+} else {
+  desktop.app.dock.setIcon(zeichneIcon()).catch(() => {});
+  hinweis.textContent = "";
+  hinweis.append("Läuft als Mac-App. Ein Klick startet alle Prüfungen. Beim ersten Mal fragt der Mac nach dem vollen Zugriff (Dateien und Programme): bitte erlauben. ");
+  const b = document.createElement("button"); b.textContent = "Alle Prüfungen starten"; hinweis.append(b);
+  document.getElementById("erg").hidden = false;
+  b.onclick = async () => {
+    b.disabled = true;
+    let home, ordner, kopie, pdfPfad, original;
+    try {
+      const st = await desktop.permissions.state("full-access").catch(() => "?");
+      home = await desktop.os.homedir();
+      setze("t1", "ja (Zustand vorher: " + st + ", Benutzerordner gelesen)", "ok");
+    } catch (e) { setze("t1", "nein: " + e.message, "nein"); b.disabled = false; return; }
+    ordner = home + "/Mac-App-Probe-Claude";
+    try {
+      await desktop.fs.mkdir(ordner, { recursive: true });
+      const text = "Probe äöü " + new Date().toISOString();
+      await desktop.fs.writeFile(ordner + "/test.txt", text, "utf8");
+      const zurueck = await desktop.fs.readFile(ordner + "/test.txt", "utf8");
+      setze("t2", zurueck === text ? "ja: geschrieben und gleich zurückgelesen (" + ordner + ")" : "nein: Inhalt anders", zurueck === text ? "ok" : "nein");
+    } catch (e) { setze("t2", "nein: " + e.message, "nein"); }
+    try {
+      original = await desktop.fs.readFile(MODELL);
+      const html = new TextDecoder().decode(original);
+      const titel = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || "?";
+      setze("t3", "ja: " + original.length + " Bytes, Titel «" + titel + "»", "ok");
+    } catch (e) { setze("t3", "nein: " + e.message, "nein"); }
+    try {
+      kopie = ordner + "/modell.html";
+      await desktop.fs.writeFile(kopie, original);
+      const k = await desktop.fs.readFile(kopie);
+      let gleich = k.length === original.length;
+      for (let i = 0; gleich && i < k.length; i++) if (k[i] !== original[i]) gleich = false;
+      setze("t4", gleich ? "ja: " + k.length + " Bytes, byte-gleich" : "nein: Kopie weicht ab", gleich ? "ok" : "nein");
+    } catch (e) { setze("t4", "nein: " + e.message, "nein"); }
+    try {
+      pdfPfad = ordner + "/modell.pdf";
+      setze("t5", "läuft … (bis 60 s)", "offen");
+      const t0 = performance.now();
+      const cmd = q(CHROME) + " --headless=new --disable-gpu --no-pdf-header-footer --virtual-time-budget=8000 --user-data-dir=" + q(ordner + "/chrome-profil") + " --print-to-pdf=" + q(pdfPfad) + " " + q("file://" + kopie);
+      const r = await desktop.childProcess.exec(cmd, { timeout: 60000 });
+      const pdf = await desktop.fs.readFile(pdfPfad);
+      const kopf = new TextDecoder().decode(pdf.slice(0, 5));
+      const doc = await PDFLib.PDFDocument.load(pdf);
+      const n = doc.getPageCount(); const s = doc.getPage(0).getSize();
+      setze("t5", (kopf === "%PDF-" ? "ja: " : "unklar: ") + n + " Seiten, erste Seite " + s.width.toFixed(1) + " × " + s.height.toFixed(1) + " pt, " + pdf.length + " Bytes, " + Math.round(performance.now() - t0) + " ms (Exit-Code " + r.code + ")", n === 27 ? "ok" : "nein");
+    } catch (e) { setze("t5", "nein: " + e.message, "nein"); }
+    try {
+      const pdf = await desktop.fs.readFile(pdfPfad);
+      const doc = await PDFLib.PDFDocument.load(pdf);
+      const form = doc.getForm();
+      const feld = form.createTextField("probe.notiz");
+      feld.setText("Feld aus der Mac-App");
+      feld.addToPage(doc.getPage(1), { x: 60, y: 60, width: 300, height: 28 });
+      const neu = await doc.save();
+      const mitFeld = ordner + "/modell-mit-feld.pdf";
+      await desktop.fs.writeFile(mitFeld, neu);
+      const wieder = await PDFLib.PDFDocument.load(await desktop.fs.readFile(mitFeld));
+      const felder = wieder.getForm().getFields().map((f) => f.getName());
+      setze("t6", felder.includes("probe.notiz") ? "ja: Feld «probe.notiz» auf Seite 2 gefunden (" + felder.length + " Feld(er)), gespeichert als modell-mit-feld.pdf" : "nein: Feld fehlt", felder.includes("probe.notiz") ? "ok" : "nein");
+    } catch (e) { setze("t6", "nein: " + e.message, "nein"); }
+    try {
+      await desktop.shell.openPath(ordner + "/modell-mit-feld.pdf");
+      setze("t7", "ja: geöffnet. Bitte prüfen: sieht es aus wie die Modelllektion, und lässt sich das Feld unten auf Seite 2 ausfüllen?", "ok");
+    } catch (e) { setze("t7", "nein: " + e.message, "nein"); }
+    b.disabled = false;
+  };
+}
+
+/* ===== Task 0.3: neue Zeilen 8 bis 14 ===== */
+if (desktop?.fs) {
+  document.getElementById("neu").hidden = false;
+  const ORDNER_NAME = "Mac-App-Probe-Claude";
+  const GROSS = "~/Desktop/BFS/C Material nach LS/Lernpfad Dossier/_test/G/ls105-built.html";
+  const SCHWER = "a'b $(x) \"c\".html";
+  const FLAGS_DRUCK = ["--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--virtual-time-budget=30000", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-extensions"];
+  const FLAGS_DOM = ["--headless=new", "--dump-dom", "--window-size=1400,2000", "--virtual-time-budget=30000", "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-extensions"];
+  const ERG = {};
+  let HOME = null;
+  const home = async () => (HOME ??= await desktop.os.homedir());
+  const ordner = async () => (await home()) + "/" + ORDNER_NAME;
+  const ex = async (p) => (p.startsWith("~/") ? (await home()) + p.slice(1) : p);
+  const dateiUrl = (p) => "file://" + p.split("/").map(encodeURIComponent).join("/");
+  const hex = (buf) => Array.from(new Uint8Array(buf)).map((x) => x.toString(16).padStart(2, "0")).join("");
+  const kb = (n) => (n / 1024 / 1024).toFixed(2) + " MB";
+
+  // Shell-Aufruf; fasst Erfolg und geworfenen Fehler gleich zusammen (ob exec bei Exit != 0 wirft, ist selbst eine Messgrösse).
+  const sh = async (cmd, timeout = 60000) => {
+    const t0 = performance.now();
+    try {
+      const r = await desktop.childProcess.exec(cmd, { timeout });
+      return { geworfen: false, code: r?.code ?? null, stdout: String(r?.stdout ?? ""), stderr: String(r?.stderr ?? ""), ms: Math.round(performance.now() - t0), felder: r && typeof r === "object" ? Object.keys(r) : [typeof r] };
+    } catch (e) {
+      return { geworfen: true, code: e?.code ?? e?.exitCode ?? null, stdout: String(e?.stdout ?? ""), stderr: String(e?.stderr ?? ""), fehler: e?.message ?? String(e), ms: Math.round(performance.now() - t0) };
+    }
+  };
+  // Löschen nur unterhalb von ~/Mac-App-Probe-Claude; meldet, ob der Pfad danach weg ist.
+  const loesche = async (pfad) => {
+    const o = await ordner();
+    if (!pfad.startsWith(o + "/") || pfad.length <= o.length + 1 || pfad.split("/").includes("..")) throw new Error("Löschen verweigert (ausserhalb des Probe-Ordners): " + pfad);
+    await sh("rm -rf -- " + q(pfad), 60000);
+    const t = await sh("test -e " + q(pfad) + " && echo da || echo weg", 10000);
+    return t.stdout.trim() === "weg";
+  };
+  const chromeLauf = async (flags, nachsatz, timeout) => {
+    const profil = (await ordner()) + "/chrome-profil-" + new Date().toISOString().replace(/[:.]/g, "-") + "-" + Math.random().toString(36).slice(2, 6);
+    try {
+      const cmd = q(CHROME) + " " + [...flags, "--user-data-dir=" + profil].map(q).join(" ") + " " + nachsatz;
+      const r = await sh(cmd, timeout);
+      return r;
+    } finally {
+      var profilWeg = await loesche(profil).catch(() => false);
+      chromeLauf.letztesProfilWeg = profilWeg;
+    }
+  };
+  const ensureModell = async () => {
+    const o = await ordner(); const k = o + "/modell.html";
+    try { return { pfad: k, bytes: await desktop.fs.readFile(k) }; }
+    catch { const b = await desktop.fs.readFile(await ex(MODELL)); await desktop.fs.mkdir(o, { recursive: true }); await desktop.fs.writeFile(k, b); return { pfad: k, bytes: b }; }
+  };
+  const ensureGross = async () => {
+    const o = await ordner(); const k = o + "/gross-kopie.html";
+    try { await desktop.fs.readFile(k); return k; }
+    catch { const b = await desktop.fs.readFile(await ex(GROSS)); await desktop.fs.mkdir(o, { recursive: true }); await desktop.fs.writeFile(k, b); return k; }
+  };
+  const schrift = (t) => String(t || "").trim().slice(-400);
+
+  const zeile = (id, titel, fn) => {
+    const tr = document.getElementById("r" + id);
+    const btn = tr.querySelector("button"), res = tr.querySelector(".res"), det = tr.querySelector(".det");
+    btn.onclick = async () => {
+      btn.disabled = true; res.className = "res offen"; res.textContent = "läuft …"; det.textContent = "";
+      const t0 = performance.now(); let o;
+      try { o = await fn(); } catch (e) { o = { ja: false, kurz: "Ausnahme", text: "Fehler: " + (e?.message ?? e), daten: { stack: String(e?.stack ?? "").slice(0, 600) } }; }
+      const ms = Math.round(performance.now() - t0);
+      const wort = o.ja === true ? "ja" : o.ja === false ? "nein" : "offen";
+      res.className = "res " + (o.ja === true ? "ok" : o.ja === false ? "nein" : "offen");
+      res.textContent = wort + (o.kurz ? ": " + o.kurz : "");
+      det.textContent = (o.text || "") + "\n(Gesamtdauer " + ms + " ms)";
+      ERG[id] = { zeile: id, titel, ergebnis: wort, kurz: o.kurz || "", details: o.text || "", daten: o.daten || {}, dauer_ms: ms, zeit: new Date().toISOString() };
+      btn.disabled = false;
+    };
+  };
+
+  // 8. Dateiwahl
+  zeile(8, "Dateiwahl mit osascript", async () => {
+    const skript = 'POSIX path of (choose file of type {"public.html"} with prompt "HTML-Datei wählen")';
+    const r = await sh("osascript -e " + q(skript), 300000);
+    const roh = { geworfen: r.geworfen, code: r.code, stdout: r.stdout, stderr: r.stderr, fehler: r.fehler, felder: r.felder };
+    const fehlerOderCode = r.geworfen || (r.code !== null && r.code !== 0);
+    if (fehlerOderCode) {
+      const meldung = [r.code, r.stderr, r.fehler].join(" ");
+      if (r.code === 1 || /-128|cancel|abgebrochen/i.test(meldung)) {
+        return { ja: true, kurz: "abgebrochen (kein Fehler)", text: "Abbruch erkannt. exec hat " + (r.geworfen ? "geworfen" : "nicht geworfen") + ", Exit-Code " + r.code + ", stderr: " + schrift(r.stderr) + (r.fehler ? " | Meldung: " + schrift(r.fehler) : ""), daten: roh };
+      }
+      return { ja: false, kurz: "osascript fehlgeschlagen", text: "Exit-Code " + r.code + ", stderr: " + schrift(r.stderr) + (r.fehler ? " | Meldung: " + schrift(r.fehler) : ""), daten: roh };
+    }
+    const pfad = r.stdout.trim();
+    if (!pfad.startsWith("/")) return { ja: false, kurz: "keine Pfadausgabe", text: "Ausgabe: «" + schrift(r.stdout) + "»", daten: roh };
+    let gr = "nicht lesbar";
+    try { gr = (await desktop.fs.readFile(pfad)).length + " Bytes lesbar"; } catch (e) { gr = "Lesen fehlgeschlagen: " + e.message; }
+    return { ja: true, kurz: pfad, text: "Gewählt: " + pfad + "\nExit-Code " + r.code + ", Dauer " + r.ms + " ms, " + gr, daten: { ...roh, pfad, lesen: gr } };
+  });
+
+  // 9. Grosse Datei
+  zeile(9, "Grosse Datei kopieren", async () => {
+    const o = await ordner(); await desktop.fs.mkdir(o, { recursive: true });
+    const quelle = await ex(GROSS), ziel = o + "/gross-kopie.html";
+    let t = performance.now(); const a = await desktop.fs.readFile(quelle); const tLesen = Math.round(performance.now() - t);
+    t = performance.now(); await desktop.fs.writeFile(ziel, a); const tSchreiben = Math.round(performance.now() - t);
+    t = performance.now(); const b = await desktop.fs.readFile(ziel); const tZurueck = Math.round(performance.now() - t);
+    let erster = -1;
+    if (a.length === b.length) { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { erster = i; break; } }
+    const gleich = a.length === b.length && erster === -1;
+    let sha = "";
+    try { const sa = hex(await crypto.subtle.digest("SHA-256", a)), sb = hex(await crypto.subtle.digest("SHA-256", b)); sha = "\nSHA-256 Quelle " + sa + "\nSHA-256 Kopie  " + sb; } catch (e) { sha = "\nSHA-256 nicht berechenbar: " + e.message; }
+    const text = "Quelle: " + quelle + "\nGrösse Quelle " + a.length + " Bytes (" + kb(a.length) + "; laut ls am 03.12.2026: 5401662), Kopie " + b.length + " Bytes\nLesen " + tLesen + " ms, Schreiben " + tSchreiben + " ms, Zurücklesen " + tZurueck + " ms" + (erster >= 0 ? "\nErster Unterschied bei Byte " + erster : "") + sha;
+    return { ja: gleich, kurz: gleich ? a.length + " Bytes, byte-gleich" : "Kopie weicht ab", text, daten: { bytes_quelle: a.length, bytes_kopie: b.length, ms_lesen: tLesen, ms_schreiben: tSchreiben, ms_zurueck: tZurueck, erster_unterschied: erster } };
+  });
+
+  // 10. Chrome-PDF der grossen Datei
+  zeile(10, "Chrome-PDF gross", async () => {
+    const o = await ordner(); const kopie = await ensureGross(); const pdfPfad = o + "/gross.pdf";
+    await sh("rm -f -- " + q(pdfPfad), 10000);
+    const r = await chromeLauf(FLAGS_DRUCK, q("--print-to-pdf=" + pdfPfad) + " " + q(dateiUrl(kopie)), 300000);
+    const profilWeg = chromeLauf.letztesProfilWeg;
+    let pdf;
+    try { pdf = await desktop.fs.readFile(pdfPfad); } catch (e) { return { ja: false, kurz: "kein PDF entstanden", text: "Chrome-Exit " + r.code + (r.geworfen ? " (exec hat geworfen: " + schrift(r.fehler) + ")" : "") + ", stderr: " + schrift(r.stderr) + "\nProfil gelöscht: " + profilWeg, daten: { exit: r.code, profilWeg } }; }
+    const kopf = new TextDecoder().decode(pdf.slice(0, 5));
+    let seiten = null, gr = "";
+    if (typeof PDFLib === "undefined") gr = "pdf-lib nicht geladen (CDN)";
+    else { try { const d = await PDFLib.PDFDocument.load(pdf); seiten = d.getPageCount(); const s = d.getPage(0).getSize(); gr = s.width.toFixed(1) + " × " + s.height.toFixed(1) + " pt"; } catch (e) { gr = "pdf-lib: " + e.message; } }
+    const ok = kopf === "%PDF-" && seiten > 0;
+    return { ja: ok, kurz: seiten + " Seiten, " + pdf.length + " Bytes, " + r.ms + " ms", text: "Datei-Adresse: " + dateiUrl(kopie) + "\nKopf «" + kopf + "», Seiten " + seiten + " (Bauplan erwartet 149: " + (seiten === 149 ? "stimmt" : "weicht ab") + "), erste Seite " + gr + "\nChrome-Dauer " + r.ms + " ms, Exit " + r.code + ", Profil gelöscht: " + profilWeg + (r.stderr ? "\nstderr: " + schrift(r.stderr) : ""), daten: { seiten, bytes: pdf.length, ms_chrome: r.ms, exit: r.code, profilWeg, seite1: gr } };
+  });
+
+  // 11. API-Inventar
+  zeile(11, "API-Inventar", async () => {
+    const keys = (x) => { try { return Object.keys(x); } catch (e) { return ["Fehler: " + e.message]; } };
+    const proto = (x) => { try { return Object.getOwnPropertyNames(Object.getPrototypeOf(x) || {}).filter((n) => n !== "constructor"); } catch (e) { return ["Fehler: " + e.message]; } };
+    const f = desktop.fs, c = desktop.childProcess;
+    const typen = { "fs.rename": typeof f.rename, "childProcess.execFile": typeof c.execFile, "childProcess.spawn": typeof c.spawn, "childProcess.exec": typeof c.exec, "fs.rm": typeof f.rm, "fs.unlink": typeof f.unlink, "fs.readdir": typeof f.readdir, "fs.stat": typeof f.stat, "fs.copyFile": typeof f.copyFile };
+    const d = { desktop: keys(desktop), "desktop.fs": keys(f), "desktop.childProcess": keys(c), typen, proto_desktop: proto(desktop), proto_fs: proto(f), proto_childProcess: proto(c) };
+    const text = "Object.keys(desktop): " + d.desktop.join(", ") + "\nObject.keys(desktop.fs): " + d["desktop.fs"].join(", ") + "\nObject.keys(desktop.childProcess): " + d["desktop.childProcess"].join(", ") + "\ntypeof: " + Object.entries(typen).map(([k, v]) => k + " = " + v).join("; ") + "\nProtoypen-Namen (falls Schlüssel leer): desktop " + d.proto_desktop.join(", ") + " | fs " + d.proto_fs.join(", ") + " | childProcess " + d.proto_childProcess.join(", ");
+    const drei = typen["fs.rename"] === "function" && typen["childProcess.execFile"] === "function" && typen["childProcess.spawn"] === "function";
+    return { ja: drei, kurz: "rename " + typen["fs.rename"] + ", execFile " + typen["childProcess.execFile"] + ", spawn " + typen["childProcess.spawn"], text, daten: d };
+  });
+
+  // 12. Messlauf wie Studio
+  zeile(12, "dump-dom Modelllektion", async () => {
+    const o = await ordner(); const m = await ensureModell();
+    const aus = o + "/dom-modell.txt", fehl = o + "/dom-modell.err";
+    const r = await chromeLauf(FLAGS_DOM, q(dateiUrl(m.pfad)) + " > " + q(aus) + " 2> " + q(fehl), 300000);
+    const profilWeg = chromeLauf.letztesProfilWeg;
+    let dom = null, err = "", bytes = 0, zeichen = 0, seiten = 0, seitenStreng = 0;
+    try { const b = await desktop.fs.readFile(aus); bytes = b.length; dom = new TextDecoder().decode(b); zeichen = dom.length; seiten = (dom.match(/class="page/g) || []).length; seitenStreng = (dom.match(/class="page[\s"]/g) || []).length; } catch (e) { err = "Ausgabedatei nicht lesbar: " + e.message; }
+    try { err += " " + new TextDecoder().decode(await desktop.fs.readFile(fehl)).slice(-300); } catch {}
+    const weg = (await loesche(aus).catch(() => false)) && (await loesche(fehl).catch(() => false));
+    const ok = dom !== null && bytes > 0 && seiten > 0;
+    return { ja: ok, kurz: zeichen + " Zeichen, " + seiten + " × class=\"page", text: "Eingabe: " + dateiUrl(m.pfad) + " (" + m.bytes.length + " Bytes)\nAusgabe " + bytes + " Bytes / " + zeichen + " Zeichen; class=\"page: " + seiten + " (davon class=\"page\" oder class=\"page …: " + seitenStreng + ")\nChrome-Dauer " + r.ms + " ms, Exit " + r.code + ", Profil gelöscht: " + profilWeg + ", Hilfsdateien gelöscht: " + weg + (err.trim() ? "\nHinweis/stderr: " + schrift(err) : ""), daten: { bytes, zeichen, seiten_class_page: seiten, seiten_streng: seitenStreng, ms_chrome: r.ms, exit: r.code, profilWeg, hilfsdateienWeg: weg } };
+  });
+
+  // 13. Schwierige Dateinamen
+  zeile(13, "Schwieriger Dateiname", async () => {
+    const o = await ordner(); const m = await ensureModell();
+    const html = o + "/" + SCHWER, pdf = o + "/" + SCHWER.replace(/\.html$/, ".pdf");
+    let r = null, kopf = "", bytes = 0, schreibtOk = false, pdfDa = false, profilWeg = null, fehlerText = "";
+    try {
+      await desktop.fs.writeFile(html, m.bytes);
+      schreibtOk = (await desktop.fs.readFile(html)).length === m.bytes.length;
+      r = await chromeLauf(FLAGS_DRUCK, q("--print-to-pdf=" + pdf) + " " + q(dateiUrl(html)), 300000);
+      profilWeg = chromeLauf.letztesProfilWeg;
+      try { const b = await desktop.fs.readFile(pdf); bytes = b.length; kopf = new TextDecoder().decode(b.slice(0, 5)); pdfDa = bytes > 0; } catch (e) { fehlerText = "PDF nicht lesbar: " + e.message; }
+    } catch (e) { fehlerText = "Fehler: " + e.message; }
+    let weg1 = false, weg2 = false;
+    try { weg1 = await loesche(html); weg2 = await loesche(pdf); } catch (e) { fehlerText += " | Löschen: " + e.message; }
+    const ok = schreibtOk && pdfDa && kopf === "%PDF-";
+    return { ja: ok, kurz: ok ? "PDF entstanden (" + bytes + " Bytes), beide Dateien gelöscht: " + (weg1 && weg2 ? "ja" : "nein") : "kein PDF", text: "Name: " + SCHWER + "\nHTML geschrieben und gleich gross zurückgelesen: " + schreibtOk + "\nChrome Exit " + (r ? r.code : "?") + ", Dauer " + (r ? r.ms : "?") + " ms" + (r && r.geworfen ? " (exec geworfen: " + schrift(r.fehler) + ")" : "") + ", PDF " + (pdfDa ? bytes + " Bytes, Kopf «" + kopf + "»" : "fehlt") + "\nProfil gelöscht: " + profilWeg + ", HTML gelöscht: " + weg1 + ", PDF gelöscht: " + weg2 + (r && r.stderr ? "\nstderr: " + schrift(r.stderr) : "") + (fehlerText ? "\n" + fehlerText : ""), daten: { name: SCHWER, schreibtOk, pdfDa, bytes, exit: r?.code ?? null, htmlGeloescht: weg1, pdfGeloescht: weg2, profilWeg } };
+  });
+
+  // 14. Rahmen mit Skript
+  const MUSTER = `<!DOCTYPE html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap">
+<style>body{font-family:Inter,sans-serif;font-size:13px;margin:6px}.page{border:1px solid #999;padding:4px;margin:2px 0}</style></head>
+<body><div class="page" id="s1">Seite 1 <a id="lnk" href="#s3">zu Seite 3</a></div>
+<div class="page" id="s2">Seite 2 <img id="bild" alt="" width="10" height="10" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10' fill='red'/%3E%3C/svg%3E"></div>
+<div class="page" id="s3">Seite 3</div>
+<script>
+(function () {
+  var b = { skript: true, seiten: document.querySelectorAll('.page').length, fehler: [] };
+  window.addEventListener('error', function (e) { b.fehler.push(String(e.message)); });
+  try { localStorage.setItem('probe', '1'); b.localStorage = 'ok: ' + localStorage.getItem('probe'); localStorage.removeItem('probe'); }
+  catch (e) { b.localStorage = 'Fehler: ' + e.name + ': ' + e.message; }
+  try { parent.postMessage({ ping: true }, '*'); } catch (e) {}
+  window.addEventListener('message', function (ev) {
+    var port = ev.ports && ev.ports[0]; if (!port) return;
+    var fertig = false;
+    function senden() {
+      if (fertig) return; fertig = true;
+      try { b.schriftCheck = document.fonts.check('16px Inter'); b.schriftStatus = document.fonts.status; b.schriftAnzahl = document.fonts.size; } catch (e) { b.schriftCheck = 'Fehler: ' + e.message; }
+      var bild = document.getElementById('bild'); b.bild = (bild.complete && bild.naturalWidth > 0) ? 'geladen' : 'nicht geladen';
+      try { document.getElementById('lnk').click(); b.hash = location.hash || '(leer)'; b.adresse = String(location.href).slice(0, 60); } catch (e) { b.hash = 'Fehler: ' + e.message; }
+      try { port.postMessage(b); } catch (e) {}
+    }
+    try { document.fonts.load('16px Inter').then(function (l) { b.schriftGeladen = l.length; senden(); }, function (e) { b.schriftGeladen = 'Fehler: ' + e.message; senden(); }); } catch (e) { b.schriftGeladen = 'Fehler: ' + e.message; senden(); }
+    setTimeout(function () { if (!fertig) { b.schriftGeladen = 'Zeitablauf (6 s)'; senden(); } }, 6000);
+  });
+})();
+<\/script></body></html>`;
+  zeile(14, "Rahmen mit Skript", () => new Promise((resolve) => {
+    const tr = document.getElementById("r14");
+    const rahmen = document.createElement("iframe");
+    rahmen.setAttribute("sandbox", "allow-scripts");
+    rahmen.style.cssText = "display:block;width:420px;height:120px;margin-top:8px;border:1px solid #d9c8b4;background:#fff";
+    let ping = false, fertig = false, geladen = false;
+    const h = (ev) => { if (ev.source === rahmen.contentWindow && ev.data && ev.data.ping) ping = true; };
+    window.addEventListener("message", h);
+    const ende = (bericht) => {
+      if (fertig) return; fertig = true; clearTimeout(tm); window.removeEventListener("message", h); rahmen.remove();
+      if (!bericht) return resolve({ ja: false, kurz: "kein Port nach 12 s", text: "Rahmen geladen: " + geladen + "\nPing per parent.postMessage vom Skript: " + (ping ? "ja (Skript lief, Port wurde nicht beantwortet)" : "nein (Skript lief vermutlich nicht oder postMessage blockiert)"), daten: { geladen, ping, port: false } });
+      const zeilen = Object.entries(bericht).map(([k, v]) => k + ": " + (typeof v === "object" ? JSON.stringify(v) : v));
+      resolve({ ja: true, kurz: "Port ja, Skript ja, " + (String(bericht.localStorage).startsWith("Fehler") ? "localStorage Fehler" : "localStorage " + bericht.localStorage) + ", Schrift geladen: " + bericht.schriftGeladen, text: "Ping vorher: " + (ping ? "ja" : "nein") + "\n" + zeilen.join("\n"), daten: { geladen, ping, port: true, bericht } });
+    };
+    const tm = setTimeout(() => ende(null), 12000);
+    rahmen.onload = () => {
+      geladen = true;
+      const mc = new MessageChannel();
+      mc.port1.onmessage = (ev) => ende(ev.data);
+      rahmen.contentWindow.postMessage("start", "*", [mc.port2]);
+    };
+    rahmen.srcdoc = MUSTER;
+    tr.querySelector("td:last-child").append(rahmen);
+  }));
+
+  // Ergebnisdatei
+  document.getElementById("speichern").onclick = async () => {
+    const st = document.getElementById("speicherstatus"); st.className = "offen"; st.textContent = "schreibt …";
+    try {
+      const o = await ordner(); await desktop.fs.mkdir(o, { recursive: true });
+      const alt = {};
+      for (let i = 1; i <= 7; i++) { const z = document.getElementById("t" + i); alt[i] = { ergebnis: z.className === "ok" ? "ja" : z.className === "nein" ? "nein" : "offen", text: z.textContent }; }
+      const nicht = []; for (let i = 8; i <= 14; i++) if (!ERG[i]) nicht.push(i);
+      const stempel = new Date().toISOString().replace(/[:.]/g, "-");
+      const obj = { probe: "Task 0.3 (Bauplan-HTML-Original-2026-12-02-v2)", erstellt: new Date().toISOString(), userAgent: navigator.userAgent, ordner: o, zeilen_1_bis_7: alt, zeilen_8_bis_14: ERG, zeilen_noch_nicht_geprueft: nicht };
+      const pfad = o + "/ergebnis-0.3-" + stempel + ".json";
+      const text = JSON.stringify(obj, null, 2);
+      await desktop.fs.writeFile(pfad, text, "utf8");
+      const zurueck = await desktop.fs.readFile(pfad, "utf8");
+      const gleich = zurueck === text;
+      st.className = gleich ? "ok" : "nein";
+      st.textContent = (gleich ? "gespeichert: " : "geschrieben, aber Rücklesen weicht ab: ") + pfad + (nicht.length ? " (Zeilen ohne Ergebnis: " + nicht.join(", ") + ")" : "");
+    } catch (e) { st.className = "nein"; st.textContent = "nein: " + e.message; }
+  };
+}
+</script>
+</body>
+</html>

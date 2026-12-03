@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probe 0.2: Rahmen mit Skript</title>
+<style>
+  body{font:15px/1.5 -apple-system,system-ui,sans-serif;margin:0;padding:20px;background:#f6f2ec;color:#2b2420}
+  h1{font-size:20px;margin:0 0 4px}
+  p.k{margin:0 0 14px;color:#6b5d52}
+  .wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  iframe{width:100%;height:420px;border:1px solid #c9b9a8;border-radius:8px;background:#fff}
+  table{border-collapse:collapse;width:100%;background:#fff;border-radius:8px;overflow:hidden}
+  td,th{border-bottom:1px solid #eadfd3;padding:6px 8px;text-align:left;vertical-align:top;font-size:14px}
+  .ja{color:#1f6b3a;font-weight:600}.nein{color:#9b2c1f;font-weight:600}.offen{color:#8a6d1e}
+  button{font:inherit;padding:6px 12px;border-radius:999px;border:1px solid #8b6f5a;background:#fff;cursor:pointer}
+  pre{white-space:pre-wrap;background:#fff;border-radius:8px;padding:8px;font-size:12px;max-height:200px;overflow:auto}
+</style>
+</head>
+<body>
+<h1>Probe 0.2 – Rahmen mit eigenem Skript (Artifact)</h1>
+<p class="k">Misst, wie sich eine HTML-Datei in einem Rahmen <code>sandbox="allow-scripts"</code> verhält. Nach 3 Sekunden ist die Tabelle fertig. Danach: links im Rahmen auf «Absatz» doppelklicken und tippen, dann den Link «Zu Teil 2» anklicken, dann «Ergebnis kopieren».</p>
+<div class="wrap">
+  <iframe id="r" sandbox="allow-scripts" title="Probe-Rahmen"></iframe>
+  <div>
+    <table id="t"><tr><th>Prüfung</th><th>Ergebnis</th></tr></table>
+    <p><button id="kopie">Ergebnis kopieren</button> <span id="km"></span></p>
+    <pre id="roh"></pre>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var nonce = Math.random().toString(36).slice(2);
+  var erg = {}, port = null, fremd = 0;
+  var PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  function zeile(k, v, art){ erg[k] = { v: v, art: art }; zeichne(); }
+  function zeichne(){
+    var t = document.getElementById('t'); while (t.rows.length > 1) t.deleteRow(1);
+    Object.keys(erg).forEach(function(k){ var r = t.insertRow(), a = r.insertCell(), b = r.insertCell();
+      a.textContent = k; b.textContent = String(erg[k].v); b.className = erg[k].art || ''; });
+    document.getElementById('roh').textContent = JSON.stringify({ zeit: new Date().toISOString(), ua: navigator.userAgent, ergebnisse: erg }, null, 1);
+  }
+  // Brücke: läuft zuerst im Rahmen, gibt einen Port mit Nonce weiter, entfernt ihr eigenes Skript-Element.
+  var bruecke = "(function(){var N='" + nonce + "';var ch=new MessageChannel();var p=ch.port1;" +
+    "window.__lwMeld=function(k,v){p.postMessage({k:k,v:v});};" +
+    "parent.postMessage({lw:'ho',art:'port',nonce:N},'*',[ch.port2]);" +
+    "var s=document.currentScript;if(s)s.remove();" +
+    "document.addEventListener('dblclick',function(e){var el=e.target.closest('p');if(!el)return;el.setAttribute('contenteditable','plaintext-only');el.focus();window.__lwMeld('dblclick','ja: '+el.tagName+' contentEditable='+el.contentEditable);});" +
+    "document.addEventListener('input',function(e){window.__lwMeld('tippen','ja: '+JSON.stringify(e.target.textContent.slice(0,40)));});" +
+    "document.addEventListener('keydown',function(e){if(e.metaKey||e.ctrlKey)window.__lwMeld('taste','Taste mit ⌘/Ctrl im Rahmen: '+e.key);});" +
+    "document.addEventListener('click',function(e){var a=e.target.closest('a[href^=\"#\"]');if(!a)return;e.preventDefault();var z=document.getElementById(a.getAttribute('href').slice(1));if(z)z.scrollIntoView();window.__lwMeld('anker','abgefangen, location='+location.href);});" +
+    "})();";
+  var datei = '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<script>' + bruecke + '<\/script>' +
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Questrial&display=swap">' +
+    '<style>body{font-family:Questrial,serif;padding:12px}.page{border:1px dashed #aaa;padding:8px;margin:8px 0}</style></head><body>' +
+    '<p>Absatz zum Bearbeiten: Doppelklick, dann tippen.</p>' +
+    '<p><a href="#teil2">Zu Teil 2</a> · <a href="https://example.org/">Externer Link</a></p>' +
+    '<div class="page">Seite 1 <img alt="data-Bild" src="' + PIXEL + '" width="20" height="20"> <img id="fern" alt="Fernbild" src="https://upload.wikimedia.org/wikipedia/commons/c/ca/1x1.png" width="20" height="20"></div>' +
+    '<div class="page" id="teil2" style="margin-top:600px">Seite 2 (Teil 2)</div>' +
+    '<script>(function(){var M=window.__lwMeld||function(){};' +
+    'M("skript","ja, Seiten: "+document.querySelectorAll(".page").length);' +
+    'try{localStorage.setItem("x","1");M("localStorage","geht")}catch(e){M("localStorage","Fehler: "+e.name)}' +
+    'try{history.pushState({},"","#x");M("pushState","geht")}catch(e){M("pushState","Fehler: "+e.name)}' +
+    'try{var r=confirm("Test");M("confirm","Rückgabe "+r)}catch(e){M("confirm","Fehler: "+e.name)}' +
+    'try{window.print();M("print","kein Fehler (Wirkung unklar)")}catch(e){M("print","Fehler: "+e.name)}' +
+    'try{fetch("https://example.org/",{mode:"no-cors"}).then(function(){M("fetch","Antwort erhalten")},function(e){M("fetch","blockiert: "+e.message)})}catch(e){M("fetch","Fehler: "+e.name)}' +
+    'var f=document.getElementById("fern");f.onload=function(){M("Fernbild","geladen")};f.onerror=function(){M("Fernbild","nicht geladen")};' +
+    'M("location",location.href);' +
+    'setTimeout(function(){M("Schrift Questrial",document.fonts.check("16px Questrial")?"geladen":"nicht geladen")},2500);' +
+    'try{parent.postMessage({lw:"ho",art:"texte",q:1,gefaelscht:true},"*")}catch(e){}' +
+    '})();<\/script></body></html>';
+  window.addEventListener('message', function(e){
+    var r = document.getElementById('r');
+    if (e.source !== r.contentWindow) return;
+    var d = e.data || {};
+    if (d.lw === 'ho' && d.art === 'port' && d.nonce === nonce && !port && e.ports && e.ports[0]) {
+      port = e.ports[0];
+      port.onmessage = function(m){ var x = m.data || {}; zeile(String(x.k).slice(0,40), String(x.v).slice(0,200), 'ja'); };
+      zeile('Port mit Nonce angekommen', 'ja', 'ja');
+      return;
+    }
+    fremd++; zeile('Fremde Botschaft (ohne Port) verworfen', fremd + ' × (art=' + d.art + ')', 'ja');
+  });
+  zeile('Port mit Nonce angekommen', 'noch nicht', 'offen');
+  zeile('Schrift Questrial', 'wartet', 'offen');
+  zeile('dblclick', 'noch nicht getestet (bitte doppelklicken)', 'offen');
+  zeile('anker', 'noch nicht getestet (Link «Zu Teil 2»)', 'offen');
+  document.getElementById('r').srcdoc = datei;
+  document.getElementById('kopie').addEventListener('click', function(){
+    var txt = document.getElementById('roh').textContent, km = document.getElementById('km');
+    navigator.clipboard.writeText(txt).then(function(){ km.textContent = 'kopiert'; }, function(){ km.textContent = 'Kopieren abgelehnt – Text unten markieren'; });
+  });
+})();
+</script>
+</body>
+</html>
