@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>CSS-Probe A</title>
+<style>
+/* Grundlagen */
+:root {
+  --farbe: #336699;
+  --abstand: 8px;
+}
+
+body {
+  margin: 0;
+  font-family: "Century Gothic", Arial, sans-serif;
+}
+
+.band {
+  background: var(--farbe) !important;
+  color: #fff;
+  padding: 4px 8px
+}
+
+h1,
+h2.titel,
+.band > p {
+  font-size: 12pt; /* Kommentar mit } und ; */
+  margin: 0 0 4mm 0;
+}
+
+@media print {
+  .band { color: #000; }
+  @supports (display: grid) {
+    .raster { display: grid; }
+  }
+}
+
+@page { size: A4; margin: 10mm; }
+@font-face { font-family: "X"; src: url(x.woff2) format("woff2"); }
+@keyframes puls { from { opacity: 0 } to { opacity: 1 } }
+</style>
+<style>
+.zweit { color: red }
+.leer {}
+.einzeilig{color:blue;margin:0}
+</style>
+</head>
+<body><div class="band"><p>Text</p></div></body>
+</html>

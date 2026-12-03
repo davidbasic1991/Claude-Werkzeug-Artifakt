@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>CSS-Probe C</title>
+<style>
+@charset "utf-8";
+@import url("a.css") screen;
+.a\{b { color: red; }
+.s::before { content: "}; {"; quotes: '"' '"'; }
+.u { background: url(data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><path d='M0 0h1;v1'/></svg>) no-repeat; color: blue }
+.u2 { background-image: url( "a;b)c.png" ); border: 1px solid }
+.k /* kommentar { */ , .k2 { margin: 0 /* ; } */ 1px; padding: 0 !IMPORTANT }
+.v { --obj: { a: b; c: d }; --leer:; width: calc(100% - (2 * 4px)); }
+.n { color: red; &:hover { color: blue; } margin: 0; }
+.nokomma { color: red;; margin: 1px ;; }
+[data-x="a}b"] , a[href$=';'] { top: 0 }
+@media (min-width: 600px) and (max-width: 900px) { @media print { .m2 { x: 1 } } .m1 { y: 2 } }
+@layer base { .l { z: 1 } }
+.last { w: 1 }
+</style></head><body></body></html>
