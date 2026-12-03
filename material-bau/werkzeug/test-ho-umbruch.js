@@ -1,0 +1,367 @@
+/* Test für src/js/35g-ho-umbruch.js (Etappe 5, Task 5.1): Umbruch für Lernpfad-Seiten, reine Logik.
+   Aufruf: node material-bau/werkzeug/test-ho-umbruch.js   Kein Browser.
+   LW.hoQuelle: liegt src/js/35b-ho-quelle.js vor (Opus A), wird das echte Modul geladen, sonst eine kleine Attrappe
+   nach BAUPLAN Task 1.1 (Code aus Fassung 1 + ausschnitt + ersetzeBereich).
+   Messung: ein Test-Messer liest data-h (Blockhöhe inkl. margin-bottom) und data-raum (Höhe von Oberkante Kopf bis Oberkante .faden2)
+   aus den Musterquellen; platz = data-raum − Kopf-Höhen. So lässt sich nach wende() erneut messen (Wiederholung). */
+'use strict';
+var fs = require('fs'), path = require('path'), vm = require('vm');
+var P = path.resolve(__dirname, '..', '..');
+var fehler = 0, ok = 0;
+function pruefe(name, bed) { if (bed) ok++; else { fehler++; console.log('FEHLER: ' + name); } }
+function gleich(name, a, b) {
+  var x = JSON.stringify(a), y = JSON.stringify(b);
+  if (x === y) ok++; else { fehler++; console.log('FEHLER: ' + name + '\n  erwartet ' + y + '\n  gemessen ' + x); }
+}
+
+/* --- Umgebung --- */
+var kontext = { console: console, Date: Date, Math: Math, JSON: JSON, Object: Object, Array: Array, TextEncoder: TextEncoder,
+  document: {}, navigator: {}, setTimeout: setTimeout, clearTimeout: clearTimeout };
+kontext.window = kontext;
+vm.createContext(kontext);
+vm.runInContext(fs.readFileSync(path.join(P, 'lib-neu/parse5.js'), 'utf8'), kontext, { filename: 'parse5.js' });
+var echteQuelle = fs.existsSync(path.join(P, 'src/js/35b-ho-quelle.js'));
+if (echteQuelle) vm.runInContext(fs.readFileSync(path.join(P, 'src/js/35b-ho-quelle.js'), 'utf8'), kontext, { filename: '35b-ho-quelle.js' });
+else vm.runInContext('(' + attrappe.toString() + ')();', kontext, { filename: 'attrappe-ho-quelle.js' });
+var modul = path.join(P, 'src/js/35g-ho-umbruch.js');
+if (!fs.existsSync(modul)) { console.log('ROT: src/js/35g-ho-umbruch.js fehlt'); process.exit(1); }
+vm.runInContext(fs.readFileSync(modul, 'utf8'), kontext, { filename: '35g-ho-umbruch.js' });
+var LW = kontext.LW, Q = LW.hoQuelle, U = LW.hoUmbruch;
+console.log('hoQuelle: ' + (echteQuelle ? 'echtes Modul 35b' : 'Attrappe nach Task 1.1'));
+
+/* Attrappe LW.hoQuelle (nur was der Umbruch braucht), Code aus BAUPLAN-fassung1.md Task 1.1 */
+function attrappe() {
+  var LW = window.LW = window.LW || {};
+  var Q = LW.hoQuelle = {};
+  function kinder(n) { return (n.content && n.content.childNodes) || n.childNodes || []; }
+  function ort(n) { return n && n.sourceCodeLocation; }
+  Q.analysiere = function (src) {
+    src = String(src);
+    var doc = window.parse5.parse(src, { sourceCodeLocationInfo: true }), el = [], gesehen = {};
+    (function lauf(n) { kinder(n).forEach(function (k) { if (k.tagName) { if (ort(k) && ort(k).startTag && !gesehen[ort(k).startOffset]) { gesehen[ort(k).startOffset] = 1; el.push(k); } lauf(k); } }); })(doc);
+    el.sort(function (x, y) { return ort(x).startOffset - ort(y).startOffset; });
+    return { src: src, doc: doc, el: el };
+  };
+  function knoten(a, q) { var n = a.el[q - 1]; if (!n) throw new Error('Stelle ' + q + ' gibt es nicht'); return n; }
+  function setze(src, s, e, neu) { return src.slice(0, s) + neu + src.slice(e); }
+  function innen(n) { var L = ort(n); return { s: L.startTag.endOffset, e: L.endTag ? L.endTag.startOffset : L.endOffset, offen: !L.endTag }; }
+  function escAttr(t) { return String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;'); }
+  Q.ausschnitt = function (a, q) { var L = ort(knoten(a, q)); return a.src.slice(L.startOffset, L.endOffset); };
+  Q.ersetzeBereich = function (a, s, e, neu) { return setze(a.src, s, e, neu); };
+  Q.ersetzeInnen = function (a, q, html) {
+    var r = innen(knoten(a, q)), rest = r.offen ? (/\s*$/.exec(a.src.slice(r.s, r.e)) || [''])[0] : '';
+    return setze(a.src, r.s, r.e, html + rest);
+  };
+  Q.ersetzeAussen = function (a, q, html) { var L = ort(knoten(a, q)); return setze(a.src, L.startOffset, L.endOffset, html); };
+  Q.entferne = function (a, q) { return Q.ersetzeAussen(a, q, ''); };
+  Q.fuegeEin = function (a, q, html, wo) {
+    var n = knoten(a, q), L = ort(n), r = innen(n);
+    var at = wo === 'vor' ? L.startOffset : wo === 'nach' ? L.endOffset : wo === 'anfang' ? r.s : r.e;
+    return setze(a.src, at, at, html);
+  };
+  Q.setzeAttribut = function (a, q, name, wert) {
+    var n = knoten(a, q), st = ort(n).startTag, ao = st.attrs && st.attrs[name.toLowerCase()], src = a.src;
+    if (ao) {
+      if (wert === null) { var s = ao.startOffset; while (s > 0 && /\s/.test(src.charAt(s - 1))) s--; return setze(src, s, ao.endOffset, ''); }
+      return setze(src, ao.startOffset, ao.endOffset, name + '="' + escAttr(wert) + '"');
+    }
+    if (wert === null) return src;
+    var e = st.endOffset - 1; if (src.charAt(e - 1) === '/') e--;
+    while (e > st.startOffset && /\s/.test(src.charAt(e - 1))) e--;
+    return setze(src, e, e, ' ' + name + '="' + escAttr(wert) + '"');
+  };
+}
+
+/* --- Musterquellen --- */
+function attr(n, name) { var a = (n.attrs || []).filter(function (x) { return x.name === name; })[0]; return a ? a.value : null; }
+function klassen(n) { return (attr(n, 'class') || '').split(/\s+/).filter(Boolean); }
+function elKinder(n) { return (n.childNodes || []).filter(function (k) { return k.tagName; }); }
+function b(tag, kl, h, m, innen, extra) {
+  return '<' + tag + (kl ? ' class="' + kl + '"' : '') + ' data-h="' + h + '"' + (m ? ' data-m="' + m + '"' : '') + (extra || '') + '>' + (innen || m || '') + '</' + tag + '>';
+}
+var TH = '<div class="thumbs" data-h="0"><a href="#k1">1</a><span>Daumen</span></div>';
+var F2 = '<div class="faden2 slim" data-h="0"><i>Faden</i></div>';
+function band(h) { return '<div class="band wi" data-h="' + (h || 10) + '"><span class="ref">LS 2.08 · Wissen</span> <span class="fz">Seite 1 von 1</span></div>'; }
+function seite(id, raum, kinder, extra) {
+  return '<section class="page" id="' + id + '" data-raum="' + raum + '"' + (extra || '') + '>\n  ' + kinder.join('\n  ') + '\n</section>';
+}
+function datei(seiten) { return '<!DOCTYPE html>\n<html lang="de"><head><meta charset="utf-8"><title>Muster</title><style>.page{x:1}</style></head><body>\n' + seiten.join('\n') + '\n<script>var s = "<section class=page id=fake>";</script>\n</body></html>\n'; }
+function p(h, m, extra) { return b('p', 'ww-p', h, m, null, extra); }
+
+/* Test-Messer: wie die Leitung im Rahmen messen wird, nur mit Zahlen aus data-h/data-raum */
+function miss(src, opt) {
+  var a = Q.analysiere(src), seiten = [], ids = [];
+  a.el.forEach(function (n, i) {
+    if (n.tagName !== 'section' || klassen(n).indexOf('page') < 0) return;
+    var bl = elKinder(n).map(function (k) {
+      return { q: a.el.indexOf(k) + 1, tag: k.tagName, klassen: klassen(k), h: +(attr(k, 'data-h') || 0), felder: +(attr(k, 'data-felder') || 0) };
+    });
+    var r = U.rollen(bl), kopf = 0;
+    bl.forEach(function (x, j) { if (r[j] === 'kopf') kopf += x.h; });
+    var s = { q: i + 1, id: attr(n, 'id'), klassen: klassen(n), auto: attr(n, 'data-lw-auto') === '1',
+      faden2: bl.some(function (x) { return x.klassen.indexOf('faden2') >= 0; }),
+      platz: +(attr(n, 'data-raum') || 0) - kopf, kinder: bl };
+    if (attr(n, 'data-ueber') === '1') s.ueberlauf = true;
+    seiten.push(s); if (s.id) ids.push(s.id);
+  });
+  return { seiten: seiten, ids: ids, verteilt: !!(opt && opt.verteilt) };
+}
+/* Übersicht: je Seite die Kennzeichen der Kinder (data-m, sonst erste Klasse) */
+function bild(src) {
+  var a = Q.analysiere(src), o = {};
+  a.el.forEach(function (n) {
+    if (n.tagName !== 'section' || klassen(n).indexOf('page') < 0) return;
+    o[attr(n, 'id')] = elKinder(n).map(function (k) { return attr(k, 'data-m') || klassen(k)[0] || k.tagName; });
+  });
+  return o;
+}
+function arten(schritte) { return schritte.map(function (s) { return s.art; }); }
+function struktur(schritte) { return schritte.filter(function (s) { return s.art !== 'meldung'; }); }
+function meldungen(schritte, typ) { return schritte.filter(function (s) { return s.art === 'meldung' && (!typ || s.typ === typ); }); }
+function rund(src, opt) { var s = U.plane(miss(src, opt)); return { schritte: s, neu: U.wende(Q.analysiere(src), s) }; }
+function wiederholung(name, neu, opt) {
+  var s2 = U.plane(miss(neu, opt));
+  gleich(name + ': Wiederholung ohne Schritte', s2, []);
+  gleich(name + ': wende ohne Schritte = Quelle', U.wende(Q.analysiere(neu), []), neu);
+}
+function sectionText(src, id) { var m = new RegExp('<section[^>]* id="' + id + '"[\\s\\S]*?</section>').exec(src); return m ? m[0] : null; }
+
+/* 1 Rollen und Gruppen an LS 2.08, Seite w1 (aus ls208-geruest.json) */
+var GERUEST = JSON.parse(fs.readFileSync(path.join(P, 'aenderungen/html-original/ls208-geruest.json'), 'utf8'));
+var gq = 0;
+function gBloecke(s) { return s.kinder.map(function (k) { return { q: ++gq, tag: k.tag, klassen: [].concat(k.klassen || []), h: 10 }; }); }
+var w1 = GERUEST.seiten.filter(function (s) { return s.id === 'w1'; })[0];
+gleich('Rollen w1', U.rollen(gBloecke(w1)),
+  ['fest', 'kopf', 'kopf', 'fluss', 'fluss', 'fluss', 'fluss', 'fluss', 'fluss', 'fluss', 'schluss', 'schluss', 'fest']);
+gleich('Gruppen w1 (h3 mit Folgeblock, Beschriftung mit Tabelle davor)',
+  U.gruppen(gBloecke(w1)).map(function (g) { return g.kinder.map(function (x) { return x.tag + (x.klassen[0] ? '.' + x.klassen[0] : ''); }); }),
+  [['div.kq'], ['p.ww-p'], ['div.ww-tiles'], ['h3', 'p.ww-p'], ['table.tw', 'p.ww-cap']]);
+var v1 = GERUEST.seiten.filter(function (s) { return s.id === 'v1'; })[0];
+gleich('Rollen v1: thsrc in der Mitte ist Fluss, am Ende Schluss', U.rollen(gBloecke(v1)),
+  ['fest', 'kopf', 'fluss', 'fluss', 'fluss', 'fluss', 'fluss', 'fluss', 'schluss', 'schluss', 'fest']);
+var t1o = GERUEST.seiten.filter(function (s) { return s.id === 't1o'; })[0];
+gleich('Rollen t1o: Kopf nur als Folge oben', U.rollen(gBloecke(t1o)).slice(0, 6), ['fest', 'kopf', 'kopf', 'fluss', 'fluss', 'fluss']);
+gleich('Überschrift am Ende bildet eigene Gruppe', U.gruppen([{ tag: 'p', klassen: [], h: 1 }, { tag: 'h3', klassen: [], h: 1 }]).length, 2);
+gleich('Beschriftung ohne Tabelle davor bleibt eigene Gruppe', U.gruppen([{ tag: 'p', klassen: [], h: 1 }, { tag: 'p', klassen: ['ww-cap'], h: 1 }]).length, 2);
+
+/* 2 Ids: alle 37 Ids aus LS 2.08 */
+var ids37 = GERUEST.seiten.map(function (s) { return s.id; });
+gleich('37 Ids im Gerüst', ids37.length, 37);
+var gMess = { seiten: GERUEST.seiten.map(function (s, i) {
+  var bl = gBloecke(s);
+  return { q: 1000 + i, id: s.id, klassen: [].concat(s.klassen || []), auto: false, faden2: bl.some(function (x) { return x.klassen.indexOf('faden2') >= 0; }), platz: 1000, kinder: bl };
+}), ids: ids37 };
+var ketten = U.ketten(gMess.seiten).map(function (k) { return k.seiten.map(function (i) { return gMess.seiten[i].id; }); });
+gleich('Ketten LS 2.08 (Anzahl)', ketten.length, 24);
+gleich('Ketten LS 2.08 (mehrseitig)', ketten.filter(function (k) { return k.length > 1; }),
+  [['k1', 'k1b', 'k1c', 'k1d'], ['w1', 'w1b', 'w1c'], ['t1a2', 't1a2b'], ['w5', 'w5b'], ['t1a3', 't1a3b'], ['t1s', 't1sb'], ['v1', 'v1b', 'v1c'], ['glossar', 'glossarb']]);
+pruefe('cover (ohne faden2) gehört zu keiner Kette', ketten.every(function (k) { return k.indexOf('cover') < 0; }));
+function nid(kette, alle) { return U.neueId(kette[0], kette, alle || ids37); }
+gleich('neue Id k1 → k1e', nid(['k1', 'k1b', 'k1c', 'k1d']), 'k1e');
+gleich('neue Id w1 → w1d', nid(['w1', 'w1b', 'w1c']), 'w1d');
+gleich('neue Id glossar → glossarc (nicht glossas)', nid(['glossar', 'glossarb']), 'glossarc');
+gleich('neue Id t1s → t1sc', nid(['t1s', 't1sb']), 't1sc');
+gleich('neue Id lit → litb (nicht liu)', nid(['lit']), 'litb');
+gleich('neue Id t1a2 → t1a2c', nid(['t1a2', 't1a2b']), 't1a2c');
+gleich('neue Id toc → tocb', nid(['toc']), 'tocb');
+gleich('neue Id k1, k1e schon vergeben → k1f', nid(['k1', 'k1b', 'k1c', 'k1d'], ids37.concat(['k1e'])), 'k1f');
+gleich('neue Id kein Buchstabe frei → null', U.neueId('a', ['a', 'az'], ['a', 'az']), null);
+pruefe('jede neue Id ist frei und nicht im Gerüst', ketten.every(function (k) { var n = nid(k); return n && ids37.indexOf(n) < 0 && n.length === k[0].length + 1; }));
+/* Kollisionen aus dem Inventar */
+var t2 = U.ketten([{ id: 't2w4', faden2: true }, { id: 't2w4w', faden2: true }, { id: 't2w5', faden2: true }]);
+gleich('t2w4w ist Fortsetzung von t2w4 (Entscheid David)', t2.map(function (k) { return k.seiten; }), [[0, 1], [2]]);
+gleich('neue Id nach t2w4w → t2w4x', U.neueId('t2w4', ['t2w4', 't2w4w'], ['t2w4', 't2w4w']), 't2w4x');
+gleich('glossar/glossarb/lit: lit ist keine Fortsetzung', U.ketten([{ id: 'glossar', faden2: true }, { id: 'glossarb', faden2: true }, { id: 'lit', faden2: true }]).map(function (k) { return k.seiten; }), [[0, 1], [2]]);
+gleich('t1s/t1sb: t1s ist keine Fortsetzung von t1 (nicht angrenzend)', U.ketten([{ id: 't1', faden2: true }, { id: 't1a3', faden2: true }, { id: 't1s', faden2: true }, { id: 't1sb', faden2: true }]).map(function (k) { return k.seiten; }), [[0], [1], [2, 3]]);
+gleich('Buchstabe a ist keine Fortsetzung (t1a)', U.ketten([{ id: 't1', faden2: true }, { id: 't1a', faden2: true }]).length, 2);
+gleich('Fortsetzung nur mit b–z (k1a nicht)', U.ketten([{ id: 'k1', faden2: true }, { id: 'k1a', faden2: true }]).length, 2);
+gleich('Fortsetzung nur angrenzend', U.ketten([{ id: 'k1', faden2: true }, { id: 'x', faden2: true }, { id: 'k1b', faden2: true }]).length, 3);
+
+/* 3 Nullprobe an LS 2.08: Gerüst mit Platz → keine Schritte */
+gleich('Nullprobe Gerüst LS 2.08', U.plane(gMess), []);
+
+/* 4 Block wandert an den Anfang der Folgeseite (Davids Seite) */
+var S1 = datei([
+  seite('k1', 90, [TH, band(10), p(30, 'A1'), p(30, 'A2'), p(30, 'A3'), F2]),
+  seite('k1b', 90, [TH, band(10), p(30, 'B1'), F2])
+]);
+var r1 = rund(S1);
+gleich('wandern: Schritte', arten(r1.schritte), ['verschiebe', 'meldung']);
+gleich('wandern: Schritt', r1.schritte[0].von + '→' + r1.schritte[0].nach + ' ' + r1.schritte[0].wo, 'k1→k1b anfang');
+gleich('wandern: Ergebnis', bild(r1.neu), { k1: ['thumbs', 'band', 'A1', 'A2', 'faden2'], k1b: ['thumbs', 'band', 'A3', 'B1', 'faden2'] });
+gleich('wandern: Hinweis Lösungsdatei', meldungen(r1.schritte, 'loesung').length, 1);
+pruefe('wandern: Text vor k1 byte-gleich', r1.neu.slice(0, S1.indexOf('<section')) === S1.slice(0, S1.indexOf('<section')));
+pruefe('wandern: Block 1:1 übernommen', r1.neu.indexOf(p(30, 'A3')) > r1.neu.indexOf('id="k1b"'));
+pruefe('wandern: Skript-Text unverändert', r1.neu.indexOf('<script>var s = "<section class=page id=fake>";</script>') > 0);
+wiederholung('wandern', r1.neu);
+
+/* 5 Neue Seite, wenn die Kette endet */
+var S2 = datei([
+  seite('w1', 100, [TH, band(10), b('div', 'lzbar', 10, 'LZ'), p(30, 'A1'), p(30, 'A2'), p(30, 'A3'), F2], ' data-lz="lz1" data-baustein="wi" style="--x:1"'),
+  seite('w2', 110, [TH, band(10), p(30, 'C1'), F2])
+]);
+var r2 = rund(S2);
+gleich('neue Seite: Schritte', arten(struktur(r2.schritte)), ['neueSeite', 'verschiebe', 'nummern']);
+gleich('neue Seite: Id und Ort', [r2.schritte[0].id, r2.schritte[0].nach], ['w1b', 'w1']);
+gleich('neue Seite: Ergebnis', bild(r2.neu), { w1: ['thumbs', 'band', 'LZ', 'A1', 'A2', 'faden2'], w1b: ['thumbs', 'band', 'A3', 'faden2'], w2: ['thumbs', 'band', 'C1', 'faden2'] });
+var neu2 = sectionText(r2.neu, 'w1b');
+pruefe('neue Seite: data-lw-auto="1"', /data-lw-auto="1"/.test(neu2));
+pruefe('neue Seite: ohne data-lz', !/data-lz/.test(neu2));
+pruefe('neue Seite: übrige section-Attribute übernommen', /data-baustein="wi"/.test(neu2) && /style="--x:1"/.test(neu2) && /class="page"/.test(neu2));
+pruefe('neue Seite: thumbs 1:1', neu2.indexOf(TH) > 0);
+pruefe('neue Seite: faden2 1:1', neu2.indexOf(F2) > 0);
+pruefe('neue Seite: .ref = Fortsetzung', neu2.indexOf('<span class="ref">Fortsetzung</span>') > 0);
+pruefe('neue Seite: Kopf ohne lzbar', neu2.indexOf('lzbar') < 0);
+pruefe('neue Seite: steht direkt nach w1', r2.neu.indexOf('id="w1b"') > r2.neu.indexOf('id="w1"') && r2.neu.indexOf('id="w1b"') < r2.neu.indexOf('id="w2"'));
+gleich('neue Seite: Familienzähler', [/Seite \d von \d/.exec(sectionText(r2.neu, 'w1'))[0], /Seite \d von \d/.exec(neu2)[0], /Seite \d von \d/.exec(sectionText(r2.neu, 'w2'))[0]], ['Seite 1 von 2', 'Seite 2 von 2', 'Seite 1 von 1']);
+wiederholung('neue Seite', r2.neu);
+
+/* 6 Schluss bleibt unten, Überschrift wandert mit */
+var S3 = datei([
+  seite('w1', 120, [TH, band(10), p(30, 'A1'), p(30, 'A2'), b('h3', '', 10, 'H'), p(30, 'A3'), b('div', 'thsrc', 10, 'Q'), b('div', 'thfoot', 5, 'FU'), F2]),
+  seite('w1b', 130, [TH, band(10), p(30, 'B1'), b('div', 'thsrc', 10, 'Q2'), F2])
+]);
+var r3 = rund(S3);
+gleich('Schluss/Überschrift: Ergebnis', bild(r3.neu), { w1: ['thumbs', 'band', 'A1', 'A2', 'Q', 'FU', 'faden2'], w1b: ['thumbs', 'band', 'H', 'A3', 'B1', 'Q2', 'faden2'] });
+wiederholung('Schluss/Überschrift', r3.neu);
+
+/* 7 Beschriftung bleibt bei der Tabelle davor */
+var TAB = '<table class="tw ww-t" data-h="40" data-m="T"><tr><td>Zelle</td></tr></table>';
+var S4 = datei([
+  seite('w3', 100, [TH, band(10), p(30, 'A1'), p(20, 'A2'), TAB, b('p', 'ww-cap', 10, 'CAP'), F2]),
+  seite('w3b', 110, [TH, band(10), p(30, 'B1'), F2])
+]);
+var r4 = rund(S4);
+gleich('Tabelle + Beschriftung: Ergebnis', bild(r4.neu), { w3: ['thumbs', 'band', 'A1', 'A2', 'faden2'], w3b: ['thumbs', 'band', 'T', 'CAP', 'B1', 'faden2'] });
+pruefe('Tabelle 1:1 (ohne eingefügtes tbody)', r4.neu.indexOf(TAB) > r4.neu.indexOf('id="w3b"'));
+wiederholung('Tabelle + Beschriftung', r4.neu);
+
+/* 8 Zurückziehen aus Werkzeug-Seite, leere Werkzeug-Seite weg */
+var S5 = datei([
+  seite('k1', 110, [TH, band(10), p(30, 'A1'), F2]),
+  seite('k1b', 110, [TH, band(10), p(30, 'B1'), p(30, 'B2'), F2], ' data-lw-auto="1"'),
+  seite('k2', 110, [TH, band(10), p(30, 'C1'), F2])
+]);
+var r5 = rund(S5);
+gleich('zurückziehen: Schritte', arten(struktur(r5.schritte)), ['verschiebe', 'entferneSeite', 'nummern']);
+gleich('zurückziehen: Ergebnis', bild(r5.neu), { k1: ['thumbs', 'band', 'A1', 'B1', 'B2', 'faden2'], k2: ['thumbs', 'band', 'C1', 'faden2'] });
+pruefe('zurückziehen: Seite k1b nicht mehr da', r5.neu.indexOf('id="k1b"') < 0);
+wiederholung('zurückziehen', r5.neu);
+/* teilweise zurückziehen */
+var S5b = datei([
+  seite('k1', 110, [TH, band(10), p(30, 'A1'), p(30, 'A2'), F2]),
+  seite('k1b', 110, [TH, band(10), p(30, 'B1'), p(30, 'B2'), F2], ' data-lw-auto="1"')
+]);
+var r5b = rund(S5b);
+gleich('teilweise zurückziehen: Ergebnis', bild(r5b.neu), { k1: ['thumbs', 'band', 'A1', 'A2', 'B1', 'faden2'], k1b: ['thumbs', 'band', 'B2', 'faden2'] });
+gleich('teilweise zurückziehen: keine Nummern', arten(struktur(r5b.schritte)), ['verschiebe']);
+wiederholung('teilweise zurückziehen', r5b.neu);
+
+/* 9 Davids Seite bleibt (nicht kürzen, nicht entfernen) */
+var S6 = datei([
+  seite('k1', 110, [TH, band(10), p(30, 'A1'), F2]),
+  seite('k1b', 110, [TH, band(10), p(30, 'B1'), F2]),
+  seite('k1c', 110, [TH, band(10), F2])
+]);
+gleich('Davids Seiten: keine Schritte', U.plane(miss(S6)), []);
+/* leere Werkzeug-Seite hinter Davids Seite: weg, Davids Seite bleibt */
+var S6b = datei([
+  seite('k1', 110, [TH, band(10), p(30, 'A1'), F2]),
+  seite('k1b', 110, [TH, band(10), F2]),
+  seite('k1c', 110, [TH, band(10), F2], ' data-lw-auto="1"')
+]);
+var r6b = rund(S6b);
+gleich('leere Werkzeug-Seite weg, leere Davids Seite bleibt', bild(r6b.neu), { k1: ['thumbs', 'band', 'A1', 'faden2'], k1b: ['thumbs', 'band', 'faden2'] });
+/* über Davids Seite hinweg wird nicht zurückgezogen */
+var S6c = datei([
+  seite('k1', 110, [TH, band(10), p(30, 'A1'), F2]),
+  seite('k1b', 110, [TH, band(10), p(90, 'B1'), F2]),
+  seite('k1c', 110, [TH, band(10), p(30, 'C1'), F2], ' data-lw-auto="1"')
+]);
+gleich('nicht über Davids Seite hinweg zurückziehen', U.plane(miss(S6c)), []);
+/* Werkzeug-Seite hinter Werkzeug-Seite: leere überspringen */
+var S6d = datei([
+  seite('k1', 110, [TH, band(10), p(30, 'A1'), F2]),
+  seite('k1b', 110, [TH, band(10), F2], ' data-lw-auto="1"'),
+  seite('k1c', 110, [TH, band(10), p(30, 'C1'), F2], ' data-lw-auto="1"')
+]);
+var r6d = rund(S6d);
+gleich('leere Werkzeug-Seite überspringen', bild(r6d.neu), { k1: ['thumbs', 'band', 'A1', 'C1', 'faden2'] });
+wiederholung('leere Werkzeug-Seite überspringen', r6d.neu);
+
+/* 10 Seite ohne faden2: nur melden */
+var S7 = datei([
+  '<section class="page" id="cover" data-ueber="1">\n  ' + b('div', 'box', 500, 'X') + '\n</section>',
+  seite('k1', 110, [TH, band(10), p(30, 'A1'), F2])
+]);
+var s7 = U.plane(miss(S7));
+gleich('ohne faden2: nur Meldung', arten(s7), ['meldung']);
+gleich('ohne faden2: Meldung Überlauf', [s7[0].typ, s7[0].seite], ['ueberlauf', 'cover']);
+gleich('ohne faden2: wende ändert nichts', U.wende(Q.analysiere(S7), s7), S7);
+
+/* 11 Einzelne Gruppe zu gross: Meldung, kein Verschieben */
+var S8 = datei([seite('k1', 110, [TH, band(10), b('h3', '', 10, 'H'), p(200, 'A1'), F2])]);
+var s8 = U.plane(miss(S8));
+gleich('zu gross: nur Meldung', arten(s8), ['meldung']);
+gleich('zu gross: Typ', s8[0].typ, 'zuGross');
+
+/* 12 Nummern: ein Durchgang, S./Seite, a.pl, Familien, Literatur bleibt */
+var S9 = datei([
+  seite('toc', 200, [TH, b('div', 'kopf', 10, 'K'),
+    '<p data-h="10" data-m="T1">Auf S. 3 und Seite 4, S.&nbsp;3, Seite 4 von 9, Seiten 4 und Webseite 4.</p>',
+    '<p data-h="10" data-m="T2"><a class="pl" href="#w1">3</a> <a class="pl" href="#w2">4</a> <a class="pl" href="#x">S. 3</a> <a class="x" href="#w2">4</a></p>',
+    '<div class="lit" data-h="10" data-m="L">Müller, S. 4</div>', F2]),
+  seite('k1', 110, [TH, band(10), p(30, 'A1'), F2]),
+  seite('w1', 90, [TH, band(10), p(30, 'B1'), p(30, 'B2'), p(30, 'B3'), F2]),
+  seite('w2', 110, [TH, band(10), p(30, 'C1'), F2])
+]);
+var r9 = rund(S9);
+var nr9 = r9.schritte.filter(function (s) { return s.art === 'nummern'; })[0];
+gleich('Nummern: Karte', nr9 && nr9.karte, { 4: 5 });
+var toc9 = sectionText(r9.neu, 'toc');
+pruefe('Nummern: S. 3 bleibt (Seite 3 = w1 bleibt)', toc9.indexOf('Auf S. 3 und Seite 5,') > 0);
+pruefe('Nummern: Entität bleibt', toc9.indexOf('S.&nbsp;3,') > 0);
+pruefe('Nummern: «Seite n von m» ausserhalb der Kette unverändert', toc9.indexOf('Seite 4 von 9') > 0);
+pruefe('Nummern: «Seiten 3» und «Webseite 3» unverändert', toc9.indexOf('Seiten 4 und Webseite 4.') > 0);
+pruefe('Nummern: a.pl numerisch', toc9.indexOf('<a class="pl" href="#w2">5</a>') > 0 && toc9.indexOf('<a class="pl" href="#w1">3</a>') > 0);
+pruefe('Nummern: a.pl nicht numerisch bleibt, anderes a bleibt', toc9.indexOf('<a class="pl" href="#x">S. 3</a>') > 0 && toc9.indexOf('<a class="x" href="#w2">4</a>') > 0);
+pruefe('Nummern: Literatur unverändert', toc9.indexOf('Müller, S. 4') > 0);
+wiederholung('Nummern', r9.neu);
+/* ein Durchgang: 3→4 und 4→5 gleichzeitig, nicht 3→5 */
+var S10 = datei([
+  seite('toc', 200, [TH, b('div', 'kopf', 10, 'K'), '<p data-h="10" data-m="T1">S. 2, S. 3, S. 4</p>', F2]),
+  seite('w1', 90, [TH, band(10), p(30, 'B1'), p(30, 'B2'), p(30, 'B3'), F2]),
+  seite('w2', 110, [TH, band(10), p(30, 'C1'), F2]),
+  seite('w3', 110, [TH, band(10), p(30, 'D1'), F2])
+]);
+var r10 = rund(S10);
+pruefe('Nummern in einem Durchgang', sectionText(r10.neu, 'toc').indexOf('S. 2, S. 4, S. 5') > 0);
+
+/* 13 Feld-Warnung nur, wenn die Datei schon verteilt ist */
+var S11 = datei([
+  seite('k1', 90, [TH, band(10), p(30, 'A1'), p(30, 'A2'), b('div', 'notes', 30, 'N', '', ' data-felder="2"'), F2]),
+  seite('k1b', 110, [TH, band(10), F2])
+]);
+gleich('Feld-Warnung bei verteilter Datei', meldungen(U.plane(miss(S11, { verteilt: true })), 'felder').length, 1);
+gleich('keine Feld-Warnung bei nicht verteilter Datei', meldungen(U.plane(miss(S11)), 'felder').length, 0);
+
+/* 14 Kaskade: zwei neue Seiten, simuliere + Wiederholung */
+var S12 = datei([
+  seite('w5', 110, [TH, band(10), p(30, 'A1'), p(30, 'A2'), p(30, 'A3'), p(30, 'A4'), p(30, 'A5'), p(30, 'A6'), p(30, 'A7'), F2])
+]);
+var r12 = rund(S12);
+gleich('Kaskade: Ergebnis', bild(r12.neu), { w5: ['thumbs', 'band', 'A1', 'A2', 'A3', 'faden2'], w5b: ['thumbs', 'band', 'A4', 'A5', 'A6', 'faden2'], w5c: ['thumbs', 'band', 'A7', 'faden2'] });
+var sim = U.simuliere(miss(S12));
+gleich('simuliere: zweiter Plan leer', U.plane(sim.messung), []);
+wiederholung('Kaskade', r12.neu);
+/* Kürzen danach: A2..A5 weg → Werkzeug-Seiten ziehen zurück und verschwinden */
+var S12k = r12.neu.replace(/<p class="ww-p" data-h="30" data-m="A[2-5]">A[2-5]<\/p>/g, '');
+var r12k = rund(S12k);
+gleich('Kürzen nach Kaskade', bild(r12k.neu), { w5: ['thumbs', 'band', 'A1', 'A6', 'A7', 'faden2'] });
+wiederholung('Kürzen nach Kaskade', r12k.neu);
+
+/* 15 Nullprobe an allen Musterquellen nach dem Umbruch und wende([]) */
+[S1, S2, S3, S4, S5, S9, S12].forEach(function (s, i) { gleich('wende ohne Schritte ' + i, U.wende(Q.analysiere(s), []), s); });
+
+console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' bestanden' : 'GRÜN: ' + ok + ' bestanden');
+process.exit(fehler ? 1 : 0);
