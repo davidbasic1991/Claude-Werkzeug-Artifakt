@@ -68,17 +68,38 @@
       });
       if (!seitenEl.length) return erg;
       var els = document.querySelectorAll('[data-feld], textarea, input[type=checkbox], input[type=radio], div.ampelpick');
-      Array.prototype.forEach.call(els, function (f) {
-        var k = -1, p = f;
-        while (p && k < 0) { k = seitenEl.indexOf(p); p = p.parentElement; }
-        if (k < 0) return;
+      function seiteVon(f) { var k = -1, p = f; while (p && k < 0) { k = seitenEl.indexOf(p); p = p.parentElement; } return k; }
+      function lage(f, k) {
         var fr = f.getBoundingClientRect();
-        if (!(fr.width > 0 && fr.height > 0)) return;     // nicht sichtbar: kein Feld
-        var g = geo[k], tag = String(f.tagName || '').toLowerCase(), typ = String(f.type || '').toLowerCase(), art;
+        if (!(fr.width > 0 && fr.height > 0)) return null;     // nicht sichtbar: kein Feld
+        var g = geo[k];
+        return { seite: k + 1, x: r2((fr.left - g.r.left) / g.sx), y: r2((fr.top - g.r.top) / g.sy), b: r2(fr.width / g.sx), h: r2(fr.height / g.sy) };
+      }
+      Array.prototype.forEach.call(els, function (f) {
+        var k = seiteVon(f);
+        if (k < 0) return;
+        var tag = String(f.tagName || '').toLowerCase(), typ = String(f.type || '').toLowerCase(), feld, art;
+        if (f.classList && f.classList.contains('ampelpick')) {   // Studio: ein Kästchen je Kind-Element <i> (gr, ge, or, ro …)
+          var basis = f.getAttribute('data-feld') || f.getAttribute('data-feld-id') || '';
+          Array.prototype.forEach.call(f.children || [], function (c) {
+            if (String(c.tagName || '').toLowerCase() !== 'i') return;
+            var l = lage(c, k);
+            if (!l) return;
+            l.typ = 'kaestchen';
+            var kl = String(c.getAttribute('class') || '').replace(/^\s+/, '').split(/\s+/)[0];
+            if (basis) l.name = basis + '-' + (kl || 'i');
+            var tu0 = beschriftung(f);
+            if (tu0) l.tu = tu0 + (kl ? ' (' + kl + ')' : '');
+            erg.felder.push(l);
+          });
+          return;
+        }
         if (tag === 'input' && typ === 'radio') art = 'radio';
-        else if ((tag === 'input' && typ === 'checkbox') || (f.classList && f.classList.contains('ampelpick'))) art = 'kaestchen';
+        else if (tag === 'input' && typ === 'checkbox') art = 'kaestchen';
         else art = 'text';
-        var feld = { seite: k + 1, typ: art, x: r2((fr.left - g.r.left) / g.sx), y: r2((fr.top - g.r.top) / g.sy), b: r2(fr.width / g.sx), h: r2(fr.height / g.sy) };
+        feld = lage(f, k);
+        if (!feld) return;
+        feld.typ = art;
         var n = f.getAttribute('data-feld');
         if (n) feld.name = n;
         if (art === 'radio') { feld.gruppe = f.getAttribute('name') || ''; feld.option = f.getAttribute('value') || ''; }
@@ -172,6 +193,7 @@
 
   /* ---------- Quelltext des Dokuments ---------- */
   function quelltext(doc, pfad) {
+    if (doc && typeof doc.dateitext === 'string') return Promise.resolve(doc.dateitext);
     if (doc && typeof doc.html === 'string') return Promise.resolve(doc.html);
     if (doc && typeof doc.quelltext === 'string') return Promise.resolve(doc.quelltext);
     if (pfad && LW.hoDatei && LW.hoDatei.lese) return LW.hoDatei.lese(pfad).then(function (x) { return x.text; });
@@ -182,31 +204,8 @@
     b.set([0xEF, 0xBB, 0xBF], 0); b.set(nutz, 3); return b;
   }
 
-  /* ---------- TU (Beschriftung) je Feld nachtragen; scheitert still, das PDF bleibt gültig ---------- */
-  function setzeBeschriftungen(pdf, messung) {
-    var L = window.PDFLib, F = LW.hoFelder;
-    var mit = (messung.felder || []).some(function (f) { return f && f.tu; });
-    if (!mit || !L || !F || !F.planen) return Promise.resolve(pdf);
-    return L.PDFDocument.load(pdf).then(function (doc) {
-      var seiten = doc.getPages().map(function (p) { var m = p.getMediaBox(); return { x: m.x, y: m.y, b: m.width, h: m.height }; });
-      var tu = {};
-      F.planen(messung, seiten).forEach(function (p) { if (p.f && p.f.tu) tu[p.name] = String(p.f.tu); });
-      var ct = doc.context, N = L.PDFName.of;
-      doc.getPages().forEach(function (pg) {
-        var an = pg.node.Annots();
-        for (var i = 0; an && i < an.size(); i++) {
-          var a = ct.lookup(an.get(i));
-          if (!(a instanceof L.PDFDict) || !a.has(N('T'))) continue;
-          var n = ct.lookup(a.get(N('T'))).decodeText();
-          if (tu[n]) a.set(N('TU'), L.PDFHexString.fromText(tu[n]));
-        }
-      });
-      return doc.save({ useObjectStreams: false });
-    }).then(function (b) { return b; }, function () { return pdf; });
-  }
-
   /* ---------- erzeuge ----------
-     doc: { titel, html (Quelltext), dateiPfad (Ort des Originals), bauart? }.  opt.fortschritt(text) meldet die Schritte.
+     doc: { titel, dateitext (Quelltext), dateiPfad (Ort des Originals), bauart? }.  opt.fortschritt(text) meldet die Schritte.
      Rückgabe: { pdf: Uint8Array, mitFelder, anzahl: {text, kaestchen}, seiten, meldungen: [Text], pruefung, dauerMs }. Fehler (code): keine-app, kein-chrome,
      auszeit, chrome, kein-pdf, kein-quelltext. Eine Messung, die nicht passt, ist kein Fehler: das PDF kommt ohne Felder, mit Meldung. */
   var laeuft = null;
@@ -218,7 +217,7 @@
     var t0 = Date.now(), meldungen = [], aufraeumen = [];
     function melde(t) { if (opt.fortschritt) try { opt.fortschritt(t); } catch (e) { /* Anzeige darf nichts abbrechen */ } }
     var p = (async function () {
-      var pfadOrig = doc && (doc.dateiPfad || doc.pfad) || '';
+      var pfadOrig = doc && doc.dateiPfad || '';
       var basis = LW.app.ordner && LW.app.ordner.basis ? LW.app.ordner.basis : '~/Bau/Lernwerkzeug-Artefakt';
       var temp = await absolut(d, basis + '/Temp');
       await d.fs.mkdir(temp, { recursive: true });
@@ -260,11 +259,13 @@
         melde('Felder einsetzen …');
         try {
           var mitFeldern = await LW.hoFelder.setze(pdf, messung);
-          mitFeldern = await setzeBeschriftungen(mitFeldern, messung);
           erg.pdf = mitFeldern; erg.mitFelder = true;
           messung.felder.forEach(function (f) { if (f.typ === 'text') erg.anzahl.text++; else erg.anzahl.kaestchen++; });
           erg.pruefung = await LW.hoFelder.pruefe(mitFeldern, messung);
-          if (!erg.pruefung.ok) erg.pruefung.befunde.forEach(function (b) { if (!b.bestanden) meldungen.push('Prüfung «' + b.pruefung + '»: ' + b.text); });
+          if (!erg.pruefung.ok) erg.pruefung.befunde.forEach(function (b) {
+            if (b.bestanden) return;
+            meldungen.push(b.pruefung === 'keine_type3' ? 'Warnung: ' + b.text + ' (meist ein Zeichen ohne Glyphe in der Schrift, zum Beispiel ✓). Das PDF bleibt gültig.' : 'Prüfung «' + b.pruefung + '»: ' + b.text);
+          });
         } catch (e) {
           if (e && e.code === 'seitenzahl') meldungen.push(e.message);
           else meldungen.push('Die Felder liessen sich nicht einsetzen (' + ((e && e.message) || e) + '). Das PDF ist ohne Felder.');

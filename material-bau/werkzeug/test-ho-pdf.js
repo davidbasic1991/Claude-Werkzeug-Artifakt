@@ -8,6 +8,7 @@ var P = path.resolve(__dirname, '..', '..');
 var fehler = 0, ok = 0;
 function pruefe(name, bed) { if (bed) ok++; else { fehler++; console.log('FEHLER: ' + name); } }
 function gleich(name, a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); pruefe(name + (x === y ? '' : '\n   ist:  ' + x + '\n   soll: ' + y), x === y); }
+function sortiert(o) { if (Array.isArray(o)) return o.map(sortiert); if (o && typeof o === 'object') { var r = {}; Object.keys(o).sort().forEach(function (k) { r[k] = sortiert(o[k]); }); return r; } return o; }
 function abgelehnt(p) { return p.then(function () { return null; }, function (e) { return e; }); }
 
 /* POSIX-Zerlegung einer Shell-Zeile (nur Einfachquoten, Backslash ausserhalb), um zu prüfen, was die Shell wirklich sieht */
@@ -126,23 +127,30 @@ function spuren(w) { return Object.keys(w.map).filter(function (k) { return k.in
   var ver = el({ tagName: 'INPUT', type: 'checkbox', l: 30, t: 760, w: 0, h: 0, parentElement: s2, attrs: {} });
   var lose = el({ tagName: 'TEXTAREA', type: 'textarea', l: 0, t: 0, w: 50, h: 50, parentElement: null, attrs: {} });
   var ra = el({ tagName: 'INPUT', type: 'radio', l: 50, t: 800, w: 12, h: 12, parentElement: s2, attrs: { name: 'g1', value: 'ja' } });
-  var ampel = el({ tagName: 'DIV', type: undefined, klassen: ['ampelpick'], l: 100, t: 800, w: 60, h: 20, parentElement: s2, attrs: {} });
+  var ampel = el({ tagName: 'DIV', type: undefined, klassen: ['ampelpick'], l: 100, t: 800, w: 60, h: 20, parentElement: s2, attrs: { 'data-feld': 'amp-f01', 'aria-label': 'Ampel Frage' } });
+  var ai1 = el({ tagName: 'I', l: 100, t: 800, w: 16, h: 16, parentElement: ampel, attrs: { 'class': 'gr on' } });
+  var ai2 = el({ tagName: 'I', l: 120, t: 800, w: 16, h: 16, parentElement: ampel, attrs: { 'class': 'ro' } });
+  var aib = el({ tagName: 'B', l: 140, t: 800, w: 16, h: 16, parentElement: ampel, attrs: {} });
+  ampel.children = [ai1, aib, ai2];
   var kinder = {};
   var out = [];
   var fakeDoc = { readyState: 'complete', fonts: { ready: { then: function (f) { f(); } } }, body: { appendChild: function (n) { out.push(n); } },
     createElement: function () { return { }; }, querySelector: function () { return null; },
     querySelectorAll: function (sel) { if (sel.indexOf('section.page') === 0) return [s1, s2]; return [tx, cb, ver, lose, ra, ampel]; } };
+  [s1, s2, tx, cb, ver, lose, ra, ampel, ai1, ai2, aib].forEach(function (x) { x.children = x.children || []; });
   var mctx = { document: fakeDoc, window: { addEventListener: function () {} }, setTimeout: function (f) { f(); }, JSON: JSON, Array: Array, String: String, Math: Math };
   vm.createContext(mctx); vm.runInContext(ms, mctx);
   var lage = out.length ? JSON.parse(out[0].textContent) : null;
   pruefe('Messskript: schreibt <pre id="BSLAGE">', out.length === 1 && out[0].id === 'BSLAGE' && lage);
   if (lage) {
     gleich('Seiten', lage.seiten, [{ i: 1, id: 'cover', b: 800, h: 1200 }, { i: 2, id: 's2', b: 800, h: 1200 }]);
-    gleich('Felder: Zahl (unsichtbar und seitenlos fehlen)', lage.felder.length, 4);
-    gleich('Zoom herausgerechnet: Textfeld', lage.felder[0], { seite: 1, typ: 'text', x: 200, y: 200, b: 400, h: 200, name: 'c-f01', tu: 'Frage eins' });
-    gleich('Kästchen auf Seite 2', lage.felder[1], { seite: 2, typ: 'kaestchen', x: 20, y: 30, b: 14, h: 14 });
-    gleich('Radio mit Gruppe', lage.felder[2], { seite: 2, typ: 'radio', x: 40, y: 100, b: 12, h: 12, gruppe: 'g1', option: 'ja' });
-    gleich('Ampel als Kästchen', lage.felder[3].typ, 'kaestchen');
+    gleich('Felder: Zahl (unsichtbar und seitenlos fehlen, Ampel = 2 Kästchen)', lage.felder.length, 5);
+    gleich('Zoom herausgerechnet: Textfeld', sortiert(lage.felder[0]), sortiert({ seite: 1, typ: 'text', x: 200, y: 200, b: 400, h: 200, name: 'c-f01', tu: 'Frage eins' }));
+    gleich('Kästchen auf Seite 2', sortiert(lage.felder[1]), sortiert({ seite: 2, typ: 'kaestchen', x: 20, y: 30, b: 14, h: 14 }));
+    gleich('Radio mit Gruppe', sortiert(lage.felder[2]), sortiert({ seite: 2, typ: 'radio', x: 40, y: 100, b: 12, h: 12, gruppe: 'g1', option: 'ja' }));
+    gleich('Ampel: ein Kästchen je <i>, Name aus data-feld + Klasse', sortiert(lage.felder.slice(3)), sortiert([
+      { seite: 2, typ: 'kaestchen', x: 90, y: 100, b: 16, h: 16, name: 'amp-f01-gr', tu: 'Ampel Frage (gr)' },
+      { seite: 2, typ: 'kaestchen', x: 110, y: 100, b: 16, h: 16, name: 'amp-f01-ro', tu: 'Ampel Frage (ro)' }]));
   }
 
   /* ---- einspritzen und BSLAGE lesen ---- */
@@ -272,10 +280,19 @@ function spuren(w) { return Object.keys(w.map).filter(function (k) { return k.in
   r = await wp.H.erzeuge(doc());
   pruefe('Prüfung rot: Meldung mit Befund, PDF kommt trotzdem', r.mitFelder === true && r.pruefung.ok === false && r.meldungen.length === 1 && /Type3-Schrift/.test(r.meldungen[0]));
 
+  var stub3 = { setze: function (b) { return Promise.resolve(b); }, pruefe: function () { return Promise.resolve({ ok: false, befunde: [{ pruefung: 'keine_type3', bestanden: false, text: 'Type-3-Schrift im PDF auf Seite 2' }] }); } };
+  var w3 = bauen({ chromeOrt: [CHROME], felderStub: stub3 });
+  r = await w3.H.erzeuge(doc());
+  pruefe('Type3: nur Warnung, PDF mit Feldern bleibt', r.mitFelder === true && r.meldungen.length === 1 && /^Warnung: Type-3/.test(r.meldungen[0]) && /gültig/.test(r.meldungen[0]));
+
   /* ---- kein Pfad: Temp ---- */
   var wn = bauen({ chromeOrt: [CHROME] });
   r = await wn.H.erzeuge(doc({ dateiPfad: undefined }));
   pruefe('ohne Dateipfad: Arbeitsdatei im Temp-Ordner', /\/Temp\/\.dokument\.html\.lw-druck\.html$/.test(wn.inhalte[0].datei));
+  /* ---- dateitext hat Vorrang vor html ---- */
+  var wt = bauen({ chromeOrt: [CHROME] });
+  await wt.H.erzeuge(doc({ dateitext: '<html><body><section class="page" id="t1">DT</section></body></html>' }));
+  pruefe('doc.dateitext wird gedruckt (vor html)', wt.inhalte[1].text.indexOf('>DT<') > 0 && wt.inhalte[1].text.indexOf('>A<') < 0);
   /* ---- Quelle aus Datei, wenn doc.html fehlt ---- */
   var wq = bauen({ chromeOrt: [CHROME] });
   wq.map[PF] = Buffer.from('<html><body><section class="page" id="t1">Q</section></body></html>');
