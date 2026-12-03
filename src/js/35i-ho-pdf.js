@@ -20,8 +20,9 @@
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
     '/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary'
   ];
+  /* Entscheid David 03.12.: Netz beim Druck erlaubt (wie die Ansicht, D11); darum kein --host-resolver-rules (das Studio sperrt das Netz). */
   var FLAGS = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-    '--disable-component-update', '--disable-sync', '--disable-extensions', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    '--disable-component-update', '--disable-sync', '--disable-extensions',
     '--virtual-time-budget=' + VIRTUELLE_ZEIT_MS];
   var FLAGS_MESSEN = ['--dump-dom', '--window-size=1400,2000'];
   var FLAGS_DRUCK = ['--no-pdf-header-footer'];

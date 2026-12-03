@@ -177,8 +177,10 @@ function spuren(w) { return Object.keys(w.map).filter(function (k) { return k.in
   gleich('zwei Chrome-Läufe', ex.length, 2);
   pruefe('Lauf 1 ist die Messung, Lauf 2 der Druck', ex[0].t.indexOf('--dump-dom') >= 0 && ex[1].t.indexOf('--dump-dom') < 0 && ex[1].t.some(function (x) { return /^--print-to-pdf=.*\.pdf$/.test(x); }));
   ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-extensions',
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--virtual-time-budget=30000'].forEach(function (s) {
+    '--virtual-time-budget=30000'].forEach(function (s) {
     pruefe('Lauf 1 Schalter ' + s, ex[0].t.indexOf(s) >= 0); pruefe('Lauf 2 Schalter ' + s, ex[1].t.indexOf(s) >= 0); });
+  // Entscheid David 03.12.: Netz beim Druck erlaubt, darum fehlt --host-resolver-rules in beiden Läufen bewusst
+  pruefe('kein --host-resolver-rules (Netz erlaubt)', ex.every(function (b) { return !b.t.some(function (x) { return x.indexOf('--host-resolver-rules') === 0; }); }));
   pruefe('Lauf 1 Fenster 1400,2000', ex[0].t.indexOf('--window-size=1400,2000') >= 0);
   pruefe('Lauf 2 ohne Kopf-/Fusszeile', ex[1].t.indexOf('--no-pdf-header-footer') >= 0);
   gleich('Chrome-Pfad ist das Programm', [ex[0].t[0], ex[1].t[0]], [CHROME, CHROME]);
