@@ -141,6 +141,10 @@ gleich('Rollen v1: thsrc in der Mitte ist Fluss, am Ende Schluss', U.rollen(gBlo
   ['fest', 'kopf', 'fluss', 'fluss', 'fluss', 'fluss', 'fluss', 'fluss', 'schluss', 'schluss', 'fest']);
 var t1o = GERUEST.seiten.filter(function (s) { return s.id === 't1o'; })[0];
 gleich('Rollen t1o: Kopf nur als Folge oben', U.rollen(gBloecke(t1o)).slice(0, 6), ['fest', 'kopf', 'kopf', 'fluss', 'fluss', 'fluss']);
+['t1e', 't1a1', 't1a2b', 't1a3b', 't1sb'].forEach(function (id) {   // Entscheid David 03.12.2026: .end bleibt unten (Schluss)
+  var s = GERUEST.seiten.filter(function (x) { return x.id === id; })[0], b = gBloecke(s), r = U.rollen(b);
+  gleich('Rollen ' + id + ': .end ist Schluss', r[b.length - 2], 'schluss');
+});
 gleich('Überschrift am Ende bildet eigene Gruppe', U.gruppen([{ tag: 'p', klassen: [], h: 1 }, { tag: 'h3', klassen: [], h: 1 }]).length, 2);
 gleich('Beschriftung ohne Tabelle davor bleibt eigene Gruppe', U.gruppen([{ tag: 'p', klassen: [], h: 1 }, { tag: 'p', klassen: ['ww-cap'], h: 1 }]).length, 2);
 

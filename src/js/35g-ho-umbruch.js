@@ -18,7 +18,7 @@
   'use strict';
   var LW = window.LW = window.LW || {};
   var U = LW.hoUmbruch = {};
-  var FEST = ['thumbs', 'faden2'], KOPF = ['band', 'lzbar', 'kopf', 'ww-top', 'opener'], SCHLUSS = ['thsrc', 'thfoot', 'goto', 'key', 'back'];
+  var FEST = ['thumbs', 'faden2'], KOPF = ['band', 'lzbar', 'kopf', 'ww-top', 'opener'], SCHLUSS = ['thsrc', 'thfoot', 'goto', 'key', 'back', 'end'];   // .end: Entscheid David 03.12.2026, bleibt unten
   var TOL = 0.5;                       // px Spielraum beim Vergleich mit dem Platz
   var LEER = '(?:\\s|&nbsp;|&#160;|&#xa0;|&#xA0;|\\u00a0)+';
 
