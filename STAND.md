@@ -1362,3 +1362,7 @@ Zweig `ma-analyse-b`. Bericht: `aenderungen/analyse-b/BERICHT.md`, Belege in `ae
   4. `test-ho-umbruch-echt.js` braucht `require('playwright')` = npm-Paket → **nicht erlaubt** und auf Davids Mac nicht da; heute meldet der Test «übersprungen» und zählt grün. Bitte Chrome direkt per Pfad starten (`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, `--headless --remote-debugging-port`, CDP über Node `WebSocket`/`http` ohne Paket) oder ehrlich ROT/«nicht gemessen» melden statt grün.
   5. Erst dann push `ho-b2`, Bericht mit Zeiten in STAND; danach B2.
 - Lücke für B2 (35d, gelesen): `platz` einer leeren Seite = faden2Top − s.top (35d ca. Z. 400) – mit 35g abstimmen.
+
+### Leitung 03.12.2026 ~14:50 – fehlender PDF-Knopf (für Opus B, B2)
+- Die Hülle `.lw-ho` liegt `position:fixed; inset:10px; z-index:45` über der ganzen Oberfläche (35d-ho.css:4, gelesen) → Band mit «PDF mit Feldern speichern» ist bei offenem HTML-Original **nicht erreichbar**; nur ⌘K (vermutet, ungeprüft).
+- **B2 zusätzlich:** in der Kopfleiste von 35d (bei 35d:545-550) Knopf «PDF mit Feldern» → `LW.fuehreAus('ho.pdf-felder')`, nur wenn `LW.befehle['ho.pdf-felder']` da ist; gesperrt mit dem Satz aus `LW.befehlAktiv('ho.pdf-felder')` (im Browser: «PDF mit Feldern gibt es in der installierten App.»). Prüfen, dass ⌘K über der Hülle erscheint. Test.
