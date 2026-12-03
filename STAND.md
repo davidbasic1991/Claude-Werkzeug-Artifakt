@@ -1366,3 +1366,8 @@ Zweig `ma-analyse-b`. Bericht: `aenderungen/analyse-b/BERICHT.md`, Belege in `ae
 ### Leitung 03.12.2026 ~14:50 – fehlender PDF-Knopf (für Opus B, B2)
 - Die Hülle `.lw-ho` liegt `position:fixed; inset:10px; z-index:45` über der ganzen Oberfläche (35d-ho.css:4, gelesen) → Band mit «PDF mit Feldern speichern» ist bei offenem HTML-Original **nicht erreichbar**; nur ⌘K (vermutet, ungeprüft).
 - **B2 zusätzlich:** in der Kopfleiste von 35d (bei 35d:545-550) Knopf «PDF mit Feldern» → `LW.fuehreAus('ho.pdf-felder')`, nur wenn `LW.befehle['ho.pdf-felder']` da ist; gesperrt mit dem Satz aus `LW.befehlAktiv('ho.pdf-felder')` (im Browser: «PDF mit Feldern gibt es in der installierten App.»). Prüfen, dass ⌘K über der Hülle erscheint. Test.
+
+### Leitung 03.12.2026 ~16:00 – **Umzug der Leitung auf den anderen Mac**
+- Die Leitung wechselt in ein neues Gespräch auf dem anderen Mac. Alles Nötige steht in `aenderungen/html-original/UEBERGABE-LEITUNG.md`. Der Gate-Entwurf liegt jetzt in `aenderungen/html-original/GATES-ENTWURF.md`.
+- Craft wurde angehalten. Sein Zwischenstand ist gepusht: `craft-ho-bruecke` 0934d71, test-ho-bruecke 96 grün, von der Leitung noch nicht geprüft.
+- Für Opus A und B ändert sich nichts.
