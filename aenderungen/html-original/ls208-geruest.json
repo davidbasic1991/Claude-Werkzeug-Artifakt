@@ -1,0 +1,2383 @@
+{
+ "quelle": "LS 2.08 lernpfad-ls208-dossier.html (nur Gerüst: Seiten-Ids, Klassen, direkte Kinder; kein Text)",
+ "seiten": [
+  {
+   "id": "cover",
+   "klassen": [
+    "page",
+    "cover"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz"
+   ],
+   "kinder": [
+    {
+     "tag": "img",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "box"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "karte",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "h1",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": []
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "legend"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "map"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "toc",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "h1",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "tocleg"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "toc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k1",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "h1",
+     "klassen": []
+    },
+    {
+     "tag": "h2",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "intro"
+     ]
+    },
+    {
+     "tag": "ul",
+     "klassen": []
+    },
+    {
+     "tag": "h2",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": []
+    },
+    {
+     "tag": "ul",
+     "klassen": []
+    },
+    {
+     "tag": "h2",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": []
+    },
+    {
+     "tag": "ol",
+     "klassen": [
+      "steps"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k1b",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "h2",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzlist"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k1c",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "h2",
+     "klassen": []
+    },
+    {
+     "tag": "table",
+     "klassen": [
+      "up"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k1d",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "h2",
+     "klassen": []
+    },
+    {
+     "tag": "img",
+     "klassen": [
+      "slp"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1o",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "opener"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "rb",
+      "solo"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1p",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "story-h"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "story"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "story",
+      "rev"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "qa",
+      "nur-fragen"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1w1",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-top"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "agenda",
+      "big"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "wwimg",
+      "solo"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1e",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "a",
+      "ei"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "aintro"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "meta",
+      "m1"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "ol",
+     "klassen": [
+      "steps"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "end"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1w2",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-top"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "agenda",
+      "big"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "wwimg",
+      "solo"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w1",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kq"
+     ]
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-tiles"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "table",
+     "klassen": [
+      "tw",
+      "ww-t"
+     ]
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-cap"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thfoot"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w1b",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-cmp"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-box"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thfoot"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w1c",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-cmp"
+     ]
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thfoot"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1a1",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "a"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "aintro"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "meta",
+      "m1"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "ol",
+     "klassen": [
+      "steps"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "end"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1w3",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-top"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "agenda",
+      "big"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "wwimg",
+      "solo"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w2",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kq"
+     ]
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "flow4",
+      "ww-six"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thfoot"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1a2",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "a"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "aintro"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "meta",
+      "m1"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "ol",
+     "klassen": [
+      "steps"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "goto"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1a2b",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "a"
+     ]
+    },
+    {
+     "tag": "table",
+     "klassen": [
+      "fill",
+      "g3",
+      "t-gut"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "end"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1w4",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-top"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "agenda",
+      "big"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "wwimg",
+      "solo"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w3",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kq"
+     ]
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-two"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-cmp"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "keyline",
+      "ww-key"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thfoot"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w4",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kq"
+     ]
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-tiles",
+      "c3"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-viol"
+     ]
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thfoot"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w5",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kq"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-cmp"
+     ]
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-tiles",
+      "c3"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thfoot"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w5b",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-cmp"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-box"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "ww-tiles",
+      "c3"
+     ]
+    },
+    {
+     "tag": "p",
+     "klassen": [
+      "ww-p"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thfoot"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1a3",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "a"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "meta",
+      "m1"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "ol",
+     "klassen": [
+      "steps"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "goto"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1a3b",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "a"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "end"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1s",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "a",
+      "es"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lzbar"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "meta",
+      "m1"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "ol",
+     "klassen": [
+      "steps"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "goto"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1sb",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "a",
+      "es"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "notes",
+      "nt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "end"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "t1l",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz",
+    "style"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "lo",
+      "lc"
+     ]
+    },
+    {
+     "tag": "ul",
+     "klassen": [
+      "lcs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "scale"
+     ]
+    },
+    {
+     "tag": "p",
+     "klassen": []
+    },
+    {
+     "tag": "table",
+     "klassen": [
+      "tick",
+      "lc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "refl"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v1",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "table",
+     "klassen": [
+      "tw",
+      "x-wt"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thfoot"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v1b",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "x-box"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "x-zeit"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thfoot"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "v1c",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "grid3c",
+      "x-vor"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "h3",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": []
+    },
+    {
+     "tag": "p",
+     "klassen": []
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "thsrc"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nach",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "kopf"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "nachhead"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "nachgrid"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "glossar",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi",
+      "na"
+     ]
+    },
+    {
+     "tag": "table",
+     "klassen": [
+      "gl",
+      "x-gl"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "glossarb",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi",
+      "na"
+     ]
+    },
+    {
+     "tag": "table",
+     "klassen": [
+      "gl",
+      "x-gl"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lit",
+   "klassen": [
+    "page"
+   ],
+   "attribute": [
+    "data-baustein",
+    "data-lz"
+   ],
+   "kinder": [
+    {
+     "tag": "div",
+     "klassen": [
+      "thumbs"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "band",
+      "wi",
+      "na"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "lit",
+      "x-lit"
+     ]
+    },
+    {
+     "tag": "div",
+     "klassen": [
+      "faden2",
+      "slim"
+     ]
+    }
+   ]
+  }
+ ]
+}
