@@ -59,6 +59,7 @@ Siehe Fassung 1 und Prüfbericht Abschnitt 2. Bestätigt: byte-genaues Einsetzen
 | D11 | Netz in der Ansicht (M18) | **Immer erlauben** – Ansicht wie im Browser, keine Netz-Sperre |
 | D12 | Opus A/B | **Opus A = Mitarbeiter 1, Opus B = Mitarbeiter 2** (wie `aenderungen/PROMPT-VORSCHAU.md`) |
 | D13 | Neu auf «nicht drin» vorgeschlagene Punkte | **Drin:** CSS-Regeln in `<style>` bearbeiten, neue Elemente einfügen, Suchen und Ersetzen. **Bleiben draussen:** Kopf-Daten, Mehrfachauswahl, Fassungen, Seitenzahlen in Lösungsdateien (nur Hinweis) |
+| D14 | Netz beim PDF-Druck (Chrome) | **Erlaubt** (wie die Ansicht, D11): kein `--host-resolver-rules`; Entscheid David 03.12.2026 |
 
 ## Drin / nicht drin (ergänzt, nichts gestrichen)
 
