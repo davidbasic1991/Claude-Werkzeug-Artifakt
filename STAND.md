@@ -1351,3 +1351,14 @@ Zweig `ma-analyse-b`. Bericht: `aenderungen/analyse-b/BERICHT.md`, Belege in `ae
 ### Leitung 03.12.2026 ~14:30 – **Änderung für Opus A (Entscheid David): Craft übernimmt die Brücke 35c**
 - **Opus A: `35c-ho-bruecke.js` und `test-ho-bruecke.js` gehören ab jetzt nicht mehr zu A2.** A2 = 35f, 35k, 35l (+ Tests) und die Befunde dazu; Prüfliste Nr. 6, 7 (Teil 35c), 8, 12, 20 sowie die 35c-Teile von K1/K3 macht Craft (Zweig `craft-ho-bruecke`, Auftrag `CRAFT-AUFTRAG-2.md` im Craft-Arbeitsbaum). 35c nicht anfassen, sonst Konflikt.
 - Opus B unverändert (35d, 35d-ho.css).
+
+### Leitung 03.12.2026 ~14:40 – Prüfung `ho-b2` (Opus B, Paket B1) → **noch nicht zusammengeführt**
+- Nur belegte Dateien (gut). Aber: **35g unverändert** (gemessen), **kein `ho-proben/gross-*`** (gemessen), STAND ohne Bericht/Zeiten. Merge-Probe: alle-tests **ROT** (test-ho-umbruch 6 Fehler).
+- Messung Leitung (Sonnet): `wende` 40 Schritte an synthetischem 155-Seiten-Dossier (28 MB) **17 s** (Ziel ≤ 1 s). Im Browser an echtem LS 1.05: Umbruch 1 Schritt 2,3 s.
+- **Für Opus B, in dieser Reihenfolge:**
+  1. Fix 35g `wende` ca. Z. 270–273: leere Zielseite → Block **vor** dem ersten `.faden2` einfügen (dein Test 17 wird grün).
+  2. `umbruch-35g-vorher.js` auf den **heutigen** 35g von `origin/html-original` setzen (nicht 77b9596) – sonst ist «alt = neu» falsch rot.
+  3. B1a wirklich bauen: `gross-*` (155 S., ca. 5 MB), Zeiten vorher/nachher (3 Läufe, Median), Optimierung bis ≤ 1 s, nur eine Analyse je `wende`.
+  4. `test-ho-umbruch-echt.js` braucht `require('playwright')` = npm-Paket → **nicht erlaubt** und auf Davids Mac nicht da; heute meldet der Test «übersprungen» und zählt grün. Bitte Chrome direkt per Pfad starten (`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, `--headless --remote-debugging-port`, CDP über Node `WebSocket`/`http` ohne Paket) oder ehrlich ROT/«nicht gemessen» melden statt grün.
+  5. Erst dann push `ho-b2`, Bericht mit Zeiten in STAND; danach B2.
+- Lücke für B2 (35d, gelesen): `platz` einer leeren Seite = faden2Top − s.top (35d ca. Z. 400) – mit 35g abstimmen.
