@@ -282,6 +282,14 @@ function rejects(p) { return p.then(function () { return null; }, function (e) {
   /* Radio-Flag im PDF zählt nicht als Kästchen → Feldzahl rot (Gruppen sind nicht mehr vorgesehen, D7) */
   await rot('Kästchen als Radio markiert', 'feldzahl', function (d, c) { widgetsVon(d, c, 0)[2].set(N('Ff'), L.PDFNumber.of((1 << 15) | (1 << 14))); });
 
+  /* optionales tu je Feld: /TU (auch mit Umlauten); Felder ohne tu bleiben ohne /TU */
+  var bt = await F.setze(await pdfBauen([[A4B, A4H]]), { seiten: [seitePx(1, 'x')], felder: [
+    { seite: 1, typ: 'text', name: 'a', x: 10, y: 10, b: 200, h: 50, tu: 'Frage 1: Antwort äöü' },
+    { seite: 1, typ: 'kaestchen', name: 'b', x: 10, y: 100, b: 14, h: 14, tu: 'Fertig, wenn' },
+    { seite: 1, typ: 'text', name: 'c', x: 10, y: 200, b: 200, h: 50 }] });
+  var rt = await lies(bt), tw = rt.seiten[0].widgets.map(function (w) { var t = w.d.get(N('TU')); return [w.name, t ? rt.doc.context.lookup(t).decodeText() : null]; });
+  gleich('tu je Feld als /TU', tw.sort(), [['a', 'Frage 1: Antwort äöü'], ['b', 'Fertig, wenn'], ['c', null]]);
+
   console.log((fehler ? 'ROT: ' : 'GRÜN: ') + fehler + ' Fehler, ' + ok + ' bestanden');
   process.exit(fehler ? 1 : 0);
 })().catch(function (e) { console.log('ABBRUCH: ' + (e && e.stack || e)); process.exit(1); });

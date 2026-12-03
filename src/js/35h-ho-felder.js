@@ -117,6 +117,7 @@
   function widget(L, ct, p, seiteRef) {
     var b = p.rect[2] - p.rect[0], h = p.rect[3] - p.rect[1];
     var basis = { Type: 'Annot', Subtype: 'Widget', F: 4, P: seiteRef, Rect: p.pdf, T: textName(L, p.name), Border: [0, 0, 0] };
+    if (p.f && p.f.tu) basis.TU = textName(L, String(p.f.tu));   // optionale Beschriftung (Tooltip, Vorlesen)
     if (p.typ === 'text') {
       basis.FT = 'Tx'; basis.DA = L.PDFString.of(DA_TEXT); basis.Ff = FF_MEHRZEILIG; basis.MK = {};
       basis.AP = { N: formXObject(ct, b, h, '/Tx BMC EMC') };

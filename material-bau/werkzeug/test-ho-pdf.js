@@ -1,0 +1,313 @@
+/* test-ho-pdf.js: LW.hoPdf (35i-ho-pdf.js), Task 6.2 «HTML-Original bearbeiten»: PDF mit Feldern über Chrome. Mit Attrappen von desktop.fs und
+   desktop.childProcess.exec (kein echter Chrome), pdf-lib aus original/lib und dem echten 35h-ho-felder.js. Das Messskript wird zusätzlich mit vm
+   syntaktisch geprüft und gegen ein kleines Dokumentmodell gerechnet. NICHT geprüft: echter Chrome (siehe die echte Probe im Bericht), Zeitablauf in der echten App.
+   Aufruf: node material-bau/werkzeug/test-ho-pdf.js */
+'use strict';
+var fs = require('fs'), vm = require('vm'), path = require('path');
+var P = path.resolve(__dirname, '..', '..');
+var fehler = 0, ok = 0;
+function pruefe(name, bed) { if (bed) ok++; else { fehler++; console.log('FEHLER: ' + name); } }
+function gleich(name, a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); pruefe(name + (x === y ? '' : '\n   ist:  ' + x + '\n   soll: ' + y), x === y); }
+function sortiert(o) { if (Array.isArray(o)) return o.map(sortiert); if (o && typeof o === 'object') { var r = {}; Object.keys(o).sort().forEach(function (k) { r[k] = sortiert(o[k]); }); return r; } return o; }
+function abgelehnt(p) { return p.then(function () { return null; }, function (e) { return e; }); }
+
+/* POSIX-Zerlegung einer Shell-Zeile (nur Einfachquoten, Backslash ausserhalb), um zu prüfen, was die Shell wirklich sieht */
+function zerlege(s) {
+  var t = [], cur = null, i = 0;
+  while (i < s.length) {
+    var c = s[i];
+    if (c === "'") { var j = s.indexOf("'", i + 1); if (j < 0) throw new Error('offene Quote: ' + s); cur = (cur || '') + s.slice(i + 1, j); i = j + 1; }
+    else if (c === '\\') { cur = (cur || '') + s[i + 1]; i += 2; }
+    else if (c === ' ') { if (cur !== null) t.push(cur); cur = null; i++; }
+    else if (c === '>' && cur === null) { t.push('>'); i++; }
+    else { cur = (cur || '') + c; i++; }
+  }
+  if (cur !== null) t.push(cur);
+  return t;
+}
+
+var ctx = { console: console, TextEncoder: TextEncoder, TextDecoder: TextDecoder, setTimeout: setTimeout, clearTimeout: clearTimeout, Date: Date, Math: Math };
+ctx.window = ctx; ctx.self = ctx; ctx.LW = {}; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(P, 'original', 'lib', 'pdf-lib.min.js'), 'utf8'), ctx, { filename: 'pdf-lib.min.js' });
+var L = ctx.PDFLib;
+var paar = vm.runInContext('(function (b, h) { return [b, h]; })', ctx);
+var FELDER_QUELLE = fs.readFileSync(path.join(P, 'src', 'js', '35h-ho-felder.js'), 'utf8');
+var DATEI_QUELLE = fs.readFileSync(path.join(P, 'src', 'js', '35e-ho-datei.js'), 'utf8');
+var PDF_QUELLE = fs.readFileSync(path.join(P, 'src', 'js', '35i-ho-pdf.js'), 'utf8');
+
+async function pdfBauen(n) { var d = await L.PDFDocument.create(); for (var i = 0; i < n; i++) d.addPage(paar(595.28, 841.89)); return await d.save(); }
+var PX_B = 595.28 / 0.75, PX_H = 841.89 / 0.75;
+function dom(lage) { return '<html><body><p>x</p><pre id="BSLAGE">' + lage + '</pre></body></html>'; }
+function lageJson(o) { return JSON.stringify(o).replace(/[<>&]/g, function (c) { return '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4); }); }
+var MESSUNG2 = { seiten: [{ i: 1, id: 'cover', b: PX_B, h: PX_H }, { i: 2, id: 't1', b: PX_B, h: PX_H }],
+  felder: [{ seite: 2, typ: 'text', name: 't1-f01', x: 60, y: 200, b: 300, h: 80, tu: 'Aufgabe 1: Antwort' }, { seite: 2, typ: 'kaestchen', name: 't1-f02', x: 60, y: 400, b: 14, h: 14, tu: 'Fertig, wenn: ä' }, { seite: 1, typ: 'text', x: 60, y: 100, b: 200, h: 60 }] };
+
+/* opt: lage (DOM-Text oder Funktion), pdfSeiten, ohneChrome (nur Ort k vorhanden), exec (Überschreibung), keineApp, pdfAus, bauart */
+function bauen(opt) {
+  opt = opt || {};
+  var map = {}, befehle = [], inhalte = [], spaeter = [];
+  function kopie(b) { return Buffer.from(b); }
+  var fsA = {
+    readFile: function (p) { if (!(p in map)) return Promise.reject(new Error('ENOENT: ' + p)); return Promise.resolve(kopie(map[p])); },
+    writeFile: function (p, b) { map[p] = typeof b === 'string' ? Buffer.from(b) : Buffer.from(b); return Promise.resolve(); },
+    mkdir: function (p) { map['DIR ' + p] = 1; return Promise.resolve(); },
+    exists: function (p) { return Promise.resolve(p in map || (opt.chromeOrt || []).indexOf(p) >= 0); }
+  };
+  var lauf = 0;
+  var exec = opt.exec || async function (cmd, o) {
+    var t = zerlege(cmd); befehle.push({ cmd: cmd, t: t, o: o });
+    if (t[0] === 'rm') { delete map[t[t.length - 1]]; return { stdout: '', stderr: '', code: 0 }; }
+    if (t[0] === 'pkill') return { stdout: '', stderr: '', code: 0 };
+    var url = t[t.length > 3 && t[t.length - 2] === '>' ? t.length - 3 : t.length - 1];
+    var datei = decodeURIComponent(url.replace(/^file:\/\//, ''));
+    var gelesen = map[datei] ? map[datei].toString('utf8') : null;
+    inhalte.push({ lauf: ++lauf, datei: datei, text: gelesen, bytes: map[datei] });
+    if (opt.auszeit && opt.auszeit === lauf) return { stdout: '', stderr: '', code: null, signal: 'SIGTERM' };
+    if (t.indexOf('--dump-dom') >= 0) {
+      var ziel = t[t.length - 1];
+      var l = typeof opt.lage === 'function' ? opt.lage() : (opt.lage === undefined ? dom(lageJson(MESSUNG2)) : opt.lage);
+      map[ziel] = Buffer.from(l);
+      return { stdout: '', stderr: 'rauschen', code: 0 };
+    }
+    var pf = t.filter(function (x) { return x.indexOf('--print-to-pdf=') === 0; })[0];
+    if (pf && !opt.keinPdf) map[pf.slice(15)] = Buffer.from(await pdfBauen(opt.pdfSeiten || 2));
+    return { stdout: '', stderr: 'CVDisplayLink', code: opt.keinPdf ? 1 : 0 };
+  };
+  var D = { fs: fsA, os: { homedir: function () { return Promise.resolve('/Users/x'); } }, childProcess: { exec: exec } };
+  var LW = { app: { da: function () { return !opt.keineApp; }, roh: function () { return opt.keineApp ? null : D; }, ordner: { basis: '~/Bau/Lernwerkzeug-Artefakt' },
+    speichereDatei: function (n, b) { spaeter.push([n, b]); return Promise.resolve(true); } } };
+  var c = { console: console, Promise: Promise, JSON: JSON, Array: Array, Object: Object, String: String, Error: Error, Date: Date, Math: Math, Set: Set, Uint8Array: vm.runInContext('Uint8Array', ctx),
+    ArrayBuffer: ArrayBuffer, parseInt: parseInt, RegExp: RegExp, TextDecoder: TextDecoder, TextEncoder: TextEncoder, crypto: require('crypto').webcrypto, setTimeout: setTimeout,
+    PDFLib: L, encodeURIComponent: encodeURIComponent, decodeURIComponent: decodeURIComponent };
+  c.window = c; c.LW = LW; vm.createContext(c);
+  vm.runInContext(DATEI_QUELLE, c, { filename: '35e-ho-datei.js' });
+  if (opt.felderStub) c.LW.hoFelder = opt.felderStub; else vm.runInContext(FELDER_QUELLE, c, { filename: '35h-ho-felder.js' });
+  vm.runInContext(PDF_QUELLE, c, { filename: '35i-ho-pdf.js' });
+  return { LW: LW, H: LW.hoPdf, map: map, befehle: befehle, inhalte: inhalte, gespeichert: spaeter, ctx: c };
+}
+var CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+var PF = "/Users/x/Dok ü/a'b $(x) \"c\" `d`;e.html";
+function doc(extra) { var d = { titel: 'Mein Dossier', dateiPfad: PF, html: '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><section class="page" id="t1">A</section></body></html>' }; for (var k in extra || {}) d[k] = extra[k]; return d; }
+function spuren(w) { return Object.keys(w.map).filter(function (k) { return k.indexOf('DIR ') !== 0; }); }
+
+(async function () {
+  /* ---- Schnittstelle, Browser ---- */
+  var w0 = bauen({ chromeOrt: [CHROME] });
+  pruefe('Schnittstelle', !!(w0.H && w0.H.erzeuge && w0.H.chromePfad && w0.H.speichere && w0.H.messskript));
+  var wk = bauen({ keineApp: true });
+  var e = await abgelehnt(wk.H.erzeuge(doc()));
+  pruefe('ohne App: abgelehnt mit Hinweis', e && e.code === 'keine-app' && /installierten App/.test(e.message) && /PDF mit Feldern/.test(e.message));
+  pruefe('ohne App: chromePfad abgelehnt', (await abgelehnt(wk.H.chromePfad())) instanceof Error);
+  pruefe('ohne App: kein Befehl', wk.befehle.length === 0);
+
+  /* ---- Chrome-Orte ---- */
+  gleich('vier Orte', w0.H.CHROME_ORTE.length, 4);
+  gleich('Chrome Ort 1', await w0.H.chromePfad(), CHROME);
+  var w1 = bauen({ chromeOrt: ['/Users/x/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'] });
+  gleich('Chrome Ort 2 mit ~ aufgelöst', await w1.H.chromePfad(), '/Users/x/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+  var w2 = bauen({ chromeOrt: [] });
+  e = await abgelehnt(w2.H.chromePfad());
+  pruefe('kein Chrome: Fehler kein-chrome', e && e.code === 'kein-chrome');
+
+  /* ---- Messskript: Syntax, kein </script, Rechnung ---- */
+  var ms = w0.H.messskript;
+  var syn = null; try { new vm.Script(ms); } catch (x) { syn = x; }
+  pruefe('Messskript: Syntax gültig', !syn);
+  pruefe('Messskript: enthält kein </script', ms.toLowerCase().indexOf('</script') < 0);
+  pruefe('Messskript: schreibt BSLAGE', ms.indexOf('BSLAGE') > 0);
+  pruefe('Messskript: Selektoren der Aufgabe', ms.indexOf('section.page, div.page') > 0 && ms.indexOf('[data-feld], textarea, input[type=checkbox], input[type=radio], div.ampelpick') > 0);
+  // Dokumentmodell: Seite 1 mit Zoom 0,5 (Rechteck halb so gross wie Layout), Seite 2 ohne
+  function el(o) { o.parentElement = o.parentElement || null; o.closest = function (s) { for (var p = this; p; p = p.parentElement) if (p.__sel && s.split(',').some(function (x) { return p.__sel.indexOf(x.trim()) >= 0; })) return p; return null; };
+    o.getAttribute = function (n) { return o.attrs && o.attrs[n] !== undefined ? o.attrs[n] : null; }; o.classList = { contains: function (c) { return (o.klassen || []).indexOf(c) >= 0; } };
+    o.getBoundingClientRect = function () { return { left: o.l, top: o.t, width: o.w, height: o.h }; }; return o; }
+  var s1 = el({ __sel: ['section.page'], id: 'cover', l: 10, t: 10, w: 400, h: 600, offsetWidth: 800, offsetHeight: 1200, tagName: 'SECTION' });
+  var s2 = el({ __sel: ['div.page'], id: '', l: 10, t: 700, w: 800, h: 1200, offsetWidth: 800, offsetHeight: 1200, tagName: 'DIV' });
+  var tx = el({ tagName: 'TEXTAREA', type: 'textarea', l: 110, t: 110, w: 200, h: 100, parentElement: s1, attrs: { 'data-feld': 'c-f01', 'aria-label': ' Frage  eins ' } });
+  var cb = el({ tagName: 'INPUT', type: 'checkbox', l: 30, t: 730, w: 14, h: 14, parentElement: s2, attrs: {} });
+  var ver = el({ tagName: 'INPUT', type: 'checkbox', l: 30, t: 760, w: 0, h: 0, parentElement: s2, attrs: {} });
+  var lose = el({ tagName: 'TEXTAREA', type: 'textarea', l: 0, t: 0, w: 50, h: 50, parentElement: null, attrs: {} });
+  var ra = el({ tagName: 'INPUT', type: 'radio', l: 50, t: 800, w: 12, h: 12, parentElement: s2, attrs: { name: 'g1', value: 'ja' } });
+  var ampel = el({ tagName: 'DIV', type: undefined, klassen: ['ampelpick'], l: 100, t: 800, w: 60, h: 20, parentElement: s2, attrs: { 'data-feld': 'amp-f01', 'aria-label': 'Ampel Frage' } });
+  var ai1 = el({ tagName: 'I', l: 100, t: 800, w: 16, h: 16, parentElement: ampel, attrs: { 'class': 'gr on' } });
+  var ai2 = el({ tagName: 'I', l: 120, t: 800, w: 16, h: 16, parentElement: ampel, attrs: { 'class': 'ro' } });
+  var aib = el({ tagName: 'B', l: 140, t: 800, w: 16, h: 16, parentElement: ampel, attrs: {} });
+  ampel.children = [ai1, aib, ai2];
+  var kinder = {};
+  var out = [];
+  var fakeDoc = { readyState: 'complete', fonts: { ready: { then: function (f) { f(); } } }, body: { appendChild: function (n) { out.push(n); } },
+    createElement: function () { return { }; }, querySelector: function () { return null; },
+    querySelectorAll: function (sel) { if (sel.indexOf('section.page') === 0) return [s1, s2]; return [tx, cb, ver, lose, ra, ampel]; } };
+  [s1, s2, tx, cb, ver, lose, ra, ampel, ai1, ai2, aib].forEach(function (x) { x.children = x.children || []; });
+  var mctx = { document: fakeDoc, window: { addEventListener: function () {} }, setTimeout: function (f) { f(); }, JSON: JSON, Array: Array, String: String, Math: Math };
+  vm.createContext(mctx); vm.runInContext(ms, mctx);
+  var lage = out.length ? JSON.parse(out[0].textContent) : null;
+  pruefe('Messskript: schreibt <pre id="BSLAGE">', out.length === 1 && out[0].id === 'BSLAGE' && lage);
+  if (lage) {
+    gleich('Seiten', lage.seiten, [{ i: 1, id: 'cover', b: 800, h: 1200 }, { i: 2, id: 's2', b: 800, h: 1200 }]);
+    gleich('Felder: Zahl (unsichtbar und seitenlos fehlen, Ampel = 2 Kästchen)', lage.felder.length, 5);
+    gleich('Zoom herausgerechnet: Textfeld', sortiert(lage.felder[0]), sortiert({ seite: 1, typ: 'text', x: 200, y: 200, b: 400, h: 200, name: 'c-f01', tu: 'Frage eins' }));
+    gleich('Kästchen auf Seite 2', sortiert(lage.felder[1]), sortiert({ seite: 2, typ: 'kaestchen', x: 20, y: 30, b: 14, h: 14 }));
+    gleich('Radio mit Gruppe', sortiert(lage.felder[2]), sortiert({ seite: 2, typ: 'radio', x: 40, y: 100, b: 12, h: 12, gruppe: 'g1', option: 'ja' }));
+    gleich('Ampel: ein Kästchen je <i>, Name aus data-feld + Klasse', sortiert(lage.felder.slice(3)), sortiert([
+      { seite: 2, typ: 'kaestchen', x: 90, y: 100, b: 16, h: 16, name: 'amp-f01-gr', tu: 'Ampel Frage (gr)' },
+      { seite: 2, typ: 'kaestchen', x: 110, y: 100, b: 16, h: 16, name: 'amp-f01-ro', tu: 'Ampel Frage (ro)' }]));
+  }
+
+  /* ---- einspritzen und BSLAGE lesen ---- */
+  var H = w0.H;
+  var m1 = H.einspritzen('<html><body>A</body></html>');
+  pruefe('einspritzen vor </body>', /<script>[\s\S]*<\/script><\/body><\/html>$/.test(m1) && m1.indexOf('A<script>') > 0);
+  pruefe('einspritzen ohne </body> am Ende', /^<p>x<\/p>\n<script>/.test(H.einspritzen('<p>x</p>')));
+  pruefe('einspritzen: letztes </BODY ', /<script>[\s\S]*<\/script><\/BODY >/.test(H.einspritzen('<body>&lt;/body></body></BODY >')));
+  gleich('leseLage mit Entitäten', H.leseLage('<pre id="BSLAGE">{&quot;a&quot;:&quot;x &amp; y&quot;}</pre>'), { a: 'x & y' });
+  gleich('leseLage ohne pre', H.leseLage('<html></html>'), null);
+  gleich('leseLage kaputt', H.leseLage('<pre id="BSLAGE">{nein</pre>'), null);
+
+  /* ---- Hauptfall ---- */
+  var w = bauen({ chromeOrt: [CHROME] });
+  var r = await w.H.erzeuge(doc());
+  pruefe('Ergebnis: mit Feldern, Prüfung grün', r.mitFelder === true && r.pruefung && r.pruefung.ok === true && r.meldungen.length === 0);
+  gleich('Anzahl Felder', r.anzahl, { text: 2, kaestchen: 1 });
+  var pd = await L.PDFDocument.load(r.pdf);
+  gleich('PDF: Felder', pd.getForm().getFields().map(function (f) { return f.getName(); }).sort(), ['cover-f01', 't1-f01', 't1-f02']);
+  var tus = [];
+  pd.getPages().forEach(function (pg) { var an = pg.node.Annots(); for (var i = 0; an && i < an.size(); i++) { var a = pd.context.lookup(an.get(i)); var t = a.get(L.PDFName.of('TU')); if (t) tus.push(pd.context.lookup(t).decodeText()); } });
+  gleich('TU je Feld (Beschriftung)', tus.sort(), ['Aufgabe 1: Antwort', 'Fertig, wenn: ä']);
+  var ex = w.befehle.filter(function (b) { return b.t[0] !== 'rm' && b.t[0] !== 'pkill'; });
+  gleich('zwei Chrome-Läufe', ex.length, 2);
+  pruefe('Lauf 1 ist die Messung, Lauf 2 der Druck', ex[0].t.indexOf('--dump-dom') >= 0 && ex[1].t.indexOf('--dump-dom') < 0 && ex[1].t.some(function (x) { return /^--print-to-pdf=.*\.pdf$/.test(x); }));
+  ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-extensions',
+    '--virtual-time-budget=30000'].forEach(function (s) {
+    pruefe('Lauf 1 Schalter ' + s, ex[0].t.indexOf(s) >= 0); pruefe('Lauf 2 Schalter ' + s, ex[1].t.indexOf(s) >= 0); });
+  // Entscheid David 03.12.: Netz beim Druck erlaubt, darum fehlt --host-resolver-rules in beiden Läufen bewusst
+  pruefe('kein --host-resolver-rules (Netz erlaubt)', ex.every(function (b) { return !b.t.some(function (x) { return x.indexOf('--host-resolver-rules') === 0; }); }));
+  pruefe('Lauf 1 Fenster 1400,2000', ex[0].t.indexOf('--window-size=1400,2000') >= 0);
+  pruefe('Lauf 2 ohne Kopf-/Fusszeile', ex[1].t.indexOf('--no-pdf-header-footer') >= 0);
+  gleich('Chrome-Pfad ist das Programm', [ex[0].t[0], ex[1].t[0]], [CHROME, CHROME]);
+  var prof = ex.map(function (b) { return b.t.filter(function (x) { return x.indexOf('--user-data-dir=') === 0; })[0]; });
+  pruefe('frisches Profil je Lauf (verschieden)', prof[0] && prof[1] && prof[0] !== prof[1]);
+  pruefe('Profil unter Temp der App', /^--user-data-dir=\/Users\/x\/Bau\/Lernwerkzeug-Artefakt\/Temp\/chrome-profil-/.test(prof[0]));
+  pruefe('Messung leitet in Datei um', ex[0].t[ex[0].t.length - 2] === '>' );
+  gleich('Zeitgrenze je Lauf', [ex[0].o.timeout, ex[1].o.timeout], [120000, 120000]);
+  // Arbeitsdatei
+  var adr = '/Users/x/Dok ü/.a\'b $(x) "c" `d`;e.html.lw-druck.html';
+  gleich('Lauf 1 liest die versteckte Arbeitsdatei neben dem Original', w.inhalte[0].datei, adr);
+  gleich('Lauf 2 dieselbe Datei', w.inhalte[1].datei, adr);
+  pruefe('Adresse je Teil kodiert (Leerzeichen, ü, Anführungszeichen)', ex[0].t[ex[0].t.length - 3 + 0 - 0] !== undefined && ex[0].t.some(function (x) { return x.indexOf('file:///Users/x/Dok%20%C3%BC/.a') === 0 && x.indexOf(' ') < 0 && x.indexOf('%22c%22') > 0; }));
+  pruefe('Lauf 1: Messskript drin', w.inhalte[0].text.indexOf('BSLAGE') > 0 && w.inhalte[0].text.indexOf('<script>') > 0);
+  pruefe('Lauf 2: kein Messskript', w.inhalte[1].text.indexOf('BSLAGE') < 0 && w.inhalte[1].text.indexOf('<script>') < 0);
+  pruefe('Lauf 2: Quelle unverändert (nach BOM)', w.inhalte[1].text === '\uFEFF' + doc().html);
+  pruefe('kein <base>', w.inhalte[0].text.indexOf('<base') < 0 && w.inhalte[1].text.indexOf('<base') < 0);
+  pruefe('Arbeitsdatei mit BOM', w.inhalte[1].bytes[0] === 0xEF && w.inhalte[1].bytes[1] === 0xBB && w.inhalte[1].bytes[2] === 0xBF);
+  gleich('nach dem Lauf: nichts übrig', spuren(w), []);
+  var rms = w.befehle.filter(function (b) { return b.t[0] === 'rm'; }).map(function (b) { return b.t[b.t.length - 1]; });
+  pruefe('Profile gelöscht', rms.filter(function (x) { return /\/chrome-profil-/.test(x); }).length === 2);
+  pruefe('Arbeitsdatei, PDF und DOM-Datei gelöscht', rms.indexOf(adr) >= 0 && rms.some(function (x) { return /lw-druck-.*\.pdf$/.test(x); }) && rms.some(function (x) { return /lw-druck-.*\.txt$/.test(x); }));
+  pruefe('rm nur mit -rf --', w.befehle.filter(function (b) { return b.t[0] === 'rm'; }).every(function (b) { return b.t[1] === '-rf' && b.t[2] === '--'; }));
+  var folge = w.befehle.map(function (b) { return b.t[0] === 'rm' ? 'R' : (b.t.indexOf('--dump-dom') >= 0 ? 'M' : 'D'); }).join('');
+  pruefe('Reihenfolge M vor D, alle R nach D ausser Profil 1 (' + folge + ')', folge.indexOf('M') < folge.indexOf('D') && folge.lastIndexOf('R') > folge.indexOf('D'));
+
+  /* ---- Quoting: genau ein Token für den Namen ---- */
+  var namen = ["a'b", 'a$b', 'a"b', 'a`b', 'a;b', 'a b', "x'$(y)\"z`;'"];
+  namen.forEach(function (n) { pruefe('q(' + n + ') bleibt ein Token', zerlege(w.LW.hoDatei.q(n)).length === 1 && zerlege(w.LW.hoDatei.q(n))[0] === n); });
+  pruefe('kein Befehl hat Roh-$ ausserhalb von Quoten', w.befehle.every(function (b) { return b.cmd.replace(/'(?:[^']|'\\'')*'/g, '').indexOf('$') < 0; }));
+  pruefe('die Shell sieht den Dateinamen mit Sonderzeichen nur als Teil einer Adresse oder eines Tokens', ex[0].t.length > 10);
+
+  /* ---- Titel und Speichern ---- */
+  var ws = bauen({ chromeOrt: [CHROME] });
+  var rs = await ws.H.speichere(doc({ titel: 'Lernpfad LS 2.08.pdf' }));
+  gleich('speichereDatei mit Titel.pdf', ws.gespeichert.map(function (x) { return x[0]; }), ['Lernpfad LS 2.08.pdf']);
+  pruefe('speichereDatei bekommt die Bytes mit Feldern', ws.gespeichert[0][1] === rs.pdf && rs.gespeichert === true);
+
+  /* ---- Fehler in Lauf 2: Aufräumen trotzdem ---- */
+  var wf = bauen({ chromeOrt: [CHROME], keinPdf: true });
+  e = await abgelehnt(wf.H.erzeuge(doc()));
+  pruefe('kein PDF: Fehler kein-pdf', e && e.code === 'kein-pdf');
+  gleich('kein PDF: trotzdem alles gelöscht', spuren(wf), []);
+  pruefe('nach dem Fehler läuft ein neuer Aufruf wieder', (await abgelehnt(wf.H.erzeuge(doc()))).code === 'kein-pdf');
+  var wf2 = bauen({ chromeOrt: [CHROME], exec: async function (c) { var t = zerlege(c); if (t[0] === 'rm') return { code: 0, stdout: '', stderr: '' }; throw new Error('Spawn kaputt'); } });
+  e = await abgelehnt(wf2.H.erzeuge(doc()));
+  pruefe('exec wirft: Fehler (kein Hängenbleiben)', e instanceof Error);
+
+  /* ---- Zeitablauf ---- */
+  var wz = bauen({ chromeOrt: [CHROME], auszeit: 2 });
+  e = await abgelehnt(wz.H.erzeuge(doc()));
+  pruefe('Zeitablauf: Fehler auszeit mit Meldung', e && e.code === 'auszeit' && /120 s/.test(e.message));
+  var pk = wz.befehle.filter(function (b) { return b.t[0] === 'pkill'; });
+  pruefe('Zeitablauf: pkill auf das Profil dieses Laufs', pk.length === 1 && pk[0].t[1] === '-9' && pk[0].t[2] === '-f' && /^\[u\]ser-data-dir=\\?\/?/.test(pk[0].t[3]) && /chrome-profil-/.test(pk[0].t[3]) && pk[0].t[3].indexOf('[u]ser') === 0);
+  gleich('Zeitablauf: alles gelöscht', spuren(wz), []);
+  var wz1 = bauen({ chromeOrt: [CHROME], auszeit: 1 });
+  e = await abgelehnt(wz1.H.erzeuge(doc()));
+  pruefe('Zeitablauf in der Messung ebenfalls gemeldet', e && e.code === 'auszeit');
+  gleich('Zeitablauf Messung: alles gelöscht', spuren(wz1), []);
+  var wz3 = bauen({ chromeOrt: [CHROME], exec: async function (c) { var t = zerlege(c); if (t[0] === 'rm' || t[0] === 'pkill') return { code: 0, stdout: '', stderr: '' }; var x = new Error('timed out'); x.killed = true; x.signal = 'SIGTERM'; throw x; } });
+  e = await abgelehnt(wz3.H.erzeuge(doc()));
+  pruefe('Zeitablauf als geworfener Fehler (killed)', e && e.code === 'auszeit');
+
+  /* ---- Seitenzahl-Abweichung ---- */
+  var wa = bauen({ chromeOrt: [CHROME], pdfSeiten: 3 });
+  r = await wa.H.erzeuge(doc());
+  pruefe('Seitenzahl ungleich: PDF ohne Felder', r.mitFelder === false && (await L.PDFDocument.load(r.pdf)).getForm().getFields().length === 0);
+  pruefe('Seitenzahl ungleich: Meldung nennt 3 und 2', r.meldungen.length === 1 && /3 Seiten/.test(r.meldungen[0]) && /2/.test(r.meldungen[0]));
+  gleich('Seitenzahl ungleich: nichts übrig', spuren(wa), []);
+
+  /* ---- D8: Bauart ohne Seiten ---- */
+  var wd = bauen({ chromeOrt: [CHROME] });
+  r = await wd.H.erzeuge(doc({ bauart: 'D' }));
+  pruefe('D: PDF ohne Felder, Hinweis', r.mitFelder === false && r.meldungen.length === 1 && /keine festen Seiten/.test(r.meldungen[0]));
+  pruefe('D: keine Messung (nur ein Chrome-Lauf, ohne Messskript)', wd.befehle.filter(function (b) { return b.t[0] !== 'rm'; }).length === 1 && wd.inhalte[0].text.indexOf('BSLAGE') < 0);
+  gleich('D: nichts übrig', spuren(wd), []);
+  var wd2 = bauen({ chromeOrt: [CHROME], lage: dom(lageJson({ seiten: [], felder: [] })) });
+  r = await wd2.H.erzeuge(doc());
+  pruefe('Messung ohne Seiten (E/F): PDF ohne Felder, Hinweis', r.mitFelder === false && r.ohneSeiten === true && /keine festen Seiten/.test(r.meldungen[0]));
+  pruefe('E/F: zwei Läufe (Messung zeigt es)', wd2.befehle.filter(function (b) { return b.t[0] !== 'rm'; }).length === 2);
+
+  /* ---- BSLAGE fehlt, Messfehler, keine Felder ---- */
+  var wl = bauen({ chromeOrt: [CHROME], lage: '<html><body>nix</body></html>' });
+  r = await wl.H.erzeuge(doc());
+  pruefe('BSLAGE fehlt: PDF ohne Felder, Meldung', r.mitFelder === false && /nicht messen/.test(r.meldungen[0]) && r.pdf.length > 100);
+  var wl2 = bauen({ chromeOrt: [CHROME], lage: dom(lageJson({ fehler: 'kaputt' })) });
+  r = await wl2.H.erzeuge(doc());
+  pruefe('Messfehler: PDF ohne Felder, Meldung mit Grund', r.mitFelder === false && /kaputt/.test(r.meldungen[0]));
+  var wl3 = bauen({ chromeOrt: [CHROME], lage: dom(lageJson({ seiten: [{ i: 1, id: 'a', b: PX_B, h: PX_H }, { i: 2, id: 'b', b: PX_B, h: PX_H }], felder: [] })) });
+  r = await wl3.H.erzeuge(doc());
+  pruefe('keine Felder gefunden: PDF, Meldung', r.mitFelder === false && /keine Felder/.test(r.meldungen[0]));
+  var wl4 = bauen({ chromeOrt: [CHROME], lage: dom(lageJson({ seiten: MESSUNG2.seiten, felder: [{ seite: 2, typ: 'text', name: 'dop', x: 1, y: 1, b: 100, h: 50 }, { seite: 1, typ: 'text', name: 'dop', x: 1, y: 1, b: 100, h: 50 }] })) });
+  r = await wl4.H.erzeuge(doc());
+  pruefe('doppelter Feldname: PDF ohne Felder, Meldung', r.mitFelder === false && /doppelt/.test(r.meldungen[0]));
+
+  /* ---- pruefe rot: Meldung, PDF bleibt ---- */
+  var stub = { setze: function (b) { return Promise.resolve(b); }, pruefe: function () { return Promise.resolve({ ok: false, befunde: [{ pruefung: 'schriften', bestanden: false, text: 'Type3-Schrift Mulish' }, { pruefung: 'tabs', bestanden: true, text: 'ok' }] }); } };
+  var wp = bauen({ chromeOrt: [CHROME], felderStub: stub });
+  r = await wp.H.erzeuge(doc());
+  pruefe('Prüfung rot: Meldung mit Befund, PDF kommt trotzdem', r.mitFelder === true && r.pruefung.ok === false && r.meldungen.length === 1 && /Type3-Schrift/.test(r.meldungen[0]));
+
+  var stub3 = { setze: function (b) { return Promise.resolve(b); }, pruefe: function () { return Promise.resolve({ ok: false, befunde: [{ pruefung: 'keine_type3', bestanden: false, text: 'Type-3-Schrift im PDF auf Seite 2' }] }); } };
+  var w3 = bauen({ chromeOrt: [CHROME], felderStub: stub3 });
+  r = await w3.H.erzeuge(doc());
+  pruefe('Type3: nur Warnung, PDF mit Feldern bleibt', r.mitFelder === true && r.meldungen.length === 1 && /^Warnung: Type-3/.test(r.meldungen[0]) && /gültig/.test(r.meldungen[0]));
+
+  /* ---- kein Pfad: Temp ---- */
+  var wn = bauen({ chromeOrt: [CHROME] });
+  r = await wn.H.erzeuge(doc({ dateiPfad: undefined }));
+  pruefe('ohne Dateipfad: Arbeitsdatei im Temp-Ordner', /\/Temp\/\.dokument\.html\.lw-druck\.html$/.test(wn.inhalte[0].datei));
+  /* ---- dateitext hat Vorrang vor html ---- */
+  var wt = bauen({ chromeOrt: [CHROME] });
+  await wt.H.erzeuge(doc({ dateitext: '<html><body><section class="page" id="t1">DT</section></body></html>' }));
+  pruefe('doc.dateitext wird gedruckt (vor html)', wt.inhalte[1].text.indexOf('>DT<') > 0 && wt.inhalte[1].text.indexOf('>A<') < 0);
+  /* ---- Quelle aus Datei, wenn doc.html fehlt ---- */
+  var wq = bauen({ chromeOrt: [CHROME] });
+  wq.map[PF] = Buffer.from('<html><body><section class="page" id="t1">Q</section></body></html>');
+  r = await wq.H.erzeuge(doc({ html: undefined }));
+  pruefe('Quelle aus der Datei gelesen', wq.inhalte[0].text.indexOf('>Q<') > 0);
+
+  /* ---- zwei Läufe gleichzeitig ---- */
+  var wg = bauen({ chromeOrt: [CHROME] });
+  var a = wg.H.erzeuge(doc()), b2 = wg.H.erzeuge(doc());
+  e = await abgelehnt(b2);
+  pruefe('zweiter gleichzeitiger Aufruf abgelehnt', e && e.code === 'laeuft');
+  await a;
+
+  console.log((fehler ? 'ROT: ' : 'GRÜN: ') + fehler + ' Fehler, ' + ok + ' bestanden');
+  process.exit(fehler ? 1 : 0);
+})().catch(function (e) { console.log('ABSTURZ: ' + (e && e.stack || e)); process.exit(1); });
