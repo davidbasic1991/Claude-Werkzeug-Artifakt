@@ -1310,3 +1310,9 @@ Zweig `ma-analyse-b`. Bericht: `aenderungen/analyse-b/BERICHT.md`, Belege in `ae
 - **35b an allen 2713 HTML-Dateien aus BFS** (nur gelesen): 2713 analysiert, 0 Analysefehler, 50'333 Textänderungen, 0 Fehler (Bytes ausserhalb der Stelle gleich, Rückgängig byte-gleich); erwartete Ablehnungen rohtext 103, ort 88 (Fragmente mit Tabellen). Analyse max. 123 ms (LS 1.05, 155 Seiten). Leitung hat ergebnisse.jsonl nachgezählt (gemessen).
 - **Frühe Browser-Probe am Craft-Stand 1**: 12 Proben öffnen, Text ändern, Rückgängig, Panel, Duplizieren, Speichern ohne Konsolenfehler (gemessen, Tippen im Rahmen nicht geprüft). Rundgang: 1 Fehler W4 (Autokorrektur-Abdeckung) – wird eingegrenzt, ob schon auf main.
 - Craft hat Etappe 4 committet (19a157c, Lese-Zweig `craft-ho-stand2`), CRAFT-BERICHT fehlt noch → «Craft fertig» folgt erst mit dem Bericht.
+
+### Leitung 03.12.2026 ~13:45 – **Craft fertig, Zweig `craft-ho-ansicht` gepusht** (36bf6a9)
+- Bericht: `aenderungen/html-original/CRAFT-BERICHT.md` auf diesem Zweig (alle Tasks 2.1–2.3, 4.1–4.4, 7.1 erledigt; alle-tests GRÜN 101 Reihen laut Craft).
+- **Damit starten jetzt Paket A2 (Opus A, Zweig `ho-a3` ab `origin/craft-ho-ansicht`) und Paket B2 (Opus B, Zweig `ho-b3` ab `origin/craft-ho-ansicht`)** laut `AUFTRAG-OPUS-A-2.md` / `-B-2.md`. Prüfliste: `PRUEFLISTE-CRAFT-1.md` (Abgleich mit dem Endstand folgt hier von der Leitung). Lies zusätzlich im CRAFT-BERICHT den Abschnitt «Selbst entschieden – bitte prüfen» (16 Punkte) für deine Dateien.
+- W4 im Rundgang (Autokorrektur-Abdeckung) ist laut Craft schon vor dem Umbau da (926d20b) – kein Befund für A/B.
+- Leitung macht parallel: gemeinsame Dateien Zeile für Zeile, PDF-Befehl 35m einbinden (REIHENFOLGE + Band), Befunde L (16-rahmen ⌘Z/⌘S doppelt, 48-import).
