@@ -17,8 +17,8 @@ Von der Leitung, auf Davids Ja (Gate 0 freigegeben, Entscheid D12: Opus B = Mita
 ## Was gebaut wird
 `LW.hoUmbruch` als **reine Logik** (kein DOM):
 - `plane(messung) -> Schritt[]` mit der erweiterten Messung aus Task 5.1 (je Seite `platz`, je Block `h` inkl. `margin-bottom`, Rolle; Überlauf inkl. Schluss-Blöcke).
-- Rollen wie im BAUPLAN (fest / Kopf / Schluss / Fluss), Beschriftung `p.ww-cap` bleibt bei der folgenden Tabelle, Überschrift beim folgenden Block.
-- Id-Regel aus Task 5.1 (Fortsetzung = Id der Vorgängerseite + ein Buchstabe; neue Id = Id der letzten Seite der Kette + nächster freier Buchstabe). Frage offen: ist `t2w4w` eine Fortsetzung von `t2w4`? → nicht entscheiden, als Frage melden; Test so bauen, dass beide Antworten umstellbar sind.
+- Rollen wie im BAUPLAN (fest / Kopf / Schluss / Fluss), Beschriftung `p.ww-cap` bleibt bei der Tabelle unmittelbar **davor** (LS 2.08, Seite `w1`: Tabelle → Beschriftung; korrigiert 03.12.), Überschrift beim folgenden Block.
+- Id-Regel aus Task 5.1 (korrigiert 03.12.): Fortsetzung = Grundname der Kette + ein Buchstabe b–z; neue Id = Grundname + nächster freier Buchstabe (`k1` → `k1e`). **Entscheid David 03.12.: `t2w4w` ist eine Fortsetzung von `t2w4`.**
 - Zurückziehen nach D9; leere Werkzeug-Seiten entfernen.
 - Nummern: ein Durchgang; nur Zahl nach «S. »/«Seite » und rein numerische `a.pl`; Familienzähler getrennt.
 - Seiten ohne `.faden2` (Titelseite, Lösungsdateien): nur Überlauf melden.
