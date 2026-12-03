@@ -266,7 +266,7 @@
     var FELD = 'input,textarea,select,[data-feld],.ampelpick';
     function messe() {
       var y = W.pageYOffset, seiten = [];
-      Array.prototype.forEach.call(qsa('section.page'), function (s) {
+      Array.prototype.forEach.call(qsa('section.page, div.page'), function (s) {
         var f2 = null, kinder = [];
         for (var k = s.firstElementChild; k; k = k.nextElementSibling) {
           if (k.classList && k.classList.contains('faden2')) f2 = f2 || k;

@@ -221,6 +221,17 @@ function bytesAusserhalb(alt, neu) { var v = 0, h = 0, m = Math.min(alt.length, 
   Ow.wegnehmen();
   pruefe('C19 wegnehmen: nichts mehr offen', Ow.offen() === null);
 
+  /* C20: .faden2 über dem Inhalt (Platz ≤ 0, wie in der Musterdatei) -> kein Umbruch */
+  await Ow.zeige({ v: 2, id: 'dc2', art: 'htmloriginal', titel: 'M2', dateitext: text, seiten: [] }); await warte(5);
+  w.rahmen({ art: 'wunsch', q: qP }); w.rahmen({ art: 'bearbeitet', q: qP });
+  w.rahmen({ art: 'text', q: qP, i: 0, vorher: t0, nachher: t0 + 'Z' });
+  var nurText = Ow.quelle();
+  w.rahmen({ art: 'fertig', q: qP, grund: 'esc' }); await warte(5);
+  var s20 = seiten.map(function (s) { return Object.assign({}, s, { faden2Top: 0 }); });
+  w.rahmen({ art: 'messung', seiten: s20, schriftFehlt: [] }); await warte(5);
+  pruefe('C20 .faden2 über dem Inhalt: Umbruch wird nicht angewendet', Ow.quelle() === nurText);
+  Ow.wegnehmen();
+
   console.log(fehler ? 'ROT: ' + fehler + ' Fehler, ' + ok + ' bestanden' : 'GRÜN: ' + ok + ' bestanden');
   process.exit(fehler ? 1 : 0);
 })().catch(function (e) { console.log('ABBRUCH: ' + (e && e.stack || e)); process.exit(1); });

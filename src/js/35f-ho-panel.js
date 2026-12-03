@@ -71,15 +71,18 @@
 
   /* ---------- weitere Abschnitte (35k Einfügen, 35l Suchen) ---------- */
   var abschnitte = [];
-  P.abschnitt = function (id, fn, vorne) { abschnitte = abschnitte.filter(function (x) { return x.id !== id; }); abschnitte[vorne ? 'unshift' : 'push']({ id: id, fn: fn }); zeichneBald(); };
+  P.abschnitt = function (id, fn, vorne) { abschnitte = abschnitte.filter(function (x) { return x.id !== id; }); abschnitte[vorne ? 'unshift' : 'push']({ id: id, fn: fn }); zeichneBald(true); };
 
   /* ---------- Zeichnen ---------- */
   var spalte = null, live = null, fehlend = [], treffer = null, offenWartet = false, zeit = 0;
   function istFokusDrin() { var f = document.activeElement; return !!(spalte && f && spalte.contains(f) && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)); }
-  function zeichneBald() {
+  /* zwingend: neue Wahl oder neuer Abschnitt; sonst wartet das Neuzeichnen, solange jemand in einem Feld des Panels schreibt */
+  var zwingendOffen = false;
+  function zeichneBald(zwingend) {
     if (!spalte) return;
+    if (zwingend) zwingendOffen = true;
     clearTimeout(zeit);
-    zeit = setTimeout(function () { if (istFokusDrin()) { offenWartet = true; return; } zeichne(); }, 30);
+    zeit = setTimeout(function () { if (!zwingendOffen && istFokusDrin()) { offenWartet = true; return; } zwingendOffen = false; zeichne(); }, 30);
   }
   function aendere(titel, neu, opt) {
     var ok = O().aendere(titel, neu, opt);
@@ -105,8 +108,10 @@
   function zeichne() {
     if (!spalte || !O().offen()) return;
     var a = O().analyse(), w = O().wahl(), q = w && w.q && knoten(a, w.q) ? w.q : 0;
+    var f = document.activeElement, pfadFokus = !!(f && f.classList && f.classList.contains('lw-ho-pfad') && spalte.contains(f));
+    if (pfadFokus) P.fokusPfad = true;
     while (spalte.firstChild) spalte.removeChild(spalte.firstChild);
-    live = el('div', { class: 'lw-ho-live', role: 'status', 'aria-live': 'polite' });
+    if (!live) live = el('div', { class: 'lw-ho-live', role: 'status', 'aria-live': 'polite' });   // bleibt dasselbe Element, damit Ansagen nicht verloren gehen
     spalte.appendChild(live);
     abschnitte.filter(function (x) { return x.id === 'suchen'; }).forEach(function (x) { var t = x.fn(a, q); if (t) spalte.appendChild(t); });
     spalte.appendChild(teilElement(a, q, w));
@@ -158,13 +163,13 @@
       setze(nm, neuWert.value, 'Attribut hinzufügen');
     }
     neuWert.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); neuesAttribut(); } });
-    liste.appendChild(el('li', null, [neuName, neuWert, ui.knopf('Hinzufügen', 'ghost', neuesAttribut)]));
+    liste.appendChild(el('li', null, [neuName, neuWert, ui.knopf('Hinzufügen', 'ghost', neuesAttribut, 'plus')]));
     teile.push(liste);
     var kn = [knopf('Text bearbeiten', function () { O().bearbeite(q); }, 'stift'),
-      knopf('Duplizieren', function () { var s = Q().ausschnitt(a, q).length; aendere('Duplizieren', P.dupliziere(a, q), { waehle: n.sourceCodeLocation.startOffset + s }); }),
-      knopf('Nach oben', function () { aendere('Verschieben', P.schiebe(a, q, 'hoch')); }, 'folie-hoch'),
-      knopf('Nach unten', function () { aendere('Verschieben', P.schiebe(a, q, 'runter')); }, 'folie-runter'),
-      knopf('Löschen', function () { var e = elternQ(a, q); aendere('Löschen', Q().entferne(a, q)); if (e) O().waehle(Math.min(e, O().analyse().el.length), false); })];
+      knopf('Duplizieren', function () { var s = Q().ausschnitt(a, q).length; aendere('Duplizieren', P.dupliziere(a, q), { waehle: n.sourceCodeLocation.startOffset + s, umbruch: true }); }, 'kopie'),
+      knopf('Nach oben', function () { aendere('Verschieben', P.schiebe(a, q, 'hoch'), { umbruch: true }); }, 'hoch'),
+      knopf('Nach unten', function () { aendere('Verschieben', P.schiebe(a, q, 'runter'), { umbruch: true }); }, 'runter'),
+      knopf('Löschen', function () { var e = elternQ(a, q); aendere('Löschen', Q().entferne(a, q), { umbruch: true }); if (e) O().waehle(Math.min(e, O().analyse().el.length), false); }, 'papierkorb')];
     if (n.tagName === 'img') kn.push(knopf('Bild ersetzen', function () { bildErsetzen(a, q); }, 'bild'));
     kn.push(knopf('Herkunft suchen', function () { herkunft(w && w.text ? w.text : ''); }, 'kompass'));
     teile.push(el('div', { class: 'lw-ho-knoepfe' }, kn));
@@ -211,7 +216,7 @@
         if (gross) { ui.toast('Das Element ist zu gross für das Code-Feld.', 'hinweis'); return; }
         if (f.value === code) { ui.toast('Der Code ist unverändert.', 'hinweis'); return; }
         var s = knoten(a, q).sourceCodeLocation.startOffset;
-        aendere('Code ändern', Q().ersetzeAussen(a, q, f.value), { waehle: f.value.trim() ? s + (f.value.length - f.value.replace(/^\s+/, '').length) : null });
+        aendere('Code ändern', Q().ersetzeAussen(a, q, f.value), { waehle: f.value.trim() ? s + (f.value.length - f.value.replace(/^\s+/, '').length) : null, umbruch: true });
       }),
       knopf('Zurücksetzen', function () { f.value = code; })
     ]);
@@ -249,7 +254,7 @@
       var nw = el('input', { type: 'text', placeholder: 'Wert', 'aria-label': 'Wert der neuen Eigenschaft', spellcheck: 'false' });
       function neu() { if (!nn.value.trim() || !nw.value.trim()) { ui.toast('Gib Eigenschaft und Wert an.', 'hinweis'); return; } setze(nn.value.trim(), nw.value.trim(), 'Stil-Regel: Eigenschaft hinzufügen'); }
       nw.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); neu(); } });
-      props.appendChild(el('li', null, [nn, nw, ui.knopf('Hinzufügen', 'ghost', neu)]));
+      props.appendChild(el('li', null, [nn, nw, ui.knopf('Hinzufügen', 'ghost', neu, 'plus')]));
       teile.push(el('div', { class: 'lw-ho-regel' }, [kopf, props]));
     });
     var ziel = P.stilZiel(a, q);
@@ -263,11 +268,13 @@
   /* ---------- Ereignisse ---------- */
   LW.an('ho-offen', function (x) { spalte = x.spalte; fehlend = []; treffer = null; zeichne(); });
   LW.an('ho-zu', function () { spalte = null; live = null; treffer = null; });
+  var letzteQ = 0;
   LW.an('ho-wahl', function (w) {
     if (!spalte) return;
+    var neuQ = w && w.q || 0, gewechselt = neuQ !== letzteQ; letzteQ = neuQ;
     if (treffer && (!w || treffer.q !== w.q)) treffer = null;
     if (live && w && w.q) { var a = O().analyse(), l = [], p = w.q; while (p) { l.unshift(P.etikett(a, p)); p = elternQ(a, p); } ansage('Gewählt: ' + l.join(' › ')); }
-    zeichneBald();
+    zeichneBald(gewechselt);
   });
   LW.an('ho-quelle', function () { treffer = null; zeichneBald(); });
   LW.an('ho-treffer', function (m) { var w = O().wahl(); if (!w || w.q !== m.q) return; treffer = { q: m.q, a: O().analyse(), nrn: m.nrn }; zeichneBald(); });

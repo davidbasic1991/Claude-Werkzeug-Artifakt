@@ -171,7 +171,7 @@
     ziel: 'Das Ziel liegt im Element selbst.', bereich: 'Der Bereich passt nicht.', art: 'Das geht bei diesem Element nicht.', patch: 'Der Schritt passt nicht mehr zur Datei.'
   };
   O.fehlerText = function (f) { return FEHLER_TEXT[f && f.fehler] || 'Das ging nicht.'; };
-  /* titel: Name des Schritts; neu: neue Quelle (oder { fehler }). opt: { ansicht: { was:'text'|'attr'|'style', q, … } | 'struktur', anhaengen, waehle (Stelle in neu), still } */
+  /* titel: Name des Schritts; neu: neue Quelle (oder { fehler }). opt: { ansicht: { was:'text'|'attr'|'style', q, … } | 'struktur', anhaengen, waehle (Stelle in neu), still, umbruch (Bauart A: danach umbrechen, im selben Schritt) } */
   O.aendere = function (titel, neu, opt) {
     opt = opt || {};
     if (!S) return false;
@@ -192,6 +192,7 @@
     var altWahl = S.wahl && S.wahl.q ? S.a.el[S.wahl.q - 1] : null, altStart = altWahl ? altWahl.sourceCodeLocation.startOffset : -1;
     neueQuelle(neu, opt);
     setzeGeaendert(true);
+    if (opt.umbruch && S.bauart === 'A') S.umbruchNachBereit = true;   // D5: nach Aufbau-Änderungen umbrechen, sobald die Ansicht neu geladen ist (gleicher Schritt)
     /* Wahl nachführen: neue Stelle (Einfügen) oder das bisher gewählte Element */
     var qNeu = 0;
     if (opt.waehle != null) qNeu = O.qAnStelle(S.a, opt.waehle);
@@ -327,6 +328,7 @@
         else if (S.wahl) { S.wahl = null; LW.melde('ho-wahl', null); }
         zeigeBauart();
         LW.melde('ho-bereit', m);
+        if (S.umbruchNachBereit && !umbrichtGerade) { S.umbruchNachBereit = false; setTimeout(function () { O.umbrechen(true); }, 0); }
         break;
       case 'wahl':
         if (m.von && !m.q) break;   // vom Werkzeug gewählt, aber ohne Gegenstück in der Ansicht (z. B. <head>): die Wahl aus der Quelle bleibt
@@ -350,7 +352,7 @@
       }
       case 'aufbau': S.bearbeitet = false; ui.toast(FEHLER_TEXT.aufbau, 'hinweis'); ladeAnsicht(m.q); break;
       case 'ruhe': if (S.bauart === 'A') O.umbrechen(true); break;
-      case 'fertig': S.bearbeitet = false; if (S.bauart === 'A' && S.anhang) O.umbrechen(true); break;
+      case 'fertig': S.bearbeitet = false; if ((S.bauart === 'A' && S.anhang) || S.bauart === 'A-L' || S.bauart === 'C') O.umbrechen(true); break;
       case 'taste': taste(m); break;
       case 'drucke': ui.toast('Die Datei möchte drucken. In der Ansicht geht das nicht: Lade das HTML herunter und drucke es im Browser.', 'hinweis'); break;
       case 'link': ui.toast('Links öffnen sich in der Ansicht nicht: ' + m.href, 'hinweis'); break;
@@ -391,7 +393,7 @@
   function fuer35g(m) {
     var ids = [];
     S.a.el.forEach(function (n) { var i = attr(n, 'id'); if (i) ids.push(i); });
-    var ohneQ = false;
+    var ohneQ = false, unplausibel = false;
     var seiten = m.seiten.map(function (s) {
       var rollen = U().rollen(s.kinder), erste = null;
       s.kinder.forEach(function (k, i) { if (!erste && rollen[i] === 'fluss') erste = k; if (!k.q) ohneQ = true; });
@@ -399,18 +401,39 @@
         kinder: s.kinder.map(function (k) { return { q: k.q, tag: k.tag, klassen: k.klassen, h: k.h, felder: k.felder }; }) };
       if (!s.faden2) { var unten = s.unten; s.kinder.forEach(function (k) { if (k.sichtbar && k.unten > unten) unten = k.unten; }); if (unten - s.unten > 0.5) o.ueberlauf = unten - s.unten; }
       if (!s.q) ohneQ = true;
+      if (s.faden2 && !(o.platz > 0)) unplausibel = true;   // .faden2 liegt nicht unter dem Inhalt: kein Lernpfad-Aufbau, nicht umbrechen
       return o;
     });
-    return { messung: { seiten: seiten, ids: ids, verteilt: !!S.doc.verteilt }, ohneQ: ohneQ };
+    return { messung: { seiten: seiten, ids: ids, verteilt: !!S.doc.verteilt }, ohneQ: ohneQ, unplausibel: unplausibel };
   }
+  /* Überlauf anzeigen (M11): Lösungsdateien und feste Seiten (Bauart A-L, C) werden nicht umbrochen; das Werkzeug meldet, welche Seite überläuft
+     (unterster sichtbarer Block unter dem Seitenende). still: nur melden, wenn etwas überläuft. */
+  O.ueberlauf = function (still) {
+    if (!S) return Promise.resolve([]);
+    var meinS = S;
+    O.sende({ art: 'messe' });
+    return erwarte('messung', 5000).then(function (m) {
+      if (!m || S !== meinS) { if (!still) ui.toast('Die Ansicht hat nicht geantwortet.', 'hinweis'); return []; }
+      var ueber = [];
+      m.seiten.forEach(function (s, i) {
+        var unten = s.unten; s.kinder.forEach(function (k) { if (k.sichtbar && k.unten > unten) unten = k.unten; });
+        if (unten - s.unten > 0.5) ueber.push({ q: s.q, name: s.id ? '«' + s.id + '»' : String(i + 1), px: Math.round(unten - s.unten) });
+      });
+      if (ueber.length) { ui.toast('Überlauf auf Seite ' + ueber.map(function (x) { return x.name + ' (' + x.px + ' px)'; }).join(', ') + '.', 'hinweis'); if (ueber[0].q) O.waehle(ueber[0].q, true); }
+      else if (!still) ui.toast('Keine Seite läuft über.', 'ok');
+      S.ueberlaufZuletzt = ueber;
+      return ueber;
+    });
+  };
   /* auto: nach Text (Fertigstellen, 1 s Ruhe) – hängt an den Text-Schritt an (Text + Umbruch = ein Rückgängig-Schritt) */
   O.umbrechen = function (auto) {
     if (!S || umbrichtGerade) return Promise.resolve(false);
-    if (S.bauart !== 'A') { if (!auto) ui.toast(S.bauart === 'A-L' || S.bauart === 'C' ? 'Diese Datei wird nicht umbrochen; das Werkzeug zeigt nur, wo eine Seite überläuft.' : 'Diese Datei hat keine Lernpfad-Seiten; einen Umbruch gibt es hier nicht.', 'hinweis'); return Promise.resolve(false); }
+    if (S.bauart === 'A-L' || S.bauart === 'C') return O.ueberlauf(!!auto).then(function () { return false; });
+    if (S.bauart !== 'A') { if (!auto) ui.toast('Diese Datei hat keine Seiten; einen Umbruch gibt es hier nicht.', 'hinweis'); return Promise.resolve(false); }
     if (!U()) { ui.toast('Der Umbruch fehlt in dieser Fassung.', 'fehler'); return Promise.resolve(false); }
     umbrichtGerade = true;
     var meinS = S, runde = 0, geaendert = false, gemeldet = {};
-    function ende(x) { umbrichtGerade = false; if (S === meinS) { if (geaendert || !auto) S.anhang = null; if (geaendert) ui.toast('Umbruch angepasst. Seitenzahlen in der Lösungsdatei prüfen.', 'hinweis'); else if (!auto) ui.toast('Kein Umbruch nötig.', 'ok'); } return x; }
+    function ende(x) { umbrichtGerade = false; if (S === meinS) { if (geaendert || !auto) S.anhang = null; if (geaendert) ui.toast('Umbruch angepasst.', 'ok'); else if (!auto) ui.toast('Kein Umbruch nötig.', 'ok'); } return x; }
     function lauf() {
       if (S !== meinS) return ende(false);
       O.sende({ art: 'messe' });
@@ -418,6 +441,7 @@
         if (!m || S !== meinS) { if (!auto) ui.toast('Die Ansicht hat nicht geantwortet; der Umbruch wurde nicht geprüft.', 'hinweis'); return ende(false); }
         if (m.schriftFehlt.length) { ui.toast('Die Schrift «' + m.schriftFehlt[0] + '» fehlt. Ohne sie wird nicht umbrochen.', 'hinweis'); return ende(false); }
         var f = fuer35g(m);
+        if (f.unplausibel) { if (!auto) ui.toast('Auf einer Seite liegt die Fusszeile (.faden2) nicht unter dem Inhalt. Der Umbruch wurde nicht angewendet.', 'hinweis'); return ende(false); }
         if (f.ohneQ) { if (!auto) ui.toast('Eine Seite enthält Teile, die das Skript der Datei erzeugt hat. Der Umbruch wurde nicht angewendet.', 'hinweis'); return ende(false); }
         var schritte = U().plane(f.messung), wirk = schritte.filter(function (x) { return x.art !== 'meldung'; });
         schritte.forEach(function (x) { if (x.art === 'meldung' && !gemeldet[x.text]) { gemeldet[x.text] = 1; if (!auto || x.typ !== 'ueberlauf') ui.toast(x.text, 'hinweis'); } });
@@ -497,9 +521,9 @@
   function zeigeBauart() {
     if (!S) return;
     var b = S.kopf.querySelector('.lw-ho-bauart');
-    if (b) b.textContent = ' · ' + (BAUART_TEXT[S.bauart] || '') + (S.seitenImDom ? ' · ' + S.seitenImDom + ' Seiten' : '');
+    if (b) b.textContent = ' · ' + (BAUART_TEXT[S.bauart] || '') + (S.seitenImDom ? ' · ' + S.seitenImDom + (S.seitenImDom === 1 ? ' Seite' : ' Seiten') : '');
     var ku = S.kopf.querySelector('[data-ho="umbruch"]');
-    if (ku) ku.hidden = S.bauart !== 'A';
+    if (ku) { ku.hidden = !/^(A|A-L|C)$/.test(S.bauart); var kt = ku.lastChild; if (kt && kt.nodeType === 3) kt.textContent = S.bauart === 'A' ? 'Umbruch prüfen' : 'Überlauf prüfen'; }
   }
   O.zeige = function (doc) {
     if (S) {
@@ -518,15 +542,15 @@
     var kopf = el('div', { class: 'lw-ho-kopf' }, [
       el('div', { class: 'lw-ho-titel' }, [el('strong', { text: doc.titel }), el('span', { class: 'lw-text-leise lw-ho-bauart', text: '' })]),
       el('span', { class: 'lw-ho-stand lw-text-leise', role: 'status', text: 'Gespeichert' }),
-      ui.symbolknopf('verlauf', 'Rückgängig (⌘Z)', function () { O.rueckgaengig(); }),
-      ui.knopf('Wiederholen', 'ghost', function () { O.wiederholen(); }),
+      ui.symbolknopf('rueckgaengig', 'Rückgängig (⌘Z)', function () { O.rueckgaengig(); }),
+      ui.symbolknopf('wiederholen', 'Wiederholen (⌘⇧Z)', function () { O.wiederholen(); }),
       ui.knopf('Umbruch prüfen', 'ghost', function () { O.umbrechen(false); }, 'seite-runter'),
       ui.knopf('Speichern', 'ghost', function () { O.speichern(); }, 'download'),
       ui.knopf('HTML herunterladen', 'ghost', function () { O.herunterladen(); }, 'export'),
       ui.knopf('Schliessen', 'haupt', function () { O.schliessen(); }, 'schliessen')
     ]);
     kopf.children[2].setAttribute('data-ho', 'zurueck');
-    kopf.children[3].setAttribute('data-ho', 'vor'); kopf.children[3].setAttribute('aria-label', 'Wiederholen (⌘⇧Z)');
+    kopf.children[3].setAttribute('data-ho', 'vor');
     kopf.children[4].setAttribute('data-ho', 'umbruch');
     var hinweise = el('div', { class: 'lw-ho-hinweise' });
     var spalte = el('aside', { class: 'lw-ho-spalte', 'aria-label': 'Element und Werkzeuge' });
