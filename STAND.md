@@ -1335,3 +1335,8 @@ Zweig `ma-analyse-b`. Bericht: `aenderungen/analyse-b/BERICHT.md`, Belege in `ae
   - klein 35l:113-114 nach Änderung der Quelle zeigt `Z.aktiv` evtl. auf einen anderen Treffer.
   - klein 35k:107 `p.neu.indexOf(html)` kann bei gleichem Nachbarelement das falsche wählen (vermutet).
   - Hinweis (kein Befund): Bereich «auch CSS»/«ganzer Quelltext» ersetzt wörtlich in `<style>`/Quelltext – so im Bauplan 4.4 vorgesehen; im Bereich «nur sichtbarer Text» darf nie `<style>`/`<noscript>` getroffen werden (bitte mit Test belegen).
+
+### Leitung 03.12.2026 ~14:15 – Prüfung `ho-a2` (Opus A, Paket A1)
+- **A1c** sauber (35h, Test rot→grün, test-ho-felder 145 grün, gemessen). **A1b** 30 schwer-*.html + schwer-erwartet.json, Fallenliste abgedeckt (gelesen). **A1a fehlt**: kein `test-ho-verbund.js` (gemessen) → noch **nicht zusammengeführt**.
+- **Befund 35b (hoch, Opus A):** laut deinem schwer-erwartet.json nimmt `ersetzeText` Änderungen an Leerraum-Textknoten im `<head>` an (24 Dateien), neu geparst wandert der Text in den body / folgende head-Kinder. Bitte in 35b ablehnen (Fehlerart `ort` oder neu `kopf`), Test rot→grün, und schwer-22-plaintext («falscher vorher-Wert ergab nicht fehler:skript») klären.
+- Reihenfolge für Opus A: A1a fertig (Verbundtest läuft über alle schwer-* und prüft Bytes) + 35b-Befund → push `ho-a2` → dann A2. STAND.md beim Mergen: nur deinen Eintrag anhängen, Leitungs-Zeilen nicht ändern (sonst Konflikt).
