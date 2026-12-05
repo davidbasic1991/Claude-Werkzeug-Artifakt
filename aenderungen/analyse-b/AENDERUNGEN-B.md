@@ -315,7 +315,7 @@ STRITTIG: nein
 - Belegt (Absprache Opus A, STAND.md bleibt während der Vorschau unverändert): src/rest/00-kopf.html (nur @font-face), src/js/12-text.js (nur LW.SCHRIFTEN, LW.SCHRIFT_DATEIEN), schriften-neu/<name>/.
 - Neu: Questrial, Didact Gothic, Mulish, Nunito, Quicksand, Comfortaa, Lexend, Lato, Open Sans, Source Sans 3, Work Sans, Lora, Merriweather, Crimson Pro, Caveat, Patrick Hand, Schoolbell, Fraunces, Playfair Display, Abril Fatface. Statische TTF von fonts.googleapis.com, 57 Schnitte, ca. 8,3 MB. OFL.txt je Ordner; Schoolbell steht unter Apache 2.0 (LICENSE.txt).
 - Gemessen: keine Datei variabel (kein fvar); äöüÄÖÜß«»–€ in allen Dateien (cmap). Im Browser (Port 8874): LW.SCHRIFTEN 29 Einträge, jeder Schnitt mit document.fonts.load geladen = ok, Schriftfeld zeigt 29 Optionen, keine Konsolenfehler. alle-tests: 62/63 grün, rot nur «rundgang-liste» (Liste erneuert Opus A beim Zusammenführen).
-- Century Gothic bleibt Standardschrift (Davids Lizenz).
+- Century Gothic bleibt Standardschrift.
 
 ## Dossier-Bausteine und Einfüge-Panel (29.11.2026, Hälfte B, alles mit Davids OK)
 - V0 LW.varianten (17g, 34g): Schalter Stil A/B/C/frei, Form, Füllung, Farbe, Icon, Grösse; Galerie; Eigenschaften-Abschnitt; Teiltyp «objekte» für Opus A.

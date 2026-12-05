@@ -73,7 +73,7 @@ Auftrag: Davids 5 Dossiers (LS 1.05, 2.05, 2.06, 2.07, 2.08) → alle Bauteile m
 
 Fertig und gepusht (ma-analyse-b):
 - a70fc89 KATALOG.md (139 Bauteile, Farbwelten A/B/C) – aenderungen/analyse-b/dossier/
-- 9f6cd54 Century Gothic ins private Repo (CLAUDE.md angepasst)
+- 9f6cd54 Century Gothic ins Repo (CLAUDE.md angepasst)
 - 0a330de [S1] 20 Google-Schriften (57 TTF), im Browser geprüft; Artifact V22 (Opus A) enthält sie
 - 2906bb1 + f18d171 [V0] LW.varianten (src/js/17g-varianten.js, css/34g), Galerie (Werkzeugleiste «Bausteine», Befehl varianten.zeigen), Schalter in Eigenschaften (17-panel Hook), Teiltyp «objekte» für Opus A, Baustein «Merken» (17h). Im Browser geprüft: einfügen, tippen, fett, Enter erbt Kasten, umschalten, Ctrl+Z, Objekte ersetzen.
 - 8544e8c Rundgang-Liste ohne Konfliktmarken (255 Dateien)
