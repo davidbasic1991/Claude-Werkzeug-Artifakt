@@ -240,7 +240,7 @@ Pfade relativ zu `Lernwerkzeug-Ueberarbeitung/src/js/` (nur dort gelesen, ausser
 | Laufweite (Titel −0,5 pt, Praxissituation +1,7 pt) | **gar nicht** | s. o. |
 | Unterstreichung in Vorlage (Praxissituation, Hyperlink) | **gar nicht** in Vorlage (Text-`<u>` pro Stelle) | 59-kasten.js:20 (`<b><i><u>`) |
 | Aufzählung ▪ (Wingdings), Einzug 0,5 cm, Nummerierung fett braun | **angenähert**: Zeichen •, –, ◦, ▪ nach Ebene; Einzug fest, Farbe/Fett nicht einstellbar | 06-modell.js:226–236; 45-export-word.js:309–323 |
-| Themen-Schrift **Century Gothic** | **angenähert**: Name wählbar, Bildschirm zeigt Inter, PDF Inter/Helvetica, Word schreibt den Namen; Original-TTF liegt auf dem Desktop (`Century Gothic/`, © Monotype, Einbettungsrecht nicht geprüft) | 69-seitenvorlagen.js:12–13; 40-export-pdf.js:243–248 |
+| Themen-Schrift **Century Gothic** | **angenähert**: Name wählbar, Bildschirm zeigt Inter, PDF Inter/Helvetica, Word schreibt den Namen; Original-TTF liegt auf dem Desktop (`Century Gothic/`) | 69-seitenvorlagen.js:12–13; 40-export-pdf.js:243–248 |
 | TeX Gyre Adventor (D1) | **gar nicht** | nicht in `LW.SCHRIFTEN` |
 | Seitenformat A4, Ränder 12,7 mm | **angenähert**: Ränder einstellbar (Vorgabe 20/20/20/25 mm), 12,7 mm eintragbar | 06-modell.js:143 |
 | Kopfzeile: Text, 8–10 pt 5B3A29 | **angenähert**: Text links/Mitte/rechts, aber nur eine Zeile, 9 pt, ohne eigene Farbe/Linie | 51-kopffuss.js:23–25 |
@@ -284,4 +284,3 @@ Empfehlung zur Reihenfolge [vermutet]: erst Daten (`V.designs` um `art`/`vorlage
 - D3: Textstile in den Layouts (`slideLayoutN.xml`, Überschreibungen von Grösse/Farbe) nicht ausgewertet, nur Lage und Formen; Notiz-/Handzettel-Master nicht gelesen; Animationen, Übergänge und Tabellenformate der 9 Tabellen nicht gelesen; Gruppierung der 77 Folien nach Gestaltungsmustern nur über Formnamen und Stichproben (Folien 1, 2, 3, 13, 22, 24, 26, 28, 32, 41, 63, 65, 75).
 - Rolle→Themenfarbe für die 6 Designfarben ist ein Vorschlag, nicht von David bestätigt.
 - Lernwerkzeug: Seitenminiatur-Renderer, `62-formen.js` (Master-Elemente), `42-export-pptx.js` Schrift-Konstante `SCHRIFT`, `00-werte.css` Kastenfarben-Werte und `94-master.css` ausser den Zeilen 54–62 nicht gelesen. Ob `59-lernpfad.js` die Basix-CSS-Klassen auch in `doc.vorlagen` abbildet, nicht geprüft.
-- Century Gothic (Monotype): Lizenz zum Einbetten/Mitliefern nicht geklärt; `COPYRIGHT.txt` nennt nur das Copyright.
