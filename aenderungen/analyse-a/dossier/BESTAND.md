@@ -807,7 +807,7 @@ Ob die erzeugten Word/PDF-Dateien die Vorlagen in der Praxis richtig tragen: **u
 
 ## 7. Grenzen und Auffälligkeiten (gelesen, wo nicht anders vermerkt)
 
-1. **Century Gothic fehlt als Datei** (Lizenz). 10 der 55 Datenpakete (u. a. die drei Originale fabe und ls101) setzen sie als Paketschrift; `@font-face` zeigt auf nicht vorhandene `schriften/centurygothic*.ttf`. Auf Geräten ohne die Schrift: Systemersatz (vermutet), nicht Inter, weil die Ersatzanmeldung bewusst entfernt wird (12-text.js:289-295).
+1. **Century Gothic fehlte damals als Datei.** 10 der 55 Datenpakete (u. a. die drei Originale fabe und ls101) setzen sie als Paketschrift; `@font-face` zeigt auf nicht vorhandene `schriften/centurygothic*.ttf`. Auf Geräten ohne die Schrift: Systemersatz (vermutet), nicht Inter, weil die Ersatzanmeldung bewusst entfernt wird (12-text.js:289-295).
 2. **Kein Dokument-Theme**: Design = 6 Farbrollen. Es gibt keine eigenen Schriftrollen (Überschrift/Text) im Design; die Schrift lebt nur in den Formatvorlagen. Ein Designwechsel ändert Schrift nie (`68-designs.js`), nur ein Paket tut es.
 3. **Designs und Pakete sind getrennt**: 7 Designs (nur Farben) vs. 60 Pakete (alles). Paket-Anwenden setzt `doc.design` auf den Paketnamen (68b:227), ohne dass ein gleichnamiges Eintrag in `V.designs` existiert; die Designs-Galerie markiert dann nichts als aktuell (vermutet: Vergleich nach Name `68-designs.js:137`).
 4. **Ebene nur 0-3**: keine Überschrift 4+ als Gliederungsebene; `u4` existiert nur als Paketformat mit Ebene 0 (Basix/FaBe). Keine Ebene für Verzeichnisse (verzeichnis1-3 haben Ebene 0).
