@@ -44,7 +44,6 @@ Weitere Skills, die David nutzt (Superpowers, Frontend Design, FaBe HTML), komme
 **Nicht im Repository (absichtlich):**
 - `neu/`: entsteht beim Bauen.
 - `material-bau/roh/` (2,8 GB Rohdaten): nur nötig, um die Materialsammlung neu zu erzeugen. Bei Bedarf bei David holen.
-- Century Gothic (`schriften-neu/centurygothic*.ttf`): Die Lizenz erlaubt keine Weitergabe. Ohne die Dateien zeigt das Werkzeug eine Ersatzschrift.
 - Sicherungen, alte Zwischenstände, Test-Dossiers mit eigenen Inhalten.
 
 ## 2. Bauen und testen
