@@ -47,7 +47,7 @@ Die Block-`id` darf fehlen (wird vergeben). Bilder (Logo) gibt es im Paket nicht
 Ausgeliefert unter `schriften/…` (Quelle `P/schriften-neu/…`, `bauen.py` kopiert Unterordner mit). Kursiv `null` = künstlich geneigt.
 | Name | normal (400) | fett (700) | kursiv | Format | Lizenz |
 |---|---|---|---|---|---|
-| `Century Gothic` | `schriften/centurygothic.ttf` | `schriften/centurygothic_bold.ttf` | null | TTF | © Monotype, privat (nicht auf «Quellen und Lizenzen») |
+| `Century Gothic` | `schriften/centurygothic.ttf` | `schriften/centurygothic_bold.ttf` | null | TTF | – |
 | `TeX Gyre Adventor` | `schriften/texgyreadventor/texgyreadventor-regular.otf` | `schriften/texgyreadventor/texgyreadventor-bold.otf` | `schriften/texgyreadventor/texgyreadventor-italic.otf` | **OTF (CFF)**, kein TTF verfügbar | GUST Font License |
 | `Source Serif 4` | `schriften/sourceserif4/SourceSerif4-Regular.ttf` | `schriften/sourceserif4/SourceSerif4-Bold.ttf` | `schriften/sourceserif4/SourceSerif4-It.ttf` | TTF statisch | OFL 1.1 |
 | `Zilla Slab` | `schriften/zillaslab/ZillaSlab-Regular.ttf` | `schriften/zillaslab/ZillaSlab-Bold.ttf` | `schriften/zillaslab/ZillaSlab-Italic.ttf` | TTF statisch | OFL 1.1 |
