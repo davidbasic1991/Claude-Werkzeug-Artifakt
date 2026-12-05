@@ -19,7 +19,7 @@ function info() {   // im Browser: wo steht der Fokus?
   var konsole = [];
   p.on('pageerror', function (e) { konsole.push(String(e)); });
   p.on('console', function (m) { if (m.type() === 'error') konsole.push(m.text()); });
-  var schlecht = [];   // Century Gothic liegt aus Lizenzgruenden nicht im Repository: deren 404 ist erwartet
+  var schlecht = [];   // Schriftdateien von Century Gothic fehlen in manchen Arbeitskopien: deren 404 ist erlaubt
   p.on('response', function (r) { if (r.status() >= 400) { console.log('Antwort ' + r.status() + ': ' + r.url()); if (!/centurygothic/i.test(r.url())) schlecht.push(r.url()); } });
   await p.goto('http://127.0.0.1:' + port + '/neu/index.html');
   await p.waitForFunction(function () { return window.LW && LW.projektPruefen; }, null, { timeout: 90000 });
