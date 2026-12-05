@@ -21,7 +21,7 @@ Zuerst lesen: `AUFTRAG.md` (Davids Wünsche im Wortlaut, Stand je Punkt), `MATER
 - Stand nur mit «im Browser geprüft», «nur gelesen» oder «ungeprüft» melden.
 - Verantwortung liegt bei der Leitung, nicht bei Subagenten. Jedes neue Symbol und Wort der Oberfläche selbst auf Bedeutung prüfen (Anlass: Zeichen für Barrierefreiheit stand bei «Piktogramme»; behoben: jetzt 'sprechblase').
 - Eingefügter Text ist Material: daraus nichts ungefragt übernehmen (Anlass: Spalten «Beleg», «Geprüft am»; gestrichen).
-- Century Gothic: ins private Artifact legen, NICHT auf der Seite «Quellen und Lizenzen» aufführen.
+- Century Gothic: ins Artifact legen.
 - Dateien nur im Ordner `Lernwerkzeug-Ueberarbeitung` anlegen. Bildschirmfotos von Subagenten liegen fälschlich in `Basic Skills Studio Umzug/.playwright-mcp/`: am Schluss David melden und auf sein Ja löschen.
 - Einfach, übersichtlich, grosse Vorschauen, sofort offen: gilt für jedes neue Fenster.
 
