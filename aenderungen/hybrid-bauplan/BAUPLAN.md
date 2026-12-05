@@ -14,7 +14,7 @@
 - Jede Aussage als gemessen, gelesen oder vermutet kennzeichnen. Stand nur als «im Browser geprüft», «nur gelesen» oder «ungeprüft» melden.
 - Fertig heisst geprüft: Prüfung im Browser in einem eigenen Tab mit eigenem Port; die Leitung prüft jedes Ergebnis von Subagenten nach.
 - Nie zwei Ausführende gleichzeitig an derselben Datei; vorher «Belegt» in `STAND.md`.
-- Keine Lizenz- oder Quellenangaben in der Oberfläche. Century Gothic nicht ins Repository.
+- Keine Lizenz- oder Quellenangaben in der Oberfläche.
 - Zusammenführen, Pushen und Hochladen ins Artifact nur auf Davids Wort.
 - Neue Dateien in `src/REIHENFOLGE.json` eintragen.
 
