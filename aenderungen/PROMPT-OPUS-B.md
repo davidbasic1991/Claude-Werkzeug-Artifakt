@@ -75,4 +75,4 @@ Die Liste `aenderungen/analyse-gemeinsam/VORSCHLAEGE.md` enthält: eine geordnet
 Gilt jetzt `aenderungen/PROMPT-VORSCHAU.md` (Bauen auf den Zweigen, Zweig `ma-vorschau`, Änderungsliste, HALT V, Streichen nach Davids Auswahl). Die Leitung übernimmt erst danach nach `main`.
 
 ## 7. Verboten
-Kein `npx`, nichts installieren, Python nur mit `python3 -I`. Nie Passwörter oder Tokens eingeben. Nicht auf `main` pushen. Das alte Artifact (slug 32e8d8a8-…) nicht anfassen, ins Artifact nur die Leitung. Century Gothic weder einbauen noch weitergeben; Inter bleibt. Keine Lizenz- oder Quellenangaben in der Oberfläche. `BFS/lernende-app/inhalte` nur lesen. Endgültig löschen nur nach Davids Bestätigung. Nichts ins Gedächtnis schreiben.
+Kein `npx`, nichts installieren, Python nur mit `python3 -I`. Nie Passwörter oder Tokens eingeben. Nicht auf `main` pushen. Das alte Artifact (slug 32e8d8a8-…) nicht anfassen, ins Artifact nur die Leitung. Keine Lizenz- oder Quellenangaben in der Oberfläche. `BFS/lernende-app/inhalte` nur lesen. Endgültig löschen nur nach Davids Bestätigung. Nichts ins Gedächtnis schreiben.
