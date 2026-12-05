@@ -6,7 +6,7 @@ Auftrag von David (28.11.2026, freigegeben; kein Rückspiegeln, kein Warten auf 
 3. Dazu **eigene Designs in der Art freier Word-Vorlagen** (Bericht, Brief, Flyer …), ohne fremde Dateien zu kopieren.
 4. Jede Option trägt sichtbar genau eine Kennzeichnung: **Original**, **Ähnlich** oder **Kontrastierend** (Varianten in anderen Designs und die freien Designs gelten als «Kontrastierend», mit Zusatz «anderes Design» bzw. «eigenes Design»).
 5. Nichts still weglassen. Was nicht geht, braucht eine belegte Begründung (Datei:Zeile, Messwert).
-6. Schrift Century Gothic: David hat entschieden, sie ins private Artifact zu legen. Quelle: `/Users/davidbasic/Desktop/Century Gothic/centurygothic.ttf` und `centurygothic_bold.ttf` (nur lesen; Kopie nach `P/schriften-neu/`). Kursiv gibt es nicht: künstlich neigen. Auf der Seite «Quellen und Lizenzen» NICHT aufführen.
+6. Schrift Century Gothic: liegt im Artifact. Quelle: `/Users/davidbasic/Desktop/Century Gothic/centurygothic.ttf` und `centurygothic_bold.ttf` (nur lesen; Kopie nach `P/schriften-neu/`). Kursiv gibt es nicht: künstlich neigen.
 7. Dateien nur in `P` = `/Users/davidbasic/Desktop/Basic Skills Studio Umzug/Lernwerkzeug-Ueberarbeitung` anlegen. Davids Vorlagen-Ordner nur lesen.
 
 Grundlage: `P/analyse/5-vorlagen.md` (alle Masse, Farben, Formatvorlagen von D1 bis D3 mit Beleg; Teil B: heutiges Datenmodell mit Datei:Zeile). **Zuerst ganz lesen.** Es gelten `P/UMBAU-REGELN.md` (Stil, Wörter, Kern-Bausteine) und die Tempo-Regel: beim Start nichts laden, was nicht gebraucht wird.
